@@ -276,7 +276,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'consumable',
     tierBadge: '주문서',
     tierColor: '#0284c7',
-    effect: '사용 시 어디서든 안전한 7층 복도로 즉시 공간 이동',
+    effect: '사용 시 어디서든 7층 복도로 즉시 공간 이동',
     source: '소비품 제작대(C)에서 제작',
     recipe: '단단한 목재 1개 + 향긋한 허브 2개 + 15G'
   },

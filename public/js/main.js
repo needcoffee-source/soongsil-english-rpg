@@ -261,7 +261,7 @@ const STORE_BUY_ITEMS = [
     name: '귀환 주문서',
     icon: '📜',
     price: 100,
-    desc: '사용 시 모든 장소에서 안전한 7층 복도로 즉시 공간 이동',
+    desc: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동',
     badge: '귀환 비전',
     badgeColor: '#0284c7',
     meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' }
@@ -1339,7 +1339,7 @@ class MainApp {
         } else {
           this.showGameDialog(
             '이상대 선생님',
-            `"안녕! 1학년 1반 담임 이상대 선생님이다. 👨‍🏫\n\n🎉 오오! 1차 관문 보스 [가죽 골렘]을 멋지게 토벌하고 [🪪 엘리베이터 작동권]을 얻었구나! 대단하다! 👏\n덕분에 고장났던 중앙 엘리베이터를 다시 가동할 수 있게 되었단다.\n\n⚠️ [엘리베이터 이용 및 운동장 경고]\n가방(I)에 [🪪 엘리베이터 작동권]을 소지한 상태로 통행료 10G(골드)를 지불하면 운동장으로 내려갈 수 있단다. (장신구 칸에 따로 착용하지 않아도 돼!)\n\n운동장 농구장과 풋살장에서 거친 몬스터들을 물리쳐 농구가죽과 풋살가죽을 모으면 2티어 가죽 장비를 제작할 수 있단다!\n\n골드가 충분히 모이고 작동권을 소지하고 있다면 엘리베이터 앞에서 SPACE를 눌러보렴."`,
+            `"안녕! 1학년 1반 담임 이상대 선생님이다. 👨‍🏫\n\n🎉 오오! 1차 관문 보스 [가죽 골렘]을 멋지게 토벌하고 [🪪 엘리베이터 작동권]을 얻었구나! 대단하다! 👏\n덕분에 고장났던 중앙 엘리베이터를 다시 가동할 수 있게 되었단다.\n\n⚠️ [엘리베이터 이용 및 운동장 경고]\n가방(I)에 [🪪 엘리베이터 작동권]을 소지한 상태로 통행료 15G(골드)를 지불하면 운동장으로 내려갈 수 있단다. (장신구 칸에 따로 착용하지 않아도 돼!)\n\n운동장 농구장과 풋살장에서 거친 몬스터들을 물리쳐 농구가죽과 풋살가죽을 모으면 2티어 가죽 장비를 제작할 수 있단다!\n\n골드가 충분히 모이고 작동권을 소지하고 있다면 엘리베이터 앞에서 SPACE를 눌러보렴."`,
             '👨‍🏫'
           );
           return;
@@ -4080,7 +4080,7 @@ class MainApp {
         btn.style.opacity = '1';
         btn.style.pointerEvents = 'auto';
         if (tag) {
-          tag.innerText = (this.playerData && this.playerData.isTeacher) ? '이동 (무료)' : '10G 소모 ➔';
+          tag.innerText = (this.playerData && this.playerData.isTeacher) ? '이동 (무료)' : '15G 소모 ➔';
         }
       }
 
@@ -4107,15 +4107,15 @@ class MainApp {
     this._isElevatorTraveling = true;
     setTimeout(() => { this._isElevatorTraveling = false; }, 800);
 
-    // 엘리베이터 이용료 (무조건 1회 이용 시 10G 지출, 교사는 무료)
+    // 엘리베이터 이용료 (무조건 1회 이용 시 15G 지출, 교사는 무료)
     if (!this.playerData.isTeacher) {
-      if (this.playerData.gold < 10) {
+      if (this.playerData.gold < 15) {
         if (window.AudioManager && window.AudioManager.playDeny) window.AudioManager.playDeny();
-        this.showToast(`🪙 엘리베이터 이용료 10G가 부족합니다! (보유: ${this.playerData.gold}G)`, 'error');
+        this.showToast(`🪙 엘리베이터 이용료 15G가 부족합니다! (보유: ${this.playerData.gold}G)`, 'error');
         return;
       }
-      this.addGold(-10);
-      this.showToast('🛗 엘리베이터 이용료 10G를 지불했습니다.', 'info');
+      this.addGold(-15);
+      this.showToast('🛗 엘리베이터 이용료 15G를 지불했습니다.', 'info');
     }
 
     if (this.engine && this.engine.fade && this.engine.fade.phase === 'none') {
@@ -5341,7 +5341,11 @@ class MainApp {
       }
     });
 
-    // 🧭 Roadmap & 📖 Codex Top Quick Buttons
+    // 🗺️ Campus Map, 🧭 Roadmap & 📖 Codex Top Quick Buttons
+    const btnCampusMap = document.getElementById('btn-open-campus-map');
+    if (btnCampusMap) {
+      btnCampusMap.addEventListener('click', () => this.openCampusMapModal());
+    }
     const btnRoadmap = document.getElementById('btn-open-roadmap');
     if (btnRoadmap) {
       btnRoadmap.addEventListener('click', () => this.openRoadmapModal());
@@ -8236,20 +8240,20 @@ class MainApp {
       if (window.RPGDialog) {
         window.RPGDialog.show(
           '📜 귀환 주문서',
-          '🌀 귀환 주문서의 마력이 발동하여\n안전한 7층 본관 복도로 즉시 공간 이동했습니다!',
+          '🌀 귀환 주문서의 마력이 발동하여\n7층 본관 복도로 즉시 공간 이동했습니다!',
           '✨'
         );
       } else {
-        alert('🌀 안전한 7층 복도로 귀환했습니다!');
+        alert('🌀 7층 복도로 귀환했습니다!');
       }
 
-      this.showToast('🌀 안전한 7층 복도로 즉시 귀환했습니다!', 'success');
+      this.showToast('🌀 7층 복도로 즉시 귀환했습니다!', 'success');
     };
 
     if (window.RPGDialog) {
       window.RPGDialog.confirm(
         '📜 귀환 주문서 사용',
-        '귀환 주문서를 사용하여 안전한 7층 복도로 즉시 공간 이동하시겠습니까?',
+        '귀환 주문서를 사용하여 7층 복도로 즉시 공간 이동하시겠습니까?',
         '🌀',
         () => executeReturn(),
         null,
@@ -8283,16 +8287,21 @@ class MainApp {
 
     modal.classList.remove('hidden');
 
-    const destButtons = modal.querySelectorAll('.btn-teleport-dest');
-    destButtons.forEach(btn => {
-      if (!btn._bound) {
-        btn._bound = true;
-        btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-target');
-          if (target) this.executeTeleport(target);
-        });
-      }
-    });
+    const scroll = (this.playerData && this.playerData.inventory)
+      ? this.playerData.inventory.find(i => i.item === 'item_teleport_scroll')
+      : null;
+    const countBadge = document.getElementById('teleport-scroll-count-badge');
+    if (countBadge) {
+      countBadge.innerText = `보유 ${(scroll && scroll.count) || 0}장`;
+    }
+
+    const mountEl = document.getElementById('teleport-campus-map-mount');
+    if (mountEl && window.CampusMapUI && typeof window.CampusMapUI.render === 'function') {
+      window.CampusMapUI.render(mountEl, this, {
+        mode: 'teleport',
+        onTeleport: (target) => this.executeTeleport(target)
+      });
+    }
 
     const btnClose = document.getElementById('btn-close-teleport-modal');
     if (btnClose && !btnClose._bound) {
@@ -8315,14 +8324,14 @@ class MainApp {
 
   executeTeleport(target) {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
-      alert('💀 기절한 상태에서는 순간이동 주문서를 사용할 수 없습니다!');
+      this.showToast('💀 기절 상태에서는 순간이동 주문서를 사용할 수 없습니다!', 'error');
       this.closeTeleportModal();
       return;
     }
 
     const scroll = this.playerData.inventory.find(i => i.item === 'item_teleport_scroll');
     if (!scroll || scroll.count <= 0) {
-      alert('📜 보유 중인 순간이동 주문서가 없습니다.\n소비품 제작대에서 제작할 수 있습니다.');
+      this.showToast('📜 보유 중인 순간이동 주문서가 없습니다. (소비품 제작대에서 제작 가능)', 'error');
       this.closeTeleportModal();
       return;
     }
@@ -12833,6 +12842,44 @@ class MainApp {
 // =========================================================================
   // 🧭 PROGRESSION ROADMAP MODAL (진행 매뉴얼)
   // =========================================================================
+  openCampusMapModal() {
+    const modal = document.getElementById('modal-campus-map');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+
+    const mountEl = document.getElementById('campus-map-mount');
+    if (mountEl && window.CampusMapUI && typeof window.CampusMapUI.render === 'function') {
+      const res = window.CampusMapUI.render(mountEl, this, { mode: 'view' });
+      const questPill = document.getElementById('campus-map-quest-pill');
+      if (questPill) {
+        if (res && res.questData && res.questData.activeTitle) {
+          questPill.innerText = `❗ ${res.questData.activeTitle}`;
+          questPill.style.display = 'inline-block';
+        } else {
+          questPill.style.display = 'none';
+        }
+      }
+    }
+
+    const btnClose = document.getElementById('btn-close-campus-map');
+    if (btnClose && !btnClose._bound) {
+      btnClose._bound = true;
+      btnClose.addEventListener('click', () => this.closeCampusMapModal());
+    }
+
+    if (!modal._bgBound) {
+      modal._bgBound = true;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) this.closeCampusMapModal();
+      });
+    }
+  }
+
+  closeCampusMapModal() {
+    const modal = document.getElementById('modal-campus-map');
+    if (modal) modal.classList.add('hidden');
+  }
+
   openRoadmapModal() {
     const modal = document.getElementById('modal-roadmap');
     if (!modal) return;

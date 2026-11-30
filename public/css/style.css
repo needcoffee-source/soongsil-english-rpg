@@ -3218,3 +3218,213 @@ body, html {
     gap: 6px;
   }
 }
+
+/* ========================================================
+   CAMPUS MINIMAP SVG MODAL & TELEPORT MAP STYLES
+   ======================================================== */
+@keyframes campusDashFlow {
+  to { stroke-dashoffset: -24; }
+}
+@keyframes campusPulseRing {
+  0% { transform: scale(0.9); opacity: 0.72; }
+  75% { transform: scale(1.7); opacity: 0; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@keyframes campusBouncePin {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3.5px); }
+}
+
+.campus-map-modal-box {
+  max-width: 780px;
+  width: 94%;
+  max-height: 90vh;
+  overflow-y: auto;
+  border: 2.5px solid #38bdf8;
+  background: linear-gradient(180deg, #0f172a, #1e293b);
+  color: #f8fafc;
+  padding: 16px 18px;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.72);
+}
+.campus-map-modal-box.teleport-theme {
+  border-color: #8b5cf6;
+  background: linear-gradient(180deg, #1e1b4b, #0f172a);
+}
+.campus-map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1.5px solid #334155;
+}
+.campus-map-modal-box.teleport-theme .campus-map-header {
+  border-bottom-color: #4338ca;
+}
+.campus-map-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.campus-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  flex-wrap: wrap;
+}
+.campus-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.campus-dot-player {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #38bdf8;
+  display: inline-block;
+}
+.campus-dot-quest {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  display: inline-block;
+}
+.campus-dot-portal {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  background: #0f172a;
+  display: inline-block;
+}
+.campus-map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+.campus-route-line {
+  stroke-dasharray: 6 5;
+  animation: campusDashFlow 0.85s linear infinite;
+}
+.campus-player-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: campusPulseRing 1.6s ease-out infinite;
+}
+.campus-quest-pin {
+  animation: campusBouncePin 1.05s ease-in-out infinite;
+}
+.campus-zone-hit {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.campus-zone-hit:hover {
+  opacity: 0.9;
+}
+.campus-map-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid #334155;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.campus-map-footer-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.campus-zone-info {
+  font-weight: 800;
+  color: #f8fafc;
+}
+.campus-badge-here {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid #38bdf8;
+  color: #7dd3fc;
+  font-weight: 700;
+  font-size: 11px;
+}
+.campus-badge-lock {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid #475569;
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 11px;
+}
+.campus-badge-quest {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 11px;
+}
+.campus-route-text {
+  color: #94a3b8;
+}
+.campus-route-text b {
+  color: #e2e8f0;
+  font-weight: 700;
+}
+.btn-campus-teleport-go {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1.5px solid #a78bfa;
+  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.4);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.btn-campus-teleport-go:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-campus-teleport-go:active {
+  transform: translateY(0);
+}
+.campus-teleport-blocked-hint {
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .campus-map-modal-box {
+    width: 97%;
+    padding: 12px;
+  }
+  .btn-campus-teleport-go {
+    width: 100%;
+    text-align: center;
+  }
+}
+

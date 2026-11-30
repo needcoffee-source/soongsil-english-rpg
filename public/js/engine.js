@@ -6316,7 +6316,7 @@ class GameEngine {
       return {
         state: 'ready',
         name: '중앙 엘리베이터 (가동 중)',
-        prompt: '운동장으로 이동 (10G)',
+        prompt: '운동장으로 이동 (15G)',
         ledText: '[ 7F 가동 ]',
         ledColor: '#10b981'
       };

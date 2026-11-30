@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=286">
+  <link rel="manifest" href="/manifest.json?v=287">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=286">
+  <link rel="stylesheet" href="css/style.css?v=287">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -32,6 +32,7 @@
         <span id="hud-location" class="location-tag">1학년 복도</span>
         <span id="current-floor-tag" class="floor-pill">시즌 1 (v2.0)</span>
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+          <button id="btn-open-campus-map" class="btn-top-quick" title="숭실 캠퍼스 지도 (미니맵)">🗺️ 지도</button>
           <button id="btn-open-roadmap" class="btn-top-quick" title="진행 매뉴얼 (핵심 공략 로드맵)">🧭 매뉴얼</button>
           <button id="btn-open-codex" class="btn-top-quick" title="숭실백과사전 (아이템 & 제작 정보)">📖 숭실백과사전</button>
           <button id="btn-toggle-sound" class="btn-sound-toggle" title="8비트 소리 켜기/끄기">🔊</button>
@@ -1022,7 +1023,7 @@
           <div>
             <div style="font-size: 15px; font-weight: 900; color: #4ade80;">🏫 7층 — 1학년 복도</div>
           </div>
-          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #14532d; color: #bbf7d0; font-weight: 800;">10G 소모 ➔</span>
+          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #14532d; color: #bbf7d0; font-weight: 800;">15G 소모 ➔</span>
         </button>
 
         <!-- 6층 -->
@@ -1030,7 +1031,7 @@
           <div>
             <div style="font-size: 15px; font-weight: 900; color: #c084fc;">🏛️ 6층 — 교무실 & 2학년 구역</div>
           </div>
-          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #581c87; color: #e9d5ff; font-weight: 800;">10G 소모 ➔</span>
+          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #581c87; color: #e9d5ff; font-weight: 800;">15G 소모 ➔</span>
         </button>
 
         <!-- 5층 -->
@@ -1038,7 +1039,7 @@
           <div>
             <div style="font-size: 15px; font-weight: 900; color: #38bdf8;">🌟 5층 — 진로상담실</div>
           </div>
-          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #075985; color: #bae6fd; font-weight: 800;">10G 소모 ➔</span>
+          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #075985; color: #bae6fd; font-weight: 800;">15G 소모 ➔</span>
         </button>
 
         <!-- 3층 -->
@@ -1046,7 +1047,7 @@
           <div>
             <div style="font-size: 15px; font-weight: 900; color: #34d399;">🏥 3층 — 보건실 & Wee클래스</div>
           </div>
-          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #064e3b; color: #a7f3d0; font-weight: 800;">10G 소모 ➔</span>
+          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #064e3b; color: #a7f3d0; font-weight: 800;">15G 소모 ➔</span>
         </button>
 
         <!-- 2층 -->
@@ -1054,7 +1055,7 @@
           <div>
             <div style="font-size: 15px; font-weight: 900; color: #38bdf8;">📚 2층 — 도서관</div>
           </div>
-          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #0c4a6e; color: #bae6fd; font-weight: 800;">10G 소모 ➔</span>
+          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #0c4a6e; color: #bae6fd; font-weight: 800;">15G 소모 ➔</span>
         </button>
 
         <!-- 운동장 -->
@@ -1062,78 +1063,29 @@
           <div>
             <div style="font-size: 15px; font-weight: 900; color: #fbbf24;">⚽ 지상 — 숭실 야외 운동장</div>
           </div>
-          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #78350f; color: #fef08a; font-weight: 800;">10G 소모 ➔</span>
+          <span class="elevator-tag" style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #78350f; color: #fef08a; font-weight: 800;">15G 소모 ➔</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- 4-G3. Modal: Teleport Scroll (순간이동 주문서 목적지 선택) -->
+  <!-- 4-G3. Modal: Teleport Scroll (순간이동 주문서 SVG 미니맵 목적지 선택) -->
   <div id="modal-teleport" class="modal-overlay hidden" style="z-index: 136;">
-    <div class="modal-box" style="max-width: 460px; width: 92%; border: 3px solid #8b5cf6; background: linear-gradient(180deg, #1e1b4b, #0f172a); color: #fff; padding: 22px 20px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.7);">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid #4338ca; padding-bottom: 10px;">
-        <h2 style="font-size: 19px; font-weight: 900; color: #f8fafc; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <span>🌀</span> 순간이동 주문서
+    <div class="campus-map-modal-box teleport-theme">
+      <div class="campus-map-header">
+        <h2 class="campus-map-title">
+          <span>🌀</span>
+          <span>순간이동 주문서</span>
+          <span id="teleport-scroll-count-badge" style="font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: rgba(139, 92, 246, 0.25); border: 1px solid #a78bfa; color: #ddd6fe;">보유 0장</span>
         </h2>
-        <button id="btn-close-teleport-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer;">✕</button>
+        <div class="campus-map-legend">
+          <span class="campus-legend-item"><span class="campus-dot-player"></span><span>내 위치</span></span>
+          <span class="campus-legend-item"><span class="campus-dot-quest">!</span><span>퀘스트</span></span>
+          <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>입구 포털</span></span>
+          <button id="btn-close-teleport-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px;">✕</button>
+        </div>
       </div>
-      <p style="font-size: 12.5px; color: #cbd5e1; margin: 0 0 14px;">
-        이동할 목적지를 선택하세요. <b>순간이동 주문서 1장</b>이 소모됩니다.
-      </p>
-
-      <div style="font-size: 12px; font-weight: 800; color: #a5b4fc; margin-bottom: 6px;">🏢 학교 본관 복도</div>
-      <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;" id="teleport-hallway-list">
-        <!-- 7층 복도 -->
-        <button class="btn-teleport-dest" data-target="floor_7" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #22c55e; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #4ade80;">🏫 7층 복도</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #14532d; color: #bbf7d0; font-weight: 800;">이동 ➔</span>
-        </button>
-
-        <!-- 6층 복도 -->
-        <button class="btn-teleport-dest" data-target="floor_6" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #a855f7; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #c084fc;">🏛️ 6층 복도</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #581c87; color: #e9d5ff; font-weight: 800;">이동 ➔</span>
-        </button>
-
-        <!-- 5층 복도 -->
-        <button class="btn-teleport-dest" data-target="floor_5" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #38bdf8; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #38bdf8;">🌟 5층 복도</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #075985; color: #bae6fd; font-weight: 800;">이동 ➔</span>
-        </button>
-
-        <!-- 3층 복도 -->
-        <button class="btn-teleport-dest" data-target="floor_3" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #10b981; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #34d399;">🏥 3층 복도 (보건실 & Wee클래스)</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #064e3b; color: #a7f3d0; font-weight: 800;">이동 ➔</span>
-        </button>
-
-        <!-- 2층 도서관 -->
-        <button class="btn-teleport-dest" data-target="floor_2" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #0284c7; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #38bdf8;">📚 2층 도서관</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #0c4a6e; color: #bae6fd; font-weight: 800;">이동 ➔</span>
-        </button>
-      </div>
-
-      <div style="font-size: 12px; font-weight: 800; color: #fcd34d; margin-bottom: 6px;">⚽ 야외 운동장 구역</div>
-      <div style="display: flex; flex-direction: column; gap: 8px;" id="teleport-playground-list">
-        <!-- 농구장 -->
-        <button class="btn-teleport-dest" data-target="court_basketball" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #f97316; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #fb923c;">🏀 농구장</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #7c2d12; color: #fed7aa; font-weight: 800;">이동 ➔</span>
-        </button>
-
-        <!-- 풋살장 -->
-        <button class="btn-teleport-dest" data-target="court_futsal" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #10b981; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #34d399;">⚽ 풋살장</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #064e3b; color: #a7f3d0; font-weight: 800;">이동 ➔</span>
-        </button>
-
-        <!-- 축구장 -->
-        <button class="btn-teleport-dest" data-target="field_soccer" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(30, 41, 59, 0.9); border: 1.5px solid #eab308; border-radius: 10px; color: #fff; cursor: pointer; text-align: left;">
-          <div style="font-size: 15px; font-weight: 900; color: #facc15;">🏟️ 축구장</div>
-          <span style="font-size: 11.5px; padding: 4px 10px; border-radius: 6px; background: #713f12; color: #fef08a; font-weight: 800;">이동 ➔</span>
-        </button>
-      </div>
+      <div id="teleport-campus-map-mount"></div>
     </div>
   </div>
 
@@ -2227,21 +2179,42 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=286"></script>
-  <script src="js/dialog.js?v=286"></script>
+  <script src="js/audio.js?v=287"></script>
+  <script src="js/dialog.js?v=287"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=286"></script>
-  <script src="js/engine.js?v=286"></script>
-  <script src="js/quiz.js?v=286"></script>
-  <script src="js/crafting.js?v=286"></script>
-  <script src="js/network.js?v=286"></script>
-  <script src="js/acid_rain.js?v=286"></script>
-  <script src="js/brawl_ball.js?v=286"></script>
-  <script src="js/uphill_rush.js?v=286"></script>
-  <script src="js/codex_data.js?v=286"></script>
-  <script src="js/quests_data.js?v=286"></script>
-  <script src="js/main.js?v=286"></script>
+  <script src="js/world.js?v=287"></script>
+  <script src="js/engine.js?v=287"></script>
+  <script src="js/quiz.js?v=287"></script>
+  <script src="js/crafting.js?v=287"></script>
+  <script src="js/network.js?v=287"></script>
+  <script src="js/acid_rain.js?v=287"></script>
+  <script src="js/brawl_ball.js?v=287"></script>
+  <script src="js/uphill_rush.js?v=287"></script>
+  <script src="js/codex_data.js?v=287"></script>
+  <script src="js/quests_data.js?v=287"></script>
+  <script src="js/campus_map.js?v=287"></script>
+  <script src="js/main.js?v=287"></script>
+
+  <!-- 4-I0. Modal: Campus SVG Minimap (숭실 캠퍼스 지도) -->
+  <div id="modal-campus-map" class="modal-overlay hidden" style="z-index: 140;">
+    <div class="campus-map-modal-box">
+      <div class="campus-map-header">
+        <h2 class="campus-map-title">
+          <span>🗺️</span>
+          <span>숭실 캠퍼스 지도</span>
+          <span id="campus-map-quest-pill" style="display: none; font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: rgba(250, 204, 21, 0.16); border: 1px solid #facc15; color: #fde047;"></span>
+        </h2>
+        <div class="campus-map-legend">
+          <span class="campus-legend-item"><span class="campus-dot-player"></span><span>내 위치</span></span>
+          <span class="campus-legend-item"><span class="campus-dot-quest">!</span><span>미완료 퀘스트</span></span>
+          <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>입구 포털</span></span>
+          <button id="btn-close-campus-map" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px;">✕</button>
+        </div>
+      </div>
+      <div id="campus-map-mount"></div>
+    </div>
+  </div>
 
   <!-- 4-I. Modal: Progression Manual (진행 매뉴얼) -->
   <div id="modal-roadmap" class="modal-overlay hidden" style="z-index: 140;">
