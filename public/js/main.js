@@ -4565,7 +4565,7 @@ class MainApp {
         id: 'equip_wood_armor',
         name: '나무갑옷',
         icon: '🛡️',
-        meta: { type: 'equipment', slot: 'armor', stats: { atk: 0, def: 15, hp: 15 }, effect: '방어력 +15, 체력 +15' }
+        meta: { type: 'equipment', slot: 'armor', stats: { atk: 0, def: 12, hp: 15 }, effect: '방어력 +12, 체력 +15' }
       };
     } else if (type === 'helmet') {
       chosenItem = {

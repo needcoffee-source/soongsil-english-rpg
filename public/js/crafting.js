@@ -43,12 +43,32 @@ class CraftingManager {
     }
   }
 
+  sortHeritageTier4First(list) {
+    if (!Array.isArray(list)) return [];
+    const tierRank = (r) => {
+      if (!r || !r.id) return 99;
+      if (r.id.startsWith('recipe_heritage_')) return 1;
+      if (r.id.startsWith('recipe_immortal_')) return 2;
+      return 0;
+    };
+    const indexed = list.map((r, idx) => ({ r, idx }));
+    indexed.sort((a, b) => {
+      const ra = tierRank(a.r);
+      const rb = tierRank(b.r);
+      // Keep Tier 4 heritage before Tier 5 immortal whenever both appear
+      if (ra > 0 && rb > 0 && ra !== rb) return ra - rb;
+      return a.idx - b.idx;
+    });
+    return indexed.map(item => item.r);
+  }
+
   getFilteredRecipes() {
     if (!this.recipes) return [];
-    if (!this.currentCategory) return this.recipes;
+    if (!this.currentCategory) return this.sortHeritageTier4First(this.recipes);
     if (this.currentCategory === 'heritage' || this.currentCategory === 'history_altar') {
-      // 🏛️ 숭실 역사관 신비한 제단: 1897 헤리티지(4티어) & 불멸의 열정(5티어) 세트 제작
-      return this.recipes.filter(r => r.category === 'heritage' || r.id.startsWith('recipe_heritage_') || r.id.startsWith('recipe_immortal_'));
+      // 🏛️ 숭실 역사관 신비한 제단: 1897 헤리티지(4티어) 위 -> 불멸의 열정(5티어) 아래
+      const filtered = this.recipes.filter(r => r.category === 'heritage' || r.id.startsWith('recipe_heritage_') || r.id.startsWith('recipe_immortal_'));
+      return this.sortHeritageTier4First(filtered);
     }
     if (this.currentCategory === 'equipment') {
       // 🔨 복도 장비 제작대: 나무, 가죽, 청동 장비(1~3티어)만 제작 가능
@@ -64,7 +84,7 @@ class CraftingManager {
       if (category === 'equipment') {
         headerTitle.innerHTML = '🔨 숭실 장비 제작대 (Equipment Crafting)';
       } else if (category === 'heritage' || category === 'history_altar') {
-        headerTitle.innerHTML = '🏛️ 숭실 역사관 신비한 제단 (헤리티지 & 5티어 불멸 세트)';
+        headerTitle.innerHTML = '🏛️ 숭실 역사관 신비한 제단';
       } else if (category === 'potion') {
         headerTitle.innerHTML = '🧪 숭실 소비품 제작대 (Consumable Crafting Station)';
       } else if (category === 'accessory') {

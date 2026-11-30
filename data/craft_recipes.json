@@ -424,6 +424,156 @@
     "requiredLevel": 5
   },
   {
+    "id": "recipe_heritage_sword",
+    "name": "1897 숭실 헤리티지 소드 (1897 Heritage Sword)",
+    "category": "heritage",
+    "description": "[4티어 무기] 숭실 127년의 역사와 불멸의 사명이 깃든 최강의 성검입니다.",
+    "icon": "⚔️",
+    "gradeLevel": 1,
+    "requiredGold": 800,
+    "requiredItems": [
+      {
+        "item": "item_history_essence",
+        "name": "🏛️ 숭실 역사의 정수",
+        "count": 5
+      },
+      {
+        "item": "item_unyielding_stone",
+        "name": "💎 꺾이지 않는 사명석",
+        "count": 3
+      }
+    ],
+    "unscramble": {
+      "korean": "역사를 기억하는 자가 더 밝은 미래를 만듭니다.",
+      "words": [
+        "Those",
+        "who",
+        "remember",
+        "history",
+        "will",
+        "build",
+        "a",
+        "brighter",
+        "future."
+      ],
+      "correct": "Those who remember history will build a brighter future."
+    },
+    "result": {
+      "item": "equip_heritage_blade",
+      "name": "1897 숭실 헤리티지 소드",
+      "icon": "⚔️",
+      "type": "equipment",
+      "slot": "weapon",
+      "stats": {
+        "atk": 45,
+        "def": 0,
+        "hp": 35
+      },
+      "effect": "4티어 무기 · 공격력 +45, 체력 +35"
+    },
+    "requiredLevel": 10
+  },
+  {
+    "id": "recipe_heritage_helmet",
+    "name": "1897 숭실 헤리티지 투구 (1897 Heritage Helmet)",
+    "category": "heritage",
+    "description": "[4티어 투구] 숭실 120년의 유구한 민족정신과 신앙의 가호가 깃든 성스러운 투구입니다.",
+    "icon": "👑",
+    "gradeLevel": 1,
+    "requiredGold": 500,
+    "requiredItems": [
+      {
+        "item": "item_history_essence",
+        "name": "🏛️ 숭실 역사의 정수",
+        "count": 4
+      },
+      {
+        "item": "item_unyielding_stone",
+        "name": "💎 꺾이지 않는 사명석",
+        "count": 2
+      }
+    ],
+    "unscramble": {
+      "korean": "진정한 지혜는 우리의 뿌리를 존중하는 것에서 시작된다.",
+      "words": [
+        "True",
+        "wisdom",
+        "begins",
+        "with",
+        "respect",
+        "for",
+        "our",
+        "roots."
+      ],
+      "correct": "True wisdom begins with respect for our roots."
+    },
+    "result": {
+      "item": "equip_heritage_helmet",
+      "name": "1897 숭실 헤리티지 투구",
+      "icon": "👑",
+      "type": "equipment",
+      "slot": "helmet",
+      "stats": {
+        "atk": 0,
+        "def": 20,
+        "hp": 35
+      },
+      "effect": "4티어 투구 · 방어력 +20, 체력 +35"
+    },
+    "requiredLevel": 10
+  },
+  {
+    "id": "recipe_heritage_armor",
+    "name": "1897 숭실 헤리티지 갑옷 (1897 Heritage Armor)",
+    "category": "heritage",
+    "description": "[4티어 갑옷] 어떠한 탄압과 시련에도 굴하지 않는 불굴의 숭실 혼이 깃든 전설의 갑옷입니다.",
+    "icon": "🛡️",
+    "gradeLevel": 1,
+    "requiredGold": 500,
+    "requiredItems": [
+      {
+        "item": "item_history_essence",
+        "name": "🏛️ 숭실 역사의 정수",
+        "count": 5
+      },
+      {
+        "item": "item_unyielding_stone",
+        "name": "💎 꺾이지 않는 사명석",
+        "count": 3
+      }
+    ],
+    "unscramble": {
+      "korean": "우리는 믿음과 용기의 토대 위에서 굳건히 서 있습니다.",
+      "words": [
+        "We",
+        "stand",
+        "strong",
+        "on",
+        "the",
+        "foundation",
+        "of",
+        "faith",
+        "and",
+        "courage."
+      ],
+      "correct": "We stand strong on the foundation of faith and courage."
+    },
+    "result": {
+      "item": "equip_heritage_armor",
+      "name": "1897 숭실 헤리티지 갑옷",
+      "icon": "🛡️",
+      "type": "equipment",
+      "slot": "armor",
+      "stats": {
+        "atk": 0,
+        "def": 25,
+        "hp": 35
+      },
+      "effect": "4티어 갑옷 · 방어력 +25, 체력 +35"
+    },
+    "requiredLevel": 10
+  },
+  {
     "id": "recipe_immortal_sword",
     "name": "불멸의 열정 대검 (Immortal Passion Blade)",
     "category": "heritage",
@@ -600,156 +750,6 @@
       "effect": "5티어 갑옷 · 방어력 +30, 체력 +35 (Lv.12 이상)"
     },
     "requiredLevel": 12
-  },
-  {
-    "id": "recipe_heritage_sword",
-    "name": "1897 숭실 헤리티지 소드 (1897 Heritage Sword)",
-    "category": "heritage",
-    "description": "[4티어 무기] 숭실 127년의 역사와 불멸의 사명이 깃든 최강의 성검입니다.",
-    "icon": "⚔️",
-    "gradeLevel": 1,
-    "requiredGold": 800,
-    "requiredItems": [
-      {
-        "item": "item_history_essence",
-        "name": "🏛️ 숭실 역사의 정수",
-        "count": 5
-      },
-      {
-        "item": "item_unyielding_stone",
-        "name": "💎 꺾이지 않는 사명석",
-        "count": 3
-      }
-    ],
-    "unscramble": {
-      "korean": "역사를 기억하는 자가 더 밝은 미래를 만듭니다.",
-      "words": [
-        "Those",
-        "who",
-        "remember",
-        "history",
-        "will",
-        "build",
-        "a",
-        "brighter",
-        "future."
-      ],
-      "correct": "Those who remember history will build a brighter future."
-    },
-    "result": {
-      "item": "equip_heritage_blade",
-      "name": "1897 숭실 헤리티지 소드",
-      "icon": "⚔️",
-      "type": "equipment",
-      "slot": "weapon",
-      "stats": {
-        "atk": 45,
-        "def": 0,
-        "hp": 35
-      },
-      "effect": "4티어 무기 · 공격력 +45, 체력 +35"
-    },
-    "requiredLevel": 10
-  },
-  {
-    "id": "recipe_heritage_helmet",
-    "name": "1897 숭실 헤리티지 투구 (1897 Heritage Helmet)",
-    "category": "heritage",
-    "description": "[4티어 투구] 숭실 120년의 유구한 민족정신과 신앙의 가호가 깃든 성스러운 투구입니다.",
-    "icon": "👑",
-    "gradeLevel": 1,
-    "requiredGold": 500,
-    "requiredItems": [
-      {
-        "item": "item_history_essence",
-        "name": "🏛️ 숭실 역사의 정수",
-        "count": 4
-      },
-      {
-        "item": "item_unyielding_stone",
-        "name": "💎 꺾이지 않는 사명석",
-        "count": 2
-      }
-    ],
-    "unscramble": {
-      "korean": "진정한 지혜는 우리의 뿌리를 존중하는 것에서 시작된다.",
-      "words": [
-        "True",
-        "wisdom",
-        "begins",
-        "with",
-        "respect",
-        "for",
-        "our",
-        "roots."
-      ],
-      "correct": "True wisdom begins with respect for our roots."
-    },
-    "result": {
-      "item": "equip_heritage_helmet",
-      "name": "1897 숭실 헤리티지 투구",
-      "icon": "👑",
-      "type": "equipment",
-      "slot": "helmet",
-      "stats": {
-        "atk": 0,
-        "def": 20,
-        "hp": 35
-      },
-      "effect": "4티어 투구 · 방어력 +20, 체력 +35"
-    },
-    "requiredLevel": 10
-  },
-  {
-    "id": "recipe_heritage_armor",
-    "name": "1897 숭실 헤리티지 갑옷 (1897 Heritage Armor)",
-    "category": "heritage",
-    "description": "[4티어 갑옷] 어떠한 탄압과 시련에도 굴하지 않는 불굴의 숭실 혼이 깃든 전설의 갑옷입니다.",
-    "icon": "🛡️",
-    "gradeLevel": 1,
-    "requiredGold": 500,
-    "requiredItems": [
-      {
-        "item": "item_history_essence",
-        "name": "🏛️ 숭실 역사의 정수",
-        "count": 5
-      },
-      {
-        "item": "item_unyielding_stone",
-        "name": "💎 꺾이지 않는 사명석",
-        "count": 3
-      }
-    ],
-    "unscramble": {
-      "korean": "우리는 믿음과 용기의 토대 위에서 굳건히 서 있습니다.",
-      "words": [
-        "We",
-        "stand",
-        "strong",
-        "on",
-        "the",
-        "foundation",
-        "of",
-        "faith",
-        "and",
-        "courage."
-      ],
-      "correct": "We stand strong on the foundation of faith and courage."
-    },
-    "result": {
-      "item": "equip_heritage_armor",
-      "name": "1897 숭실 헤리티지 갑옷",
-      "icon": "🛡️",
-      "type": "equipment",
-      "slot": "armor",
-      "stats": {
-        "atk": 0,
-        "def": 25,
-        "hp": 35
-      },
-      "effect": "4티어 갑옷 · 방어력 +25, 체력 +35"
-    },
-    "requiredLevel": 10
   },
   {
     "id": "recipe_forsythia_ring",

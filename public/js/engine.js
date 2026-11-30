@@ -1234,8 +1234,8 @@ class GameEngine {
             minDist = eDist;
           }
         }
-        // School Mascot Puppy (숭실이 - 1층 복도 전용 조작법 가이드)
-        if (this.mascots && (this.player.floor === 1 || !this.player.floor)) {
+        // School Mascot Puppy (숭실이 - 7층 1학년 복도 전용 조작법 가이드)
+        if (this.mascots && (this.player.floor === 7 || !this.player.floor)) {
           for (const m of this.mascots) {
             const dist = Math.hypot(m.x * 32 - this.player.x, m.y * 32 - this.player.y);
             if (dist < minDist) {
@@ -7660,7 +7660,7 @@ class GameEngine {
   }
 
   renderMascots() {
-    if (this.player.room !== 'hallway' || (this.player.floor && this.player.floor !== 1)) return;
+    if (this.player.room !== 'hallway' || (this.player.floor && this.player.floor !== 7)) return;
 
     for (const m of this.mascots) {
       const px = m.x * 32;
