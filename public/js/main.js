@@ -136,7 +136,7 @@ const ITEM_SELL_PRICES = {
   // 1. 기초 채집 재료
   'item_wood': 1, // 단단한 목재 (호칭교환 30개 = 30G 가치)
   'item_herb': 1, // 향긋한 허브 (호칭교환 30개 = 30G 가치)
-  'item_forsythia': 2, // 노란 개나리 꽃잎 (15% 드랍)
+  'item_forsythia': 2, // 노란 개나리 꽃잎 (20% 드랍)
   'item_ginkgo': 3, // 황금 은행잎 (부적 재료)
 
   // 2. 몬스터 / 보스 전리품
@@ -7935,13 +7935,13 @@ class MainApp {
       });
       dropsList.push(`⚽ 탄력있는 풋살공 가죽 x${fLeatherCount}개`);
 
-      // Forsythia Petal (15% drop rate for futsal monsters)
-      if (Math.random() * 100 < 15) {
+      // Forsythia Petal (20% drop rate for futsal monsters)
+      if (Math.random() * 100 < 20) {
         this.addItem('item_forsythia', '노란 개나리 꽃잎', 1, '🌼', {
           type: 'material',
           effect: '개나리 반지 및 주홍 물약 재료'
         });
-        dropsList.push('🌼 노란 개나리 꽃잎 1개 (15% 행운 드랍!)');
+        dropsList.push('🌼 노란 개나리 꽃잎 1개 (20% 행운 드랍!)');
       }
 
       // Elite Leather Helmet Drop (8% 대박 완제품 드랍!)
@@ -7987,13 +7987,13 @@ class MainApp {
       });
       dropsList.push(`🏀 농구공 가죽 조각 x${leatherCount}개`);
 
-      // Forsythia Petal (15% drop rate for basketball monsters)
-      if (Math.random() * 100 < 15) {
+      // Forsythia Petal (20% drop rate for basketball monsters)
+      if (Math.random() * 100 < 20) {
         this.addItem('item_forsythia', '노란 개나리 꽃잎', 1, '🌼', {
           type: 'material',
           effect: '개나리 반지 및 주홍 물약 재료'
         });
-        dropsList.push('🌼 노란 개나리 꽃잎 1개 (15% 행운 드랍!)');
+        dropsList.push('🌼 노란 개나리 꽃잎 1개 (20% 행운 드랍!)');
       }
 
       // 2-Tier Leather Shoes Drop (림 가디언 15% 완제품 드랍)

@@ -2369,7 +2369,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_kimmijin_art': {
-    minLevel: 3,
+    minLevel: 4,
     isComplete: (q, inv) => (Math.max(getServerInventoryCount(inv, 'item_forsythia'), q.forsythiaCount || 0) >= 3 && !!q.sketchbookCollected),
     cleanupItems: ['item_kimmijin_sketchbook'],
     rewards: [
@@ -2378,7 +2378,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_yosunyu_info': {
-    minLevel: 5,
+    minLevel: 3,
     isComplete: (q) => (!!q.serverInspected && !!q.usbCollected),
     cleanupItems: ['item_yosunyu_usb'],
     rewards: [
