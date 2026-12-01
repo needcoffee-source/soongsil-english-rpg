@@ -2268,10 +2268,10 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
   const sorted = Array.from(merged.values())
     .map(({ equipment, baseAtk, baseDef, ...entry }) => entry)
     .sort((a, b) =>
+      ((b.atk + b.def) - (a.atk + a.def)) ||
       (b.level - a.level) ||
       (b.exp - a.exp) ||
       (b.atk - a.atk) ||
-      (b.def - a.def) ||
       (b.gold - a.gold)
     );
 

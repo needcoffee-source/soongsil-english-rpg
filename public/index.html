@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=287">
+  <link rel="manifest" href="/manifest.json?v=288">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=287">
+  <link rel="stylesheet" href="css/style.css?v=288">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -1395,24 +1395,20 @@
 
   <!-- 4-E. Leaderboard Modal (실시간 랭킹보드 모달) -->
   <div id="modal-leaderboard" class="modal-overlay hidden" style="z-index: 110;">
-    <div class="modal-card quiz-card leaderboard-card" style="max-width: 580px; width: 94vw; border: 2.5px solid #f59e0b; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+    <div class="modal-card quiz-card leaderboard-card" style="max-width: 680px; width: 94vw; border: 2.5px solid #f59e0b; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
       <div class="modal-header" style="border-bottom: 2px solid rgba(245, 158, 11, 0.4); display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="font-size:22px;">🏆</span>
           <div>
-            <h3 style="color:#fbbf24; font-size:16.5px; margin:0;">숭실 명예의 전당 (TOP 10 랭킹보드)</h3>
-            <span style="font-size:11px; color:#94a3b8;">레벨 기준 최대 10명 · 비접속 학생 포함 (공격력·방어력 표시)</span>
+            <h3 style="color:#fbbf24; font-size:16.5px; margin:0;">숭실 명예의 전당 (TOP 10)</h3>
+            <span style="font-size:11px; color:#94a3b8;">비접속 학생 포함 · 실시간 반영</span>
           </div>
         </div>
         <button class="btn-modal-close" id="btn-close-leaderboard-x">✕</button>
       </div>
       <div class="modal-body" style="padding: 12px 14px; overflow-x: hidden;">
-        <div id="leaderboard-list-container" class="leaderboard-list">
+        <div id="leaderboard-list-container">
           <!-- Dynamically filled -->
-        </div>
-        <div id="leaderboard-my-rank" style="margin-top:10px; padding:8px 12px; background:rgba(30,58,138,0.45); border:1.5px solid #3b82f6; border-radius:8px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; font-size:12.5px;">
-          <span>내 현재 순위: <b id="my-rank-position" style="color:#60a5fa;">-위</b></span>
-          <span>내 스탯: <b id="my-rank-level" style="color:#34d399;">Lv.1</b> · <b id="my-rank-combat" style="color:#fca5a5;">⚔️ 10 · 🛡️ 2</b></span>
         </div>
       </div>
       <div class="modal-footer" style="padding: 10px 16px; justify-content: flex-end;">
@@ -2179,22 +2175,22 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=287"></script>
-  <script src="js/dialog.js?v=287"></script>
+  <script src="js/audio.js?v=288"></script>
+  <script src="js/dialog.js?v=288"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=287"></script>
-  <script src="js/engine.js?v=287"></script>
-  <script src="js/quiz.js?v=287"></script>
-  <script src="js/crafting.js?v=287"></script>
-  <script src="js/network.js?v=287"></script>
-  <script src="js/acid_rain.js?v=287"></script>
-  <script src="js/brawl_ball.js?v=287"></script>
-  <script src="js/uphill_rush.js?v=287"></script>
-  <script src="js/codex_data.js?v=287"></script>
-  <script src="js/quests_data.js?v=287"></script>
-  <script src="js/campus_map.js?v=287"></script>
-  <script src="js/main.js?v=287"></script>
+  <script src="js/world.js?v=288"></script>
+  <script src="js/engine.js?v=288"></script>
+  <script src="js/quiz.js?v=288"></script>
+  <script src="js/crafting.js?v=288"></script>
+  <script src="js/network.js?v=288"></script>
+  <script src="js/acid_rain.js?v=288"></script>
+  <script src="js/brawl_ball.js?v=288"></script>
+  <script src="js/uphill_rush.js?v=288"></script>
+  <script src="js/codex_data.js?v=288"></script>
+  <script src="js/quests_data.js?v=288"></script>
+  <script src="js/campus_map.js?v=288"></script>
+  <script src="js/main.js?v=288"></script>
 
   <!-- 4-I0. Modal: Campus SVG Minimap (숭실 캠퍼스 지도) -->
   <div id="modal-campus-map" class="modal-overlay hidden" style="z-index: 140;">

@@ -3428,3 +3428,274 @@ body, html {
   }
 }
 
+/* ========================================================
+   LEADERBOARD v3 PODIUM & 4x2 COMPACT GRID
+   ======================================================== */
+@keyframes lbGoldSheen {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  45%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+@keyframes lbSoftSheen {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  35%, 100% { transform: translateX(230%) skewX(-20deg); }
+}
+@keyframes lbTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(12deg); }
+}
+@keyframes lbCrownFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+
+.lb-podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 10px;
+  padding-top: 2px;
+}
+.lb-podium-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 10px 10px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid #334155;
+  box-sizing: border-box;
+}
+.lb-podium-card.rank-1 {
+  padding: 14px 10px;
+  background: linear-gradient(155deg, rgba(251, 191, 36, 0.24), rgba(245, 158, 11, 0.08) 55%, rgba(15, 23, 42, 0.94));
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.36), inset 0 0 12px rgba(254, 240, 138, 0.14);
+}
+.lb-podium-card.rank-2 {
+  background: linear-gradient(155deg, rgba(226, 232, 240, 0.16), rgba(148, 163, 184, 0.05) 55%, rgba(15, 23, 42, 0.92));
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 0 11px rgba(203, 213, 225, 0.22), inset 0 0 8px rgba(241, 245, 249, 0.08);
+}
+.lb-podium-card.rank-3 {
+  background: linear-gradient(155deg, rgba(251, 146, 60, 0.16), rgba(194, 65, 12, 0.06) 55%, rgba(15, 23, 42, 0.92));
+  border: 1.5px solid #fb923c;
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.20), inset 0 0 8px rgba(254, 215, 170, 0.07);
+}
+.lb-podium-card.is-me {
+  box-shadow: 0 0 0 2px #3b82f6, 0 0 16px rgba(59, 130, 246, 0.45);
+}
+.lb-podium-card.empty-slot {
+  border-style: dashed;
+  border-color: #334155;
+  color: #64748b;
+  font-size: 12px;
+  padding: 18px 8px;
+}
+.lb-sheen-gold {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: lbGoldSheen 3.1s ease-in-out infinite;
+  pointer-events: none;
+}
+.lb-sheen-silver {
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  animation: lbSoftSheen 4.4s ease-in-out 0.8s infinite;
+  pointer-events: none;
+}
+.lb-sheen-bronze {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(253, 186, 116, 0.13), transparent);
+  animation: lbSoftSheen 5.0s ease-in-out 1.6s infinite;
+  pointer-events: none;
+}
+.lb-podium-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.lb-medal-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.lb-medal-1 { background: #fcd34d; color: #0f172a; }
+.lb-medal-2 { background: #e2e8f0; color: #0f172a; }
+.lb-medal-3 { background: #fdba74; color: #0f172a; }
+.lb-crown-float {
+  display: inline-block;
+  animation: lbCrownFloat 1.8s ease-in-out infinite;
+}
+.lb-sparkle-a {
+  display: inline-block;
+  color: #fde047;
+  animation: lbTwinkle 1.7s ease-in-out infinite;
+}
+.lb-sparkle-b {
+  display: inline-block;
+  color: #fde047;
+  animation: lbTwinkle 2.1s ease-in-out 0.6s infinite;
+}
+.lb-podium-name {
+  position: relative;
+  z-index: 2;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-podium-lv {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 900;
+}
+.rank-1 .lb-podium-lv { color: #fde047; }
+.rank-2 .lb-podium-lv { color: #e2e8f0; }
+.rank-3 .lb-podium-lv { color: #fdba74; }
+.lb-podium-stats {
+  position: relative;
+  z-index: 2;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.lb-class-badge {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.lb-class-badge.cls-1 { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+.lb-class-badge.cls-2 { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); }
+.lb-class-badge.cls-3 { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+.lb-class-badge.cls-4 { background: rgba(249, 115, 22, 0.16); color: #fdba74; border-color: rgba(249, 115, 22, 0.45); }
+.lb-class-badge.cls-5 { background: rgba(236, 72, 153, 0.16); color: #f9a8d4; border-color: rgba(236, 72, 153, 0.45); }
+.lb-class-badge.cls-6 { background: rgba(234, 179, 8, 0.16); color: #fde047; border-color: rgba(234, 179, 8, 0.45); }
+
+.lb-rest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.lb-rest-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.78);
+  border: 1.5px solid #334155;
+  font-size: 12px;
+  min-width: 0;
+}
+.lb-rest-card.offline {
+  opacity: 0.74;
+}
+.lb-rest-card.is-me {
+  border-color: #3b82f6;
+  background: rgba(30, 58, 138, 0.42);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+}
+.lb-rest-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.lb-rank-num {
+  width: 28px;
+  font-weight: 900;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.lb-rest-name {
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-me-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.lb-rest-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-weight: 800;
+}
+.lb-rest-lv {
+  color: #34d399;
+}
+.lb-rest-combat {
+  color: #94a3b8;
+  font-size: 11.5px;
+}
+.lb-myrank-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(30, 58, 138, 0.48);
+  border: 1.5px solid #3b82f6;
+  font-size: 12px;
+  min-width: 0;
+}
+.lb-myrank-title {
+  font-weight: 900;
+  color: #60a5fa;
+  white-space: nowrap;
+}
+.lb-myrank-total {
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 580px) {
+  .lb-podium-grid {
+    gap: 6px;
+  }
+  .lb-rest-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+

@@ -10819,6 +10819,17 @@ class MainApp {
   // ========================================================
   // REAL-TIME LEADERBOARD TOP 10 (ONLINE + OFFLINE)
   // ========================================================
+  formatClassBadgeHtml(studentId) {
+    const sid = String(studentId || '').trim();
+    if (/^\d{5}$/.test(sid)) {
+      const grade = Number(sid[0]);
+      const cls = Number(sid.slice(1, 3));
+      const clsStyle = (cls >= 1 && cls <= 6) ? `cls-${cls}` : '';
+      return `<span class="lb-class-badge ${clsStyle}">${grade}-${cls}반</span>`;
+    }
+    return sid ? `<span class="lb-class-badge">${this.escapeHtml(sid)}</span>` : '';
+  }
+
   openLeaderboard() {
     const modal = document.getElementById('modal-leaderboard');
     if (!modal) return;
@@ -10826,13 +10837,8 @@ class MainApp {
     if (window.AudioManager) window.AudioManager.playSelect();
 
     const listEl = document.getElementById('leaderboard-list-container');
-    listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#94a3b8;">⏳ 랭킹 데이터를 불러오는 중...</div>';
-
-    document.getElementById('my-rank-position').innerText = '-위';
-    document.getElementById('my-rank-level').innerText = `Lv.${this.playerData.level || 1}`;
-    const myCombatEl = document.getElementById('my-rank-combat');
-    if (myCombatEl) {
-      myCombatEl.innerText = `⚔️ ${this.playerData.atk || 10} · 🛡️ ${this.playerData.def || 2}`;
+    if (listEl) {
+      listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#94a3b8;">⏳ 랭킹 데이터를 불러오는 중...</div>';
     }
 
     if (this.networkManager && this.networkManager.socket && this.networkManager.socket.connected) {
@@ -10863,79 +10869,123 @@ class MainApp {
   onLeaderboardData(payload) {
     const listEl = document.getElementById('leaderboard-list-container');
     if (!listEl) return;
-    listEl.innerHTML = '';
 
     const list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.list) ? payload.list : []);
     const totalCount = (payload && typeof payload.totalCount === 'number') ? payload.totalCount : list.length;
 
     if (list.length === 0) {
-      listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#94a3b8;">현재 등록된 학생 랭킹 데이터가 없습니다.</div>';
-      const myRankEl = document.getElementById('my-rank-position');
-      if (myRankEl) myRankEl.innerText = this.playerData.isTeacher ? '교사' : '-위';
+      listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#94a3b8;">현재 등록된 학생 랭킹 데이터가 없습니다.</div>';
       return;
     }
 
-    const rankIcons = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+    const top10 = list.slice(0, 10);
+    const mySid = String(this.playerData.studentId || '').trim();
+    const isEntryMe = (entry) => !this.playerData.isTeacher && (
+      (mySid && String(entry.studentId || '').trim() === mySid) ||
+      (entry.name && entry.name === this.playerData.name)
+    );
 
     let myRank = (payload && typeof payload.myRank === 'number') ? payload.myRank : -1;
-    list.slice(0, 10).forEach((entry, idx) => {
-      const sid = String(entry.studentId || '').trim();
-      const mySid = String(this.playerData.studentId || '').trim();
-      const isMe = !this.playerData.isTeacher && ((mySid && sid === mySid) || (entry.name && entry.name === this.playerData.name));
-      if (isMe && myRank <= 0) myRank = idx + 1;
+    if (myRank <= 0) {
+      const idxInTop = top10.findIndex(isEntryMe);
+      if (idxInTop >= 0) myRank = idxInTop + 1;
+    }
 
-      const isOnline = entry.isOnline !== false;
-      const row = document.createElement('div');
-      row.className = `leaderboard-item rank-${idx + 1}${isOnline ? '' : ' offline'}`;
-      if (isMe) {
-        row.style.borderColor = '#3b82f6';
-        row.style.boxShadow = '0 0 10px rgba(59, 130, 246, 0.4)';
+    const podiumOrder = [
+      { idx: 1, rankNum: 2, medalHtml: '<span class="lb-medal-pill lb-medal-2">🥈 2위</span>', sheenHtml: '<div class="lb-sheen-silver"></div>' },
+      { idx: 0, rankNum: 1, medalHtml: '<span class="lb-medal-pill lb-medal-1"><span class="lb-crown-float">👑</span> 1위</span>', sheenHtml: '<div class="lb-sheen-gold"></div>' },
+      { idx: 2, rankNum: 3, medalHtml: '<span class="lb-medal-pill lb-medal-3">🥉 3위</span>', sheenHtml: '<div class="lb-sheen-bronze"></div>' }
+    ];
+
+    const podiumHtml = podiumOrder.map((cfg) => {
+      const entry = top10[cfg.idx];
+      if (!entry) {
+        return `<div class="lb-podium-card empty-slot">${cfg.rankNum}위 공석</div>`;
       }
-
-      const icon = rankIcons[idx] || `${idx + 1}위`;
+      const isMe = isEntryMe(entry);
+      const isOnline = entry.isOnline !== false;
+      const isFirst = cfg.rankNum === 1;
       const atkVal = Number.isFinite(Number(entry.atk)) ? Number(entry.atk) : (10 + Math.max(0, (entry.level || 1) - 1));
       const defVal = Number.isFinite(Number(entry.def)) ? Number(entry.def) : (2 + Math.max(0, (entry.level || 1) - 1));
       const safeName = this.escapeHtml(entry.name || '학생');
-      const safeSid = this.escapeHtml(sid);
+      const clsBadge = this.formatClassBadgeHtml(entry.studentId);
 
-      row.innerHTML = `
-        <div class="leaderboard-left">
-          <span class="leaderboard-rank-badge">${icon}</span>
-          <div style="display:flex; align-items:center; min-width:0; overflow:hidden; flex-wrap:wrap; gap:2px;">
-            <span class="leaderboard-student-name">${safeName}</span>
-            <span class="leaderboard-student-id">(${safeSid})</span>
-            <span class="leaderboard-status-pill ${isOnline ? 'online' : 'offline'}">${isOnline ? '🟢 접속' : '⚫ 비접속'}</span>
-            ${isMe ? '<span style="font-size:10px; background:#2563eb; color:#fff; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:800; flex-shrink:0;">나</span>' : ''}
+      return `
+        <div class="lb-podium-card rank-${cfg.rankNum}${isMe ? ' is-me' : ''}">
+          ${cfg.sheenHtml}
+          <div class="lb-podium-top">
+            ${cfg.medalHtml}
+            ${clsBadge}
           </div>
-        </div>
-        <div class="leaderboard-right">
-          <span class="leaderboard-level-pill">Lv.${entry.level || 1}</span>
-          <span class="leaderboard-atk-pill" title="공격력">⚔️ ${atkVal}</span>
-          <span class="leaderboard-def-pill" title="방어력">🛡️ ${defVal}</span>
-          <span class="leaderboard-exp-pill">🪙 ${entry.gold || 0}G</span>
+          <div class="lb-podium-name">
+            ${isFirst ? '<span class="lb-sparkle-a">✦</span>' : ''}
+            <span>${isOnline ? '🟢' : '⚫'} ${safeName}</span>
+            ${isFirst ? '<span class="lb-sparkle-b">✦</span>' : ''}
+            ${isMe ? '<span class="lb-me-tag">나</span>' : ''}
+          </div>
+          <div class="lb-podium-lv">Lv.${entry.level || 1}</div>
+          <div class="lb-podium-stats">⚔️ ${atkVal} · 🛡️ ${defVal}</div>
         </div>
       `;
-      listEl.appendChild(row);
+    }).join('');
+
+    const restCards = top10.slice(3).map((entry, idx) => {
+      const rankNum = idx + 4;
+      const isMe = isEntryMe(entry);
+      const isOnline = entry.isOnline !== false;
+      const atkVal = Number.isFinite(Number(entry.atk)) ? Number(entry.atk) : (10 + Math.max(0, (entry.level || 1) - 1));
+      const defVal = Number.isFinite(Number(entry.def)) ? Number(entry.def) : (2 + Math.max(0, (entry.level || 1) - 1));
+      const safeName = this.escapeHtml(entry.name || '학생');
+      const clsBadge = this.formatClassBadgeHtml(entry.studentId);
+
+      return `
+        <div class="lb-rest-card${isOnline ? '' : ' offline'}${isMe ? ' is-me' : ''}">
+          <div class="lb-rest-left">
+            <span class="lb-rank-num">${rankNum}위</span>
+            <span>${isOnline ? '🟢' : '⚫'}</span>
+            <span class="lb-rest-name">${safeName}</span>
+            ${clsBadge}
+            ${isMe ? '<span class="lb-me-tag">나</span>' : ''}
+          </div>
+          <div class="lb-rest-right">
+            <span class="lb-rest-lv">Lv.${entry.level || 1}</span>
+            <span class="lb-rest-combat">⚔️${atkVal} 🛡️${defVal}</span>
+          </div>
+        </div>
+      `;
     });
 
-    const myRankEl = document.getElementById('my-rank-position');
-    if (myRankEl) {
-      if (this.playerData.isTeacher) {
-        myRankEl.innerText = '교사 (제외)';
-      } else if (myRank > 0) {
-        myRankEl.innerText = totalCount > 0 ? `${myRank}위 / ${totalCount}명` : `${myRank}위`;
-      } else {
-        myRankEl.innerText = totalCount > 0 ? `순위권 밖 (전체 ${totalCount}명)` : '순위권 밖';
-      }
+    // 8th slot in the 4x2 grid: My Rank Card
+    let myRankLeftHtml = '';
+    let myRankRightHtml = '';
+    if (this.playerData.isTeacher) {
+      myRankLeftHtml = `<span class="lb-myrank-title">👩‍🏫 교사 (순위 제외)</span>`;
+      myRankRightHtml = `<span class="lb-myrank-total">전체 ${totalCount}명</span>`;
+    } else {
+      const inTop10 = myRank > 0 && myRank <= 10;
+      const rankLabel = inTop10
+        ? `🏆 TOP 10 (${myRank}위)`
+        : (myRank > 0 ? `📍 내 순위 ${myRank}위` : '📍 순위권 밖');
+      myRankLeftHtml = `
+        <span class="lb-myrank-title">${rankLabel}</span>
+        <span class="lb-myrank-total">/ ${totalCount}명</span>
+      `;
+      myRankRightHtml = `
+        <span class="lb-rest-lv">Lv.${this.playerData.level || 1}</span>
+        <span class="lb-rest-combat">⚔️${this.playerData.atk || 10} 🛡️${this.playerData.def || 2}</span>
+      `;
     }
-    const myLevelEl = document.getElementById('my-rank-level');
-    if (myLevelEl) {
-      myLevelEl.innerText = `Lv.${this.playerData.level || 1}`;
-    }
-    const myCombatEl = document.getElementById('my-rank-combat');
-    if (myCombatEl) {
-      myCombatEl.innerText = `⚔️ ${this.playerData.atk || 10} · 🛡️ ${this.playerData.def || 2}`;
-    }
+    restCards.push(`
+      <div class="lb-myrank-card">
+        <div class="lb-rest-left">${myRankLeftHtml}</div>
+        <div class="lb-rest-right">${myRankRightHtml}</div>
+      </div>
+    `);
+
+    listEl.innerHTML = `
+      <div class="lb-podium-grid">${podiumHtml}</div>
+      <div class="lb-rest-grid">${restCards.join('')}</div>
+    `;
   }
 
   selectGrantTarget(socketId) {
