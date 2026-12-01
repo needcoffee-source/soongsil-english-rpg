@@ -1381,6 +1381,11 @@ class MainApp {
         return;
       }
 
+      if (npc.id === 'npc_librarian') {
+        this.handleLibrarianInteraction();
+        return;
+      }
+
       if (npc.id === 'npc_teacher_joshua' || npc.questId || (npc.name && npc.name.includes('Joshua'))) {
         this.openQuestDispatchModal(npc.questId || 'quest_joshua_intro');
         return;
@@ -1665,6 +1670,10 @@ class MainApp {
     } else if (target.type === 'cafeteria') {
       this.handleCafeteriaEntranceInteraction();
     } else if (target.type === 'cafeteria_serving') {
+      if (this.isMysteryMenuClueActive(1)) {
+        this.handleMysteryMenuClue1();
+        return;
+      }
       const msg = `"위생적인 스테인리스 온장 배식대에서 김이 모락모락 피어오릅니다.\n따끈따끈한 쌀밥과 얼큰한 국, 노릇노릇하게 갓 튀겨진 돈까스와 신선한 샐러드가 식욕을 돋웁니다."`;
       if (window.RPGDialog) window.RPGDialog.show('급식 배부대', msg, '🍱');
       else alert(msg);
@@ -1871,6 +1880,14 @@ class MainApp {
       this.handleWeeMailboxInteraction();
     } else if (target.type === 'wee_emotion_board') {
       this.handleWeeEmotionBoardInteraction();
+    } else if (target.type === 'mystery_menu_clue2') {
+      this.handleMysteryMenuClue2();
+    } else if (target.type === 'mystery_menu_clue3') {
+      this.handleMysteryMenuClue3();
+    } else if (target.type === 'mystery_letter_clue2') {
+      this.handleMysteryLetterClue2();
+    } else if (target.type === 'mystery_letter_clue3') {
+      this.handleMysteryLetterClue3();
     }
   }
 
@@ -2372,7 +2389,7 @@ class MainApp {
         window.AudioManager.playFanfare();
       }
 
-      const finalMsg = "와! 정말 대단해요, 학생! 🎉\n\n학생들이 자리에 조용히 앉아 친구들과 배려하며 맛있게 식사하고 있어요!\n우리 숭실 급식실의 평화와 질서를 되찾아 준 훌륭한 학생에게, 영양교사가 특별히 준비한 최고급 5티어 제작 재료와 보상을 선물할게요!\n\n🎁 [보상 지급 완료]\n• 🪙 100 골드 & 🌟 200 경험치\n• 🍱 정제된 영양의 정수 x2개\n• ✨ 특수 강화 스텐 조각 x1개\n\n앞으로도 급식실에서 맛있게 식사하고, 바닥에 나타난 잔반 몬스터들도 틈틈이 정화해 주세요!";
+      const finalMsg = "와! 정말 대단해요, 학생! 🎉\n\n학생들이 자리에 조용히 앉아 친구들과 배려하며 맛있게 식사하고 있어요!\n우리 숭실 급식실의 평화와 질서를 되찾아 준 훌륭한 학생에게, 영양교사가 특별히 준비한 최고급 5티어 제작 재료와 보상을 선물할게요!\n\n🎁 [보상 지급 완료]\n• 🪙 100 골드 & 🌟 200 경험치\n• 🍱 정제된 영양의 정수 x2개\n• ✨ 특수 강화 스텐 조각 x1개\n\n🕵️ 참! 그런데 방금 '오늘의 특식 메뉴표'가 감쪽같이 사라지는 사건이 발생했어요!\n조금 뒤 다시 말을 걸어 사건 의뢰를 확인해 주세요!";
       if (window.RPGDialog) window.RPGDialog.show('🎉 급식실 퀘스트 최종 완료!', finalMsg, '🏆');
       else alert(finalMsg);
       this.showToast('🏆 [급식실 퀘스트 완료] 급식실 질서 확립 완료! 5티어 재료 보상 획득!', 'success');
@@ -2380,8 +2397,64 @@ class MainApp {
       return;
     }
 
-    // Case 7: 모든 퀘스트 완료 후 일반 대화
-    const doneMsg = '"안녕하세요! 학생 덕분에 우리 숭실 급식실이 전교에서 가장 질서 있고 모범적인 식당이 되었답니다.\n\n언제나 든든하게 점심 챙겨 먹고, 바닥에 떨어진 잔반 몬스터들도 계속 정화해 주세요! 👍"';
+    // Case 7: 미스터리 사건 A (Lv.10+, 급식실 1·2단계 완료 후 연계)
+    const q3 = this.playerData.quests['quest_mystery_menu'];
+    if (!q3) {
+      const playerLv = Number(this.playerData.level) || 1;
+      const isTeacher = !!this.playerData.isTeacher;
+      if (!isTeacher && playerLv < 10) {
+        const lockMsg = `어라, 점심시간 직전인데 '오늘의 특식 메뉴표'가 감쪽같이 사라졌어요! 😱\n\n(※ Lv.10 이상부터 [미스터리 A] 사건 의뢰를 받을 수 있습니다. 현재 Lv.${playerLv})`;
+        if (window.RPGDialog) window.RPGDialog.show('🕵️ 급식지도 선생님', lockMsg, '👨‍🏫');
+        else alert(lockMsg);
+        return;
+      }
+
+      const mysteryOffer = "큰일이에요, 학생! 점심시간 직전인데 '오늘의 특식(수제 돈까스) 메뉴표'가 통째로 사라졌어요! 😱\n\n누군가 특식 냄새를 맡고 메뉴표를 물고 달아난 것 같아요!\n학교 곳곳에 남은 3가지 단서를 조사해서 진짜 범인을 찾아줄 수 있나요?\n\n1. 🍱 급식실 [급식 배부대]에서 찢어진 메뉴표 조각 조사 (단서 1)\n2. 🎧 운동장 [매점 앞]에서 목격자 음성 메모 듣기 (단서 2)\n3. 📜 본관 [7층 복도 중앙]에서 떨어진 메뉴표 귀퉁이 조사 (단서 3)\n\n🎁 [해결 보상]: 🌟 250 EXP + 🪙 180 G + 🍱 영양의 정수 x2 + ✨ 스텐 조각 x1";
+      if (window.RPGDialog) {
+        window.RPGDialog.confirm(
+          '🕵️ [미스터리 사건 A] 사라진 특식 메뉴표',
+          mysteryOffer,
+          '🕵️',
+          () => {
+            this.playerData.quests['quest_mystery_menu'] = {
+              status: 'in_progress',
+              clue1Found: false,
+              clue2Found: false,
+              clue3Found: false
+            };
+            this.showToast('🕵️ [미스터리 A 시작] 급식 배부대(단서 1)부터 조사해 보세요!', 'info');
+            this.saveProgress();
+            this.updateQuestTracker();
+          },
+          () => {},
+          '제가 범인을 찾아볼게요! (수락)',
+          '나중에 하기'
+        );
+      } else {
+        alert(mysteryOffer);
+      }
+      return;
+    }
+
+    // Case 8: 미스터리 A 진행 중 (단서 3개 미완)
+    if (q3.status === 'in_progress' && (!q3.clue1Found || !q3.clue2Found || !q3.clue3Found)) {
+      const c1 = q3.clue1Found ? '✅' : '⬜';
+      const c2 = q3.clue2Found ? '✅' : '⬜';
+      const c3 = q3.clue3Found ? '✅' : '⬜';
+      const progMsg = `아직 특식 메뉴표 사건의 단서가 다 모이지 않았어요! 🕵️\n\n${c1} [단서 1] 급식실 [🍱 급식 배부대] 메뉴표 조각 조사\n${c2} [단서 2] 운동장 [🎧 매점 앞] 목격자 음성 단서 듣기\n${c3} [단서 3] 본관 [📜 7층 복도] 메뉴표 귀퉁이 확인\n\n3가지 단서를 모두 모은 뒤 다시 오시면 범인을 지목할 수 있어요!`;
+      if (window.RPGDialog) window.RPGDialog.show('🕵️ 특식 메뉴표 단서 현황', progMsg, '👨‍🏫');
+      else alert(progMsg);
+      return;
+    }
+
+    // Case 9: 미스터리 A 단서 3개 모두 확보 -> 최종 범인 지목 추리!
+    if (q3.status === 'in_progress' && q3.clue1Found && q3.clue2Found && q3.clue3Found) {
+      this.openMysteryMenuDeductionModal(q3);
+      return;
+    }
+
+    // Case 10: 모든 퀘스트 + 미스터리 A 완료 후 일반 대화
+    const doneMsg = '"숭실이가 돌려준 특식 메뉴표 덕분에 오늘 급식도 모두 맛있게 먹었답니다! 🐶🍱\n\n전교 최고의 명탐정 덕분에 우리 급식실은 언제나 평화롭고 질서정연하답니다. 👍"';
     if (window.RPGDialog) window.RPGDialog.show('🍱 급식지도 선생님', doneMsg, '👨‍🏫');
     else alert(doneMsg);
   }
@@ -2525,27 +2598,72 @@ class MainApp {
     this.openQuestDispatchModal('quest_health_emergency');
   }
 
-  openAdventureQuizModal({ title, question, options, answerPrefix, successFeedback, onSolved }) {
+  openAdventureQuizModal({ title, question, options, answerPrefix, successFeedback, wrongFeedback, ttsText, ttsBadge, singleColumn, onSolved }) {
     const modal = document.getElementById('modal-career-clue');
     if (!modal) return;
     const titleEl = document.getElementById('career-clue-title');
     const descEl = document.getElementById('career-clue-desc');
+    const audioBox = document.getElementById('career-clue-audio-box');
     const optsEl = document.getElementById('career-clue-options');
     const feedEl = document.getElementById('career-clue-feedback');
     const feedTextEl = document.getElementById('career-clue-feedback-text');
     const btnConfirm = document.getElementById('btn-confirm-career-clue');
     const btnCloseX = document.getElementById('btn-close-career-clue-x');
 
+    if (window.ListeningTTS) window.ListeningTTS.stop();
     if (titleEl) titleEl.innerText = title || '🗺️ 모험 탐험 단서';
     if (descEl) descEl.innerHTML = String(question || '').replace(/\n/g, '<br>');
     if (feedEl) feedEl.classList.add('hidden');
+    if (optsEl) {
+      optsEl.style.gridTemplateColumns = singleColumn ? '1fr' : '1fr 1fr';
+    }
+    const closeAndStopAudio = () => {
+      if (window.ListeningTTS) window.ListeningTTS.stop();
+      if (audioBox) {
+        audioBox.classList.add('hidden');
+        audioBox.innerHTML = '';
+      }
+      modal.classList.add('hidden');
+    };
     if (btnCloseX && !btnCloseX._bound) {
       btnCloseX._bound = true;
-      btnCloseX.addEventListener('click', () => modal.classList.add('hidden'));
+      btnCloseX.addEventListener('click', closeAndStopAudio);
     }
     if (btnConfirm && !btnConfirm._bound) {
       btnConfirm._bound = true;
-      btnConfirm.addEventListener('click', () => modal.classList.add('hidden'));
+      btnConfirm.addEventListener('click', closeAndStopAudio);
+    }
+
+    if (audioBox) {
+      if (ttsText) {
+        audioBox.classList.remove('hidden');
+        audioBox.innerHTML = `
+          <div class="listening-bar-top">
+            <span class="listening-badge">${ttsBadge || '🎧 목격자 음성 메모'}</span>
+          </div>
+          <div class="listening-btn-row">
+            <button type="button" class="btn-listen-play">🔊 영어 단서 듣기</button>
+            <button type="button" class="btn-listen-slow">🐢 느리게 (0.85x)</button>
+            <span class="listening-status">재생 버튼을 눌러 들어보세요</span>
+          </div>
+        `;
+        const statusEl = audioBox.querySelector('.listening-status');
+        const setStatus = (msg) => {
+          if (statusEl) statusEl.innerText = msg;
+        };
+        const btnPlay = audioBox.querySelector('.btn-listen-play');
+        const btnSlow = audioBox.querySelector('.btn-listen-slow');
+        if (btnPlay) btnPlay.addEventListener('click', () => window.ListeningTTS && window.ListeningTTS.speak(ttsText, 0.95, setStatus));
+        if (btnSlow) btnSlow.addEventListener('click', () => window.ListeningTTS && window.ListeningTTS.speak(ttsText, 0.85, setStatus));
+        setTimeout(() => {
+          if (!modal.classList.contains('hidden') && !audioBox.classList.contains('hidden') && window.ListeningTTS) {
+            window.ListeningTTS.speak(ttsText, 0.95, setStatus);
+          }
+        }, 180);
+      } else {
+        audioBox.classList.add('hidden');
+        audioBox.innerHTML = '';
+      }
     }
 
     let solvedOnce = false;
@@ -2554,13 +2672,14 @@ class MainApp {
       (options || []).forEach(opt => {
         const btn = document.createElement('button');
         btn.className = 'btn-primary';
-        btn.style.cssText = 'width: 100%; font-size: 13px; font-weight: 800; padding: 10px 6px; background: #0284c7; border-color: #0369a1; text-align: center;';
+        btn.style.cssText = `width: 100%; font-size: 13px; font-weight: 800; padding: 10px 10px; background: #0284c7; border-color: #0369a1; text-align: ${singleColumn ? 'left' : 'center'};`;
         btn.innerText = opt;
         btn.addEventListener('click', () => {
           if (solvedOnce) return;
           const isCorrect = String(opt).startsWith(String(answerPrefix || ''));
           if (isCorrect) {
             solvedOnce = true;
+            if (window.ListeningTTS) window.ListeningTTS.stop();
             if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
               window.AudioManager.playCorrect();
             }
@@ -2581,7 +2700,7 @@ class MainApp {
               feedEl.classList.remove('hidden');
               feedEl.style.borderColor = '#ef4444';
               feedEl.style.background = '#fef2f2';
-              feedTextEl.innerHTML = '💔 아쉽네요! 힌트를 다시 읽고 정답을 골라보세요! (패널티 없음 😊)';
+              feedTextEl.innerHTML = String(wrongFeedback || '💔 아쉽네요! 힌트를 다시 읽고 정답을 골라보세요! (패널티 없음 😊)').replace(/\n/g, '<br>');
             }
           }
         });
@@ -2589,6 +2708,333 @@ class MainApp {
       });
     }
     modal.classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // 🔍 미스터리 사건 A: 「사라진 오늘의 특식 메뉴표」 (Lv.10+)
+  // =========================================================================
+  isMysteryMenuClueActive(clueNum) {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
+    if (!q || q.status !== 'in_progress') return false;
+    return !q['clue' + clueNum + 'Found'];
+  }
+
+  handleMysteryMenuClue1() {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
+    if (!q || q.status !== 'in_progress') return;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.openAdventureQuizModal({
+      title: '🔎 [단서 1] 배식대 아래 찢어진 특식 메뉴표',
+      question: '배식대 아래에서 찢어진 오늘의 특식 메뉴표 조각을 발견했습니다!\n\n"Today\'s Special Lunch: Crispy Pork Cutlet! It is very [ delicious ]!"\n\n메뉴표 조각에 적힌 영어 단어 delicious 의 뜻은 무엇일까요?',
+      options: ['1. 맛있는', '2. 시끄러운', '3. 차가운', '4. 어려운'],
+      answerPrefix: '1.',
+      successFeedback: '🔎 📜 [단서 1 확보!] "delicious = 맛있는"\n바삭한 돈까스 냄새가 급식실 창문 밖 운동장 매점 방향까지 이어져 있네요!\n다음 단서를 찾으러 🌳 [운동장 매점 앞]으로 가 봅시다!',
+      onSolved: () => {
+        if (q.clue1Found) return;
+        q.clue1Found = true;
+        this.saveProgress();
+        this.updateQuestTracker();
+        this.showToast('🔎 [단서 1 확보] 다음 단서: 운동장 매점 앞(🎧)을 조사해 보세요!', 'success');
+      }
+    });
+  }
+
+  handleMysteryMenuClue2() {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
+    if (!q || q.status !== 'in_progress') return;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.openAdventureQuizModal({
+      title: '🎧 [단서 2] 매점 앞 목격자의 영어 음성 증언',
+      question: '매점 앞에서 급식실 쪽을 보고 있던 학생이 녹음해 둔 음성 메모입니다!\n아래 재생 버튼을 눌러 영어 문장을 듣고, 어떤 내용인지 골라보세요.',
+      ttsText: 'A small brown dog ran to the building.',
+      ttsBadge: '🎧 단서 2 · 쉬운 영어 듣기',
+      singleColumn: true,
+      options: [
+        '1. 작은 갈색 강아지가 건물 쪽으로 뛰어갔다.',
+        '2. 큰 검은 고양이가 축구장으로 뛰어갔다.',
+        '3. 키 큰 학생이 정문 밖으로 걸어갔다.',
+        '4. 작은 노란 새가 하늘로 날아갔다.'
+      ],
+      answerPrefix: '1.',
+      wrongFeedback: '🎧 "small brown dog" (작은 갈색 강아지)와 "building" (건물) 부분을 다시 한 번 들어보세요! (패널티 없음 😊)',
+      successFeedback: '🎧 ✨ [단서 2 확보!] "A small brown dog ran to the building."\n작은 갈색 강아지가 본관 건물 쪽으로 달려갔대요!\n본관 🏫 [7층 복도 중앙]에 단서가 떨어져 있을지도 몰라요!',
+      onSolved: () => {
+        if (q.clue2Found) return;
+        q.clue2Found = true;
+        this.saveProgress();
+        this.updateQuestTracker();
+        this.showToast('🎧 [단서 2 확보] 본관 7층 복도를 조사해 보세요!', 'success');
+      }
+    });
+  }
+
+  handleMysteryMenuClue3() {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
+    if (!q || q.status !== 'in_progress') return;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.openAdventureQuizModal({
+      title: '📜 [단서 3] 7층 복도의 메뉴표 귀퉁이 & 영어 메모',
+      question: '7층 복도 바닥에서 살짝 씹힌 메뉴표 귀퉁이와 영어 메모를 발견했습니다!\n\n"The puppy is sleeping on the seventh floor."\n\n이 영어 문장의 뜻으로 알맞은 것은 무엇일까요?',
+      singleColumn: true,
+      options: [
+        '1. 강아지가 7층에서 자고 있다.',
+        '2. 강아지가 1층에서 밥을 먹고 있다.',
+        '3. 고양이가 7층에서 책을 읽고 있다.',
+        '4. 학생이 7층에서 공부를 하고 있다.'
+      ],
+      answerPrefix: '1.',
+      wrongFeedback: '📜 "puppy" (강아지), "sleeping" (자고 있는), "seventh floor" (7층)을 연결해 보세요! (패널티 없음 😊)',
+      successFeedback: '📜 🎯 [단서 3 확보!] 3가지 결정적 단서를 모두 모았습니다!\n이제 🍱 [학생 급식실] 급식지도 선생님께 돌아가 범인을 지목하세요!',
+      onSolved: () => {
+        if (q.clue3Found) return;
+        q.clue3Found = true;
+        this.saveProgress();
+        this.updateQuestTracker();
+        this.showToast('📜 [단서 3 확보] 모든 단서 수집 완료! 급식실 선생님께 범인을 지목하세요!', 'success');
+      }
+    });
+  }
+
+  openMysteryMenuDeductionModal(q3) {
+    if (!q3 || q3.status === 'done') return;
+    this.openAdventureQuizModal({
+      title: '🕵️ [미스터리 A 최종 추리] 오늘의 특식 메뉴표 범인은?',
+      question: '지금까지 모은 3가지 단서를 종합해 봅시다!\n• 단서 1: 맛있는(delicious) 수제 돈까스 특식 메뉴표 🍱\n• 단서 2: 작은 갈색 강아지가 본관 건물로 뛰어감 🎧\n• 단서 3: 강아지가 7층에서 낮잠을 자고 있음 📜\n\n특식 메뉴표를 물고 사라진 범인은 누구일까요?',
+      singleColumn: true,
+      options: [
+        '1. 🍚 배식대 앞 욕심쟁이 학생',
+        '2. 🏀 농구장 덩크 고블린',
+        '3. 🐶 7층 마스코트 숭실이',
+        '4. 🧹 방과 후 청소 당번 학생'
+      ],
+      answerPrefix: '3.',
+      wrongFeedback: '🤔 음, 단서 2(작은 갈색 강아지)와 단서 3(7층에서 자고 있는 강아지)을 다시 떠올려 보세요! (패널티 없음 😊)',
+      successFeedback: '🎉 정답입니다! 범인은 바로 🐶 7층 마스코트 숭실이였어요!\n\n특식 돈까스 냄새에 홀린 숭실이가 메뉴표를 물고 7층 복도에서 행복한 낮잠을 자고 있었답니다! 🐶💤\n\n🎁 [보상 지급 완료]\n• 🌟 250 EXP & 🪙 180 G\n• 🍱 정제된 영양의 정수 x2\n• ✨ 특수 강화 스텐 조각 x1',
+      onSolved: () => {
+        if (q3.status === 'done') return;
+        q3.status = 'done';
+        this.addExp(250);
+        this.addGold(180);
+        this.addItem('item_nutrition_essence', '정제된 영양의 정수', 2, '🍱', {
+          type: 'material',
+          effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료'
+        });
+        this.addItem('item_stainless_shard', '특수 강화 스텐 조각', 1, '✨', {
+          type: 'material',
+          effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료'
+        });
+        if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+          window.AudioManager.playFanfare();
+        }
+        this.updateQuestTracker();
+        this.saveProgress();
+        this.showToast('🕵️ [미스터리 A 해결!] 특식 메뉴표 사건 완료! 보상을 획득했습니다!', 'success');
+      }
+    });
+  }
+
+  // =========================================================================
+  // 💌 미스터리 사건 B: 「도서관 자정의 암호 편지」 (Lv.9+)
+  // =========================================================================
+  isMysteryLetterClueActive(clueNum) {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
+    if (!q || q.status !== 'in_progress') return false;
+    return !q['clue' + clueNum + 'Found'];
+  }
+
+  handleLibrarianInteraction() {
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    if (!this.playerData.quests) this.playerData.quests = {};
+    const qLib = this.playerData.quests['quest_library_missing_books'];
+    if (!qLib || qLib.status !== 'done') {
+      this.openQuestDispatchModal('quest_library_missing_books');
+      return;
+    }
+
+    const qB = this.playerData.quests['quest_mystery_letter'];
+    if (!qB) {
+      const playerLv = Number(this.playerData.level) || 1;
+      const isTeacher = !!this.playerData.isTeacher;
+      if (!isTeacher && playerLv < 9) {
+        const lockMsg = `어머, 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 두고 사라졌어요! 💌\n\n(※ Lv.9 이상부터 [미스터리 B] 사건 의뢰를 받을 수 있단다. 현재 Lv.${playerLv})`;
+        if (window.RPGDialog) window.RPGDialog.show('💌 2층 도서관 사서 선생님', lockMsg, '👩‍🏫');
+        else alert(lockMsg);
+        return;
+      }
+
+      const offerMsg = "어머, 학생! 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 남기고 갔어요! 💌\n\n보낸 사람 이름이 지워져 있는데, 후배들을 위한 비밀 선물을 숨겨두었다고 적혀 있네요!\n학교 곳곳의 단서 3가지를 모아서 이 따뜻한 편지의 주인공을 찾아볼까요?\n\n1. 📜 2층 도서관 [역사·사회 서가]에서 암호 편지 첫 조각 해독 (단서 1)\n2. 🎧 [숭실역사관] 전시실에 남은 목격자 음성 기록 듣기 (단서 2)\n3. ✉️ 운동장 [타임캡슐 앞]에서 편지 마지막 조각 조사 (단서 3)\n\n🎁 [해결 보상]: 🌟 220 EXP + 🪙 150 G + 🏛️ 역사의 정수 x2 + 💎 사명석 x1";
+      if (window.RPGDialog) {
+        window.RPGDialog.confirm(
+          '💌 [미스터리 사건 B] 자정의 암호 편지',
+          offerMsg,
+          '💌',
+          () => {
+            this.playerData.quests['quest_mystery_letter'] = {
+              status: 'in_progress',
+              clue1Found: false,
+              clue2Found: false,
+              clue3Found: false
+            };
+            this.showToast('💌 [미스터리 B 시작] 도서관 역사·사회 서가(단서 1)부터 확인해 보세요!', 'info');
+            this.saveProgress();
+            this.updateQuestTracker();
+          },
+          () => {},
+          '제가 편지의 주인공을 찾아볼게요! (수락)',
+          '나중에 하기'
+        );
+      } else {
+        alert(offerMsg);
+      }
+      return;
+    }
+
+    if (qB.status === 'in_progress' && (!qB.clue1Found || !qB.clue2Found || !qB.clue3Found)) {
+      const c1 = qB.clue1Found ? '✅' : '⬜';
+      const c2 = qB.clue2Found ? '✅' : '⬜';
+      const c3 = qB.clue3Found ? '✅' : '⬜';
+      const progMsg = `아직 자정의 암호 편지 단서가 다 모이지 않았어요! 💌\n\n${c1} [단서 1] 2층 도서관 [📜 역사·사회 서가] 암호 편지 해독\n${c2} [단서 2] [🎧 숭실역사관] 전시실 음성 기록 듣기\n${c3} [단서 3] 운동장 [✉️ 타임캡슐 앞] 편지 조각 확인\n\n3가지 단서를 모두 모은 뒤 돌아오시면 편지의 주인공을 지목할 수 있어요!`;
+      if (window.RPGDialog) window.RPGDialog.show('💌 암호 편지 단서 현황', progMsg, '👩‍🏫');
+      else alert(progMsg);
+      return;
+    }
+
+    if (qB.status === 'in_progress' && qB.clue1Found && qB.clue2Found && qB.clue3Found) {
+      this.openMysteryLetterDeductionModal(qB);
+      return;
+    }
+
+    const doneMsg = '"졸업생 선배가 남긴 따뜻한 응원 편지는 도서관 명예의 서가에 소중히 간직해 두었답니다! 💌✨\n오늘도 도서관에서 지혜와 용기를 얻어가렴!"';
+    if (window.RPGDialog) window.RPGDialog.show('📚 2층 도서관 사서 선생님', doneMsg, '👩‍🏫');
+    else alert(doneMsg);
+  }
+
+  handleMysteryLetterClue1() {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
+    if (!q || q.status !== 'in_progress') return;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.openAdventureQuizModal({
+      title: '💌 [단서 1] 역사·사회 서가에 꽂힌 암호 편지 조각',
+      question: '오래된 숭실 역사책 사이에서 자정에 남겨진 영문 편지 첫 조각을 발견했습니다!\n\n"I hid a [ secret ] gift for you!"\n\n편지에 적힌 영어 단어 secret 의 뜻은 무엇일까요?',
+      options: ['1. 비밀의', '2. 무거운', '3. 빠른', '4. 시끄러운'],
+      answerPrefix: '1.',
+      successFeedback: '💌 📜 [단서 1 확보!] "secret = 비밀의"\n후배들을 위한 비밀 선물을 숭실의 역사가 담긴 장소에 남겼나 봐요!\n다음 단서를 찾으러 🏛️ [숭실역사관 전시실]로 가 봅시다!',
+      onSolved: () => {
+        if (q.clue1Found) return;
+        q.clue1Found = true;
+        this.saveProgress();
+        this.updateQuestTracker();
+        this.showToast('💌 [단서 1 확보] 다음 단서: 숭실역사관 전시실(🎧)을 조사해 보세요!', 'success');
+      }
+    });
+  }
+
+  handleMysteryLetterClue2() {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
+    if (!q || q.status !== 'in_progress') return;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.openAdventureQuizModal({
+      title: '🎧 [단서 2] 숭실역사관 전시실의 음성 기록',
+      question: '숭실역사관 전시실에 남아 있는 짧은 영어 음성 기록입니다!\n아래 재생 버튼을 눌러 문장을 듣고, 어떤 내용인지 골라보세요.',
+      ttsText: 'He wore a black hat and smiled.',
+      ttsBadge: '🎧 단서 2 · 쉬운 영어 듣기',
+      singleColumn: true,
+      options: [
+        '1. 그는 검은 모자를 쓰고 웃었다.',
+        '2. 그녀는 빨간 신발을 신고 달렸다.',
+        '3. 강아지가 공을 물고 짖었다.',
+        '4. 선생님이 칠판에 글씨를 썼다.'
+      ],
+      answerPrefix: '1.',
+      wrongFeedback: '🎧 "black hat" (검은 모자)과 "smiled" (웃었다) 부분을 다시 들어보세요! (패널티 없음 😊)',
+      successFeedback: '🎧 ✨ [단서 2 확보!] "He wore a black hat and smiled."\n검은 학사모를 쓰고 다정하게 웃던 누군가가 다녀갔군요!\n이제 🏟️ [운동장 스탠드 타임캡슐 앞]에서 마지막 편지 조각을 찾아봅시다!',
+      onSolved: () => {
+        if (q.clue2Found) return;
+        q.clue2Found = true;
+        this.saveProgress();
+        this.updateQuestTracker();
+        this.showToast('🎧 [단서 2 확보] 운동장 타임캡슐 앞을 조사해 보세요!', 'success');
+      }
+    });
+  }
+
+  handleMysteryLetterClue3() {
+    const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
+    if (!q || q.status !== 'in_progress') return;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.openAdventureQuizModal({
+      title: '✉️ [단서 3] 운동장 타임캡슐 앞 편지 마지막 조각',
+      question: '운동장 스탠드 타임캡슐 앞에서 바람에 날린 편지 마지막 조각을 발견했습니다!\n\n"I was a student here long ago. Good luck!"\n\n이 영어 문장의 뜻으로 알맞은 것은 무엇일까요?',
+      singleColumn: true,
+      options: [
+        '1. 나는 오래전에 이곳의 학생이었어. 행운을 빌어!',
+        '2. 나는 내일 처음 이 학교에 입학할 거야!',
+        '3. 나는 급식실에서 점심을 먹고 있어!',
+        '4. 나는 체육관에서 농구를 하고 있어!'
+      ],
+      answerPrefix: '1.',
+      wrongFeedback: '✉️ "was a student here long ago" (오래전에 이곳의 학생이었다)와 "Good luck!" (행운을 빌어!)을 연결해 보세요! (패널티 없음 😊)',
+      successFeedback: '✉️ 🎯 [단서 3 확보!] 3가지 단서를 모두 모았습니다!\n이제 📚 [2층 도서관] 사서 선생님께 돌아가 편지의 주인공을 지목하세요!',
+      onSolved: () => {
+        if (q.clue3Found) return;
+        q.clue3Found = true;
+        this.saveProgress();
+        this.updateQuestTracker();
+        this.showToast('✉️ [단서 3 확보] 모든 단서 수집 완료! 2층 도서관 사서 선생님께 보고하세요!', 'success');
+      }
+    });
+  }
+
+  openMysteryLetterDeductionModal(qB) {
+    if (!qB || qB.status === 'done') return;
+    this.openAdventureQuizModal({
+      title: '💌 [미스터리 B 최종 추리] 자정의 암호 편지를 남긴 주인공은?',
+      question: '지금까지 모은 3가지 단서를 종합해 봅시다!\n• 단서 1: 후배들을 위한 비밀(secret) 선물 편지 💌\n• 단서 2: 검은 모자(학사모)를 쓰고 웃던 사람 🎧\n• 단서 3: 오래전 숭실의 학생이었고 행운을 빌어줌 ✉️\n\n자정에 도서관에 따뜻한 암호 편지를 남긴 주인공은 누구일까요?',
+      singleColumn: true,
+      options: [
+        '1. 👨‍🏫 6층 교무실 조슈아 선생님',
+        '2. 🎓 7층 복도 졸업생 선배',
+        '3. 🧪 1학년 5반 연금술사 졍경슉 선생님',
+        '4. 🐶 7층 마스코트 숭실이'
+      ],
+      answerPrefix: '2.',
+      wrongFeedback: '🤔 단서 2(검은 학사모)와 단서 3(오래전 숭실의 학생)을 다시 떠올려 보세요! (패널티 없음 😊)',
+      successFeedback: '🎉 정답입니다! 편지의 주인공은 바로 🎓 7층 복도 졸업생 선배였어요!\n\n공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 도서관에 따뜻한 응원 편지와 선물을 남기고 갔답니다! 💖\n\n🎁 [보상 지급 완료]\n• 🌟 220 EXP & 🪙 150 G\n• 🏛️ 숭실 역사의 정수 x2\n• 💎 꺾이지 않는 사명석 x1',
+      onSolved: () => {
+        if (qB.status === 'done') return;
+        qB.status = 'done';
+        this.addExp(220);
+        this.addGold(150);
+        this.addItem('item_history_essence', '숭실 역사의 정수', 2, '🏛️', {
+          type: 'material',
+          effect: '숭실역사관 몬스터 전리품 · 4티어 숭실 유산 장비 제작 핵심 재료'
+        });
+        this.addItem('item_unyielding_stone', '꺾이지 않는 사명석', 1, '💎', {
+          type: 'material',
+          effect: '숭실역사관 몬스터 전리품 · 4티어 숭실 유산 장비 제작 필수 재료'
+        });
+        if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+          window.AudioManager.playFanfare();
+        }
+        this.updateQuestTracker();
+        this.saveProgress();
+        this.showToast('💌 [미스터리 B 해결!] 자정의 암호 편지 사건 완료! 4티어 재료를 획득했습니다!', 'success');
+      }
+    });
   }
 
   // 7. Wee클래스 토닥토닥 힐링 쿠션 & 빈백 라운지
@@ -2784,12 +3230,19 @@ class MainApp {
 
     const titleEl = document.getElementById('career-clue-title');
     const descEl = document.getElementById('career-clue-desc');
+    const audioBox = document.getElementById('career-clue-audio-box');
     const optsEl = document.getElementById('career-clue-options');
     const feedEl = document.getElementById('career-clue-feedback');
     const feedTextEl = document.getElementById('career-clue-feedback-text');
     const btnConfirm = document.getElementById('btn-confirm-career-clue');
     const btnCloseX = document.getElementById('btn-close-career-clue-x');
 
+    if (window.ListeningTTS) window.ListeningTTS.stop();
+    if (audioBox) {
+      audioBox.classList.add('hidden');
+      audioBox.innerHTML = '';
+    }
+    if (optsEl) optsEl.style.gridTemplateColumns = '1fr 1fr';
     if (titleEl) titleEl.innerText = clue.title;
     if (descEl) descEl.innerHTML = clue.question.replace(/\n/g, '<br>');
     if (feedEl) feedEl.classList.add('hidden');
@@ -10254,6 +10707,12 @@ class MainApp {
       window.AudioManager.playSelect();
     }
 
+    if (this.isMysteryLetterClueActive(1)) {
+      this.saveProgress();
+      this.handleMysteryLetterClue1();
+      return;
+    }
+
     const story = `📜 [역사·사회 대형 서가]\n\n"1897년 평양에서 시작된 숭실학당의 웅장한 역사와 일제강점기 신사참배 거부 및 자진 폐교의 결의를 담은 독립운동 사료들이 보존되어 있습니다.\n\n민족의 수난기 속에서도 신앙과 민족혼을 지켜낸 숭실 선배들의 의로운 발자취와 근현대 인문사회학 명저들이 깊은 울림을 전해줍니다."\n\n🏛️ [숭실의 역사 정신]:\n'진리와 봉사(Truth and Service) — 어둠을 밝히는 등불이 되리라.'`;
 
     if (window.RPGDialog) {
@@ -13453,10 +13912,13 @@ class MainApp {
     let questId = id;
     if (id === 'npc_cafeteria_teacher') {
       const q1 = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_cafeteria_order'] : null;
+      const q2 = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_cafeteria_manners'] : null;
       if (!q1 || q1.status !== 'done') {
         questId = 'quest_cafeteria_order';
-      } else {
+      } else if (!q2 || q2.status !== 'done') {
         questId = 'quest_cafeteria_manners';
+      } else {
+        questId = 'quest_mystery_menu';
       }
     }
     if (id === 'npc_nurse') {
@@ -13479,7 +13941,10 @@ class MainApp {
     if (id === 'npc_teacher_kimmijin') questId = 'quest_kimmijin_art';
     if (id === 'npc_teacher_yosunyu') questId = 'quest_yosunyu_info';
     if (id === 'npc_teacher_kwimjinsyong') questId = 'quest_kwimjinsyong_career';
-    if (id === 'npc_librarian') questId = 'quest_library_missing_books';
+    if (id === 'npc_librarian') {
+      const qLib = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_library_missing_books'] : null;
+      questId = (!qLib || qLib.status !== 'done') ? 'quest_library_missing_books' : 'quest_mystery_letter';
+    }
     if (id === 'npc_teacher_pe_grade3') questId = 'quest_jawsdong_cleanup';
     if (id === 'npc_teacher_pe_grade2') {
       const q1 = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_pe_errand'] : null;

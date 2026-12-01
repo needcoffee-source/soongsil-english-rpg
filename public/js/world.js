@@ -153,7 +153,8 @@ const WORLD_DATA = {
         { id: "plant_hallway_1", type: "plant_zone", subType: "monstera", x: 33, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 (SPACE) 💧" },
         { id: "plant_hallway_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 (SPACE) 💧" },
         { id: "water_purifier_hallway", type: "water_purifier", x: 43, y: 17, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
-        { id: "note_developer_hallway", type: "dev_note", x: 50, y: 17, name: "📜 떨어진 개발자노트 (제1편)", prompt: "개발자노트 읽기 (SPACE)" }
+        { id: "note_developer_hallway", type: "dev_note", x: 50, y: 17, name: "📜 떨어진 개발자노트 (제1편)", prompt: "개발자노트 읽기 (SPACE)" },
+        { id: "mystery_menu_clue3", type: "mystery_menu_clue3", x: 25, y: 11, name: "📜 [단서 3] 떨어진 특식 메뉴표 귀퉁이", prompt: "메뉴표 귀퉁이 조사하기 (SPACE)" }
       ],
       npcs: [
         {
@@ -310,7 +311,8 @@ const WORLD_DATA = {
       { id: "hist_vitrine_3", type: "history_vitrine", vitrineIndex: 3, x: 24, y: 7, name: "🌱 [제3전시관] 1954 서울 재건관", prompt: "전시관 관람 (SPACE)" },
       { id: "hist_vitrine_4", type: "history_vitrine", vitrineIndex: 4, x: 24, y: 13, name: "🌟 [제4전시관] 숭실의 위인관", prompt: "전시관 관람 (SPACE)" },
       { id: "hist_craft_altar", type: "history_altar", x: 15, y: 4, name: "✨ 숭실 역사관 신비한 제단", prompt: "헤리티지 · 5티어 불멸 세트 제작 (SPACE)" },
-      { id: "quest_library_book_history", type: "quest_library_book_hi", x: 10, y: 5, name: "📕 [대출도서] 숭실역사관에 놓인 고문서 도록", prompt: "고문서 도록 회수하기 (SPACE)" }
+      { id: "quest_library_book_history", type: "quest_library_book_hi", x: 10, y: 5, name: "📕 [대출도서] 숭실역사관에 놓인 고문서 도록", prompt: "고문서 도록 회수하기 (SPACE)" },
+      { id: "mystery_letter_clue2", type: "mystery_letter_clue2", x: 15, y: 10, name: "🎧 [단서 2] 역사관 전시실 음성 기록", prompt: "목격자 음성 단서 듣기 (SPACE)" }
     ],
     historyMonsters: [
       {
@@ -1291,6 +1293,22 @@ const WORLD_DATA = {
       y: 7,
       name: "📘 [대출도서] 운동장 스탠드에 떨어진 소설책",
       prompt: "소설책 회수하기 (SPACE)"
+    },
+    mysteryMenuClue2: {
+      id: "mystery_menu_clue2",
+      type: "mystery_menu_clue2",
+      x: 74,
+      y: 6,
+      name: "🎧 [단서 2] 매점 앞 목격자의 음성 메모",
+      prompt: "목격자 음성 단서 듣기 (SPACE)"
+    },
+    mysteryLetterClue3: {
+      id: "mystery_letter_clue3",
+      type: "mystery_letter_clue3",
+      x: 29,
+      y: 8,
+      name: "✉️ [단서 3] 스탠드 타임캡슐 앞 편지 조각",
+      prompt: "편지 마지막 조각 조사하기 (SPACE)"
     },
     timeCapsule: {
       id: "time_capsule_bleachers",

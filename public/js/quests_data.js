@@ -329,6 +329,66 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       { type: 'exp', amount: 150, label: '🌟 150 EXP (경험치)' }
     ]
   },
+  'quest_mystery_letter': {
+    id: 'quest_mystery_letter',
+    minLevel: 9,
+    requiresDone: 'quest_library_missing_books',
+    teacherId: 'npc_librarian',
+    teacherName: '사서 선생님',
+    teacherRole: '2층 도서관',
+    teacherSeat: '도서관 안내 데스크',
+    returnLocation: '2층 도서관',
+    progressHint: '도서관 역사·사회 서가(단서 1) → 숭실역사관(단서 2 🎧) → 운동장 타임캡슐 앞(단서 3) 조사 후 사서 선생님께 주인공을 지목하세요.',
+    teacherAvatar: '💌',
+    category: '💌 미스터리 사건 B (Lv.9+)',
+    title: '[미스터리 B] 도서관 자정의 암호 편지',
+    story: `어머, 학생! 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 남기고 갔어요! 💌
+
+보낸 사람 이름이 지워져 있는데, 후배들을 위한 비밀 선물을 숨겨두었다고 적혀 있네요!
+학교 곳곳의 단서 3가지를 모아서 이 따뜻한 편지의 주인공을 찾아볼까요?
+
+1. 📜 2층 도서관 [역사·사회 서가]에서 암호 편지 첫 조각 해독 (단서 1)
+2. 🎧 [숭실역사관] 전시실에 남은 목격자 음성 기록 듣기 (단서 2)
+3. ✉️ 운동장 [타임캡슐 앞]에서 편지 마지막 조각 조사 (단서 3)`,
+    inProgressStory: `아직 자정의 암호 편지 단서가 다 모이지 않았어요! 💌
+
+1. 📜 2층 도서관 [역사·사회 서가] 조사 (단서 1)
+2. 🎧 [숭실역사관] 전시실 음성 기록 듣기 (단서 2)
+3. ✉️ 운동장 [타임캡슐 앞] 편지 조각 확인 (단서 3)
+
+3가지 단서를 모두 모은 뒤 저에게 돌아와 편지의 주인공을 지목해 주세요!`,
+    completeStory: `어머나! 편지의 주인공이 오래전 숭실을 졸업한 [🎓 졸업생 선배]였다니 정말 감동이에요! 💖
+공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 다녀가셨군요!
+
+따뜻한 진실을 밝혀준 명탐정 학생에게 4티어 유산 제작 재료와 보상을 선물할게요!`,
+    doneStory: `졸업생 선배가 남긴 따뜻한 응원 편지는 도서관 명예의 서가에 소중히 간직해 두었답니다! 💌✨`,
+    objectives: [
+      {
+        id: 'letter_shelf',
+        text: '2층 도서관 [📜 역사·사회 서가]에서 암호 편지 첫 조각 해독 (단서 1)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.clue1Found ? 1 : 0)
+      },
+      {
+        id: 'letter_museum',
+        text: '숭실역사관 [🎧 전시실 음성 기록] 리스닝 단서 확인 (단서 2)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.clue2Found ? 1 : 0)
+      },
+      {
+        id: 'letter_capsule',
+        text: '운동장 타임캡슐 앞 [✉️ 편지 마지막 조각] 영어 문장 해독 (단서 3)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.clue3Found ? 1 : 0)
+      }
+    ],
+    rewards: [
+      { type: 'exp', amount: 220, label: '🌟 220 EXP (경험치)' },
+      { type: 'gold', amount: 150, label: '🪙 150 G (골드)' },
+      { type: 'item', itemKey: 'item_history_essence', itemName: '숭실 역사의 정수', count: 2, icon: '🏛️', meta: { type: 'material', effect: '숭실역사관 몬스터 전리품 · 4티어 숭실 유산 장비 제작 핵심 재료' }, label: '🏛️ 숭실 역사의 정수 x2' },
+      { type: 'item', itemKey: 'item_unyielding_stone', itemName: '꺾이지 않는 사명석', count: 1, icon: '💎', meta: { type: 'material', effect: '숭실역사관 몬스터 전리품 · 4티어 숭실 유산 장비 제작 필수 재료' }, label: '💎 꺾이지 않는 사명석 x1' }
+    ]
+  },
   'quest_cafeteria_order': {
     id: 'quest_cafeteria_order',
     minLevel: 10,
@@ -402,6 +462,66 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       { type: 'exp', amount: 200, label: '🌟 200 EXP (경험치)' },
       { type: 'item', itemKey: 'item_nutrition_essence', itemName: '정제된 영양의 정수', count: 2, icon: '🍱', label: '🍱 정제된 영양의 정수 x2' },
       { type: 'item', itemKey: 'item_stainless_shard', itemName: '특수 강화 스텐 조각', count: 1, icon: '✨', label: '✨ 특수 강화 스텐 조각 x1' }
+    ]
+  },
+  'quest_mystery_menu': {
+    id: 'quest_mystery_menu',
+    minLevel: 10,
+    requiresDone: 'quest_cafeteria_manners',
+    teacherId: 'npc_cafeteria_teacher',
+    teacherName: '급식지도 선생님',
+    teacherRole: '영양 및 급식지도',
+    teacherSeat: '급식지도석',
+    returnLocation: '학생 급식실',
+    progressHint: '급식 배부대(단서 1) → 운동장 매점 앞(단서 2 🎧) → 7층 복도(단서 3) 조사 후 급식지도 선생님께 범인을 지목하세요.',
+    teacherAvatar: '🕵️',
+    category: '🔍 미스터리 사건 A (Lv.10+)',
+    title: '[미스터리 A] 사라진 오늘의 특식 메뉴표',
+    story: `큰일이에요, 학생! 점심시간 직전인데 '오늘의 특식(수제 돈까스) 메뉴표'가 통째로 사라졌어요! 😱
+
+누군가 특식 냄새를 맡고 메뉴표를 물고 달아난 것 같아요!
+학교 곳곳에 남은 3가지 단서를 조사해서 진짜 범인을 찾아줄 수 있나요?
+
+1. 🍱 급식실 [급식 배부대]에서 찢어진 메뉴표 조각 조사 (단서 1)
+2. 🎧 운동장 [매점 앞]에서 목격자 음성 메모 듣기 (단서 2)
+3. 📜 본관 [7층 복도 중앙]에서 떨어진 메뉴표 귀퉁이 조사 (단서 3)`,
+    inProgressStory: `아직 특식 메뉴표 사건의 단서가 다 모이지 않았어요! 🕵️
+
+1. 🍱 급식실 [급식 배부대] 조사 (단서 1)
+2. 🎧 운동장 [매점 앞] 목격자 음성 메모 확인 (단서 2)
+3. 📜 [7층 복도 중앙] 떨어진 메뉴표 귀퉁이 확인 (단서 3)
+
+세 가지 단서를 모두 모은 뒤 저에게 돌아와 범인을 지목해 주세요!`,
+    completeStory: `하하! 범인이 바로 7층 마스코트 🐶 숭실이였다니 정말 귀여운 반전이네요!
+특식 돈까스 냄새에 홀려서 메뉴표를 물고 7층 복도에서 낮잠을 자고 있었군요! 💤
+
+사건을 깔끔하게 해결해 준 숭실 명탐정에게 감사의 선물을 드릴게요!`,
+    doneStory: `숭실이가 돌려준 특식 메뉴표 덕분에 오늘 급식도 모두 맛있게 먹었답니다! 🐶🍱`,
+    objectives: [
+      {
+        id: 'clue_serving',
+        text: '급식실 [🍱 급식 배부대]에서 찢어진 메뉴표 조각 조사 (단서 1)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.clue1Found ? 1 : 0)
+      },
+      {
+        id: 'clue_witness',
+        text: '운동장 매점 앞 [🎧 목격자 음성 메모] 리스닝 단서 확인 (단서 2)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.clue2Found ? 1 : 0)
+      },
+      {
+        id: 'clue_hallway7',
+        text: '7층 복도 중앙 [📜 떨어진 메뉴표 귀퉁이] 영어 메모 해독 (단서 3)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.clue3Found ? 1 : 0)
+      }
+    ],
+    rewards: [
+      { type: 'exp', amount: 250, label: '🌟 250 EXP (경험치)' },
+      { type: 'gold', amount: 180, label: '🪙 180 G (골드)' },
+      { type: 'item', itemKey: 'item_nutrition_essence', itemName: '정제된 영양의 정수', count: 2, icon: '🍱', meta: { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' }, label: '🍱 정제된 영양의 정수 x2' },
+      { type: 'item', itemKey: 'item_stainless_shard', itemName: '특수 강화 스텐 조각', count: 1, icon: '✨', meta: { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료' }, label: '✨ 특수 강화 스텐 조각 x1' }
     ]
   },
   'quest_health_emergency': {

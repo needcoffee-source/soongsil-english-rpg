@@ -79,6 +79,14 @@
         book_hi: { zone: 'hist', label: '숭실역사관 고문서 도록' }
       }
     },
+    quest_mystery_letter: {
+      returnZone: 'f2',
+      objectives: {
+        letter_shelf:   { zone: 'f2',     label: '도서관 역사·사회 서가 (단서 1)' },
+        letter_museum:  { zone: 'hist',   label: '숭실역사관 음성 기록 (단서 2 🎧)' },
+        letter_capsule: { zone: 'soccer', label: '운동장 타임캡슐 앞 편지 (단서 3)' }
+      }
+    },
     quest_cafeteria_order: {
       returnZone: 'caf',
       objectives: {
@@ -89,6 +97,14 @@
       returnZone: 'caf',
       objectives: {
         calm_noisy: { zone: 'caf', label: '식탁 떠드는 학생 진정' }
+      }
+    },
+    quest_mystery_menu: {
+      returnZone: 'caf',
+      objectives: {
+        clue_serving:  { zone: 'caf', label: '급식 배부대 메뉴표 조각 (단서 1)' },
+        clue_witness:  { zone: 'bb',  label: '운동장 매점 앞 음성 단서 (단서 2 🎧)' },
+        clue_hallway7: { zone: 'f7',  label: '7층 복도 메뉴표 귀퉁이 (단서 3)' }
       }
     },
     quest_health_emergency: {

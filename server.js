@@ -2457,6 +2457,18 @@ const SERVER_QUEST_DEFINITIONS = {
       { type: 'exp', amount: 150 }
     ]
   },
+  'quest_mystery_letter': {
+    minLevel: 9,
+    requiresDone: 'quest_library_missing_books',
+    isComplete: (q) => (!!q.clue1Found && !!q.clue2Found && !!q.clue3Found),
+    cleanupItems: [],
+    rewards: [
+      { type: 'exp', amount: 220 },
+      { type: 'gold', amount: 150 },
+      { type: 'item', itemKey: 'item_history_essence', itemName: '숭실 역사의 정수', count: 2, icon: '🏛️', meta: { type: 'material', effect: '숭실역사관 몬스터 전리품 · 4티어 숭실 유산 장비 제작 핵심 재료' } },
+      { type: 'item', itemKey: 'item_unyielding_stone', itemName: '꺾이지 않는 사명석', count: 1, icon: '💎', meta: { type: 'material', effect: '숭실역사관 몬스터 전리품 · 4티어 숭실 유산 장비 제작 필수 재료' } }
+    ]
+  },
   'quest_cafeteria_order': {
     minLevel: 10,
     isComplete: (q) => !!q.targetCalmed,
@@ -2475,6 +2487,18 @@ const SERVER_QUEST_DEFINITIONS = {
       { type: 'exp', amount: 200 },
       { type: 'item', itemKey: 'item_nutrition_essence', itemName: '정제된 영양의 정수', count: 2, icon: '🍱' },
       { type: 'item', itemKey: 'item_stainless_shard', itemName: '특수 강화 스텐 조각', count: 1, icon: '✨' }
+    ]
+  },
+  'quest_mystery_menu': {
+    minLevel: 10,
+    requiresDone: 'quest_cafeteria_manners',
+    isComplete: (q) => (!!q.clue1Found && !!q.clue2Found && !!q.clue3Found),
+    cleanupItems: [],
+    rewards: [
+      { type: 'exp', amount: 250 },
+      { type: 'gold', amount: 180 },
+      { type: 'item', itemKey: 'item_nutrition_essence', itemName: '정제된 영양의 정수', count: 2, icon: '🍱', meta: { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' } },
+      { type: 'item', itemKey: 'item_stainless_shard', itemName: '특수 강화 스텐 조각', count: 1, icon: '✨', meta: { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료' } }
     ]
   },
   'quest_health_emergency': {

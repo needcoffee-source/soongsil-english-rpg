@@ -1197,6 +1197,11 @@ class GameEngine {
         if (floorData.interactive) {
           for (const obj of floorData.interactive) {
             if (obj.noInteract || !obj.prompt) continue;
+            if (obj.type === 'mystery_menu_clue3') {
+              if (!window.MainApp || typeof window.MainApp.isMysteryMenuClueActive !== 'function' || !window.MainApp.isMysteryMenuClueActive(3)) {
+                continue;
+              }
+            }
             let dist;
             if (obj.type === 'recycle_bin') {
               const clampedX = Math.max(obj.x * 32, Math.min(this.player.x, (obj.x + 4.5) * 32));
@@ -1519,6 +1524,36 @@ class GameEngine {
             }
           }
         }
+        // 2-G. Mystery Quest A Clue 2 (운동장 매점 앞 목격자 음성 메모)
+        if (pg.mysteryMenuClue2) {
+          if (window.MainApp && typeof window.MainApp.isMysteryMenuClueActive === 'function' && window.MainApp.isMysteryMenuClueActive(2)) {
+            const mcDist = Math.hypot((pg.mysteryMenuClue2.x + 0.5) * 32 - this.player.x, (pg.mysteryMenuClue2.y + 0.5) * 32 - this.player.y);
+            if (mcDist < 64 && mcDist < minDist) {
+              closest = {
+                type: 'mystery_menu_clue2',
+                data: pg.mysteryMenuClue2,
+                name: pg.mysteryMenuClue2.name || '🎧 [단서 2] 매점 앞 목격자의 음성 메모',
+                prompt: pg.mysteryMenuClue2.prompt || '목격자 음성 단서 듣기 (SPACE)'
+              };
+              minDist = mcDist;
+            }
+          }
+        }
+        // 2-H. Mystery Quest B Clue 3 (운동장 타임캡슐 앞 편지 마지막 조각)
+        if (pg.mysteryLetterClue3) {
+          if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(3)) {
+            const lcDist = Math.hypot((pg.mysteryLetterClue3.x + 0.5) * 32 - this.player.x, (pg.mysteryLetterClue3.y + 0.5) * 32 - this.player.y);
+            if (lcDist < 64 && lcDist < minDist) {
+              closest = {
+                type: 'mystery_letter_clue3',
+                data: pg.mysteryLetterClue3,
+                name: pg.mysteryLetterClue3.name || '✉️ [단서 3] 스탠드 타임캡슐 앞 편지 조각',
+                prompt: pg.mysteryLetterClue3.prompt || '편지 마지막 조각 조사하기 (SPACE)'
+              };
+              minDist = lcDist;
+            }
+          }
+        }
         // 3. Playground Boss (축구장 서쪽 골대 앞 신규 보스 레이드)
         const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
         const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !window.BOSS_CONFIG.name.includes('골렘'));
@@ -1715,6 +1750,11 @@ class GameEngine {
       if (this.player.room === 'room_history') {
         if (cr.interactive) {
           for (const item of cr.interactive) {
+            if (item.type === 'mystery_letter_clue2') {
+              if (!window.MainApp || typeof window.MainApp.isMysteryLetterClueActive !== 'function' || !window.MainApp.isMysteryLetterClueActive(2)) {
+                continue;
+              }
+            }
             const dist = Math.hypot((item.x + 0.5) * 32 - this.player.x, (item.y + 0.5) * 32 - this.player.y);
             if (dist < 64 && dist < minDist) {
               closest = {
@@ -1772,6 +1812,11 @@ class GameEngine {
           }
           if (item.type === 'quest_library_book_hi') {
             if (window.MainApp && typeof window.MainApp.isQuestLibBookHiCollected === 'function' && window.MainApp.isQuestLibBookHiCollected()) {
+              continue;
+            }
+          }
+          if (item.type === 'mystery_letter_clue2') {
+            if (!window.MainApp || typeof window.MainApp.isMysteryLetterClueActive !== 'function' || !window.MainApp.isMysteryLetterClueActive(2)) {
               continue;
             }
           }
@@ -1913,6 +1958,11 @@ class GameEngine {
         }
         for (const obj of (floorData.interactive || [])) {
           if (obj.noInteract || !obj.prompt) continue;
+          if (obj.type === 'mystery_menu_clue3') {
+            if (!window.MainApp || typeof window.MainApp.isMysteryMenuClueActive !== 'function' || !window.MainApp.isMysteryMenuClueActive(3)) {
+              continue;
+            }
+          }
           if (obj.type === 'recycle_bin') {
             if (x >= obj.x * 32 - 10 && x <= obj.x * 32 + 175 && Math.abs(y - (obj.y + 0.5) * 32) < 36) {
               return { type: obj.type, data: obj };
@@ -2038,6 +2088,40 @@ class GameEngine {
                   data: pg.libraryBook,
                   name: pg.libraryBook.name || '📘 [대출도서] 운동장 스탠드에 떨어진 소설책',
                   prompt: pg.libraryBook.prompt || '소설책 회수하기 (SPACE)'
+                };
+              }
+            }
+          }
+        }
+        if (pg.mysteryMenuClue2) {
+          if (window.MainApp && typeof window.MainApp.isMysteryMenuClueActive === 'function' && window.MainApp.isMysteryMenuClueActive(2)) {
+            const mcCenterX = (pg.mysteryMenuClue2.x + 0.5) * 32;
+            const mcCenterY = (pg.mysteryMenuClue2.y + 0.5) * 32;
+            if (Math.hypot(mcCenterX - x, mcCenterY - y) < 48) {
+              const distToPlayer = Math.hypot(mcCenterX - this.player.x, mcCenterY - this.player.y);
+              if (distToPlayer < 72) {
+                return {
+                  type: 'mystery_menu_clue2',
+                  data: pg.mysteryMenuClue2,
+                  name: pg.mysteryMenuClue2.name || '🎧 [단서 2] 매점 앞 목격자의 음성 메모',
+                  prompt: pg.mysteryMenuClue2.prompt || '목격자 음성 단서 듣기 (SPACE)'
+                };
+              }
+            }
+          }
+        }
+        if (pg.mysteryLetterClue3) {
+          if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(3)) {
+            const lcCenterX = (pg.mysteryLetterClue3.x + 0.5) * 32;
+            const lcCenterY = (pg.mysteryLetterClue3.y + 0.5) * 32;
+            if (Math.hypot(lcCenterX - x, lcCenterY - y) < 48) {
+              const distToPlayer = Math.hypot(lcCenterX - this.player.x, lcCenterY - this.player.y);
+              if (distToPlayer < 72) {
+                return {
+                  type: 'mystery_letter_clue3',
+                  data: pg.mysteryLetterClue3,
+                  name: pg.mysteryLetterClue3.name || '✉️ [단서 3] 스탠드 타임캡슐 앞 편지 조각',
+                  prompt: pg.mysteryLetterClue3.prompt || '편지 마지막 조각 조사하기 (SPACE)'
                 };
               }
             }
@@ -2220,6 +2304,11 @@ class GameEngine {
           }
           if (item.type === 'quest_library_book_hi') {
             if (window.MainApp && typeof window.MainApp.isQuestLibBookHiCollected === 'function' && window.MainApp.isQuestLibBookHiCollected()) {
+              continue;
+            }
+          }
+          if (item.type === 'mystery_letter_clue2') {
+            if (!window.MainApp || typeof window.MainApp.isMysteryLetterClueActive !== 'function' || !window.MainApp.isMysteryLetterClueActive(2)) {
               continue;
             }
           }
@@ -6566,6 +6655,10 @@ class GameEngine {
           this.drawHighResDibutCabinet(obj.x * 32, obj.y * 32);
         } else if (obj.type === 'recycle_bin') {
           this.drawHighResRecycleBin(obj.x * 32, obj.y * 32);
+        } else if (obj.type === 'mystery_menu_clue3') {
+          if (window.MainApp && typeof window.MainApp.isMysteryMenuClueActive === 'function' && window.MainApp.isMysteryMenuClueActive(3)) {
+            this.drawMysteryClueSpot(obj.x * 32, obj.y * 32, '📜', '🔎 단서 3: 메뉴표 귀퉁이');
+          }
         }
       }
     }
@@ -7133,6 +7226,22 @@ class GameEngine {
       if (!window.MainApp || typeof window.MainApp.isQuestLibBookPgCollected !== 'function' || !window.MainApp.isQuestLibBookPgCollected()) {
         const pgBook = WORLD_DATA.playground.libraryBook;
         this.drawQuestLibraryBook(pgBook.x * 32, pgBook.y * 32, 'blue');
+      }
+    }
+
+    // 10-C2. Mystery Quest A Clue 2 (운동장 매점 앞 목격자 음성 메모)
+    if (WORLD_DATA.playground && WORLD_DATA.playground.mysteryMenuClue2) {
+      if (window.MainApp && typeof window.MainApp.isMysteryMenuClueActive === 'function' && window.MainApp.isMysteryMenuClueActive(2)) {
+        const mc = WORLD_DATA.playground.mysteryMenuClue2;
+        this.drawMysteryClueSpot(mc.x * 32, mc.y * 32, '🎧', '🔎 단서 2: 음성 증언');
+      }
+    }
+
+    // 10-C3. Mystery Quest B Clue 3 (운동장 타임캡슐 앞 편지 마지막 조각)
+    if (WORLD_DATA.playground && WORLD_DATA.playground.mysteryLetterClue3) {
+      if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(3)) {
+        const lc = WORLD_DATA.playground.mysteryLetterClue3;
+        this.drawMysteryClueSpot(lc.x * 32, lc.y * 32, '✉️', '🔎 단서 3: 편지 조각');
       }
     }
 
@@ -11030,6 +11139,9 @@ class GameEngine {
     this.drawLibraryVerticalBookshelf(2 * 32, 8 * 32, 'eng', '🇬🇧 [외국어·어학]');
     // 6-D. [역사·사회 서가] 1897 숭실 독립사 & 인문 (tx: 5, ty: 8..10)
     this.drawLibraryVerticalBookshelf(5 * 32, 8 * 32, 'his', '📜 [역사·사회]');
+    if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(1)) {
+      this.drawMysteryClueSpot(5 * 32, 9 * 32, '💌', '🔎 단서 1: 암호 편지');
+    }
     // 6-E. [예술·체육 서가] 명화 도록 & 스포츠 교본 (tx: 2..4, ty: 13)
     this.drawLibraryBookshelf(2 * 32, 13 * 32, 3, 'art', '🎨 [예술·체육]');
     // 6-F. [정기간행물 서가] 최신 과학 잡지 & 교지 (tx: 17..18, ty: 9)
@@ -11887,11 +11999,55 @@ class GameEngine {
     // 2. Quest Marker (! or ? or 🔒)
     const app = window.MainApp;
     if (app && typeof app.getTeacherQuestStatus === 'function') {
-      const qStatus = app.getTeacherQuestStatus('quest_library_missing_books');
+      const qStatus = app.getTeacherQuestStatus('npc_librarian');
       if (qStatus && qStatus !== 'done') {
         this.drawFloatingQuestMarker(lx, ly - 14, qStatus);
       }
     }
+  }
+
+  // Floating Glowing Quest Mystery Clue Spot (Case A / B)
+  drawMysteryClueSpot(px, py, icon = '🔎', label = '단서 조사') {
+    const ctx = this.ctx;
+    ctx.save();
+    const bob = Math.sin(Date.now() / 220) * 3;
+    const cx = px + 16;
+    const cy = py + 16 + bob;
+
+    // Ground glow ring
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 24, 17, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 24, 14, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Clue card / icon badge
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.roundRect(cx - 12, cy - 12, 24, 24, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = '15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon, cx, cy + 1);
+
+    this.drawSharpLabel(cx, py - 12 + bob, label, {
+      bgColor: 'rgba(120, 53, 15, 0.95)',
+      borderColor: '#fbbf24',
+      textColor: '#fef08a',
+      fontSize: 11.5,
+      paddingX: 9,
+      height: 20
+    });
+    ctx.restore();
   }
 
   // Floating Glowing Quest Library Book (Blue, Green, Red)
@@ -12985,6 +13141,11 @@ class GameEngine {
     // 8. Library Missing Book (숭실역사관 전시실 고문서 도록: x: 10, y: 5)
     if (!window.MainApp || typeof window.MainApp.isQuestLibBookHiCollected !== 'function' || !window.MainApp.isQuestLibBookHiCollected()) {
       this.drawQuestLibraryBook(10 * 32, 5 * 32, 'red');
+    }
+
+    // 9. Mystery Quest B Clue 2 (숭실역사관 전시실 음성 기록: x: 15, y: 10)
+    if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(2)) {
+      this.drawMysteryClueSpot(15 * 32, 10 * 32, '🎧', '🔎 단서 2: 음성 기록');
     }
   }
 
@@ -19111,6 +19272,10 @@ class GameEngine {
       paddingX: 7,
       height: 19
     });
+
+    if (window.MainApp && typeof window.MainApp.isMysteryMenuClueActive === 'function' && window.MainApp.isMysteryMenuClueActive(1)) {
+      this.drawMysteryClueSpot(6 * 32, 17 * 32, '🔎', '🔎 단서 1: 메뉴표 조각');
+    }
   }
 
   // 3. 급식 지도석 / 영양사 책상 렌더링 (하단 중앙좌측 tx: 13..15, ty: 18..19)
