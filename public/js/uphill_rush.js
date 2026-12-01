@@ -364,32 +364,160 @@ class UphillRushGame {
     `;
   }
 
+  escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  formatClassBadgeHtml(studentId) {
+    const sid = String(studentId || '').trim();
+    if (/^\d{5}$/.test(sid)) {
+      const grade = Number(sid[0]);
+      const cls = Number(sid.slice(1, 3));
+      const clsStyle = (cls >= 1 && cls <= 6) ? `cls-${cls}` : '';
+      return `<span class="lb-class-badge ${clsStyle}">${grade}-${cls}반</span>`;
+    }
+    return sid ? `<span class="lb-class-badge">${this.escapeHtml(sid)}</span>` : '';
+  }
+
+  renderSchoolTop3HTML(payload, personalTopRecs = []) {
+    const formatRec = (val) => val ? `${(val / 1000).toFixed(2)}초` : '-';
+    const app = (typeof window !== 'undefined') ? window.MainApp : null;
+    const isTeacher = !!(app && app.playerData && app.playerData.isTeacher);
+    const mySid = String((app && app.playerData && app.playerData.studentId) || '').trim();
+
+    let entries = Array.isArray(payload && payload.list) ? payload.list.map((e) => ({ ...e })) : [];
+    let myRank = (payload && typeof payload.myRank === 'number') ? payload.myRank : -1;
+    let totalCount = (payload && typeof payload.totalCount === 'number') ? payload.totalCount : entries.length;
+
+    // Optimistic merge when a fresh personal record isn't persisted to server yet
+    const localBest = (personalTopRecs && personalTopRecs[0] >= 5000) ? personalTopRecs[0] : null;
+    if (!isTeacher && mySid && app && app.playerData && localBest) {
+      const existing = entries.find((e) => String(e.studentId) === mySid);
+      if (existing) {
+        if (localBest < existing.bestMs) existing.bestMs = localBest;
+      } else {
+        const qualifiesForTop3 = entries.length < 3 || localBest < entries[entries.length - 1].bestMs;
+        if (qualifiesForTop3) {
+          entries.push({
+            studentId: mySid,
+            name: app.playerData.name || '나',
+            level: app.playerData.level || 1,
+            bestMs: localBest,
+            isOnline: true
+          });
+          if (myRank <= 0) totalCount += 1;
+        }
+      }
+      entries.sort((a, b) => (a.bestMs - b.bestMs) || (b.level - a.level));
+      entries = entries.slice(0, 3);
+      const localTopIdx = entries.findIndex((e) => String(e.studentId) === mySid);
+      if (localTopIdx >= 0) myRank = localTopIdx + 1;
+    }
+
+    const podiumOrder = [
+      { idx: 1, rankNum: 2, medalHtml: '<span class="lb-medal-pill lb-medal-2">🥈 2위</span>', sheenHtml: '<div class="lb-sheen-silver"></div>' },
+      { idx: 0, rankNum: 1, medalHtml: '<span class="lb-medal-pill lb-medal-1"><span class="lb-crown-float">👑</span> 1위</span>', sheenHtml: '<div class="lb-sheen-gold"></div>' },
+      { idx: 2, rankNum: 3, medalHtml: '<span class="lb-medal-pill lb-medal-3">🥉 3위</span>', sheenHtml: '<div class="lb-sheen-bronze"></div>' }
+    ];
+
+    const podiumCards = podiumOrder.map((cfg) => {
+      const e = entries[cfg.idx];
+      if (!e) {
+        return `<div class="lb-podium-card empty-slot">${cfg.rankNum}위 도전자 대기중</div>`;
+      }
+      const isMe = !isTeacher && mySid && String(e.studentId) === mySid;
+      const isFirst = cfg.rankNum === 1;
+      const clsBadge = this.formatClassBadgeHtml(e.studentId);
+      const safeName = this.escapeHtml(e.name || '학생');
+      return `
+        <div class="lb-podium-card rank-${cfg.rankNum}${isMe ? ' is-me' : ''}" style="padding: ${isFirst ? '11px 8px' : '8px 8px'};">
+          ${cfg.sheenHtml}
+          <div class="lb-podium-top" style="margin-bottom: 4px;">
+            ${cfg.medalHtml}
+            ${clsBadge}
+          </div>
+          <div class="lb-podium-name" style="font-size: 12.5px;">
+            ${isFirst ? '<span class="lb-sparkle-a">✦</span>' : ''}
+            <span>${e.isOnline ? '🟢' : '⚫'} ${safeName}</span>
+            ${isFirst ? '<span class="lb-sparkle-b">✦</span>' : ''}
+            ${isMe ? '<span class="lb-me-tag">나</span>' : ''}
+          </div>
+          <div class="lb-podium-lv" style="font-size: 13.5px; margin-top: 3px;">⏱️ ${formatRec(e.bestMs)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const myRankText = isTeacher
+      ? '👩‍🏫 교사 (제외)'
+      : (myRank > 0 ? `<b style="color:#60a5fa;">${myRank}위</b> / ${totalCount}명` : (localBest ? `순위권 외 (총 ${totalCount}명)` : '아직 완주 기록 없음'));
+
+    const myBestText = formatRec(personalTopRecs[0]);
+
+    return `
+      <div style="background: rgba(15, 23, 42, 0.88); border: 1.5px solid #334155; border-radius: 10px; padding: 10px 10px; margin: 8px 0 12px;">
+        <div style="font-weight: 900; color: #fbbf24; font-size: 12.5px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+          <span>🏆 전교생 언덕 질주 TOP 3</span>
+          <span style="font-size: 11px; color: #94a3b8;">2,500m 최단 기록</span>
+        </div>
+        <div class="lb-podium-grid" style="margin-bottom: 8px; gap: 7px;">${podiumCards}</div>
+        <div style="background: rgba(30, 58, 138, 0.35); border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 7px; padding: 6px 9px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; font-size: 11.5px;">
+          <span style="color: #e2e8f0;">📍 내 전교 순위: ${myRankText}</span>
+          <span style="color: #cbd5e1;">내 최고 기록: <b style="color:#fef08a;">${myBestText}</b></span>
+        </div>
+      </div>
+    `;
+  }
+
+  async fetchSchoolTop3(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+
+    const app = (typeof window !== 'undefined') ? window.MainApp : null;
+    const mySid = String((app && app.playerData && app.playerData.studentId) || '').trim();
+    const topRecs = this.getTopRecords();
+
+    try {
+      const res = await fetch('/api/uphill-leaderboard?studentId=' + encodeURIComponent(mySid));
+      const data = await res.json();
+      const targetEl = document.getElementById(containerId);
+      if (targetEl && data && data.success) {
+        targetEl.innerHTML = this.renderSchoolTop3HTML(data, topRecs);
+      }
+    } catch (e) {
+      const targetEl = document.getElementById(containerId);
+      if (targetEl) {
+        targetEl.innerHTML = this.renderSchoolTop3HTML({ list: [], myRank: -1, totalCount: 0 }, topRecs);
+      }
+    }
+  }
+
   showReadyScreen() {
     if (!this.overlayEl) return;
     this.overlayEl.classList.remove('hidden');
 
     const topRecs = this.getTopRecords();
-    const dashboardHtml = this.formatDashboardHTML(topRecs);
+    const loadingHtml = this.renderSchoolTop3HTML({ list: [], myRank: -1, totalCount: 0 }, topRecs);
 
     this.overlayEl.innerHTML = `
-      <div style="background: rgba(15, 23, 42, 0.95); border: 2.5px solid #f59e0b; border-radius: 14px; padding: 20px 18px; max-width: 440px; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
-        <div style="font-size: 32px; margin-bottom: 2px;">🏃‍♂️💨</div>
-        <h2 style="margin: 0 0 4px; color: #fef08a; font-size: 20px; font-weight: 900;">언덕길 등교 챌린지</h2>
-        <p style="font-size: 12.5px; color: #cbd5e1; margin: 0 0 10px; line-height: 1.5;">
-          지각 위기! 쏟아지는 장애물을 피하고 <b>부스터(⚡)</b>와 <b>하트(💖)</b>를 챙기며<br>
-          언덕길 꼭대기까지 가장 빠른 시간 안에 주파하세요!
+      <div style="background: rgba(15, 23, 42, 0.95); border: 2.5px solid #f59e0b; border-radius: 14px; padding: 18px 16px; max-width: 490px; width: 94%; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
+        <div style="font-size: 30px; margin-bottom: 2px;">🏃‍♂️💨</div>
+        <h2 style="margin: 0 0 4px; color: #fef08a; font-size: 19px; font-weight: 900;">언덕길 등교 챌린지</h2>
+        <p style="font-size: 12px; color: #cbd5e1; margin: 0 0 8px; line-height: 1.45;">
+          지각 위기! 장애물을 피하고 <b>부스터(⚡)</b>·<b>하트(💖)</b>를 챙기며 최단 시간 완주에 도전하세요!
         </p>
 
-        ${dashboardHtml}
+        <div id="uphill-school-top3-ready">${loadingHtml}</div>
 
-        <div style="background: rgba(30, 41, 59, 0.8); border: 1px solid #475569; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; text-align: left;">
-          <div style="color: #38bdf8; font-weight: 800; margin-bottom: 4px;">🎮 조작 안내:</div>
-          <div style="color: #e2e8f0; line-height: 1.6;">• <b>[← →] / [A D]</b>: 좌우 차선 이동</div>
-          <div style="color: #e2e8f0; line-height: 1.6;">• <b>[Space] / [W] / [↑] / [🦘 점프]</b>: 공중 점프 (장애물 뛰어넘기!)</div>
-          <div style="color: #e2e8f0; line-height: 1.6;">• <b>[Shift] / [S] / [↓] / [⚡ 질주]</b>: 전력 질주 (속도 UP!)</div>
+        <div style="background: rgba(30, 41, 59, 0.8); border: 1px solid #475569; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-size: 12px; text-align: left;">
+          <div style="color: #38bdf8; font-weight: 800; margin-bottom: 3px;">🎮 조작 안내:</div>
+          <div style="color: #e2e8f0; line-height: 1.5;">• <b>[← →] / [A D]</b>: 좌우 차선 이동 · <b>[Space/↑]</b>: 공중 점프 · <b>[Shift/↓]</b>: 전력 질주</div>
         </div>
 
-        <button id="btn-start-uphill" style="width: 100%; padding: 12px; font-size: 16px; font-weight: 900; background: linear-gradient(135deg, #f59e0b, #d97706); border: 2px solid #fbbf24; border-radius: 10px; color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);">
+        <button id="btn-start-uphill" style="width: 100%; padding: 11px; font-size: 15.5px; font-weight: 900; background: linear-gradient(135deg, #f59e0b, #d97706); border: 2px solid #fbbf24; border-radius: 10px; color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);">
           ▶ 챌린지 시작!
         </button>
       </div>
@@ -399,6 +527,8 @@ class UphillRushGame {
     if (btnStart) {
       btnStart.addEventListener('click', () => this.startCountdown());
     }
+
+    this.fetchSchoolTop3('uphill-school-top3-ready');
   }
 
   startCountdown() {
@@ -932,7 +1062,7 @@ class UphillRushGame {
         if (!app.playerData.titles.includes(tName)) app.playerData.titles.push(tName);
       }
 
-      if (typeof app.saveProgress === 'function') app.saveProgress();
+      if (typeof app.saveProgress === 'function') app.saveProgress(true);
     }
 
     if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
@@ -958,27 +1088,27 @@ class UphillRushGame {
     this.overlayEl.classList.remove('hidden');
 
     const topRecs = this.getTopRecords();
-    const dashboardHtml = this.formatDashboardHTML(topRecs, highlightRankIdx);
+    const initialBoardHtml = this.renderSchoolTop3HTML({ list: [], myRank: -1, totalCount: 0 }, topRecs);
 
     this.overlayEl.innerHTML = `
-      <div style="background: rgba(15, 23, 42, 0.96); border: 2.5px solid #22c55e; border-radius: 14px; padding: 22px 18px; max-width: 440px; box-shadow: 0 10px 40px rgba(0,0,0,0.85);">
-        <div style="font-size: 38px; margin-bottom: 2px;">🏆🎉</div>
-        <h2 style="margin: 0 0 2px; color: #4ade80; font-size: 21px; font-weight: 900;">교문 통과! 오늘도 살아남았다!! 🏁</h2>
-        <div style="font-size: 14px; color: ${rankColor}; font-weight: 900; margin-bottom: 10px;">${rankBadge}</div>
+      <div style="background: rgba(15, 23, 42, 0.96); border: 2.5px solid #22c55e; border-radius: 14px; padding: 18px 16px; max-width: 490px; width: 94%; box-shadow: 0 10px 40px rgba(0,0,0,0.85);">
+        <div style="font-size: 34px; margin-bottom: 2px;">🏆🎉</div>
+        <h2 style="margin: 0 0 2px; color: #4ade80; font-size: 20px; font-weight: 900;">교문 통과! 오늘도 살아남았다!! 🏁</h2>
+        <div style="font-size: 13.5px; color: ${rankColor}; font-weight: 900; margin-bottom: 8px;">${rankBadge}</div>
 
-        <div style="background: rgba(30, 41, 59, 0.85); border: 1.5px solid #475569; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; text-align: left; line-height: 1.6;">
-          <div>⏱️ 이번 완주 기록: <b style="color: #fef08a; font-size: 16px;">${clearTimeStr}초</b> ${isNewRecord ? '<span style="color:#ef4444; font-weight:900;">[🎉 1위 신기록 달성!]</span>' : (highlightRankIdx >= 0 ? '<span style="color:#38bdf8; font-weight:900;">[✨ TOP 3 랭크인!]</span>' : '')}</div>
+        <div style="background: rgba(30, 41, 59, 0.85); border: 1.5px solid #475569; border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; font-size: 12.5px; text-align: left; line-height: 1.55;">
+          <div>⏱️ 이번 완주 기록: <b style="color: #fef08a; font-size: 15.5px;">${clearTimeStr}초</b> ${isNewRecord ? '<span style="color:#ef4444; font-weight:900;">[🎉 개인 1위 신기록!]</span>' : (highlightRankIdx >= 0 ? '<span style="color:#38bdf8; font-weight:900;">[✨ 개인 TOP 3!]</span>' : '')}</div>
           <div>🎁 기본 보상: <span style="color: #60a5fa;">EXP +250</span> · <span style="color: #fcd34d;">골드 +150G</span></div>
-          ${titleUnlocked ? '<div style="margin-top:5px; color:#fde047; font-weight:900;">🏅 [신규 칭호 해금!]: <b>[🏃 폭풍의 지각생]</b> 영구 획득!</div>' : ''}
+          ${titleUnlocked ? '<div style="margin-top:4px; color:#fde047; font-weight:900;">🏅 [신규 칭호 해금!]: <b>[🏃 폭풍의 지각생]</b> 영구 획득!</div>' : ''}
         </div>
 
-        ${dashboardHtml}
+        <div id="uphill-school-top3-victory">${initialBoardHtml}</div>
 
         <div style="display: flex; gap: 8px;">
-          <button id="btn-uphill-retry" style="flex: 1; padding: 12px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #10b981, #059669); border: 1.5px solid #34d399; border-radius: 8px; color: #fff; cursor: pointer;">
+          <button id="btn-uphill-retry" style="flex: 1; padding: 11px; font-size: 14.5px; font-weight: 900; background: linear-gradient(135deg, #10b981, #059669); border: 1.5px solid #34d399; border-radius: 8px; color: #fff; cursor: pointer;">
             🔄 다시 도전하기
           </button>
-          <button id="btn-uphill-quit" style="flex: 1; padding: 12px; font-size: 15px; font-weight: 800; background: #334155; border: 1.5px solid #64748b; border-radius: 8px; color: #cbd5e1; cursor: pointer;">
+          <button id="btn-uphill-quit" style="flex: 1; padding: 11px; font-size: 14.5px; font-weight: 800; background: #334155; border: 1.5px solid #64748b; border-radius: 8px; color: #cbd5e1; cursor: pointer;">
             🚪 학교로 복귀
           </button>
         </div>
@@ -987,6 +1117,7 @@ class UphillRushGame {
 
     document.getElementById('btn-uphill-retry').addEventListener('click', () => this.startCountdown());
     document.getElementById('btn-uphill-quit').addEventListener('click', () => this.close());
+    setTimeout(() => this.fetchSchoolTop3('uphill-school-top3-victory'), 180);
   }
 
   render() {

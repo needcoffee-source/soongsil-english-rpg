@@ -2297,6 +2297,59 @@ app.get('/api/leaderboard', (req, res) => {
   res.json({ success: true, ...buildLeaderboardPayload(sid) });
 });
 
+function buildUphillLeaderboardPayload(requesterStudentId = '') {
+  const savedAll = getStudentsProgress() || {};
+  const onlineSids = new Set();
+  for (const p of Object.values(players)) {
+    if (!p || p.isTeacher || p.studentId === '교사') continue;
+    const psid = String(p.studentId || '').trim();
+    if (psid) onlineSids.add(psid);
+  }
+
+  const entries = [];
+  for (const [sidKey, saved] of Object.entries(savedAll)) {
+    if (!saved || typeof saved !== 'object') continue;
+    const sid = String(saved.studentId || sidKey || '').trim();
+    if (!sid || sid === '교사' || saved.isTeacher || !saved.name) continue;
+
+    const candidates = [];
+    if (Number.isFinite(Number(saved.uphillBestTime)) && Number(saved.uphillBestTime) >= 5000) {
+      candidates.push(Math.round(Number(saved.uphillBestTime)));
+    }
+    if (Array.isArray(saved.uphillTopRecords)) {
+      saved.uphillTopRecords.forEach((v) => {
+        const n = Number(v);
+        if (Number.isFinite(n) && n >= 5000) candidates.push(Math.round(n));
+      });
+    }
+    if (candidates.length === 0) continue;
+
+    entries.push({
+      studentId: sid,
+      name: String(saved.name),
+      level: Math.max(1, Number(saved.level) || 1),
+      bestMs: Math.min(...candidates),
+      isOnline: onlineSids.has(sid)
+    });
+  }
+
+  entries.sort((a, b) => (a.bestMs - b.bestMs) || (b.level - a.level));
+
+  const reqSid = String(requesterStudentId || '').trim();
+  const idx = reqSid ? entries.findIndex((e) => e.studentId === reqSid) : -1;
+  return {
+    list: entries.slice(0, 3),
+    myRank: idx >= 0 ? idx + 1 : -1,
+    myBestMs: idx >= 0 ? entries[idx].bestMs : null,
+    totalCount: entries.length
+  };
+}
+
+app.get('/api/uphill-leaderboard', (req, res) => {
+  const sid = (req.query.studentId || '').trim();
+  res.json({ success: true, ...buildUphillLeaderboardPayload(sid) });
+});
+
 // =========================================================================
 // 🔒 Server-Authoritative Economy / Crafting / Quest / Safe APIs
 // =========================================================================
