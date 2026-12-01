@@ -56,7 +56,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   },
   'quest_okchohan_social': {
     id: 'quest_okchohan_social',
-    minLevel: 4,
+    minLevel: 5,
     teacherId: 'npc_teacher_okchohan',
     teacherName: '옥촣한 선생님',
     teacherRole: '사회',

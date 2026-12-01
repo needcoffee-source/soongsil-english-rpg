@@ -2412,7 +2412,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_okchohan_social': {
-    minLevel: 4,
+    minLevel: 5,
     isComplete: (q) => ((q.acidRainScore || 0) >= 1000 && !!q.textbookCollected),
     cleanupItems: ['item_okchohan_textbook'],
     rewards: [
