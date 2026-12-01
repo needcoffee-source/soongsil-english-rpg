@@ -2458,7 +2458,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_mystery_letter': {
-    minLevel: 9,
+    minLevel: 8,
     requiresDone: 'quest_library_missing_books',
     isComplete: (q) => (!!q.clue1Found && !!q.clue2Found && !!q.clue3Found),
     cleanupItems: [],

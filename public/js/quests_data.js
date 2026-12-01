@@ -331,7 +331,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   },
   'quest_mystery_letter': {
     id: 'quest_mystery_letter',
-    minLevel: 9,
+    minLevel: 8,
     requiresDone: 'quest_library_missing_books',
     teacherId: 'npc_librarian',
     teacherName: '사서 선생님',
@@ -340,7 +340,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '2층 도서관',
     progressHint: '도서관 역사·사회 서가(단서 1) → 숭실역사관(단서 2 🎧) → 운동장 타임캡슐 앞(단서 3) 조사 후 사서 선생님께 주인공을 지목하세요.',
     teacherAvatar: '💌',
-    category: '💌 미스터리 사건 B (Lv.9+)',
+    category: '💌 미스터리 사건 B (Lv.8+)',
     title: '[미스터리 B] 도서관 자정의 암호 편지',
     story: `어머, 학생! 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 남기고 갔어요! 💌
 

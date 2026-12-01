@@ -2840,7 +2840,7 @@ class MainApp {
   }
 
   // =========================================================================
-  // 💌 미스터리 사건 B: 「도서관 자정의 암호 편지」 (Lv.9+)
+  // 💌 미스터리 사건 B: 「도서관 자정의 암호 편지」 (Lv.8+)
   // =========================================================================
   isMysteryLetterClueActive(clueNum) {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
@@ -2863,8 +2863,8 @@ class MainApp {
     if (!qB) {
       const playerLv = Number(this.playerData.level) || 1;
       const isTeacher = !!this.playerData.isTeacher;
-      if (!isTeacher && playerLv < 9) {
-        const lockMsg = `어머, 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 두고 사라졌어요! 💌\n\n(※ Lv.9 이상부터 [미스터리 B] 사건 의뢰를 받을 수 있단다. 현재 Lv.${playerLv})`;
+      if (!isTeacher && playerLv < 8) {
+        const lockMsg = `어머, 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 두고 사라졌어요! 💌\n\n(※ Lv.8 이상부터 [미스터리 B] 사건 의뢰를 받을 수 있단다. 현재 Lv.${playerLv})`;
         if (window.RPGDialog) window.RPGDialog.show('💌 2층 도서관 사서 선생님', lockMsg, '👩‍🏫');
         else alert(lockMsg);
         return;
