@@ -5548,5 +5548,725 @@
     ],
     "answer": "prettier",
     "explanation": "'자음+y'로 끝나는 형용사 'pretty'는 y를 i로 고치고 '-er'을 붙여 'prettier'가 됩니다."
+  },
+  {
+    "id": "q1_listen_1",
+    "grade": 1,
+    "unit": "1단원 (L1. Finding Me)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "harmonious",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "조화로운",
+      "이기적인",
+      "실망한",
+      "어색한"
+    ],
+    "answer": "조화로운",
+    "explanation": "들려준 단어는 harmonious (조화로운)입니다."
+  },
+  {
+    "id": "q1_listen_2",
+    "grade": 1,
+    "unit": "1단원 (L1. Finding Me)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "helpful",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "도움이 되는",
+      "게으른",
+      "위험한",
+      "지루한"
+    ],
+    "answer": "도움이 되는",
+    "explanation": "들려준 단어는 helpful (도움이 되는, 기꺼이 돕는)입니다."
+  },
+  {
+    "id": "q1_listen_3",
+    "grade": 1,
+    "unit": "1단원 (L1. Finding Me)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "friendly",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "다정한 / 친절한",
+      "무서운",
+      "시끄러운",
+      "수줍어하는"
+    ],
+    "answer": "다정한 / 친절한",
+    "explanation": "들려준 단어는 friendly (다정한, 상냥한)입니다."
+  },
+  {
+    "id": "q1_listen_4",
+    "grade": 1,
+    "unit": "1단원 (L1. Finding Me)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "I enjoy drawing cartoons in my free time.",
+    "question": "🎧 문장을 잘 듣고, 화자가 여가 시간에 즐겨 하는 일로 알맞은 것을 고르세요.",
+    "options": [
+      "만화 그리기",
+      "축구 경기 관람",
+      "요리 연습하기",
+      "자전거 타기"
+    ],
+    "answer": "만화 그리기",
+    "explanation": "\"I enjoy drawing cartoons in my free time.\" (여가 시간에 만화 그리기를 즐긴다.)"
+  },
+  {
+    "id": "q1_listen_5",
+    "grade": 1,
+    "unit": "1단원 (L1. Finding Me)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "My best friend always listens to my worries.",
+    "question": "🎧 문장을 잘 듣고, 내용과 일치하는 것을 고르세요.",
+    "options": [
+      "친한 친구가 항상 내 고민을 들어준다.",
+      "친한 친구와 매일 다툰다.",
+      "나는 혼자 숙제하는 것을 좋아한다.",
+      "우리 반은 아침마다 노래를 부른다."
+    ],
+    "answer": "친한 친구가 항상 내 고민을 들어준다.",
+    "explanation": "\"My best friend always listens to my worries.\" (가장 친한 친구가 항상 내 고민을 들어준다.)"
+  },
+  {
+    "id": "q1_listen_6",
+    "grade": 1,
+    "unit": "2단원 (L2. I Love My School)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "cafeteria",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어가 뜻하는 학교 장소를 고르세요.",
+    "options": [
+      "급식실 / 구내식당",
+      "보건실",
+      "미술실",
+      "강당"
+    ],
+    "answer": "급식실 / 구내식당",
+    "explanation": "들려준 단어는 cafeteria (급식실, 구내식당)입니다."
+  },
+  {
+    "id": "q1_listen_7",
+    "grade": 1,
+    "unit": "2단원 (L2. I Love My School)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "volunteer",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "자원봉사하다",
+      "지각하다",
+      "졸업하다",
+      "포기하다"
+    ],
+    "answer": "자원봉사하다",
+    "explanation": "들려준 단어는 volunteer (자원봉사하다, 봉사자)입니다."
+  },
+  {
+    "id": "q1_listen_8",
+    "grade": 1,
+    "unit": "2단원 (L2. I Love My School)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Our school library is on the second floor.",
+    "question": "🎧 문장을 잘 듣고, 도서관이 있는 층수로 알맞은 것을 고르세요.",
+    "options": [
+      "2층",
+      "3층",
+      "5층",
+      "7층"
+    ],
+    "answer": "2층",
+    "explanation": "\"Our school library is on the second floor.\" (우리 학교 도서관은 2층에 있다.)"
+  },
+  {
+    "id": "q1_listen_9",
+    "grade": 1,
+    "unit": "2단원 (L2. I Love My School)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "We have English class every Monday and Wednesday.",
+    "question": "🎧 문장을 잘 듣고, 영어 수업이 있는 요일을 고르세요.",
+    "options": [
+      "월요일과 수요일",
+      "화요일과 목요일",
+      "금요일과 토요일",
+      "월요일과 금요일"
+    ],
+    "answer": "월요일과 수요일",
+    "explanation": "\"every Monday and Wednesday\" (매주 월요일과 수요일)"
+  },
+  {
+    "id": "q1_listen_10",
+    "grade": 1,
+    "unit": "2단원 (L2. I Love My School)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "There are twenty-five students in my classroom.",
+    "question": "🎧 문장을 잘 듣고, 우리 반 학생 수로 알맞은 것을 고르세요.",
+    "options": [
+      "25명",
+      "15명",
+      "30명",
+      "35명"
+    ],
+    "answer": "25명",
+    "explanation": "\"twenty-five students in my classroom\" (교실에 25명의 학생이 있다.)"
+  },
+  {
+    "id": "q1_listen_11",
+    "grade": 1,
+    "unit": "3단원 (L3. Let's Go Green!)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "recycle",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "재활용하다",
+      "낭비하다",
+      "버리다",
+      "고장내다"
+    ],
+    "answer": "재활용하다",
+    "explanation": "들려준 단어는 recycle (재활용하다)입니다."
+  },
+  {
+    "id": "q1_listen_12",
+    "grade": 1,
+    "unit": "3단원 (L3. Let's Go Green!)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "environment",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "환경",
+      "교통",
+      "발명품",
+      "전통"
+    ],
+    "answer": "환경",
+    "explanation": "들려준 단어는 environment (자연환경)입니다."
+  },
+  {
+    "id": "q1_listen_13",
+    "grade": 1,
+    "unit": "3단원 (L3. Let's Go Green!)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "tumbler",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "텀블러 / 개인 컵",
+      "비닐봉지",
+      "우산",
+      "지우개"
+    ],
+    "answer": "텀블러 / 개인 컵",
+    "explanation": "들려준 단어는 tumbler (재사용 가능한 개인 컵)입니다."
+  },
+  {
+    "id": "q1_listen_14",
+    "grade": 1,
+    "unit": "3단원 (L3. Let's Go Green!)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Please turn off the lights before you leave the room.",
+    "question": "🎧 문장을 잘 듣고, 방을 나가기 전에 해야 할 행동으로 알맞은 것을 고르세요.",
+    "options": [
+      "불 끄기",
+      "창문 열기",
+      "물 마시기",
+      "책상 닦기"
+    ],
+    "answer": "불 끄기",
+    "explanation": "\"turn off the lights before you leave\" (나가기 전에 전등을 끄세요.)"
+  },
+  {
+    "id": "q1_listen_15",
+    "grade": 1,
+    "unit": "3단원 (L3. Let's Go Green!)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Let us plant more trees to save our Earth.",
+    "question": "🎧 문장을 잘 듣고, 지구를 지키기 위해 제안하는 행동을 고르세요.",
+    "options": [
+      "나무 더 많이 심기",
+      "자동차 더 많이 타기",
+      "종이컵 많이 쓰기",
+      "쓰레기 태우기"
+    ],
+    "answer": "나무 더 많이 심기",
+    "explanation": "\"plant more trees to save our Earth\" (지구를 구하기 위해 나무를 더 심자.)"
+  },
+  {
+    "id": "q1_listen_16",
+    "grade": 1,
+    "unit": "4단원 (L4. Words of Wisdom)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "wisdom",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "지혜",
+      "욕심",
+      "분노",
+      "질투"
+    ],
+    "answer": "지혜",
+    "explanation": "들려준 단어는 wisdom (지혜)입니다."
+  },
+  {
+    "id": "q1_listen_17",
+    "grade": 1,
+    "unit": "4단원 (L4. Words of Wisdom)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "honest",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "정직한",
+      "탐욕스러운",
+      "게으른",
+      "무례한"
+    ],
+    "answer": "정직한",
+    "explanation": "들려준 단어는 honest (정직한)입니다."
+  },
+  {
+    "id": "q1_listen_18",
+    "grade": 1,
+    "unit": "4단원 (L4. Words of Wisdom)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "The wise girl shared all the rice with her neighbors.",
+    "question": "🎧 문장을 잘 듣고, 지혜로운 소녀가 한 일로 알맞은 것을 고르세요.",
+    "options": [
+      "이웃들과 쌀을 모두 나누었다.",
+      "쌀을 몰래 혼자 숨겼다.",
+      "왕에게 거짓말을 했다.",
+      "먼 나라로 도망쳤다."
+    ],
+    "answer": "이웃들과 쌀을 모두 나누었다.",
+    "explanation": "\"shared all the rice with her neighbors\" (이웃들과 쌀을 모두 나누었다.)"
+  },
+  {
+    "id": "q1_listen_19",
+    "grade": 1,
+    "unit": "4단원 (L4. Words of Wisdom)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Never give up even when things look difficult.",
+    "question": "🎧 문장을 잘 듣고, 문장이 전하는 핵심 조언으로 알맞은 것을 고르세요.",
+    "options": [
+      "어려워 보여도 절대 포기하지 마라.",
+      "힘든 일은 친구에게 미뤄라.",
+      "항상 빠르게만 달려라.",
+      "아무에게도 비밀을 말하지 마라."
+    ],
+    "answer": "어려워 보여도 절대 포기하지 마라.",
+    "explanation": "\"Never give up even when things look difficult.\" (상황이 어려워 보여도 절대 포기하지 마라.)"
+  },
+  {
+    "id": "q1_listen_20",
+    "grade": 1,
+    "unit": "4단원 (L4. Words of Wisdom)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "A small kind action can change someone else day.",
+    "question": "🎧 문장을 잘 듣고, 내용과 일치하는 것을 고르세요.",
+    "options": [
+      "작은 친절이 누군가의 하루를 바꿀 수 있다.",
+      "돈이 많아야 행복해질 수 있다.",
+      "선물을 자주 사야 친구가 생긴다.",
+      "책을 많이 읽으면 키가 큰다."
+    ],
+    "answer": "작은 친절이 누군가의 하루를 바꿀 수 있다.",
+    "explanation": "\"A small kind action can change someone else day.\" (작은 친절한 행동이 누군가의 하루를 바꿀 수 있다.)"
+  },
+  {
+    "id": "q1_listen_21",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "traditional",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "전통적인",
+      "현대적인",
+      "미래의",
+      "외국의"
+    ],
+    "answer": "전통적인",
+    "explanation": "들려준 단어는 traditional (전통적인)입니다."
+  },
+  {
+    "id": "q1_listen_22",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "palace",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "궁궐 / 왕궁",
+      "기차역",
+      "백화점",
+      "수영장"
+    ],
+    "answer": "궁궐 / 왕궁",
+    "explanation": "들려준 단어는 palace (궁궐)입니다."
+  },
+  {
+    "id": "q1_listen_23",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "festival",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "축제",
+      "숙제",
+      "약속",
+      "방학"
+    ],
+    "answer": "축제",
+    "explanation": "들려준 단어는 festival (축제)입니다."
+  },
+  {
+    "id": "q1_listen_24",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "People wear colorful hanbok when they visit Gyeongbokgung.",
+    "question": "🎧 문장을 잘 듣고, 경복궁을 방문할 때 사람들이 입는 옷으로 알맞은 것을 고르세요.",
+    "options": [
+      "화려한 색감의 한복",
+      "두꺼운 겨울 코트",
+      "학교 체육복",
+      "검은색 정장"
+    ],
+    "answer": "화려한 색감의 한복",
+    "explanation": "\"wear colorful hanbok when they visit Gyeongbokgung\" (경복궁 방문 시 화려한 한복을 입는다.)"
+  },
+  {
+    "id": "q1_listen_25",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Tourists love walking along the stone wall of the palace.",
+    "question": "🎧 문장을 잘 듣고, 관광객들이 걷기 좋아하는 장소로 알맞은 것을 고르세요.",
+    "options": [
+      "궁궐 돌담길",
+      "바닷가 모래사장",
+      "높은 산 정상",
+      "지하철 승강장"
+    ],
+    "answer": "궁궐 돌담길",
+    "explanation": "\"along the stone wall of the palace\" (궁궐 돌담길을 따라 걷기)"
+  },
+  {
+    "id": "q1_listen_26",
+    "grade": 1,
+    "unit": "6단원 (L6. The Beauty of Art)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "exhibition",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "전시회",
+      "운동회",
+      "졸업식",
+      "시험지"
+    ],
+    "answer": "전시회",
+    "explanation": "들려준 단어는 exhibition (전시회)입니다."
+  },
+  {
+    "id": "q1_listen_27",
+    "grade": 1,
+    "unit": "6단원 (L6. The Beauty of Art)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "museum",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "박물관 / 미술관",
+      "병원",
+      "우체국",
+      "제과점"
+    ],
+    "answer": "박물관 / 미술관",
+    "explanation": "들려준 단어는 museum (박물관, 미술관)입니다."
+  },
+  {
+    "id": "q1_listen_28",
+    "grade": 1,
+    "unit": "6단원 (L6. The Beauty of Art)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "This famous painting shows a peaceful countryside morning.",
+    "question": "🎧 문장을 잘 듣고, 그림이 묘사하고 있는 장면으로 알맞은 것을 고르세요.",
+    "options": [
+      "평화로운 시골 아침",
+      "바쁜 도시의 출근길",
+      "폭풍우 치는 바다",
+      "어두운 밤하늘의 별"
+    ],
+    "answer": "평화로운 시골 아침",
+    "explanation": "\"a peaceful countryside morning\" (평화로운 시골 아침)"
+  },
+  {
+    "id": "q1_listen_29",
+    "grade": 1,
+    "unit": "6단원 (L6. The Beauty of Art)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "The artist used bright yellow and blue colors in this work.",
+    "question": "🎧 문장을 잘 듣고, 작가가 작품에 사용한 두 가지 색깔을 고르세요.",
+    "options": [
+      "밝은 노란색과 파란색",
+      "검은색과 회색",
+      "빨간색과 초록색",
+      "보라색과 흰색"
+    ],
+    "answer": "밝은 노란색과 파란색",
+    "explanation": "\"bright yellow and blue colors\" (밝은 노란색과 파란색)"
+  },
+  {
+    "id": "q1_listen_30",
+    "grade": 1,
+    "unit": "6단원 (L6. The Beauty of Art)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Please do not touch the artworks inside the gallery.",
+    "question": "🎧 문장을 잘 듣고, 미술관 안에서 지켜야 할 규칙을 고르세요.",
+    "options": [
+      "작품을 만지지 않기",
+      "큰 소리로 떠들지 않기",
+      "음식물을 반입하지 않기",
+      "뛰어다니지 않기"
+    ],
+    "answer": "작품을 만지지 않기",
+    "explanation": "\"do not touch the artworks inside the gallery\" (미술관 내 작품을 만지지 마세요.)"
+  },
+  {
+    "id": "q1_listen_31",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "delicious",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "맛있는",
+      "매운",
+      "싱거운",
+      "상한"
+    ],
+    "answer": "맛있는",
+    "explanation": "들려준 단어는 delicious (아주 맛있는)입니다."
+  },
+  {
+    "id": "q1_listen_32",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "ingredient",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "음식 재료 / 성분",
+      "숟가락",
+      "계산서",
+      "앞치마"
+    ],
+    "answer": "음식 재료 / 성분",
+    "explanation": "들려준 단어는 ingredient (요리 재료, 구성 성분)입니다."
+  },
+  {
+    "id": "q1_listen_33",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "nutrition",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "영양 / 영양분",
+      "운동",
+      "수면",
+      "청소"
+    ],
+    "answer": "영양 / 영양분",
+    "explanation": "들려준 단어는 nutrition (영양, 영양 섭취)입니다."
+  },
+  {
+    "id": "q1_listen_34",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Eating fresh vegetables every day keeps you healthy.",
+    "question": "🎧 문장을 잘 듣고, 건강을 유지하기 위한 습관으로 알맞은 것을 고르세요.",
+    "options": [
+      "매일 신선한 채소 먹기",
+      "밤늦게 라면 먹기",
+      "단 음료를 자주 마시기",
+      "아침 식사 거르기"
+    ],
+    "answer": "매일 신선한 채소 먹기",
+    "explanation": "\"Eating fresh vegetables every day keeps you healthy.\" (매일 신선한 채소를 먹으면 건강해진다.)"
+  },
+  {
+    "id": "q1_listen_35",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Add a little salt and stir the soup slowly.",
+    "question": "🎧 문장을 잘 듣고, 요리 순서로 알맞은 것을 고르세요.",
+    "options": [
+      "소금을 약간 넣고 수프를 천천히 젓기",
+      "설탕을 많이 넣고 불을 끄기",
+      "얼음을 넣고 뚜껑을 닫기",
+      "기름을 붓고 튀기기"
+    ],
+    "answer": "소금을 약간 넣고 수프를 천천히 젓기",
+    "explanation": "\"Add a little salt and stir the soup slowly.\" (소금을 조금 넣고 천천히 수프를 저으세요.)"
+  },
+  {
+    "id": "q1_listen_36",
+    "grade": 1,
+    "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "courage",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "용기",
+      "두려움",
+      "게으름",
+      "불안"
+    ],
+    "answer": "용기",
+    "explanation": "들려준 단어는 courage (용기)입니다."
+  },
+  {
+    "id": "q1_listen_37",
+    "grade": 1,
+    "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "word",
+    "audioText": "community",
+    "question": "🎧 잘 듣고, 들려주는 영어 단어의 뜻으로 알맞은 것을 고르세요.",
+    "options": [
+      "지역 사회 / 공동체",
+      "개인 비밀",
+      "혼자만의 공간",
+      "일회용품"
+    ],
+    "answer": "지역 사회 / 공동체",
+    "explanation": "들려준 단어는 community (지역 사회, 공동체)입니다."
+  },
+  {
+    "id": "q1_listen_38",
+    "grade": 1,
+    "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "She volunteered at an animal shelter this Saturday morning.",
+    "question": "🎧 문장을 잘 듣고, 그녀가 토요일 오전에 한 일로 알맞은 것을 고르세요.",
+    "options": [
+      "동물 보호소 봉사활동",
+      "영화관 아르바이트",
+      "농구 대회 응원",
+      "도서관 책 정리"
+    ],
+    "answer": "동물 보호소 봉사활동",
+    "explanation": "\"volunteered at an animal shelter this Saturday morning\" (토요일 오전에 동물 보호소에서 봉사했다.)"
+  },
+  {
+    "id": "q1_listen_39",
+    "grade": 1,
+    "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "When we work together, we can solve big problems.",
+    "question": "🎧 문장을 잘 듣고, 글의 내용과 일치하는 것을 고르세요.",
+    "options": [
+      "우리가 함께 힘을 모으면 큰 문제도 해결할 수 있다.",
+      "어려운 문제는 혼자 해결하는 것이 좋다.",
+      "일찍 일어나는 사람이 승리한다.",
+      "매일 단어 10개씩 외워야 한다."
+    ],
+    "answer": "우리가 함께 힘을 모으면 큰 문제도 해결할 수 있다.",
+    "explanation": "\"When we work together, we can solve big problems.\" (함께 일할 때 큰 문제를 해결할 수 있다.)"
+  },
+  {
+    "id": "q1_listen_40",
+    "grade": 1,
+    "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
+    "category": "listening",
+    "isListening": true,
+    "listeningType": "sentence",
+    "audioText": "Thank you for giving a warm hand to your friends.",
+    "question": "🎧 문장을 잘 듣고, 화자가 고마워하는 이유를 고르세요.",
+    "options": [
+      "친구들에게 따뜻한 도움의 손길을 내밀어 주어서",
+      "교실 청소를 혼자 다 해서",
+      "생일 선물을 비싼 것으로 주어서",
+      "운동장에서 1등으로 달려서"
+    ],
+    "answer": "친구들에게 따뜻한 도움의 손길을 내밀어 주어서",
+    "explanation": "\"Thank you for giving a warm hand to your friends.\" (친구들에게 따뜻한 손길을 내밀어 주어 고맙다.)"
   }
 ]

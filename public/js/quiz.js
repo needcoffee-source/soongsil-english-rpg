@@ -240,10 +240,114 @@ function shuffleArray(arr) {
   return copy;
 }
 
+window.ListeningTTS = {
+  _voices: [],
+  _pickVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const all = window.speechSynthesis.getVoices() || [];
+    if (!all.length) return null;
+    const rank = (v) => {
+      const l = (v.lang || '').toLowerCase();
+      if (!l.startsWith('en')) return -1;
+      const n = (v.name || '').toLowerCase();
+      let score = l === 'en-us' ? 40 : 15;
+      if (n.includes('natural') || n.includes('neural')) score += 50;
+      if (n.includes('google us english') || n.includes('aria') || n.includes('jenny') || n.includes('guy')) score += 40;
+      if (n.includes('microsoft') || n.includes('samantha') || n.includes('david') || n.includes('zira')) score += 20;
+      return score;
+    };
+    const best = all
+      .map(v => ({ v, s: rank(v) }))
+      .filter(x => x.s >= 0)
+      .sort((a, b) => b.s - a.s);
+    return best[0] ? best[0].v : null;
+  },
+  stop() {
+    try {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    } catch (e) {}
+  },
+  speak(text, rate = 1.0, onStatus = null) {
+    if (!text) return;
+    if (!('speechSynthesis' in window)) {
+      if (onStatus) onStatus('⚠️ 이 브라우저는 음성 재생을 지원하지 않습니다.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text));
+      utter.lang = 'en-US';
+      utter.rate = rate;
+      utter.pitch = 1.0;
+      const v = this._pickVoice();
+      if (v) {
+        utter.voice = v;
+        utter.lang = v.lang || 'en-US';
+      }
+      utter.onstart = () => {
+        if (onStatus) onStatus(rate < 1 ? '🐢 천천히 발음 재생 중...' : '🔊 원어민 발음 재생 중...');
+      };
+      utter.onend = () => {
+        if (onStatus) onStatus('재생 완료 (버튼을 눌러 다시 듣기)');
+      };
+      utter.onerror = () => {
+        if (onStatus) onStatus('버튼을 눌러 다시 들어보세요');
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      if (onStatus) onStatus('음성 재생 오류');
+    }
+  },
+  hideBar(el) {
+    this.stop();
+    if (!el) return;
+    el.classList.add('hidden');
+    el.innerHTML = '';
+  },
+  mountBar(el, q, autoPlay = true) {
+    if (!el || !q || !q.isListening) {
+      this.hideBar(el);
+      return;
+    }
+    const typeLabel = q.listeningType === 'sentence' ? '문장 듣기' : '단어 듣기';
+    el.classList.remove('hidden');
+    el.innerHTML = `
+      <div class="listening-bar-top">
+        <span class="listening-badge">🎧 리스닝 보너스 (${typeLabel})</span>
+        <span class="listening-bonus-pill">✨ 정답 시 EXP · 골드 1.2배</span>
+      </div>
+      <div class="listening-btn-row">
+        <button type="button" class="btn-listen-play">🔊 듣기 (1.0x)</button>
+        <button type="button" class="btn-listen-slow">🐢 천천히 (0.75x)</button>
+        <span class="listening-status">음성 준비 중...</span>
+      </div>
+    `;
+    const statusEl = el.querySelector('.listening-status');
+    const setStatus = (msg) => {
+      if (statusEl) statusEl.innerText = msg;
+    };
+    const btnPlay = el.querySelector('.btn-listen-play');
+    const btnSlow = el.querySelector('.btn-listen-slow');
+    const speakText = q.audioText || '';
+    if (btnPlay) btnPlay.addEventListener('click', () => this.speak(speakText, 1.0, setStatus));
+    if (btnSlow) btnSlow.addEventListener('click', () => this.speak(speakText, 0.75, setStatus));
+    if (autoPlay && speakText) {
+      setTimeout(() => {
+        if (!el.classList.contains('hidden')) {
+          this.speak(speakText, 1.0, setStatus);
+        }
+      }, 180);
+    } else {
+      setStatus('🔊 듣기 버튼을 눌러주세요');
+    }
+  }
+};
+
 class QuizManager {
   constructor() {
     this.questions = [];
     this.unitDecks = {};
+    this.listeningDecks = {};
     this.lastQuestionIdByDeck = {};
     this.currentQuestion = null;
     this.currentSourceName = '영어 문제';
@@ -256,6 +360,7 @@ class QuizManager {
     this.titleEl = document.getElementById('quiz-title');
     this.unitEl = document.getElementById('quiz-unit');
     this.questionEl = document.getElementById('quiz-question');
+    this.listeningBarEl = document.getElementById('quiz-listening-bar');
     this.optionsGrid = document.getElementById('quiz-options');
     this.feedbackEl = document.getElementById('quiz-feedback');
     this.feedbackIcon = document.getElementById('feedback-icon');
@@ -282,16 +387,27 @@ class QuizManager {
       const res = await fetch(`/api/quiz?grade=${this.playerGrade}`);
       this.questions = await res.json();
       this.unitDecks = {};
+      this.listeningDecks = {};
     } catch (e) {
       console.error('[Quiz] Failed to load questions', e);
     }
   }
 
+  _matchUnitFilter(q, unitFilter) {
+    if (!unitFilter) return true;
+    if (!q || !q.unit) return false;
+    if (Array.isArray(unitFilter)) {
+      return unitFilter.some(u => q.unit.includes(u));
+    }
+    return q.unit.includes(unitFilter);
+  }
+
   /**
    * 단원별 비복원 셔플 덱(Deck)에서 다음 문제를 꺼내어 같은 문제가 연속으로 나오지 않게 보장
    * unitFilter: 단일 문자열 ('1단원', 'L1') 또는 단원 배열 (['1단원', '2단원', '3단원', '4단원'])
+   * opts.allowListening: true인 경우 22% 확률로 단어/문장 리스닝 문제 출제
    */
-  getRandomQuestion(unitFilter = null) {
+  getRandomQuestion(unitFilter = null, opts = {}) {
     if (!this.questions || this.questions.length === 0) return null;
 
     let deckKey = 'ALL';
@@ -301,18 +417,33 @@ class QuizManager {
       deckKey = String(unitFilter);
     }
 
-    if (!this.unitDecks[deckKey] || this.unitDecks[deckKey].length === 0) {
-      let pool = this.questions;
-      if (unitFilter) {
-        if (Array.isArray(unitFilter)) {
-          const filtered = this.questions.filter(q =>
-            q.unit && unitFilter.some(u => q.unit.includes(u))
-          );
-          if (filtered.length > 0) pool = filtered;
-        } else {
-          const filtered = this.questions.filter(q => q.unit && q.unit.includes(unitFilter));
-          if (filtered.length > 0) pool = filtered;
+    const useListening = Boolean(opts && opts.allowListening && Math.random() < 0.22);
+    if (useListening) {
+      const lPoolAll = this.questions.filter(q => q.isListening && this._matchUnitFilter(q, unitFilter));
+      if (lPoolAll.length > 0) {
+        const lKey = 'L_' + deckKey;
+        if (!this.listeningDecks[lKey] || this.listeningDecks[lKey].length === 0) {
+          let lShuffled = shuffleArray(lPoolAll);
+          if (lShuffled.length > 1 && this.lastQuestionIdByDeck[lKey] && lShuffled[0].id === this.lastQuestionIdByDeck[lKey]) {
+            [lShuffled[0], lShuffled[lShuffled.length - 1]] = [lShuffled[lShuffled.length - 1], lShuffled[0]];
+          }
+          this.listeningDecks[lKey] = lShuffled;
         }
+        const lRaw = this.listeningDecks[lKey].shift();
+        this.lastQuestionIdByDeck[lKey] = lRaw.id;
+        return {
+          ...lRaw,
+          options: shuffleArray(lRaw.options || [])
+        };
+      }
+    }
+
+    if (!this.unitDecks[deckKey] || this.unitDecks[deckKey].length === 0) {
+      const regularOnly = this.questions.filter(q => !q.isListening);
+      let pool = regularOnly.length > 0 ? regularOnly : this.questions;
+      if (unitFilter) {
+        const filtered = pool.filter(q => this._matchUnitFilter(q, unitFilter));
+        if (filtered.length > 0) pool = filtered;
       }
       let shuffled = shuffleArray(pool);
       // 덱을 새로 섞었을 때 직전 마지막 문제와 첫 문제가 겹치면 한 칸 뒤로 스왑
@@ -388,15 +519,22 @@ class QuizManager {
     this.currentSourceType = sourceType || 'board';
     this.currentSpotData = spotData || null;
 
-    // 단원별 필터링
+    // 단원별 필터링 (리스닝 보너스 문제 포함)
     const unitKey = this.getUnitFilterForSource(this.currentSourceType);
-    const q = this.getRandomQuestion(unitKey);
+    const q = this.getRandomQuestion(unitKey, { allowListening: true });
     this.currentQuestion = q;
 
     // 단원명 및 제목 표시
-    this.titleEl.innerText = this.currentSourceName;
+    this.titleEl.innerText = q.isListening ? `🎧 ${this.currentSourceName} [리스닝]` : this.currentSourceName;
     this.unitEl.innerText = q.unit || `Grade ${q.grade}`;
     this.questionEl.innerText = q.question;
+    if (window.ListeningTTS) {
+      if (q.isListening) {
+        window.ListeningTTS.mountBar(this.listeningBarEl, q, true);
+      } else {
+        window.ListeningTTS.hideBar(this.listeningBarEl);
+      }
+    }
 
     this.feedbackEl.classList.add('hidden');
     this.btnClose.classList.remove('hidden');
@@ -490,6 +628,7 @@ class QuizManager {
     this.titleEl.innerText = this.currentSourceName;
     this.unitEl.innerText = `진행도: ${solvedCount}/20 완파 (${20 - solvedCount}문제 남음) | ${rawQ.unit || '4단원 Words of Wisdom'}`;
     this.questionEl.innerText = rawQ.question;
+    if (window.ListeningTTS) window.ListeningTTS.hideBar(this.listeningBarEl);
 
     this.feedbackEl.classList.add('hidden');
     this.btnClose.classList.remove('hidden');
@@ -561,6 +700,7 @@ class QuizManager {
     if (!this.optionsClickable) return;
     if (this.isHandlingAnswer) return;
     this.isHandlingAnswer = true;
+    if (window.ListeningTTS) window.ListeningTTS.stop();
 
     const isCorrect = (selectedOption === this.currentQuestion.answer);
 
@@ -669,11 +809,16 @@ class QuizManager {
 
       const cfg = window.ECONOMY_CONFIG;
       const isDesk = (this.currentSourceType === 'teacher_desk');
+      const isListening = Boolean(this.currentQuestion && this.currentQuestion.isListening);
       const multiplier = isDesk ? 2 : 1; // 💡 교탁 퀴즈: 골드 2배 + EXP 2배 보너스!
 
       const rawGold = Math.floor(Math.random() * (cfg.maxGold - cfg.minGold + 1)) + cfg.minGold;
       let earnedGold = rawGold * multiplier;
       let earnedExp = cfg.baseExp * multiplier;
+      if (isListening) {
+        earnedGold = Math.ceil(earnedGold * 1.2);
+        earnedExp = Math.round(earnedExp * 1.2);
+      }
 
       // 🌟 진로 직업 패시브 스킬 보너스 적용
       let jobBonusNotice = '';
@@ -710,6 +855,9 @@ class QuizManager {
       let rewardMsg = isDesk
         ? `⭐ [교탁 퀴즈 보너스: 골드 2배 & EXP 2배!]\n🪙 골드 +${earnedGold}G (2배), 경험치 +${earnedExp} EXP (2배)`
         : `🪙 골드 +${earnedGold}G, 경험치 +${earnedExp} EXP`;
+      if (isListening) {
+        rewardMsg = `🎧 [리스닝 보너스: EXP · 골드 1.2배!]\n` + rewardMsg;
+      }
 
       if (isItemDropped) {
         this.feedbackIcon.innerText = '🌟';
@@ -776,6 +924,7 @@ class QuizManager {
   }
 
   closeQuiz() {
+    if (window.ListeningTTS) window.ListeningTTS.hideBar(this.listeningBarEl);
     this.modal.classList.add('hidden');
     this.currentQuestion = null;
     this.isHandlingAnswer = false;

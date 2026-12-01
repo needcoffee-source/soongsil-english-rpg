@@ -7418,6 +7418,7 @@ class MainApp {
       return;
     }
     this.currentFieldMob = mob;
+    this.fieldBattleListeningBonus = false;
     mob.inBattle = true;
     this.modalFieldBattle.classList.remove('hidden');
     this.updateFieldBattleUI();
@@ -7425,6 +7426,9 @@ class MainApp {
   }
 
   closeFieldBattleModal() {
+    if (window.ListeningTTS) {
+      window.ListeningTTS.hideBar(document.getElementById('battle-listening-bar'));
+    }
     if (this.currentFieldMob) {
       if (this.currentFieldMob.hp > 0 && this.currentFieldMob.maxHp) {
         this.currentFieldMob.hp = this.currentFieldMob.maxHp;
@@ -7575,13 +7579,22 @@ class MainApp {
       logEl.innerHTML = '';
     }
 
-    const q = this.quizManager.getRandomQuestion(unitFilter);
+    const q = this.quizManager.getRandomQuestion(unitFilter, { allowListening: true });
     if (!q) {
       const unitLabel = Array.isArray(unitFilter) ? unitFilter.join(', ') : unitFilter;
       alert(`출제할 ${unitLabel} 영어 문제가 없습니다.`);
       return;
     }
     this.fieldBattleQuestion = q;
+
+    const battleListenBar = document.getElementById('battle-listening-bar');
+    if (window.ListeningTTS) {
+      if (q.isListening) {
+        window.ListeningTTS.mountBar(battleListenBar, q, true);
+      } else {
+        window.ListeningTTS.hideBar(battleListenBar);
+      }
+    }
 
     const qEl = document.getElementById('battle-quiz-question');
     if (qEl) qEl.innerText = q.question;
@@ -7606,6 +7619,7 @@ class MainApp {
     const q = this.fieldBattleQuestion;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
+    if (window.ListeningTTS) window.ListeningTTS.stop();
 
     const isCorrect = (selectedOpt === q.answer);
     const allBtns = document.getElementById('battle-quiz-options').querySelectorAll('.quiz-opt-btn');
@@ -7616,6 +7630,9 @@ class MainApp {
     if (isCorrect) {
       btnEl.classList.add('correct');
       if (window.AudioManager) window.AudioManager.playCorrect();
+      if (q.isListening) {
+        this.fieldBattleListeningBonus = true;
+      }
 
       let myDmg = Math.max(8, this.playerData.atk - mob.def);
       // 🥊 파이터 직업: 필드 몬스터 공격 데미지 +10% 상승
@@ -7625,10 +7642,14 @@ class MainApp {
       mob.hp = Math.max(0, mob.hp - myDmg);
       this.updateFieldBattleUI();
 
+      const listenLogTag = q.isListening
+        ? '<br><span style="color:#38bdf8; font-weight:800;">🎧 리스닝 정답! 승리 시 EXP·골드 1.2배 적용!</span>'
+        : '';
+
       if (mob.hp <= 0) {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
-          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b> 결정타를 날려 승리했습니다!`;
+          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b> 결정타를 날려 승리했습니다!${listenLogTag}`;
         }
         setTimeout(() => this.handleFieldBattleVictory(mob), 400);
         return;
@@ -7636,7 +7657,7 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b> 피해를 입혔습니다! (남은 HP: ${mob.hp})`;
+        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b> 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
       if (btnNext) btnNext.classList.remove('hidden');
@@ -7729,7 +7750,7 @@ class MainApp {
       });
     }
 
-    // 1. Gold & EXP (직업 패시브 보너스 반영)
+    // 1. Gold & EXP (직업 패시브 + 리스닝 1.2배 보너스 반영, 드랍률 동일)
     let finalGold = mob.goldReward || 12;
     let finalExp = mob.expReward || 35;
     if (this.playerData && (this.playerData.job === 'scholar' || this.playerData.job === 'researcher')) {
@@ -7737,6 +7758,12 @@ class MainApp {
     }
     if (this.playerData && (this.playerData.job === 'banker' || this.playerData.job === 'scientist')) {
       finalGold += Math.round(finalGold * 0.10); // 뱅커: 모든 골드 +10%
+    }
+    const hadListeningBonus = Boolean(this.fieldBattleListeningBonus);
+    this.fieldBattleListeningBonus = false;
+    if (hadListeningBonus) {
+      finalGold = Math.round(finalGold * 1.2);
+      finalExp = Math.round(finalExp * 1.2);
     }
     this.addGold(finalGold);
     this.addExp(finalExp);
@@ -8026,8 +8053,9 @@ class MainApp {
 
     if (!mob.isStudent) {
       const dropsSection = dropsList.length > 0 ? `\n\n🎁 획득 아이템:\n• ${dropsList.join('\n• ')}` : '';
+      const listenTag = hadListeningBonus ? '\n🎧 [리스닝 보너스: EXP · 골드 1.2배 적용!]' : '';
       alert(
-        `🏆 [${mob.name}] 1:1 대결 승리!\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
+        `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
       );
     }
   }
