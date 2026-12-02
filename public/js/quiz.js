@@ -835,15 +835,38 @@ class QuizManager {
         }
       }
 
+      // 🌦️ 실시간 캠퍼스 날씨 보너스 적용
+      const cw = window.CampusWeather;
+      const wGoldMult = (cw && typeof cw.getGoldMult === 'function') ? cw.getGoldMult() : 1;
+      const wExpMult = (cw && typeof cw.getExpMult === 'function') ? cw.getExpMult() : 1;
+      if (wGoldMult !== 1) earnedGold = Math.round(earnedGold * wGoldMult);
+      if (wExpMult !== 1) earnedExp = Math.round(earnedExp * wExpMult);
+
       const dropInfo = this.resolveTargetDropInfo();
       const roll = Math.random() * 100;
       const isItemDropped = roll < dropInfo.rate;
+      let finalDropAmount = cfg.dropAmount;
+      let extraMatDropped = false;
+      if (isItemDropped && cw && typeof cw.getExtraMaterialChance === 'function') {
+        const extraChance = cw.getExtraMaterialChance();
+        if (extraChance > 0 && Math.random() < extraChance) {
+          finalDropAmount += 1;
+          extraMatDropped = true;
+        }
+      }
+      let bonusPotion = null;
+      if (cw && typeof cw.getPotionDropChance === 'function' && window.MainApp && typeof window.MainApp.grantWeatherBonusPotion === 'function') {
+        const potChance = cw.getPotionDropChance();
+        if (potChance > 0 && Math.random() < potChance) {
+          bonusPotion = window.MainApp.grantWeatherBonusPotion();
+        }
+      }
 
       if (window.MainApp) {
         window.MainApp.addGold(earnedGold);
         window.MainApp.addExp(earnedExp);
         if (isItemDropped) {
-          window.MainApp.addItem(dropInfo.item, dropInfo.name, cfg.dropAmount, dropInfo.icon, {
+          window.MainApp.addItem(dropInfo.item, dropInfo.name, finalDropAmount, dropInfo.icon, {
             type: 'material'
           });
         }
@@ -858,16 +881,23 @@ class QuizManager {
       if (isListening) {
         rewardMsg = `🎧 [리스닝 보너스: EXP · 골드 1.2배!]\n` + rewardMsg;
       }
+      if (cw && (wGoldMult !== 1 || wExpMult !== 1 || extraMatDropped || bonusPotion)) {
+        const wMeta = cw.getMeta();
+        rewardMsg += `\n${wMeta.icon} [날씨: ${wMeta.name}] 보너스 적용!`;
+      }
 
       if (isItemDropped) {
         this.feedbackIcon.innerText = '🌟';
         this.feedbackText.innerText = isDesk ? '정답입니다! (교탁 2배 보너스 + 아이템)' : '정답입니다! (아이템 획득)';
         this.feedbackEl.style.borderColor = '#eab308';
-        rewardMsg += `\n🎁 아이템 획득: ${dropInfo.icon} ${dropInfo.name} x${cfg.dropAmount}`;
+        rewardMsg += `\n🎁 아이템 획득: ${dropInfo.icon} ${dropInfo.name} x${finalDropAmount}${extraMatDropped ? ' (날씨 추가 +1!)' : ''}`;
       } else {
         this.feedbackIcon.innerText = isDesk ? '🏆' : '🎉';
         this.feedbackText.innerText = isDesk ? '정답입니다! (골드·EXP 2배 보너스!)' : '정답입니다!';
         this.feedbackEl.style.borderColor = isDesk ? '#eab308' : '#16a34a';
+      }
+      if (bonusPotion) {
+        rewardMsg += `\n🌈 [쌍무지개 행운 드랍!] ${bonusPotion.icon} ${bonusPotion.name} x1 획득!`;
       }
 
       this.feedbackExp.innerText = `${this.currentQuestion.explanation || ''}\n\n${rewardMsg}`;

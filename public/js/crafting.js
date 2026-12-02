@@ -136,7 +136,10 @@ class CraftingManager {
       const isLevelLocked = Boolean(r.requiredLevel && pLevel < r.requiredLevel);
 
       // Check if player has all materials & gold to craft this recipe
-      let canCraft = !isLevelLocked && (playerGold >= (r.requiredGold || 0));
+      const singleCraftGold = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+        ? window.CampusWeather.getDiscountedPrice(r.requiredGold || 0)
+        : (r.requiredGold || 0);
+      let canCraft = !isLevelLocked && (playerGold >= singleCraftGold);
       if (canCraft) {
         for (const req of r.requiredItems) {
           const cur = inv.find(i => i.item === req.item);
@@ -218,15 +221,22 @@ class CraftingManager {
     });
 
     // Check gold requirement
-    const requiredGold = recipe.requiredGold || 0;
+    const baseCraftGold = recipe.requiredGold || 0;
+    const isAutumnDiscount = !!(window.CampusWeather && typeof window.CampusWeather.isDiscountActive === 'function' && window.CampusWeather.isDiscountActive());
+    const requiredGold = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+      ? window.CampusWeather.getDiscountedPrice(baseCraftGold)
+      : baseCraftGold;
     const playerGold = (window.MainApp && window.MainApp.playerData) ? window.MainApp.playerData.gold : 0;
-    if (requiredGold > 0) {
+    if (baseCraftGold > 0) {
       const isGoldEnough = playerGold >= requiredGold;
       const goldBadge = document.createElement('div');
       goldBadge.className = `mat-status-badge gold ${isGoldEnough ? 'enough' : 'lack'}`;
+      const goldText = isAutumnDiscount && requiredGold < baseCraftGold
+        ? `${playerGold} / <s style="color:#94a3b8;">${baseCraftGold}</s> ${requiredGold} G <span style="color:#fb923c;">(🍁 -10%)</span>`
+        : `${playerGold} / ${requiredGold} G`;
       goldBadge.innerHTML = `
         <span class="mat-status-name">🪙 필요 골드</span>
-        <span class="mat-status-count">${playerGold} / ${requiredGold} G</span>
+        <span class="mat-status-count">${goldText}</span>
         <span class="mat-status-tag">${isGoldEnough ? '충족 ✔️' : '부족 ❌'}</span>
       `;
       this.materialsEl.appendChild(goldBadge);
@@ -342,8 +352,11 @@ class CraftingManager {
       }
     }
 
-    // Check gold (scaled by multiplier)
-    const requiredGold = (this.selectedRecipe.requiredGold || 0) * multiplier;
+    // Check gold (scaled by multiplier + autumn weather discount)
+    const rawGold = (this.selectedRecipe.requiredGold || 0) * multiplier;
+    const requiredGold = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+      ? window.CampusWeather.getDiscountedPrice(rawGold)
+      : rawGold;
     const currentGold = (window.MainApp && window.MainApp.playerData) ? window.MainApp.playerData.gold : 0;
     if (currentGold < requiredGold) {
       const prefix = multiplier > 1 ? `[${multiplier}개 일괄 제작] ` : '';

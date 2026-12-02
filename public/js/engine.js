@@ -379,7 +379,9 @@ class GameEngine {
         dy *= 0.7071;
       }
 
-      const speedMult = (window.BrawlBall && Date.now() < window.BrawlBall.speedBuffUntil) ? 1.35 : 1.0;
+      const brawlSpeed = (window.BrawlBall && Date.now() < window.BrawlBall.speedBuffUntil) ? 1.35 : 1.0;
+      const weatherSpeed = (window.CampusWeather && typeof window.CampusWeather.getSpeedMult === 'function') ? window.CampusWeather.getSpeedMult() : 1.0;
+      const speedMult = brawlSpeed * weatherSpeed;
       const nextX = this.player.x + dx * this.player.speed * speedMult * stepScale;
       const nextY = this.player.y + dy * this.player.speed * speedMult * stepScale;
 
@@ -1554,6 +1556,22 @@ class GameEngine {
             }
           }
         }
+        // 2-I. Rain Weather Treasure Puddles (운동장 5후보 중 랜덤 2곳)
+        if (window.CampusWeather && typeof window.CampusWeather.getActiveUnclaimedPuddles === 'function') {
+          const activePuddles = window.CampusWeather.getActiveUnclaimedPuddles();
+          for (const puddle of activePuddles) {
+            const pDist = Math.hypot((puddle.x + 0.5) * 32 - this.player.x, (puddle.y + 0.5) * 32 - this.player.y);
+            if (pDist < 64 && pDist < minDist) {
+              closest = {
+                type: 'weather_puddle',
+                data: puddle,
+                name: '💧 반짝이는 빗물 웅덩이',
+                prompt: '웅덩이 조사하기 (SPACE)'
+              };
+              minDist = pDist;
+            }
+          }
+        }
         // 3. Playground Boss (축구장 서쪽 골대 앞 신규 보스 레이드)
         const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
         const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !window.BOSS_CONFIG.name.includes('골렘'));
@@ -2127,6 +2145,24 @@ class GameEngine {
             }
           }
         }
+        if (window.CampusWeather && typeof window.CampusWeather.getActiveUnclaimedPuddles === 'function') {
+          const activePuddles = window.CampusWeather.getActiveUnclaimedPuddles();
+          for (const puddle of activePuddles) {
+            const wpCenterX = (puddle.x + 0.5) * 32;
+            const wpCenterY = (puddle.y + 0.5) * 32;
+            if (Math.hypot(wpCenterX - x, wpCenterY - y) < 48) {
+              const distToPlayer = Math.hypot(wpCenterX - this.player.x, wpCenterY - this.player.y);
+              if (distToPlayer < 72) {
+                return {
+                  type: 'weather_puddle',
+                  data: puddle,
+                  name: '💧 반짝이는 빗물 웅덩이',
+                  prompt: '웅덩이 조사하기 (SPACE)'
+                };
+              }
+            }
+          }
+        }
         const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
         const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !window.BOSS_CONFIG.name.includes('골렘'));
         const soccerBossObj = isStoppedByTeacher ? null : (isSoccerRaid ? {
@@ -2557,6 +2593,11 @@ class GameEngine {
 
     // 🎆 Season 1 Grand Finale Fireworks & Confetti Celebration Overlay
     this.renderSlothGrandFinaleOverlay();
+
+    // 🌦️ Outdoor Weather Visual Overlay (운동장 & 체육관 광장 전용)
+    if (window.CampusWeather && this.player && (this.player.room === 'playground' || this.player.room === 'playground_gym')) {
+      window.CampusWeather.renderOutdoorOverlay(this.ctx, this.width, this.height);
+    }
 
     // ========================================================
     // RENDER POKEMON FADE TO BLACK (암전 오버레이)
@@ -7242,6 +7283,14 @@ class GameEngine {
       if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(3)) {
         const lc = WORLD_DATA.playground.mysteryLetterClue3;
         this.drawMysteryClueSpot(lc.x * 32, lc.y * 32, '✉️', '🔎 단서 3: 편지 조각');
+      }
+    }
+
+    // 10-C4. Rain Weather Shiny Puddles (소나기 날씨 랜덤 2곳 보물 웅덩이)
+    if (window.CampusWeather && typeof window.CampusWeather.getActiveUnclaimedPuddles === 'function') {
+      const activePuddles = window.CampusWeather.getActiveUnclaimedPuddles();
+      for (const puddle of activePuddles) {
+        this.drawWeatherPuddle(puddle.x * 32, puddle.y * 32);
       }
     }
 
@@ -12046,6 +12095,46 @@ class GameEngine {
       fontSize: 11.5,
       paddingX: 9,
       height: 20
+    });
+    ctx.restore();
+  }
+
+  // Shimmering Rain Puddle (소나기 날씨 보물 웅덩이)
+  drawWeatherPuddle(px, py) {
+    const ctx = this.ctx;
+    ctx.save();
+    const t = Date.now() / 300;
+    const cx = px + 16;
+    const cy = py + 18;
+    const ripple = (t % (Math.PI * 2)) / (Math.PI * 2);
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 18, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(224, 242, 254, ${Math.max(0.1, 1 - ripple)})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 6 + ripple * 12, 3 + ripple * 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const sparkleY = cy - 4 + Math.sin(t) * 2;
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('💧', cx, sparkleY);
+
+    this.drawSharpLabel(cx, py - 10 + Math.sin(t) * 2, '💧 반짝이는 웅덩이', {
+      bgColor: 'rgba(12, 74, 110, 0.94)',
+      borderColor: '#38bdf8',
+      textColor: '#e0f2fe',
+      fontSize: 11,
+      paddingX: 8,
+      height: 19
     });
     ctx.restore();
   }

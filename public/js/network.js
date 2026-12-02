@@ -78,6 +78,12 @@ class NetworkManager {
       }
     });
 
+    this.socket.on('campus_weather_update', (data) => {
+      if (window.CampusWeather && typeof window.CampusWeather.applyServerState === 'function') {
+        window.CampusWeather.applyServerState(data, true);
+      }
+    });
+
     this.socket.on('server_entry_rejected', (data) => {
       if (window.MainApp && typeof window.MainApp.onServerEntryRejected === 'function') {
         window.MainApp.onServerEntryRejected(data);

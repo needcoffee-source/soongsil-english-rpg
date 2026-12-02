@@ -25,6 +25,126 @@ const SESSION_HMAC_SECRET = crypto.createHash('sha256')
 const IDLE_AUTO_CLOSE_MS = Math.max(1000, Number(process.env.IDLE_AUTO_CLOSE_MS) || (20 * 60 * 1000));
 let lastOccupiedAt = Date.now();
 
+// =========================================================================
+// 🌦️ 실시간 캠퍼스 날씨 시스템 (9종 · 20분 주기 가중 랜덤 순환 · 교사 수동 제어)
+// =========================================================================
+const WEATHER_CYCLE_MS = 20 * 60 * 1000;
+const CAMPUS_WEATHERS = [
+  { id: 'sunny',     name: '맑은 숭실',      icon: '☀️', weight: 40 },
+  { id: 'forsythia', name: '개나리 꽃바람',  icon: '🌼', weight: 9  },
+  { id: 'rain',      name: '반짝 소나기',    icon: '🌧️', weight: 9  },
+  { id: 'autumn',    name: '가을 단풍바람',  icon: '🍁', weight: 9  },
+  { id: 'thunder',   name: '번개 폭풍',      icon: '⚡', weight: 9  },
+  { id: 'sunset',    name: '황금 노을',      icon: '🌇', weight: 9  },
+  { id: 'snow',      name: '첫눈',           icon: '❄️', weight: 7  },
+  { id: 'rainbow',   name: '쌍무지개',       icon: '🌈', weight: 4  },
+  { id: 'starry',    name: '별똥별 밤하늘',  icon: '🌠', weight: 4  }
+];
+const RAIN_PUDDLE_CANDIDATES = [
+  'puddle_soccer_n',
+  'puddle_soccer_s',
+  'puddle_bb_bench',
+  'puddle_futsal',
+  'puddle_canteen'
+];
+
+const campusWeatherState = {
+  id: 'sunny',
+  cycleId: 1,
+  startedAt: Date.now(),
+  nextChangeAt: Date.now() + WEATHER_CYCLE_MS,
+  locked: false,
+  consecutiveSunny: 1,
+  lastSpecialId: null,
+  activePuddles: []
+};
+
+function pickRandomPuddles(count = 2) {
+  const pool = [...RAIN_PUDDLE_CANDIDATES];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+function rollNextCampusWeather() {
+  const mustBeSpecial = (campusWeatherState.consecutiveSunny >= 2);
+  const candidates = CAMPUS_WEATHERS.filter(w => {
+    if (mustBeSpecial && w.id === 'sunny') return false;
+    if (campusWeatherState.lastSpecialId && w.id === campusWeatherState.lastSpecialId) return false;
+    return true;
+  });
+  const totalWeight = candidates.reduce((sum, w) => sum + w.weight, 0);
+  let r = Math.random() * totalWeight;
+  let picked = candidates[0] || CAMPUS_WEATHERS[0];
+  for (const w of candidates) {
+    r -= w.weight;
+    if (r <= 0) {
+      picked = w;
+      break;
+    }
+  }
+  return picked.id;
+}
+
+function getPublicWeatherPayload() {
+  return {
+    id: campusWeatherState.id,
+    cycleId: campusWeatherState.cycleId,
+    startedAt: campusWeatherState.startedAt,
+    nextChangeAt: campusWeatherState.nextChangeAt,
+    locked: !!campusWeatherState.locked,
+    activePuddles: Array.isArray(campusWeatherState.activePuddles) ? [...campusWeatherState.activePuddles] : [],
+    cycleMs: WEATHER_CYCLE_MS,
+    serverNow: Date.now()
+  };
+}
+
+function applyCampusWeather(weatherId, opts = {}) {
+  const target = CAMPUS_WEATHERS.find(w => w.id === weatherId) || CAMPUS_WEATHERS[0];
+  const now = Date.now();
+  const idChanged = campusWeatherState.id !== target.id || opts.forceNewCycle;
+  if (idChanged) {
+    campusWeatherState.cycleId += 1;
+    campusWeatherState.startedAt = now;
+    campusWeatherState.nextChangeAt = now + WEATHER_CYCLE_MS;
+    campusWeatherState.activePuddles = (target.id === 'rain') ? pickRandomPuddles(2) : [];
+    if (target.id === 'sunny') {
+      campusWeatherState.consecutiveSunny = (campusWeatherState.consecutiveSunny || 0) + 1;
+    } else {
+      campusWeatherState.consecutiveSunny = 0;
+      campusWeatherState.lastSpecialId = target.id;
+    }
+  }
+  campusWeatherState.id = target.id;
+  if (typeof opts.locked === 'boolean') {
+    campusWeatherState.locked = opts.locked;
+  }
+  const payload = getPublicWeatherPayload();
+  if (typeof io !== 'undefined' && io) {
+    io.emit('campus_weather_update', payload);
+  }
+  return payload;
+}
+
+function applyWeatherDiscount(rawGold) {
+  const base = Number(rawGold) || 0;
+  if (base <= 0) return 0;
+  if (campusWeatherState.id === 'autumn') {
+    return Math.max(1, Math.round(base * 0.9));
+  }
+  return base;
+}
+
+setInterval(() => {
+  if (!campusWeatherState.locked && Date.now() >= campusWeatherState.nextChangeAt) {
+    const nextId = rollNextCampusWeather();
+    applyCampusWeather(nextId, { forceNewCycle: true });
+    console.log(`[Weather] Auto-rotated to ${nextId} (cycle ${campusWeatherState.cycleId})`);
+  }
+}, 15000);
+
 function signSessionPayload(payloadObj) {
   const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_HMAC_SECRET).update(encoded).digest('hex');
@@ -498,7 +618,7 @@ function buildCustomizedAppsScriptCode() {
 
 // 🔒 Teacher Server Gate & Auth Mode State (Persistent)
 let serverGateState = {
-  isOpen: true,
+  isOpen: process.env.DEFAULT_SERVER_OPEN === 'true',
   closedMessage: "지금은 서버 점검 및 수업 준비 중입니다.\n선생님께서 서버를 개방하실 때까지 잠시 대기해주세요!",
   allowEmergencyStudentLogin: false,
   requireRosterWhitelist: false,
@@ -1255,6 +1375,25 @@ app.post('/api/admin/restore-progress', requireTeacherHttp, (req, res) => {
 
 app.get('/api/server-status', (req, res) => {
   res.json(getPublicServerGatePayload());
+});
+
+app.get('/api/weather', (req, res) => {
+  res.json({ success: true, weather: getPublicWeatherPayload() });
+});
+
+app.post('/api/admin/weather', requireTeacherHttp, (req, res) => {
+  const body = parseJsonBody(req.body);
+  let targetId = typeof body.weatherId === 'string' ? body.weatherId.trim() : campusWeatherState.id;
+  if (targetId === 'random') {
+    targetId = rollNextCampusWeather();
+  }
+  if (!CAMPUS_WEATHERS.some(w => w.id === targetId)) {
+    return res.status(400).json({ success: false, error: '지원하지 않는 날씨 ID입니다.' });
+  }
+  const locked = typeof body.locked === 'boolean' ? body.locked : campusWeatherState.locked;
+  const forceNewCycle = (body.weatherId === 'random') || (targetId !== campusWeatherState.id) || (targetId === 'rain' && body.rerollPuddles);
+  const weather = applyCampusWeather(targetId, { locked, forceNewCycle });
+  return res.json({ success: true, weather });
 });
 
 app.post('/api/admin/server-gate', requireTeacherHttp, (req, res) => {
@@ -2725,7 +2864,7 @@ app.post('/api/craft', (req, res) => {
     }
   }
 
-  const needGold = (recipe.requiredGold || 0) * multiplier;
+  const needGold = applyWeatherDiscount((recipe.requiredGold || 0) * multiplier);
   const haveGold = Number(record.gold) || 0;
   if (haveGold < needGold) {
     return res.status(400).json({ success: false, error: `골드가 부족합니다. (필요: ${needGold}G, 보유: ${haveGold}G)` });
@@ -2790,7 +2929,8 @@ app.post('/api/store/buy', (req, res) => {
     });
   }
 
-  const totalCost = storeItem.price * quantity;
+  const unitPrice = applyWeatherDiscount(storeItem.price);
+  const totalCost = unitPrice * quantity;
   const currentGold = Number(record.gold) || 0;
   if (currentGold < totalCost) {
     return res.status(400).json({ success: false, error: `골드가 부족합니다! (필요: ${totalCost} G / 보유: ${currentGold} G)` });
@@ -3129,6 +3269,8 @@ io.on('connection', (socket) => {
 
   // 🔒 Send current server gate state immediately to new connection
   socket.emit('server_state_sync', getPublicServerGatePayload());
+  // 🌦️ Send current campus weather immediately to new connection
+  socket.emit('campus_weather_update', getPublicWeatherPayload());
 
   // Player Login
   socket.on('player_join', (data) => {

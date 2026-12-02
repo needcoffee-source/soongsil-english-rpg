@@ -1888,6 +1888,8 @@ class MainApp {
       this.handleMysteryLetterClue2();
     } else if (target.type === 'mystery_letter_clue3') {
       this.handleMysteryLetterClue3();
+    } else if (target.type === 'weather_puddle') {
+      this.handleWeatherPuddleInteraction(target.data);
     }
   }
 
@@ -3033,6 +3035,87 @@ class MainApp {
         this.updateQuestTracker();
         this.saveProgress();
         this.showToast('💌 [미스터리 B 해결!] 자정의 암호 편지 사건 완료! 4티어 재료를 획득했습니다!', 'success');
+      }
+    });
+  }
+
+  // =========================================================================
+  // 🌦️ 실시간 캠퍼스 날씨 보상 헬퍼 & 🌧️ 소나기 빗물 웅덩이 보물
+  // =========================================================================
+  grantWeatherBonusPotion() {
+    if (Math.random() < 0.65) {
+      this.addItem('item_red_potion', '빨간 물약', 1, '🧪', {
+        type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복'
+      });
+      return { id: 'item_red_potion', name: '빨간 물약', icon: '🧪' };
+    }
+    this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', {
+      type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복'
+    });
+    return { id: 'item_orange_potion', name: '주홍 물약', icon: '🧪' };
+  }
+
+  handleWeatherPuddleInteraction(puddle) {
+    if (!puddle || !window.CampusWeather) return;
+    if (window.CampusWeather.getRemainingPuddleCount() <= 0) {
+      this.showToast('💧 이번 소나기에서는 이미 최대 2회 보물을 찾았습니다!', 'info');
+      return;
+    }
+    const pool = window.CampusWeather.PUDDLE_QUIZ_POOL || [];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick) return;
+
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+
+    const rollIdx = Math.floor(Math.random() * 5);
+    let rewardLine = '';
+    const applyPuddleReward = () => {
+      if (rollIdx === 0) {
+        const g = 45 + Math.floor(Math.random() * 31);
+        this.addGold(g);
+        rewardLine = `🪙 골드 +${g} G`;
+      } else if (rollIdx === 1) {
+        this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+        rewardLine = '🧪 주홍 물약 x1';
+      } else if (rollIdx === 2) {
+        this.addItem('item_forsythia', '노란 개나리 꽃잎', 2, '🌼', { type: 'material', effect: '개나리 반지 및 주홍 물약 재료' });
+        rewardLine = '🌼 노란 개나리 꽃잎 x2';
+      } else if (rollIdx === 3) {
+        this.addItem('item_herb', '향긋한 허브', 3, '🌿', { type: 'material', effect: '물약 제작 재료' });
+        rewardLine = '🌿 향긋한 허브 x3';
+      } else {
+        this.addItem('item_wood', '단단한 목재', 4, '🪵', { type: 'material', effect: '기본 장비 제작 재료' });
+        rewardLine = '🪵 단단한 목재 x4';
+      }
+      this.addExp(20);
+      rewardLine += ' + 🌟 20 EXP';
+      window.CampusWeather.markPuddleClaimed(puddle.id);
+      if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+        window.AudioManager.playFanfare();
+      }
+      this.saveProgress();
+      this.showToast(`💧 [빗물 웅덩이 보물 획득!] ${rewardLine}`, 'success');
+    };
+
+    const puddleTitle = `💧 반짝이는 빗물 웅덩이 (${puddle.label || '운동장'})`;
+    let granted = false;
+    this.openAdventureQuizModal({
+      title: puddleTitle,
+      question: pick.q,
+      options: pick.opts,
+      answerPrefix: pick.ans,
+      singleColumn: false,
+      successFeedback: '💧 ✨ 정답입니다! 반짝이는 빗물 웅덩이 속 보물을 발견했습니다!\n(남은 소나기 보물은 상단 날씨 아이콘에서 확인할 수 있습니다)',
+      onSolved: () => {
+        if (granted) return;
+        granted = true;
+        applyPuddleReward();
+        const feedTextEl = document.getElementById('career-clue-feedback-text');
+        if (feedTextEl) {
+          feedTextEl.innerHTML = `💧 ✨ <b>정답입니다!</b> 웅덩이 속 보물을 건졌습니다!<br><span style="color:#0369a1; font-weight:900;">🎁 획득: ${rewardLine}</span>`;
+        }
       }
     });
   }
@@ -5760,6 +5843,9 @@ class MainApp {
       this.craftingManager.loadRecipes(grade);
 
       this.networkManager.connect(this.playerData);
+      if (window.CampusWeather && typeof window.CampusWeather.fetchInitial === 'function') {
+        window.CampusWeather.fetchInitial();
+      }
       this.modalLogin.classList.add('hidden');
       this.updateDashButtonUI();
       this.startLoop();
@@ -6315,8 +6401,10 @@ class MainApp {
     const isInBossRoom = this.engine && this.engine.player && this.engine.player.room === 'room_702';
     if (isBossRaidOpen || isInBossRoom) return;
 
-    // 5. 체력 자연 회복 및 UI 동기화 (메딕 직업은 3초당 3 HP 회복)
-    const regenAmount = (this.playerData.job === 'doctor' || this.playerData.job === 'medic') ? 3 : 1;
+    // 5. 체력 자연 회복 및 UI 동기화 (메딕 직업은 3초당 3 HP 회복 + 별똥별 밤하늘 5배)
+    const baseRegen = (this.playerData.job === 'doctor' || this.playerData.job === 'medic') ? 3 : 1;
+    const weatherRegenMult = (window.CampusWeather && typeof window.CampusWeather.getRegenMult === 'function') ? window.CampusWeather.getRegenMult() : 1;
+    const regenAmount = baseRegen * weatherRegenMult;
     this.playerData.hp = Math.min(this.playerData.maxHp, this.playerData.hp + regenAmount);
     this.updateHpBar();
 
@@ -7306,8 +7394,13 @@ class MainApp {
     }
 
     if (hasParticipated || isModalOpen) {
-      this.addGold(data.rewardGold || 100);
-      this.addExp(data.rewardExp || 200);
+      const cw = window.CampusWeather;
+      const wGoldMult = (cw && typeof cw.getGoldMult === 'function') ? cw.getGoldMult() : 1;
+      const wExpMult = (cw && typeof cw.getExpMult === 'function') ? cw.getExpMult() : 1;
+      const bossFinalGold = Math.round((data.rewardGold || 100) * wGoldMult);
+      const bossFinalExp = Math.round((data.rewardExp || 200) * wExpMult);
+      this.addGold(bossFinalGold);
+      this.addExp(bossFinalExp);
 
       // 1. 체력회복 포션 (2~3개 확정 드랍: 빨간물약/주홍물약 랜덤 조합)
       const potCount = Math.floor(Math.random() * 2) + 2; // 2 or 3
@@ -7558,9 +7651,10 @@ class MainApp {
 
       this.modalBossRaid.classList.add('hidden');
       const raidIcon = (bName.includes('나태') || bName.includes('거인') || bName.includes('sloth')) ? '🎆' : '🏆';
+      const weatherNote = (wGoldMult !== 1 || wExpMult !== 1) && cw ? ` (${cw.getMeta().icon} 날씨 적용!)` : '';
       this.showGameDialog(
         `[${data.bossName}] 협동 토벌 성공!`,
-        `🪙 골드 +${data.rewardGold}G, 🌟 경험치 +${data.rewardExp} EXP${dropText}${mvpText}${clearNotice}`,
+        `🪙 골드 +${bossFinalGold}G, 🌟 경험치 +${bossFinalExp} EXP${weatherNote}${dropText}${mvpText}${clearNotice}`,
         raidIcon
       );
     }
@@ -7607,10 +7701,13 @@ class MainApp {
       }
     }
 
+    const cw = window.CampusWeather;
+    const effRaidAtk = Math.round(this.playerData.atk * ((cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1));
+    const effRaidDef = Math.round(this.playerData.def * ((cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1));
     const playerAtkEl = document.getElementById('raid-player-atk');
-    if (playerAtkEl) playerAtkEl.innerText = this.playerData.atk;
+    if (playerAtkEl) playerAtkEl.innerText = effRaidAtk;
     const playerDefEl = document.getElementById('raid-player-def');
-    if (playerDefEl) playerDefEl.innerText = this.playerData.def;
+    if (playerDefEl) playerDefEl.innerText = effRaidDef;
 
     this.updateCombatPotionButtons('raid');
 
@@ -7728,7 +7825,13 @@ class MainApp {
     if (isCorrect) {
       btnEl.classList.add('correct');
       if (window.AudioManager) window.AudioManager.playCorrect();
-      let myDmg = Math.max(5, this.playerData.atk - bossDef);
+      const cw = window.CampusWeather;
+      const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
+      const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
+      const effAtk = Math.round(this.playerData.atk * wAtkMult);
+      const effDef = Math.round(this.playerData.def * wDefMult);
+
+      let myDmg = Math.max(5, effAtk - bossDef);
       // 🥊 파이터 직업: 보스 레이드 공격 데미지 +10% 상승
       if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
         myDmg = Math.round(myDmg * 1.10);
@@ -7756,28 +7859,35 @@ class MainApp {
         }
       }
 
-      // 정답 시: (보스 공격력 - 나의 방어력)만큼만 피격 (방어력이 높으면 0 피해)
-      const incomingDmg = this.playerData.isTeacher ? 0 : Math.max(0, bossAtk - this.playerData.def);
+      // 정답 시: (보스 공격력 - 날씨 보정 방어력)만큼만 피격 (방어력이 높으면 0 피해)
+      const incomingDmg = this.playerData.isTeacher ? 0 : Math.max(0, bossAtk - effDef);
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
       this.saveProgress(true);
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
+        const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+        const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
         if (incomingDmg > 0) {
-          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b> 데미지! / 💥 보스 반격 <b>-${incomingDmg} HP</b>`;
+          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote} 데미지! / 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`;
         } else {
-          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b> 결정타! / 🛡️ 방어력(${this.playerData.def})으로 보스 공격 완벽 방어 (피해 0)!`;
+          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote} 결정타! / 🛡️ 방어력(${effDef}${wDefNote})으로 보스 공격 완벽 방어 (피해 0)!`;
         }
       }
     } else {
       btnEl.classList.add('wrong');
       if (window.AudioManager) window.AudioManager.playWrong();
-      // 오답 시 방어력을 무시하고 보스의 공격력(bossAtk) 기준 피해 (메딕 직업은 10% 경감)
+      // 오답 시 방어력을 무시하고 보스의 공격력(bossAtk) 기준 피해 (메딕 직업 -10% + 날씨 반격 배율)
+      const cw = window.CampusWeather;
+      const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
       let incomingDmg = this.playerData.isTeacher ? 0 : bossAtk;
       const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
       if (incomingDmg > 0 && isMedic) {
         incomingDmg = Math.max(1, Math.round(incomingDmg * 0.9));
+      }
+      if (incomingDmg > 0 && wCounterMult !== 1) {
+        incomingDmg = Math.max(1, Math.round(incomingDmg * wCounterMult));
       }
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
@@ -7785,7 +7895,10 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `😢 오답 (정답: ${q.answer}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'})`;
+        const wTag = (wCounterMult !== 1 && cw)
+          ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+          : '';
+        logEl.innerHTML = `😢 오답 (정답: ${q.answer}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
       }
     }
 
@@ -7915,11 +8028,14 @@ class MainApp {
     const pName = document.getElementById('battle-player-name-label');
     if (pName) pName.innerText = this.playerData.name ? `${this.playerData.name} (내 체력)` : '내 체력';
 
+    const cwField = window.CampusWeather;
+    const effFieldAtk = Math.round(this.playerData.atk * ((cwField && typeof cwField.getAtkMult === 'function') ? cwField.getAtkMult() : 1));
+    const effFieldDef = Math.round(this.playerData.def * ((cwField && typeof cwField.getDefMult === 'function') ? cwField.getDefMult() : 1));
     const pAtk = document.getElementById('battle-player-atk');
-    if (pAtk) pAtk.innerText = this.playerData.atk;
+    if (pAtk) pAtk.innerText = effFieldAtk;
 
     const pDef = document.getElementById('battle-player-def');
-    if (pDef) pDef.innerText = this.playerData.def;
+    if (pDef) pDef.innerText = effFieldDef;
 
     const pHpText = document.getElementById('battle-player-hp');
     if (pHpText) pHpText.innerText = `HP ${this.playerData.hp} / ${this.playerData.maxHp}`;
@@ -8087,7 +8203,10 @@ class MainApp {
         this.fieldBattleListeningBonus = true;
       }
 
-      let myDmg = Math.max(8, this.playerData.atk - mob.def);
+      const cw = window.CampusWeather;
+      const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
+      const effAtk = Math.round(this.playerData.atk * wAtkMult);
+      let myDmg = Math.max(8, effAtk - mob.def);
       // 🥊 파이터 직업: 필드 몬스터 공격 데미지 +10% 상승
       if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
         myDmg = Math.round(myDmg * 1.10);
@@ -8098,11 +8217,12 @@ class MainApp {
       const listenLogTag = q.isListening
         ? '<br><span style="color:#38bdf8; font-weight:800;">🎧 리스닝 정답! 승리 시 EXP·골드 1.2배 적용!</span>'
         : '';
+      const weatherAtkTag = (wAtkMult > 1 && cw) ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
 
       if (mob.hp <= 0) {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
-          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b> 결정타를 날려 승리했습니다!${listenLogTag}`;
+          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag} 결정타를 날려 승리했습니다!${listenLogTag}`;
         }
         setTimeout(() => this.handleFieldBattleVictory(mob), 400);
         return;
@@ -8110,7 +8230,7 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b> 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
+        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
       if (btnNext) btnNext.classList.remove('hidden');
@@ -8121,11 +8241,16 @@ class MainApp {
       });
       if (window.AudioManager) window.AudioManager.playWrong();
 
-      // 고정 반격 피해 적용 (메딕 직업은 10% 경감)
+      // 고정 반격 피해 적용 (메딕 직업 -10% 경감 + 날씨 반격 배율)
+      const cw = window.CampusWeather;
+      const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
       let counterDmg = mob.counterDmg || Math.round(this.playerData.maxHp * 0.20);
       const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
       if (counterDmg > 0 && isMedic) {
         counterDmg = Math.max(1, Math.round(counterDmg * 0.9));
+      }
+      if (counterDmg > 0 && wCounterMult !== 1) {
+        counterDmg = Math.max(1, Math.round(counterDmg * wCounterMult));
       }
       this.playerData.hp = Math.max(0, this.playerData.hp - counterDmg);
       this.updateFieldBattleUI();
@@ -8134,7 +8259,10 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${q.answer}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}</b> 피해를 입었습니다!`;
+        const wCounterTag = (wCounterMult !== 1 && cw)
+          ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+          : '';
+        logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${q.answer}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
       }
 
       if (this.playerData.hp <= 0) {
@@ -8218,6 +8346,11 @@ class MainApp {
       finalGold = Math.round(finalGold * 1.2);
       finalExp = Math.round(finalExp * 1.2);
     }
+    const cw = window.CampusWeather;
+    const wGoldMult = (cw && typeof cw.getGoldMult === 'function') ? cw.getGoldMult() : 1;
+    const wExpMult = (cw && typeof cw.getExpMult === 'function') ? cw.getExpMult() : 1;
+    if (wGoldMult !== 1) finalGold = Math.round(finalGold * wGoldMult);
+    if (wExpMult !== 1) finalExp = Math.round(finalExp * wExpMult);
     this.addGold(finalGold);
     this.addExp(finalExp);
 
@@ -8499,6 +8632,24 @@ class MainApp {
       }
     }
 
+    if (!mob.isStudent && cw) {
+      const extraMatChance = (typeof cw.getExtraMaterialChance === 'function') ? cw.getExtraMaterialChance() : 0;
+      if (extraMatChance > 0 && Math.random() < extraMatChance) {
+        let extraMat = { id: 'item_basketball_leather', name: '농구공 가죽 조각', icon: '🏀', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' };
+        if (mob.court === 'cafeteria') extraMat = { id: 'item_nutrition_essence', name: '정제된 영양의 정수', icon: '🍱', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' };
+        else if (mob.court === 'gym') extraMat = { id: 'item_golden_laurel', name: '황금 월계수 잎', icon: '🏵️', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' };
+        else if (mob.court === 'history') extraMat = { id: 'item_history_essence', name: '🏛️ 숭실 역사의 정수', icon: '🏛️', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' };
+        else if (mob.court === 'futsal') extraMat = { id: 'item_futsal_leather', name: '탄력있는 풋살공 가죽', icon: '⚽', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' };
+        this.addItem(extraMat.id, extraMat.name, 1, extraMat.icon, { type: 'material', effect: extraMat.effect });
+        dropsList.push(`${cw.getMeta().icon} [날씨 추가 +1!] ${extraMat.icon} ${extraMat.name} x1개`);
+      }
+      const potChance = (typeof cw.getPotionDropChance === 'function') ? cw.getPotionDropChance() : 0;
+      if (potChance > 0 && Math.random() < potChance) {
+        const bp = this.grantWeatherBonusPotion();
+        dropsList.push(`🌈 [쌍무지개 행운 드랍!] ${bp.icon} ${bp.name} x1개`);
+      }
+    }
+
     if (window.AudioManager) window.AudioManager.playFanfare();
 
     this.saveProgress();
@@ -8507,8 +8658,9 @@ class MainApp {
     if (!mob.isStudent) {
       const dropsSection = dropsList.length > 0 ? `\n\n🎁 획득 아이템:\n• ${dropsList.join('\n• ')}` : '';
       const listenTag = hadListeningBonus ? '\n🎧 [리스닝 보너스: EXP · 골드 1.2배 적용!]' : '';
+      const weatherTag = (wGoldMult !== 1 || wExpMult !== 1) && cw ? `\n${cw.getMeta().icon} [날씨: ${cw.getMeta().name} 보너스 적용!]` : '';
       alert(
-        `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
+        `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}${weatherTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
       );
     }
   }
@@ -11596,7 +11748,10 @@ class MainApp {
       return;
     }
 
-    const totalCost = itemDef.price * quantity;
+    const unitPrice = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+      ? window.CampusWeather.getDiscountedPrice(itemDef.price)
+      : itemDef.price;
+    const totalCost = unitPrice * quantity;
     const currentGold = this.playerData.gold || 0;
 
     if (currentGold < totalCost) {
@@ -11697,12 +11852,16 @@ class MainApp {
       const playerLv = Math.max(1, Number(this.playerData && this.playerData.level) || 1);
       const inv = this.playerData.inventory || [];
 
+      const isAutumnDiscount = !!(window.CampusWeather && typeof window.CampusWeather.isDiscountActive === 'function' && window.CampusWeather.isDiscountActive());
       STORE_BUY_ITEMS.forEach(item => {
         const ownedItem = inv.find(i => i.item === item.id);
         const ownedCount = ownedItem ? ownedItem.count : 0;
+        const unitPrice = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+          ? window.CampusWeather.getDiscountedPrice(item.price)
+          : item.price;
         const isLevelLocked = !this.playerData.isTeacher && !!item.requiredLevel && playerLv < item.requiredLevel;
-        const canBuy1 = !isLevelLocked && currentGold >= item.price;
-        const canBuy5 = !isLevelLocked && currentGold >= (item.price * 5);
+        const canBuy1 = !isLevelLocked && currentGold >= unitPrice;
+        const canBuy5 = !isLevelLocked && currentGold >= (unitPrice * 5);
 
         const potionCss = item.id === 'item_red_potion'
           ? 'icon-red-potion'
@@ -11742,16 +11901,16 @@ class MainApp {
               </div>
               <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px;">${item.desc}</div>
               <div style="font-size: 12px; color: #fbbf24; font-weight: 700; margin-top: 3px;">
-                개당 구매가: <b>${item.price} G</b>
+                개당 구매가: ${isAutumnDiscount && unitPrice < item.price ? `<s style="color:#94a3b8;">${item.price} G</s> <b>${unitPrice} G</b> <span style="color:#fb923c;">(🍁 -10%)</span>` : `<b>${unitPrice} G</b>`}
               </div>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap: 6px;">
             <button class="btn-buy-1 btn-primary" ${!canBuy1 ? 'disabled style="padding: 6px 11px; font-size: 11.5px; font-weight: 700; background: #334155; border-color: #475569; color: #64748b; cursor: not-allowed;"' : 'style="padding: 6px 11px; font-size: 11.5px; font-weight: 800; background: #059669; border-color: #10b981; color: #fff; cursor: pointer;"'}>
-              ${isLevelLocked ? `🔒 Lv.${item.requiredLevel} 필요` : `1개 구매 (${item.price}G)`}
+              ${isLevelLocked ? `🔒 Lv.${item.requiredLevel} 필요` : `1개 구매 (${unitPrice}G)`}
             </button>
             <button class="btn-buy-5 btn-secondary" ${!canBuy5 ? 'disabled style="padding: 6px 11px; font-size: 11.5px; font-weight: 700; background: #1e293b; border-color: #334155; color: #475569; cursor: not-allowed;"' : 'style="padding: 6px 11px; font-size: 11.5px; font-weight: 800; border-color: #f59e0b; color: #fbbf24; cursor: pointer;"'}>
-              5개 구매 (${item.price * 5}G)
+              5개 구매 (${unitPrice * 5}G)
             </button>
           </div>
         `;
@@ -13708,7 +13867,7 @@ class MainApp {
     try {
       const res = await fetch('/api/admin/server-gate', {
         method: 'POST',
-        headers: this.getAdminHeaders(),
+        headers: this.getAdminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ isOpen: nextOpen })
       });
       const data = await res.json().catch(() => ({}));

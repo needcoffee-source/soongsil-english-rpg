@@ -37,6 +37,7 @@ const jsFiles = [
   'public/js/codex_data.js',
   'public/js/quests_data.js',
   'public/js/campus_map.js',
+  'public/js/weather.js',
   'public/js/main.js'
 ];
 
@@ -200,10 +201,10 @@ check('History hall entrance portal prompt is clean "🏛️ 숭실역사관"', 
 // 5. Version Cache-Buster Consistency
 console.log('\n--- 5. CACHE BUSTER CONSISTENCY AUDIT ---');
 const indexHtml = fs.readFileSync('public/index.html', 'utf8');
-const vOldMatches = (indexHtml.match(/v=(171|284|285|286|287|288|289|290|291|292)\b/g) || []).length;
-const vCurMatches = (indexHtml.match(/v=293/g) || []).length;
-check('No stale v=171/284/285/286/287/288/289/290/291/292 cache tags in index.html', vOldMatches === 0, `Found ${vOldMatches} stale tags`);
-check('All assets use v=293 cache tags in index.html', vCurMatches >= 8, `Found ${vCurMatches} v=293 tags`);
+const vOldMatches = (indexHtml.match(/v=(171|284|285|286|287|288|289|290|291|292|293)\b/g) || []).length;
+const vCurMatches = (indexHtml.match(/v=294/g) || []).length;
+check('No stale v=171/284/285/286/287/288/289/290/291/292/293 cache tags in index.html', vOldMatches === 0, `Found ${vOldMatches} stale tags`);
+check('All assets use v=294 cache tags in index.html', vCurMatches >= 8, `Found ${vCurMatches} v=294 tags`);
 
 // 6. DOM Element ID Integrity Audit
 console.log('\n--- 6. DOM ELEMENT ID INTEGRITY AUDIT ---');
