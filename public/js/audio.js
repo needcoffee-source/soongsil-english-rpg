@@ -640,7 +640,7 @@ class AudioManager {
           gain.gain.setValueAtTime(0.18, startTime);
           gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
           osc.connect(gain);
-          gain.connect(this.masterGain);
+          gain.connect(this.ctx.destination);
           osc.start(startTime);
           osc.stop(startTime + dur);
         });
@@ -675,7 +675,7 @@ class AudioManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
 
       osc.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.30);
     } catch (e) {}

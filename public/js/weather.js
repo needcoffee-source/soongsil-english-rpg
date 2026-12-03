@@ -266,9 +266,9 @@
   }
 
   function updateHudPill() {
+    const meta = getMeta();
     const btn = document.getElementById('btn-campus-weather');
     if (btn) {
-      const meta = getMeta();
       const lockPrefix = state.locked ? '🔒 ' : '';
       btn.innerText = `${lockPrefix}${meta.icon} ${meta.shortName} ${formatRemaining()}`;
       btn.style.background = meta.badgeBg;
@@ -347,18 +347,26 @@
     }
   }
 
+  function getPuddleStudentId() {
+    return (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.studentId) || 'guest';
+  }
+
   function getPuddleStorageKey() {
-    const sid = (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.studentId) || 'guest';
-    return `soongsil_puddle_claims_${sid}`;
+    return `soongsil_puddle_claims_${getPuddleStudentId()}`;
   }
 
   function getCurrentCycleKey() {
     return `${state.cycleId}_${state.startedAt}`;
   }
 
+  function getCurrentMemoryClaimKey() {
+    return `${getPuddleStudentId()}_${getCurrentCycleKey()}`;
+  }
+
   function getClaimedIdsForCurrentCycle() {
     const cycleKey = getCurrentCycleKey();
-    let list = Array.isArray(state.claimedByCycle[cycleKey]) ? [...state.claimedByCycle[cycleKey]] : null;
+    const memKey = getCurrentMemoryClaimKey();
+    let list = Array.isArray(state.claimedByCycle[memKey]) ? [...state.claimedByCycle[memKey]] : null;
     if (!list) {
       try {
         const raw = localStorage.getItem(getPuddleStorageKey());
@@ -366,7 +374,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.cycleKey === cycleKey && Array.isArray(parsed.ids)) {
             list = [...parsed.ids];
-            state.claimedByCycle[cycleKey] = list;
+            state.claimedByCycle[memKey] = list;
           }
         }
       } catch (_) {}
@@ -395,11 +403,12 @@
 
   function markPuddleClaimed(puddleId) {
     const cycleKey = getCurrentCycleKey();
+    const memKey = getCurrentMemoryClaimKey();
     const current = getClaimedIdsForCurrentCycle();
     if (!current.includes(puddleId)) {
       current.push(puddleId);
     }
-    state.claimedByCycle[cycleKey] = current;
+    state.claimedByCycle[memKey] = current;
     try {
       localStorage.setItem(getPuddleStorageKey(), JSON.stringify({ cycleKey, ids: current }));
     } catch (_) {}
@@ -454,7 +463,7 @@
         ${puddleExtra}
       </div>
       <div style="font-size:12px; font-weight:800; color:#cbd5e1; margin-bottom:6px;">📋 전체 캠퍼스 날씨 도감 (20분마다 랜덤 변경 · 연출은 야외 표시 / 효과는 전구역 적용)</div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:7px; max-height:260px; overflow-y:auto; padding-right:2px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:7px; padding-right:2px;">
         ${cardsHtml}
       </div>
     `;
@@ -528,12 +537,18 @@
 
     const btnCloseX = document.getElementById('btn-close-weather-x');
     const modal = document.getElementById('modal-campus-weather');
+    const closeModal = () => {
+      if (window.ListeningTTS && typeof window.ListeningTTS.stop === 'function') {
+        window.ListeningTTS.stop();
+      }
+      if (modal) modal.classList.add('hidden');
+    };
     if (btnCloseX && modal) {
-      btnCloseX.addEventListener('click', () => {
-        if (window.ListeningTTS && typeof window.ListeningTTS.stop === 'function') {
-          window.ListeningTTS.stop();
-        }
-        modal.classList.add('hidden');
+      btnCloseX.addEventListener('click', closeModal);
+    }
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
       });
     }
 
@@ -611,18 +626,22 @@
       const bands = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6'];
       ctx.globalAlpha = 0.16;
       bands.forEach((color, idx) => {
+        const r = outerR - idx * 4.5;
+        if (r <= 1) return;
         ctx.strokeStyle = color;
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(cx, cy, outerR - idx * 4.5, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.arc(cx, cy, r, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       });
       ctx.globalAlpha = 0.09;
       bands.forEach((color, idx) => {
+        const r = outerR - 36 - idx * 3.5;
+        if (r <= 1) return;
         ctx.strokeStyle = color;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(cx, cy, outerR - 36 - idx * 3.5, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.arc(cx, cy, r, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
       });
       ctx.globalAlpha = 1;

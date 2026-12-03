@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=299">
+  <link rel="manifest" href="/manifest.json?v=300">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=299">
+  <link rel="stylesheet" href="css/style.css?v=300">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -31,7 +31,7 @@
         <span class="school-tag">🏫 숭실중학교</span>
         <span id="hud-location" class="location-tag">1학년 복도</span>
         <span id="current-floor-tag" class="floor-pill">시즌 1 (v2.0)</span>
-        <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
           <button id="btn-campus-weather" class="btn-top-quick weather-pill" title="캠퍼스 실시간 날씨 및 히든 보너스">☀️ 맑음 20:00</button>
           <button id="btn-open-campus-map" class="btn-top-quick" title="숭실 캠퍼스 지도 (미니맵)">🗺️ 지도</button>
           <button id="btn-open-roadmap" class="btn-top-quick" title="진행 매뉴얼 (핵심 공략 로드맵)">🧭 매뉴얼</button>
@@ -497,7 +497,7 @@
         <h3 style="margin:0; font-size:16px;">🐶 마스코트 숭실이의 입학 축하 선물!</h3>
         <button class="btn-modal-close" id="btn-close-soongsil-x">✕</button>
       </div>
-      <div class="modal-body" style="padding: 16px 14px;">
+      <div class="modal-body" style="padding: 16px 14px; background: #f8fafc; color: #0f172a;">
         <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom: 8px;">
           <span style="font-size:36px;">🐶</span>
           <div style="text-align:left;">
@@ -511,7 +511,7 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 10px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 14px 0 10px;">
           <!-- 나무검 카드 -->
           <div class="soongsil-gift-card" id="gift-card-sword" style="background: #ffffff; border: 2.5px solid #f87171; border-radius: 12px; padding: 12px 6px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); display:flex; flex-direction:column; justify-content:space-between;">
             <div>
@@ -560,7 +560,7 @@
         <h3 style="margin:0; font-size:16px;">🥁 1학년 4반 도덕 수련(20문항) 완파 축하! 🏆</h3>
         <button class="btn-modal-close" id="btn-close-moral-reward-x">✕</button>
       </div>
-      <div class="modal-body" style="padding: 16px 14px;">
+      <div class="modal-body" style="padding: 16px 14px; background: #f8fafc; color: #0f172a;">
         <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom: 10px;">
           <span style="font-size:38px;">🥁</span>
           <div style="text-align:left;">
@@ -574,7 +574,7 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 10px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin: 14px 0 10px;">
           <!-- 목재 10개 카드 -->
           <div class="soongsil-gift-card" style="background: #ffffff; border: 2px solid #d97706; border-radius: 10px; padding: 10px 4px; display:flex; flex-direction:column; justify-content:space-between;">
             <div>
@@ -688,13 +688,13 @@
         <h3 style="margin:0; font-size:16px;">🔐 5층 진로실 디지털 탈출 도어락</h3>
         <button class="btn-modal-close" id="btn-close-career-keypad-x">✕</button>
       </div>
-      <div class="modal-body" style="padding: 16px;">
+      <div class="modal-body" style="padding: 16px; background: #f8fafc; color: #0f172a;">
         <p style="font-size: 13px; color: #475569; margin: 0 0 12px;">
           진로실 안 6개의 직업 가구를 조사해 단서를 모으고, 단서들의 첫 글자를 조합한 6자리 암호를 입력하여 탈출하세요!
         </p>
 
         <!-- 6 Clue Letter Slots -->
-        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
           <div id="slot-clue-1" class="clue-slot" style="width: 44px; height: 50px; border: 2px solid #64748b; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;">
             <span style="font-size: 9px; color: #94a3b8; font-weight: 800;">1번</span>
             <span id="txt-clue-1" style="font-size: 20px; font-weight: 900; color: #0f172a;">?</span>
@@ -738,8 +738,8 @@
           <p id="keypad-hint-text" style="font-size: 12px; color: #64748b; margin: 0 0 8px;">
             단서가 부족해도 직접 6자리 영단어를 유추하여 입력할 수 있습니다:
           </p>
-          <div style="display: flex; gap: 6px; justify-content: center;">
-            <input type="text" id="input-career-password" placeholder="6자리 영단어 (예: DREAMS)" maxlength="10" style="width: 220px; text-transform: uppercase; font-weight: 800; font-size: 14px; text-align: center; padding: 8px; border: 2px solid #94a3b8; border-radius: 6px;">
+          <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+            <input type="text" id="input-career-password" placeholder="6자리 영단어 (예: DREAMS)" maxlength="10" style="width: 220px; max-width: 100%; text-transform: uppercase; font-weight: 800; font-size: 14px; text-align: center; padding: 8px; border: 2px solid #94a3b8; border-radius: 6px;">
             <button id="btn-submit-career-password" class="btn-primary" style="font-size: 13px; font-weight: 800; padding: 8px 16px; background: #0284c7; border-color: #0369a1;">확인</button>
           </div>
         </div>
@@ -754,13 +754,13 @@
         <h3 style="margin:0; font-size:16px;">🌟 진로 아카데미: 5대 직업 전직 & 패시브 스킬 🌟</h3>
         <button class="btn-modal-close" id="btn-close-career-job-x">✕</button>
       </div>
-      <div class="modal-body" style="padding: 14px 12px;">
+      <div class="modal-body" style="padding: 14px 12px; background: #f8fafc; color: #0f172a;">
         <p style="font-size: 12.5px; color: #475569; margin: 0 0 10px;">
           원하는 직업 1종을 선택하면 <b>고유 패시브 스킬</b>이 영구 적용됩니다! (언제든 진로실에서 변경 가능)
         </p>
 
         <!-- 6 Job Cards Grid -->
-        <div id="grid-career-jobs" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
+        <div id="grid-career-jobs" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px;">
           <!-- Generated via JS -->
         </div>
 
@@ -1009,12 +1009,12 @@
 
   <!-- 4-G2. Modal: Central Elevator (중앙 엘리베이터 층 선택) -->
   <div id="modal-elevator" class="modal-overlay hidden" style="z-index: 135;">
-    <div class="modal-box" style="max-width: 440px; width: 92%; border: 3px solid #64748b; background: linear-gradient(180deg, #1e293b, #0f172a); color: #fff; padding: 22px 20px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+    <div class="modal-box" style="max-width: 440px; width: 92%; max-height: 90dvh; overflow-y: auto; border: 3px solid #64748b; background: linear-gradient(180deg, #1e293b, #0f172a); color: #fff; padding: 22px 20px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 2px solid #334155; padding-bottom: 10px;">
         <h2 style="font-size: 19px; font-weight: 900; color: #f8fafc; margin: 0; display: flex; align-items: center; gap: 8px;">
           <span>🛗</span> 중앙 엘리베이터 층 선택
         </h2>
-        <button id="btn-close-elevator-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer;">✕</button>
+        <button id="btn-close-elevator-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;">✕</button>
       </div>
       <p style="font-size: 12.5px; color: #94a3b8; margin: 0 0 16px;">
         이동할 층을 선택하세요. 숭실 캠퍼스 곳곳을 자유롭게 이동할 수 있습니다.
@@ -1085,7 +1085,7 @@
           <span class="campus-legend-item"><span class="campus-dot-player"></span><span>내 위치</span></span>
           <span class="campus-legend-item"><span class="campus-dot-quest">!</span><span>퀘스트</span></span>
           <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>입구 포털</span></span>
-          <button id="btn-close-teleport-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px;">✕</button>
+          <button id="btn-close-teleport-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;">✕</button>
         </div>
       </div>
       <div id="teleport-campus-map-mount"></div>
@@ -1426,7 +1426,7 @@
 
   <!-- 4-G. Acid Rain English Word Typing Game Modal (1학년 3반 영어 타자 산성비 게임) -->
   <div id="modal-acid-rain" class="modal-overlay hidden" style="z-index: 128;">
-    <div class="modal-card acid-rain-card" style="max-width: 760px; width: 94%; background: #0b1120; border: 2.5px solid #38bdf8; box-shadow: 0 0 35px rgba(56, 189, 248, 0.35); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;">
+    <div class="modal-card acid-rain-card" style="max-width: 760px; width: 94%; max-height: 92dvh; background: #0b1120; border: 2.5px solid #38bdf8; box-shadow: 0 0 35px rgba(56, 189, 248, 0.35); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Header -->
       <div class="modal-header" style="background: linear-gradient(135deg, #0f172a, #1e293b); border-bottom: 2px solid #38bdf8; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;">
@@ -1444,7 +1444,7 @@
       </div>
 
       <!-- Stats Bar (Score, Level, Combo, Lives, Bomb) -->
-      <div style="background: rgba(15, 23, 42, 0.95); border-bottom: 1.5px solid #1e293b; padding: 10px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 800;">
+      <div style="flex-shrink: 0; background: rgba(15, 23, 42, 0.95); border-bottom: 1.5px solid #1e293b; padding: 10px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 800;">
         <div style="display:flex; align-items:center; gap:14px;">
           <span style="color:#fde047;">🏆 점수: <span id="ar-score" style="color:#ffffff; font-size:16px;">0</span></span>
           <span style="color:#38bdf8;">🔥 콤보: <span id="ar-combo" style="color:#67e8f9; font-size:15px;">0</span>x</span>
@@ -1462,12 +1462,12 @@
       </div>
 
       <!-- Main Game Canvas Container -->
-      <div style="position: relative; width: 100%; height: 380px; background: #030712; overflow: hidden; border-bottom: 2px solid #1e293b;">
+      <div style="position: relative; width: 100%; flex: 1 1 auto; min-height: 150px; max-height: 380px; background: #030712; overflow: hidden; border-bottom: 2px solid #1e293b;">
         <!-- Canvas for rendering falling words, rain lines, laser explosions -->
         <canvas id="acid-rain-canvas" width="720" height="380" style="width: 100%; height: 100%; display: block;"></canvas>
 
         <!-- Start Overlay -->
-        <div id="ar-overlay-start" style="position: absolute; inset: 0; background: rgba(3, 7, 18, 0.88); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 20px; text-align: center;">
+        <div id="ar-overlay-start" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.88); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 20px; text-align: center;">
           <div style="font-size: 42px;">🌧️ ⌨️ ⚡</div>
           <h2 style="color: #38bdf8; margin: 0; font-size: 22px;">영어 단어 산성비 방어전</h2>
           <p style="color: #cbd5e1; font-size: 13.5px; max-width: 440px; margin: 0; line-height: 1.6;">
@@ -1477,7 +1477,7 @@
           </p>
 
           <!-- Difficulty Selector -->
-          <div style="display: flex; gap: 8px; margin: 6px 0;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0;">
             <label style="display:flex; align-items:center; gap:5px; font-size:13px; color:#a7f3d0; background:#064e3b; padding:6px 12px; border-radius:6px; border:1px solid #10b981; cursor:pointer;">
               <input type="radio" name="ar-diff" value="easy" checked style="accent-color:#10b981;"> 초급 (1~4단원)
             </label>
@@ -1495,7 +1495,7 @@
         </div>
 
         <!-- Game Over / Result Overlay -->
-        <div id="ar-overlay-gameover" class="hidden" style="position: absolute; inset: 0; background: rgba(3, 7, 18, 0.94); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 20px; text-align: center;">
+        <div id="ar-overlay-gameover" class="hidden" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.94); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 20px; text-align: center;">
           <div id="ar-result-icon" style="font-size: 44px;">💥</div>
           <h2 id="ar-result-title" style="color: #f87171; margin: 0; font-size: 24px;">방어 실패 (Game Over)</h2>
           <div style="background: rgba(15, 23, 42, 0.8); border: 1.5px solid #334155; border-radius: 10px; padding: 14px 24px; min-width: 280px; text-align: left; font-size: 14px; line-height: 1.8;">
@@ -1512,7 +1512,7 @@
       </div>
 
       <!-- Bottom Typing Input Bar -->
-      <div style="padding: 14px 18px; background: #0f172a; display: flex; align-items: center; gap: 12px;">
+      <div style="flex-shrink: 0; padding: 14px 18px; background: #0f172a; display: flex; align-items: center; gap: 12px;">
         <span style="font-size: 20px;">⌨️</span>
         <input type="text" id="acid-rain-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="떨어지는 영단어를 타이핑하고 Enter를 누르세요..." style="flex: 1; padding: 12px 16px; font-size: 17px; font-weight: 800; background: #1e293b; border: 2px solid #38bdf8; border-radius: 8px; color: #f8fafc; outline: none; font-family: monospace; box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);">
         <button id="btn-ar-submit" class="btn-primary" style="padding: 12px 20px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #0284c7, #38bdf8); border-radius: 8px; cursor: pointer;">
@@ -1525,10 +1525,10 @@
 
   <!-- 4-H. 3v3 Brawl Ball Queue & Matchmaking Modal (3대3 브롤볼 대기 큐) -->
   <div id="modal-brawl-ball-queue" class="modal-overlay hidden" style="z-index: 129;">
-    <div class="modal-card brawl-queue-card" style="max-width: 660px; width: 92%; background: #0f172a; border: 2.5px solid #f59e0b; box-shadow: 0 0 35px rgba(245, 158, 11, 0.4); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;">
+    <div class="modal-card brawl-queue-card" style="max-width: 660px; width: 92%; max-height: 92dvh; background: #0f172a; border: 2.5px solid #f59e0b; box-shadow: 0 0 35px rgba(245, 158, 11, 0.4); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Header -->
-      <div class="modal-header" style="background: linear-gradient(135deg, #1e293b, #0f172a); border-bottom: 2px solid #f59e0b; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;">
+      <div class="modal-header" style="flex-shrink: 0; background: linear-gradient(135deg, #1e293b, #0f172a); border-bottom: 2px solid #f59e0b; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;">
         <div style="display:flex; align-items:center; gap:10px;">
           <span style="font-size:28px;">⚽</span>
           <div>
@@ -1542,7 +1542,7 @@
       </div>
 
       <!-- Queue Status Bar -->
-      <div style="background: rgba(30, 41, 59, 0.85); border-bottom: 1px solid #334155; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center;">
+      <div style="flex-shrink: 0; background: rgba(30, 41, 59, 0.85); border-bottom: 1px solid #334155; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="font-size: 16px;">👥</span>
           <span style="color:#ffffff; font-size:14px; font-weight:800;">참가 대기열:</span>
@@ -1554,12 +1554,12 @@
       </div>
 
       <!-- Queue Slots Grid (6 Slots) -->
-      <div id="brawl-queue-slots" style="padding: 16px 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; min-height: 180px;">
+      <div id="brawl-queue-slots" style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;">
         <!-- Filled dynamically by window.BrawlBall.renderQueueUI() -->
       </div>
 
       <!-- Rules & Controls Guide -->
-      <div style="background: rgba(15, 23, 42, 0.95); border-top: 1px solid #1e293b; padding: 12px 18px; font-size: 12.5px; color: #cbd5e1; line-height: 1.6;">
+      <div style="flex-shrink: 0; background: rgba(15, 23, 42, 0.95); border-top: 1px solid #1e293b; padding: 12px 18px; font-size: 12.5px; color: #cbd5e1; line-height: 1.6;">
         <div style="font-weight: 800; color: #fde047; margin-bottom: 4px;">📖 3v3 브롤볼 경기 규칙</div>
         <div>⚽ <strong>공 몰기 & 슛</strong>: 공에 닿으면 자동 드리블, <span style="color:#38bdf8; font-weight:700;">SPACE</span>로 시원한 강슛!</div>
         <div>⚡ <strong>슬라이딩 태클</strong>: <span style="color:#f59e0b; font-weight:700;">B키/SHIFT</span>로 전방 대시 태클! 상대 공을 빼앗고 1.2초간 기절!</div>
@@ -1567,7 +1567,7 @@
       </div>
 
       <!-- Action Footer -->
-      <div style="background: #0f172a; border-top: 2px solid #334155; padding: 12px 18px; display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
+      <div style="flex-shrink: 0; background: #0f172a; border-top: 2px solid #334155; padding: 12px 18px; display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
         <button id="btn-brawl-start-test" class="btn-secondary" style="display: none; padding: 10px 16px; font-size: 13px; font-weight: 800; background: #475569; color: #f8fafc; border: 1px solid #64748b; border-radius: 8px; cursor: pointer;">
           🤖 AI 봇으로 채우고 즉시 시작
         </button>
@@ -1581,7 +1581,7 @@
 
   <!-- 4-I. 🏃 주차장 1분 체력장: 숭실고 체육선생님의 제자리 점프 5회 미니 리듬 액션 모달 (교사 블루 테마) -->
   <div id="modal-pe-jump-challenge" class="modal-overlay hidden" style="z-index: 135;">
-    <div class="modal-card pe-jump-card" style="max-width: 600px; width: 92%; background: #0b1329; border: 2.5px solid #38bdf8; box-shadow: 0 0 40px rgba(56, 189, 248, 0.45); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;">
+    <div class="modal-card pe-jump-card" style="max-width: 600px; width: 92%; max-height: 92dvh; background: #0b1329; border: 2.5px solid #38bdf8; box-shadow: 0 0 40px rgba(56, 189, 248, 0.45); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Header -->
       <div class="modal-header" style="background: linear-gradient(135deg, #0f172a, #1e3a8a, #1e40af); border-bottom: 2.5px solid #38bdf8; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
@@ -1599,7 +1599,7 @@
       </div>
 
       <!-- Main Game Arena -->
-      <div style="position: relative; background: radial-gradient(circle at 50% 30%, #1e293b, #0f172a 80%); padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px;">
+      <div style="position: relative; flex: 1; min-height: 0; overflow-y: auto; background: radial-gradient(circle at 50% 30%, #1e293b, #0f172a 80%); padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px;">
         
         <!-- Progress Counter & Goal Badge -->
         <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.85); border: 1.5px solid #334155; border-radius: 10px; padding: 8px 14px; box-sizing: border-box;">
@@ -2194,26 +2194,6 @@
     </div>
   </div>
 
-  <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=299"></script>
-  <script src="js/dialog.js?v=299"></script>
-
-  <!-- Game Scripts -->
-  <script src="js/world.js?v=299"></script>
-  <script src="js/engine.js?v=299"></script>
-  <script src="js/quiz.js?v=299"></script>
-  <script src="js/crafting.js?v=299"></script>
-  <script src="js/network.js?v=299"></script>
-  <script src="js/acid_rain.js?v=299"></script>
-  <script src="js/brawl_ball.js?v=299"></script>
-  <script src="js/uphill_rush.js?v=299"></script>
-  <script src="js/codex_data.js?v=299"></script>
-  <script src="js/quests_data.js?v=299"></script>
-  <script src="js/campus_map.js?v=299"></script>
-  <script src="js/weather.js?v=299"></script>
-  <script src="js/battle_mechanics.js?v=299"></script>
-  <script src="js/main.js?v=299"></script>
-
   <!-- 🌦️ Modal: Campus Weather Info -->
   <div id="modal-campus-weather" class="modal-overlay hidden" style="z-index: 142;">
     <div class="modal-card" style="max-width: 560px; width: 95%; background: #0f172a; border: 2.5px solid #38bdf8; border-radius: 14px; overflow: hidden;">
@@ -2238,7 +2218,7 @@
           <span class="campus-legend-item"><span class="campus-dot-player"></span><span>내 위치</span></span>
           <span class="campus-legend-item"><span class="campus-dot-quest">!</span><span>미완료 퀘스트</span></span>
           <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>입구 포털</span></span>
-          <button id="btn-close-campus-map" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px;">✕</button>
+          <button id="btn-close-campus-map" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;">✕</button>
         </div>
       </div>
       <div id="campus-map-mount"></div>
@@ -2461,8 +2441,8 @@
 
   <!-- Modal: Uphill Rush Mini-Game (언덕길 등교 챌린지) -->
   <div id="modal-uphill-rush" class="modal-overlay hidden" style="z-index: 150;">
-    <div class="modal-card" style="max-width: 520px; width: 95%; max-height: 94vh; display: flex; flex-direction: column; background: #0f172a; border: 3px solid #f59e0b; box-shadow: 0 10px 40px rgba(0,0,0,0.8); border-radius: 16px; overflow: hidden;">
-      <div style="background: linear-gradient(135deg, #1e293b, #0f172a); border-bottom: 2px solid #f59e0b; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;">
+    <div class="modal-card" style="max-width: 520px; width: 95%; max-height: 94dvh; display: flex; flex-direction: column; background: #0f172a; border: 3px solid #f59e0b; box-shadow: 0 10px 40px rgba(0,0,0,0.8); border-radius: 16px; overflow: hidden;">
+      <div style="flex-shrink: 0; background: linear-gradient(135deg, #1e293b, #0f172a); border-bottom: 2px solid #f59e0b; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 24px;">🏃</span>
           <div>
@@ -2473,18 +2453,18 @@
         <button id="btn-close-uphill" style="background: none; border: none; font-size: 22px; color: #94a3b8; cursor: pointer; padding: 4px 8px;">✕</button>
       </div>
 
-      <div id="uphill-hud" style="background: rgba(15, 23, 42, 0.95); padding: 8px 16px; border-bottom: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px;">
+      <div id="uphill-hud" style="flex-shrink: 0; background: rgba(15, 23, 42, 0.95); padding: 8px 16px; border-bottom: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px;">
         <div style="color: #38bdf8;">⏱️ <span id="uphill-timer">00.00초</span></div>
         <div style="color: #fbbf24;">🚩 남은 거리: <span id="uphill-dist">2500m</span></div>
         <div id="uphill-hearts" style="color: #ef4444; letter-spacing: 2px;">❤️❤️❤️</div>
       </div>
 
       <div style="position: relative; width: 100%; display: flex; justify-content: center; background: #020617;">
-        <canvas id="canvas-uphill" width="480" height="500" style="display: block; max-width: 100%; height: auto;"></canvas>
+        <canvas id="canvas-uphill" width="480" height="500" style="display: block; max-width: 100%; max-height: calc(94dvh - 190px); width: auto; height: auto;"></canvas>
         <div id="uphill-overlay" style="position: absolute; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;"></div>
       </div>
 
-      <div id="uphill-touch-controls" style="background: #1e293b; padding: 10px 14px; border-top: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+      <div id="uphill-touch-controls" style="flex-shrink: 0; background: #1e293b; padding: 10px 14px; border-top: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <button id="btn-uphill-left" class="btn-primary" style="flex: 1; padding: 12px; font-size: 17px; font-weight: 900; background: #334155; border: 1.5px solid #64748b; border-radius: 10px; cursor: pointer; user-select: none;">⬅️ 좌</button>
         <button id="btn-uphill-jump" class="btn-primary" style="flex: 1.2; padding: 12px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: 1.5px solid #60a5fa; border-radius: 10px; cursor: pointer; user-select: none; color: #fff;">🦘 점프</button>
         <button id="btn-uphill-boost" class="btn-primary" style="flex: 1.3; padding: 12px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #f59e0b, #d97706); border: 1.5px solid #fbbf24; border-radius: 10px; cursor: pointer; user-select: none; color: #fff;">⚡ 질주</button>
@@ -2494,8 +2474,8 @@
   </div>
 
   <!-- 🕰️ 2004 Alumni Secret Time Capsule - 4-Digit Dial Padlock Modal -->
-  <div id="modal-time-capsule-lock" class="modal-overlay hidden" style="z-index: 12000;">
-    <div class="modal-card" style="max-width: 500px; width: 92%; background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%); border: 2px solid #f59e0b; border-radius: 16px; padding: 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 25px rgba(245, 158, 11, 0.25); color: #f8fafc; font-family: 'Pretendard', sans-serif; position: relative;">
+  <div id="modal-time-capsule-lock" class="modal-overlay hidden" style="z-index: 150;">
+    <div class="modal-card" style="max-width: 500px; width: 92%; max-height: 90dvh; overflow-y: auto; background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%); border: 2px solid #f59e0b; border-radius: 16px; padding: 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 25px rgba(245, 158, 11, 0.25); color: #f8fafc; font-family: 'Pretendard', sans-serif; position: relative;">
       
       <!-- Header -->
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(245, 158, 11, 0.3); padding-bottom: 12px; margin-bottom: 14px;">
@@ -2573,7 +2553,7 @@
   </div>
 
   <!-- 📜 2004 Alumni Secret Time Capsule - Opened Letter & Guestbook Modal -->
-  <div id="modal-time-capsule-open" class="modal-overlay hidden" style="z-index: 12000;">
+  <div id="modal-time-capsule-open" class="modal-overlay hidden" style="z-index: 150;">
     <div class="modal-card" style="max-width: 560px; width: 92%; max-height: 90vh; overflow-y: auto; background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%); border: 2px solid #3b82f6; border-radius: 16px; padding: 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 25px rgba(59, 130, 246, 0.25); color: #f8fafc; font-family: 'Pretendard', sans-serif;">
       
       <!-- Header -->
@@ -2662,7 +2642,7 @@
   </div>
 
   <!-- 🏫 6층 교무실 교감선생님 - 2004년 타임캡슐 회고 및 롤링페이퍼 최종 보상 모달 -->
-  <div id="modal-vice-principal-capsule" class="modal-overlay hidden" style="z-index: 12000;">
+  <div id="modal-vice-principal-capsule" class="modal-overlay hidden" style="z-index: 150;">
     <div class="modal-card" style="max-width: 580px; width: 92%; max-height: 90vh; overflow-y: auto; background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%); border: 2px solid #f59e0b; border-radius: 16px; padding: 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 25px rgba(245, 158, 11, 0.25); color: #f8fafc; font-family: 'Pretendard', sans-serif;">
       
       <!-- Header -->
@@ -2910,6 +2890,26 @@
       </div>
     </div>
   </div>
+
+  <!-- Audio & In-Game Dialogue Engine -->
+  <script src="js/audio.js?v=300"></script>
+  <script src="js/dialog.js?v=300"></script>
+
+  <!-- Game Scripts -->
+  <script src="js/world.js?v=300"></script>
+  <script src="js/engine.js?v=300"></script>
+  <script src="js/quiz.js?v=300"></script>
+  <script src="js/crafting.js?v=300"></script>
+  <script src="js/network.js?v=300"></script>
+  <script src="js/acid_rain.js?v=300"></script>
+  <script src="js/brawl_ball.js?v=300"></script>
+  <script src="js/uphill_rush.js?v=300"></script>
+  <script src="js/codex_data.js?v=300"></script>
+  <script src="js/quests_data.js?v=300"></script>
+  <script src="js/campus_map.js?v=300"></script>
+  <script src="js/weather.js?v=300"></script>
+  <script src="js/battle_mechanics.js?v=300"></script>
+  <script src="js/main.js?v=300"></script>
 
 </body>
 </html>

@@ -51,14 +51,29 @@ class NetworkManager {
       if (window.MainApp && typeof window.MainApp.setServerStatus === 'function') {
         window.MainApp.setServerStatus(true);
       }
-      if (this.engine && this.engine.player) {
-        userData.floor = this.engine.player.floor;
-        userData.room = this.engine.player.room;
-        userData.x = Math.round(this.engine.player.x);
-        userData.y = Math.round(this.engine.player.y);
-        userData.direction = this.engine.player.direction;
+      const joinPayload = { ...userData };
+      if (window.MainApp && window.MainApp.playerData) {
+        const pd = window.MainApp.playerData;
+        if (pd.name) joinPayload.name = pd.name;
+        if (pd.studentId) joinPayload.studentId = pd.studentId;
+        if (pd.grade) joinPayload.grade = pd.grade;
+        if (pd.avatar) joinPayload.avatar = pd.avatar;
+        if (pd.hairColor) joinPayload.hairColor = pd.hairColor;
+        if (pd.outfitColor) joinPayload.outfitColor = pd.outfitColor;
+        if (pd.equipment) joinPayload.equipment = pd.equipment;
+        if (pd.studentAuthToken) joinPayload.studentAuthToken = pd.studentAuthToken;
+        if (pd.teacherToken) joinPayload.teacherToken = pd.teacherToken;
+        if (pd.equippedTitle !== undefined) joinPayload.equippedTitle = pd.equippedTitle;
       }
-      this.socket.emit('player_join', userData);
+      if (this.engine && this.engine.player) {
+        joinPayload.floor = this.engine.player.floor;
+        joinPayload.room = this.engine.player.room;
+        joinPayload.x = Math.round(this.engine.player.x);
+        joinPayload.y = Math.round(this.engine.player.y);
+        joinPayload.direction = this.engine.player.direction;
+        if (this.engine.player.gear) joinPayload.gear = this.engine.player.gear;
+      }
+      this.socket.emit('player_join', joinPayload);
 
       // Render 콜드 스타트 중 오프라인 입장으로 퀴즈/레시피 풀이 비어 있으면 재조회
       const app = window.MainApp;
@@ -82,6 +97,18 @@ class NetworkManager {
         this.engine.otherPlayers = {};
       }
       this.activeTradePartnerId = null;
+      this._hasReceivedWeather = false;
+      if (this.modalTrade && !this.modalTrade.classList.contains('hidden')) {
+        this.closeTradeModal();
+      }
+      if (window.BrawlBall) {
+        if (typeof window.BrawlBall.resetOnDisconnect === 'function') {
+          window.BrawlBall.resetOnDisconnect();
+        } else {
+          window.BrawlBall.match = null;
+          window.BrawlBall.inQueue = false;
+        }
+      }
       if (window.MainApp && typeof window.MainApp.setServerStatus === 'function') {
         window.MainApp.setServerStatus(false);
       }
@@ -202,9 +229,10 @@ class NetworkManager {
       }
     });
 
-    this.socket.on('chat_deleted', ({ chatId }) => {
+    this.socket.on('chat_deleted', ({ chatId } = {}) => {
+      if (typeof chatId !== 'string' || !chatId.startsWith('chat_')) return;
       const el = document.getElementById(chatId);
-      if (el) el.remove();
+      if (el && (!this.chatMessagesEl || this.chatMessagesEl.contains(el))) el.remove();
     });
 
     this.socket.on('chat_message', (data) => {
@@ -335,6 +363,12 @@ class NetworkManager {
 
     this.socket.on('boss_raid_force_warp_hallway', (data = {}) => {
       const app = window.MainApp;
+      const isTeacher = !!(
+        (app && app.playerData && app.playerData.isTeacher) ||
+        (this.engine && this.engine.player && this.engine.player.isTeacher)
+      );
+      if (isTeacher) return;
+
       const isSoloOpen = !!(
         app &&
         app.activeRaidConfig &&
@@ -346,7 +380,18 @@ class NetworkManager {
 
       const targetRoom = (data && data.targetRoom) || 'room_702';
       if (this.engine && this.engine.player && this.engine.player.room === targetRoom) {
-        if (app && app.modalBossRaid) {
+        if (targetRoom === 'playground') {
+          const inBrawl = !!(window.BrawlBall && (window.BrawlBall.match || window.BrawlBall.inQueue));
+          const inFieldMob = !!(app && app.currentFieldMob);
+          const inCoopBossModal = !!(app && app.modalBossRaid && !app.modalBossRaid.classList.contains('hidden'));
+          const attackedBoss = !!(app && app.bossState && app.bossState.hasAttacked);
+          if (inBrawl || inFieldMob || (!inCoopBossModal && !attackedBoss)) {
+            return;
+          }
+        }
+        if (app && typeof app.closeBossRaidModal === 'function') {
+          app.closeBossRaidModal({ resetMechanics: true });
+        } else if (app && app.modalBossRaid) {
           app.modalBossRaid.classList.add('hidden');
         }
         if (window.BattleMechanics && typeof window.BattleMechanics.resetBattle === 'function') {
@@ -397,6 +442,12 @@ class NetworkManager {
     this.socket.on('brawl_tackle_hit_event', (data) => {
       if (window.BrawlBall && window.BrawlBall.onTackleHit) {
         window.BrawlBall.onTackleHit(data);
+      }
+    });
+
+    this.socket.on('brawl_shield_deflect_event', (data) => {
+      if (window.BrawlBall && window.BrawlBall.onShieldDeflect) {
+        window.BrawlBall.onShieldDeflect(data);
       }
     });
 
@@ -591,7 +642,7 @@ class NetworkManager {
     const row = document.createElement('div');
     row.className = 'chat-bubble-row';
     row.id = item.id;
-    const isTeacher = item.isTeacher || item.senderName === '교사' || item.senderName === '갓준철';
+    const isTeacher = Boolean(item.isTeacher);
     const senderSpan = document.createElement('span');
     senderSpan.className = 'chat-sender';
     if (isTeacher) {
@@ -739,6 +790,12 @@ class NetworkManager {
   sendBrawlTackleHit(hitData) {
     if (this.socket && this.socket.connected) {
       this.socket.emit('brawl_tackle_hit', hitData);
+    }
+  }
+
+  sendBrawlShieldDeflect(deflectData) {
+    if (this.socket && this.socket.connected) {
+      this.socket.emit('brawl_shield_deflect', deflectData);
     }
   }
 

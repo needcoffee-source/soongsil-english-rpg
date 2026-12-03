@@ -61,7 +61,7 @@ class RPGDialogManager {
         return;
       }
       e.stopPropagation();
-      this.advance();
+      this.advance(true);
     });
 
     // Choices
@@ -240,14 +240,25 @@ class RPGDialogManager {
     const now = Date.now();
 
     if (this.lastShownText === cleanText && (now - this.lastShownTime) < 1000) {
+      if (typeof onCancel === 'function') {
+        try { onCancel(); } catch (e) { console.error(e); }
+      }
       return;
     }
 
     if (this.isOpen) {
       if (this.fullText.trim() === cleanText || this.queue.some(q => (q.text || '').trim() === cleanText)) {
+        if (typeof onCancel === 'function') {
+          try { onCancel(); } catch (e) { console.error(e); }
+        }
         return;
       }
-      if (this.queue.length >= 2) return;
+      if (this.queue.length >= 2) {
+        if (typeof onCancel === 'function') {
+          try { onCancel(); } catch (e) { console.error(e); }
+        }
+        return;
+      }
       this.queue.push({
         speaker: cleanSpeaker,
         text: cleanText,
@@ -352,11 +363,13 @@ class RPGDialogManager {
     }
   }
 
-  advance() {
+  advance(fromBackdropClick = false) {
     if (this.isTyping) {
       // Fast forward to full text immediately
       this.finishTypewriter();
     } else if (this.isConfirmMode) {
+      // Backdrop taps outside buttons must NEVER silently accept confirmation
+      if (fromBackdropClick) return;
       // Confirm mode: pressing advance (Space, Enter, Touch action button) confirms choice!
       this.resolveChoice(true);
     } else {

@@ -121,19 +121,26 @@ class CraftingManager {
     return '';
   }
 
+  isTeacherAccount() {
+    const pd = window.MainApp && window.MainApp.playerData;
+    return !!(pd && (pd.isTeacher || pd.studentId === '교사'));
+  }
+
   renderRecipeList() {
+    const prevTop = this.recipeListEl ? this.recipeListEl.scrollTop : 0;
     this.recipeListEl.innerHTML = '';
     const available = this.getFilteredRecipes();
     const inv = window.MainApp ? window.MainApp.getInventory() : [];
     const playerGold = (window.MainApp && window.MainApp.playerData) ? window.MainApp.playerData.gold : 0;
+    const isTeacher = this.isTeacherAccount();
 
     available.forEach(r => {
       const item = document.createElement('div');
       item.className = 'recipe-item' + (this.selectedRecipe && this.selectedRecipe.id === r.id ? ' active' : '');
 
-      // Check level lock
+      // Check level lock (teachers bypass level locks)
       const pLevel = (window.MainApp && window.MainApp.playerData) ? (window.MainApp.playerData.level || 1) : 1;
-      const isLevelLocked = Boolean(r.requiredLevel && pLevel < r.requiredLevel);
+      const isLevelLocked = Boolean(!isTeacher && r.requiredLevel && pLevel < r.requiredLevel);
 
       // Check if player has all materials & gold to craft this recipe
       const singleCraftGold = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
@@ -182,6 +189,9 @@ class CraftingManager {
       });
       this.recipeListEl.appendChild(item);
     });
+    if (this.recipeListEl && prevTop > 0) {
+      this.recipeListEl.scrollTop = prevTop;
+    }
   }
 
   selectRecipe(recipe) {
@@ -242,16 +252,17 @@ class CraftingManager {
       this.materialsEl.appendChild(goldBadge);
     }
 
-    // Check level requirement
+    // Check level requirement (teachers bypass)
     if (recipe.requiredLevel) {
+      const isTeacher = this.isTeacherAccount();
       const pLevel = (window.MainApp && window.MainApp.playerData) ? (window.MainApp.playerData.level || 1) : 1;
-      const isLevelEnough = pLevel >= recipe.requiredLevel;
+      const isLevelEnough = isTeacher || (pLevel >= recipe.requiredLevel);
       const levelBadge = document.createElement('div');
       levelBadge.className = `mat-status-badge level ${isLevelEnough ? 'enough' : 'lack'}`;
       levelBadge.style.cssText = `border: 1px solid ${isLevelEnough ? '#10b981' : '#ef4444'};`;
       levelBadge.innerHTML = `
         <span class="mat-status-name">🎓 필요 레벨</span>
-        <span class="mat-status-count">Lv.${pLevel} / Lv.${recipe.requiredLevel}</span>
+        <span class="mat-status-count">${isTeacher ? `👑 교사 / Lv.${recipe.requiredLevel}` : `Lv.${pLevel} / Lv.${recipe.requiredLevel}`}</span>
         <span class="mat-status-tag">${isLevelEnough ? '해금 완료 ✔️' : '레벨 부족 🔒'}</span>
       `;
       this.materialsEl.appendChild(levelBadge);
@@ -334,9 +345,11 @@ class CraftingManager {
       this.slotsContainer.innerHTML = '<span style="color:#71717a; font-size:13px; padding:6px;">아래 단어 블록을 터치하여 여기에 문장을 조립하세요.</span>';
     } else {
       this.placedWords.forEach((wObj, idx) => {
-        const block = document.createElement('div');
+        const block = document.createElement('button');
+        block.type = 'button';
         block.className = 'word-block';
         block.style.background = '#2563eb';
+        block.style.touchAction = 'manipulation';
         block.innerText = wObj.text;
         block.title = '터치하면 원래 자리로 되돌아갑니다';
         block.addEventListener('click', () => {
@@ -353,8 +366,10 @@ class CraftingManager {
     // 2. Render Available Word Bank
     this.wordBank.innerHTML = '';
     this.availableWords.forEach((wObj, idx) => {
-      const block = document.createElement('div');
+      const block = document.createElement('button');
+      block.type = 'button';
       block.className = 'word-block';
+      block.style.touchAction = 'manipulation';
       block.innerText = wObj.text;
       block.addEventListener('click', () => {
         if (window.AudioManager) window.AudioManager.playSelect();
@@ -368,11 +383,12 @@ class CraftingManager {
   }
 
   attemptCraft(multiplier = 1) {
-    if (!this.selectedRecipe) return;
+    if (!this.selectedRecipe || this._craftBusy) return;
 
-    // Check level requirement
+    // Check level requirement (teachers bypass)
+    const isTeacher = this.isTeacherAccount();
     const pLevel = (window.MainApp && window.MainApp.playerData) ? (window.MainApp.playerData.level || 1) : 1;
-    if (this.selectedRecipe.requiredLevel && pLevel < this.selectedRecipe.requiredLevel) {
+    if (!isTeacher && this.selectedRecipe.requiredLevel && pLevel < this.selectedRecipe.requiredLevel) {
       if (window.AudioManager) window.AudioManager.playWrong();
       alert(`레벨이 부족하여 아직 제작할 수 없습니다!\n\n이 비전 레시피는 [Lv.${this.selectedRecipe.requiredLevel}] 이상부터 제작 가능합니다.\n(현재 나의 레벨: Lv.${pLevel})\n\n교실 퀴즈와 몬스터 사냥으로 경험치를 쌓아 레벨을 올려보세요!`);
       return;
@@ -452,6 +468,8 @@ class CraftingManager {
   async _attemptCraftOnServer(recipe, multiplier, assembled) {
     if (this._craftBusy) return;
     this._craftBusy = true;
+    if (this.btnCheckCraft) this.btnCheckCraft.disabled = true;
+    if (this.btnCheckCraftBulk) this.btnCheckCraftBulk.disabled = true;
     try {
       await window.MainApp.flushProgressSync();
       const res = await fetch('/api/craft', {
@@ -464,7 +482,7 @@ class CraftingManager {
           assembled
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data || !data.success) {
         if (window.AudioManager) window.AudioManager.playWrong();
         alert((data && data.error) || '서버 제작 검증에 실패했습니다.');
@@ -483,6 +501,8 @@ class CraftingManager {
       alert('서버 통신 오류로 제작을 완료하지 못했습니다.');
     } finally {
       this._craftBusy = false;
+      if (this.btnCheckCraft) this.btnCheckCraft.disabled = false;
+      if (this.btnCheckCraftBulk) this.btnCheckCraftBulk.disabled = false;
     }
   }
 }

@@ -214,6 +214,12 @@ class BrawlBallManager {
 
     const grid = document.getElementById('brawl-queue-slots');
     if (grid) {
+      const esc = (s) => String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
       let html = '';
       for (let i = 0; i < 6; i++) {
         const p = this.queue[i];
@@ -221,7 +227,7 @@ class BrawlBallManager {
           html += `
             <div style="background: rgba(30, 41, 59, 0.9); border: 2px solid #38bdf8; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px;">
               <span style="font-size: 26px;">👤</span>
-              <span style="font-weight: 800; color: #ffffff; font-size: 13px;">${p.name}</span>
+              <span style="font-weight: 800; color: #ffffff; font-size: 13px;">${esc(p.name)}</span>
               <span style="font-size: 11px; color: #4ade80; background: rgba(74, 222, 128, 0.2); padding: 2px 6px; border-radius: 4px;">대기 완료</span>
             </div>
           `;
@@ -238,7 +244,27 @@ class BrawlBallManager {
     }
   }
 
+  resetOnDisconnect() {
+    if (this._matchEndCleanupTimer) {
+      clearTimeout(this._matchEndCleanupTimer);
+      this._matchEndCleanupTimer = null;
+    }
+    this.match = null;
+    this.myTeam = null;
+    this.inQueue = false;
+    this.queue = [];
+    this.superGauge = 0;
+    this.hasShield = false;
+    this.speedBuffUntil = 0;
+    this.stunnedUntil = 0;
+    this.closeQueueModal();
+  }
+
   onMatchStarted(match) {
+    if (this._matchEndCleanupTimer) {
+      clearTimeout(this._matchEndCleanupTimer);
+      this._matchEndCleanupTimer = null;
+    }
     this.match = match;
     this.closeQueueModal();
     this.inQueue = false;
@@ -1023,6 +1049,15 @@ class BrawlBallManager {
       if (this.hasShield) {
         this.hasShield = false; // Shield pops!
         this.addFloatingText('🛡️ SHIELD DEFLECT!! 상대 태클 반사!', this.engine.player.x + 12, this.engine.player.y - 20, '#38bdf8');
+        if (this.network && typeof this.network.sendBrawlShieldDeflect === 'function') {
+          this.network.sendBrawlShieldDeflect({
+            ballX: this.ball.x,
+            ballY: this.ball.y,
+            carrierId: this.ball.carrierId,
+            carrierName: this.ball.carrierName,
+            carrierTeam: this.ball.carrierTeam
+          });
+        }
         return; // Deflected! No stun, doesn't drop ball
       }
       if (now < this.stunImmuneUntil) return;
@@ -1030,6 +1065,17 @@ class BrawlBallManager {
       this.stunnedUntil = now + 1200; // 1.2s stun
       this.stunImmuneUntil = now + 2700; // 1.5s post-stun immunity
       this.addFloatingText('💫 기절 (1.2초)!', this.engine.player.x + 12, this.engine.player.y - 20, '#ef4444');
+    }
+
+    // Check if victim has synced shield in match state
+    if (this.match && this.match.teams) {
+      const allMembers = [...(this.match.teams.blue || []), ...(this.match.teams.red || [])];
+      const victimCheck = allMembers.find(m => m.socketId === data.victimId);
+      if (victimCheck && victimCheck.hasShield) {
+        victimCheck.hasShield = false;
+        this.addFloatingText('🛡️ SHIELD DEFLECT!', data.ballX || this.ball.x, data.ballY || this.ball.y, '#38bdf8');
+        return;
+      }
     }
 
     // 2. Apply stun & slight knockback to victim in match.teams (AI bots & other players)
@@ -1062,6 +1108,31 @@ class BrawlBallManager {
       this.ball.isSuper = false;
       this.ball.pickupCooldown = now + 500;
     }
+  }
+
+  onShieldDeflect(data) {
+    if (!data || !data.victimId) return;
+    const myId = (this.network && this.network.socket) ? this.network.socket.id : 'me';
+    if (data.victimId === myId) return;
+    if (this.match && this.match.teams) {
+      const allMembers = [...(this.match.teams.blue || []), ...(this.match.teams.red || [])];
+      const victim = allMembers.find(m => m.socketId === data.victimId);
+      if (victim) {
+        victim.stunnedUntil = 0;
+        victim.hasShield = false;
+      }
+    }
+    if (this.engine && this.engine.otherPlayers && this.engine.otherPlayers[data.victimId]) {
+      this.engine.otherPlayers[data.victimId].stunnedUntil = 0;
+    }
+    if (data.carrierId === data.victimId) {
+      this.ball.carrierId = data.carrierId;
+      this.ball.carrierName = data.carrierName || this.ball.carrierName;
+      this.ball.carrierTeam = data.carrierTeam || this.ball.carrierTeam;
+      this.ball.vx = 0;
+      this.ball.vy = 0;
+    }
+    this.addFloatingText('🛡️ 쉴드 반사!', data.ballX || this.ball.x, data.ballY || this.ball.y, '#38bdf8');
   }
 
   tryKick() {
@@ -1264,8 +1335,13 @@ class BrawlBallManager {
       this.showGoalBanner(`🏁 경기 종료! ${winnerText}`, `최종 스코어 [블루 ${data.score.blue} : ${data.score.red} 레드]`, 4);
     }
 
+    if (this._matchEndCleanupTimer) {
+      clearTimeout(this._matchEndCleanupTimer);
+      this._matchEndCleanupTimer = null;
+    }
     const cleanupDelay = (data.winnerTeam === 'aborted') ? 2200 : 4500;
-    setTimeout(() => {
+    this._matchEndCleanupTimer = setTimeout(() => {
+      this._matchEndCleanupTimer = null;
       this.match = null;
       this.myTeam = null;
       this.superGauge = 0;
@@ -1343,6 +1419,7 @@ class BrawlBallManager {
 
     const myId = (this.network && this.network.socket) ? this.network.socket.id : 'me';
     const now = Date.now();
+    const dtScale = Math.max(0.1, Math.min(2.5, (Number(dt) || 0.016) / 0.016));
 
     // 1. Goal banner timer
     if (this.goalBanner.timer > 0) {
@@ -1353,8 +1430,8 @@ class BrawlBallManager {
     // 2. Particle update
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
-      pt.x += pt.vx;
-      pt.y += pt.vy;
+      pt.x += pt.vx * dtScale;
+      pt.y += pt.vy * dtScale;
       pt.life -= dt;
       if (pt.life <= 0) this.particles.splice(i, 1);
     }
@@ -1417,12 +1494,26 @@ class BrawlBallManager {
           this.ball.y = pos.feetY - 4;
         }
       }
+
+      // Check walk-in / dribble goal scoring across North/South goal lines
+      if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost()) {
+        if (this.ball.y <= this.court.northGoalY + 8 && this.ball.x >= this.court.goalMinX && this.ball.x <= this.court.goalMaxX) {
+          const scorer = this.ball.carrierName || this.ball.lastTouchName || '블루팀';
+          this.match.status = 'goal_celebration';
+          this.network.notifyBrawlGoal('blue', scorer);
+        } else if (this.ball.y >= this.court.southGoalY - 8 && this.ball.x >= this.court.goalMinX && this.ball.x <= this.court.goalMaxX) {
+          const scorer = this.ball.carrierName || this.ball.lastTouchName || '레드팀';
+          this.match.status = 'goal_celebration';
+          this.network.notifyBrawlGoal('red', scorer);
+        }
+      }
     } else {
-      // Loose moving ball
-      this.ball.x += this.ball.vx;
-      this.ball.y += this.ball.vy;
-      this.ball.vx *= 0.965;
-      this.ball.vy *= 0.965;
+      // Loose moving ball (frame-rate normalized to 60Hz baseline)
+      this.ball.x += this.ball.vx * dtScale;
+      this.ball.y += this.ball.vy * dtScale;
+      const damp = Math.pow(0.965, dtScale);
+      this.ball.vx *= damp;
+      this.ball.vy *= damp;
 
       if (Math.abs(this.ball.vx) < 0.08 && Math.abs(this.ball.vy) < 0.08) {
         this.ball.vx = 0;
@@ -1543,6 +1634,7 @@ class BrawlBallManager {
     if (!this.match || this.match.status !== 'playing') return;
     const now = Date.now();
     if (this.kickoffUntil && now < this.kickoffUntil) return;
+    const dtScale = Math.max(0.1, Math.min(2.5, (Number(dt) || 0.016) / 0.016));
     const allBots = [...this.match.teams.blue, ...this.match.teams.red].filter(p => p.isBot);
 
     for (const bot of allBots) {
@@ -1557,7 +1649,7 @@ class BrawlBallManager {
         const targetX = this.court.midX;
         const targetY = targetGoalY;
         const angle = Math.atan2(targetY - bot.y, targetX - bot.x);
-        const speed = 1.65;
+        const speed = 1.65 * dtScale;
         this.moveBotWithObstacleAvoidance(bot, Math.cos(angle) * speed, Math.sin(angle) * speed);
 
         bot.direction = Math.abs(targetY - bot.y) > Math.abs(targetX - bot.x)
@@ -1592,7 +1684,7 @@ class BrawlBallManager {
       } else {
         if (!this.ball.carrierId) {
           const angle = Math.atan2(this.ball.y - bot.y, this.ball.x - bot.x);
-          const speed = 1.8;
+          const speed = 1.8 * dtScale;
           this.moveBotWithObstacleAvoidance(bot, Math.cos(angle) * speed, Math.sin(angle) * speed);
 
           const distToBall = Math.hypot(this.ball.x - bot.x, this.ball.y - bot.y);
@@ -1620,7 +1712,7 @@ class BrawlBallManager {
           const carrierTeam = this.ball.carrierTeam;
           if (carrierTeam && carrierTeam !== bot.team) {
             const angle = Math.atan2(this.ball.y - bot.y, this.ball.x - bot.x);
-            const speed = 1.7;
+            const speed = 1.7 * dtScale;
             this.moveBotWithObstacleAvoidance(bot, Math.cos(angle) * speed, Math.sin(angle) * speed);
 
             const dist = Math.hypot(this.ball.x - bot.x, this.ball.y - bot.y);
@@ -1645,7 +1737,7 @@ class BrawlBallManager {
               }
             }
           } else {
-            const forwardY = isBlue ? (bot.y - 1.2) : (bot.y + 1.2);
+            const forwardY = isBlue ? (bot.y - 1.2 * dtScale) : (bot.y + 1.2 * dtScale);
             const clampedY = Math.max(this.court.minY + 32, Math.min(this.court.maxY - 32, forwardY));
             this.moveBotWithObstacleAvoidance(bot, 0, clampedY - bot.y);
           }

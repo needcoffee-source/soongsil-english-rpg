@@ -406,6 +406,10 @@ class AcidRainGame {
 
   update() {
     const now = Date.now();
+    const nowPerf = performance.now();
+    const dtMs = Math.min(50, Math.max(0, nowPerf - (this.lastFrameTime || nowPerf)));
+    this.lastFrameTime = nowPerf;
+    const dtScale = dtMs / (1000 / 60);
 
     // Spawning words
     if (now - this.lastSpawnTime >= this.spawnInterval) {
@@ -432,7 +436,7 @@ class AcidRainGame {
     for (let i = this.fallingWords.length - 1; i >= 0; i--) {
       if (!this.isRunning) break;
       const w = this.fallingWords[i];
-      w.y += w.speed;
+      w.y += w.speed * dtScale;
 
       // Reached defense baseline (Acid hit)
       if (w.y >= defenseLineY) {
@@ -446,9 +450,9 @@ class AcidRainGame {
     // Update Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.alpha -= p.decay;
+      p.x += p.vx * dtScale;
+      p.y += p.vy * dtScale;
+      p.alpha -= p.decay * dtScale;
       if (p.alpha <= 0) {
         this.particles.splice(i, 1);
       }

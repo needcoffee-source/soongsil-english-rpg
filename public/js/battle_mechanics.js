@@ -377,9 +377,10 @@
     renderBossIntentBar();
   }
 
-  function applyPotionSeal(turns = 2) {
+  function applyPotionSeal(turns = 2, exact = false) {
     const s = getCtx('raid');
-    s.potionSealTurns = Math.max(s.potionSealTurns, turns + 1);
+    const targetTurns = exact ? Math.max(0, Number(turns) || 0) : ((Number(turns) || 0) + 1);
+    s.potionSealTurns = Math.max(s.potionSealTurns, targetTurns);
     if (window.MainApp && typeof window.MainApp.updateCombatPotionButtons === 'function') {
       window.MainApp.updateCombatPotionButtons('raid');
     }

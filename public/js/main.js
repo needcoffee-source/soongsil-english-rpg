@@ -910,6 +910,7 @@ class MainApp {
 
     if (dpadContainer) {
       dpadContainer.addEventListener('pointerdown', (e) => {
+        if (this.hasOpenModal()) return;
         const dir = resolveDpadDirAtPoint(e.clientX, e.clientY);
         if (!dir) return;
         e.preventDefault();
@@ -955,7 +956,7 @@ class MainApp {
     };
 
     this.startDash = () => {
-      if (!this.engine || !this.engine.player) return;
+      if (!this.engine || !this.engine.player || this.hasOpenModal()) return;
 
       // 3v3 Brawl Ball Sliding Tackle
       if (window.BrawlBall && !this.engine.player.noclip && this.engine.player.room === 'playground' && window.BrawlBall.isPlayerInCourt(this.engine.player.x, this.engine.player.y)) {
@@ -1047,6 +1048,7 @@ class MainApp {
         window.RPGDialog.advance();
         return;
       }
+      if (this.hasOpenModal()) return;
       if (window.BrawlBall && window.BrawlBall.tryKick()) {
         return;
       }
@@ -1055,6 +1057,7 @@ class MainApp {
 
     btnB.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (this.hasOpenModal()) return;
       this.startDash();
     });
     btnB.addEventListener('pointerup', (e) => {
@@ -1080,6 +1083,7 @@ class MainApp {
           window.RPGDialog.advance();
           return;
         }
+        if (this.hasOpenModal()) return;
         if (window.BrawlBall && window.BrawlBall.tryKick()) {
           return;
         }
@@ -1090,6 +1094,7 @@ class MainApp {
     if (mobileBtnB) {
       mobileBtnB.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        if (this.hasOpenModal()) return;
         this.startDash();
       });
       mobileBtnB.addEventListener('pointerup', (e) => {
@@ -1309,7 +1314,9 @@ class MainApp {
 
     // Check for standard close button
     const closeBtn = topModal.querySelector('.btn-modal-close, [id^="btn-close-"], .btn-close, #btn-recycle-quiz-close, #btn-close-rpg-dialog');
-    if (closeBtn) {
+    if (topModal.id === 'modal-revive-offer' && typeof this.declineReviveOffer === 'function') {
+      try { this.declineReviveOffer(); } catch (e) {}
+    } else if (closeBtn) {
       closeBtn.click();
     } else {
       topModal.classList.add('hidden');
@@ -1966,7 +1973,7 @@ class MainApp {
     this.playerData.hp = maxHp;
     this.playerData.isFallen = false;
     this.saveProgress();
-    this.updateHUD();
+    this.updateHpBar();
 
     if (window.AudioManager && typeof window.AudioManager.playLevelUp === 'function') {
       window.AudioManager.playLevelUp();
@@ -2658,6 +2665,19 @@ class MainApp {
     this.openQuestDispatchModal('quest_health_emergency');
   }
 
+  closeCareerClueModal() {
+    const modal = document.getElementById('modal-career-clue');
+    const audioBox = document.getElementById('career-clue-audio-box');
+    if (window.ListeningTTS && typeof window.ListeningTTS.stop === 'function') {
+      window.ListeningTTS.stop();
+    }
+    if (audioBox) {
+      audioBox.classList.add('hidden');
+      audioBox.innerHTML = '';
+    }
+    if (modal) modal.classList.add('hidden');
+  }
+
   openAdventureQuizModal({ title, question, options, answerPrefix, successFeedback, wrongFeedback, ttsText, ttsBadge, singleColumn, onSolved }) {
     const modal = document.getElementById('modal-career-clue');
     if (!modal) return;
@@ -2677,21 +2697,13 @@ class MainApp {
     if (optsEl) {
       optsEl.style.gridTemplateColumns = singleColumn ? '1fr' : '1fr 1fr';
     }
-    const closeAndStopAudio = () => {
-      if (window.ListeningTTS) window.ListeningTTS.stop();
-      if (audioBox) {
-        audioBox.classList.add('hidden');
-        audioBox.innerHTML = '';
-      }
-      modal.classList.add('hidden');
-    };
     if (btnCloseX && !btnCloseX._bound) {
       btnCloseX._bound = true;
-      btnCloseX.addEventListener('click', closeAndStopAudio);
+      btnCloseX.addEventListener('click', () => this.closeCareerClueModal());
     }
     if (btnConfirm && !btnConfirm._bound) {
       btnConfirm._bound = true;
-      btnConfirm.addEventListener('click', closeAndStopAudio);
+      btnConfirm.addEventListener('click', () => this.closeCareerClueModal());
     }
 
     if (audioBox) {
@@ -3193,7 +3205,7 @@ class MainApp {
     const maxHp = this.playerData.maxHp || 100;
     this.playerData.hp = Math.min(maxHp, this.playerData.hp + 20);
     this.saveProgress();
-    this.updateHUD();
+    this.updateHpBar();
 
     if (this.engine && typeof this.engine.addFloatingText === 'function') {
       this.engine.addFloatingText('💖 마음의 평온 (+20 HP) ✨', this.engine.player.x, this.engine.player.y - 25, '#f472b6');
@@ -3226,7 +3238,7 @@ class MainApp {
     }
 
     this.saveProgress();
-    this.updateHUD();
+    this.updateHpBar();
 
     if (this.engine && typeof this.engine.addFloatingText === 'function') {
       this.engine.addFloatingText('🫖 따뜻한 차 한 모금 (+15 HP) 🍵', this.engine.player.x, this.engine.player.y - 25, '#f59e0b');
@@ -3397,11 +3409,11 @@ class MainApp {
 
     if (btnCloseX && !btnCloseX._bound) {
       btnCloseX._bound = true;
-      btnCloseX.addEventListener('click', () => modal.classList.add('hidden'));
+      btnCloseX.addEventListener('click', () => this.closeCareerClueModal());
     }
     if (btnConfirm && !btnConfirm._bound) {
       btnConfirm._bound = true;
-      btnConfirm.addEventListener('click', () => modal.classList.add('hidden'));
+      btnConfirm.addEventListener('click', () => this.closeCareerClueModal());
     }
 
     if (optsEl) {
@@ -4477,7 +4489,7 @@ class MainApp {
     const prevHp = this.playerData.hp;
     this.playerData.hp = Math.max(1, this.playerData.hp - 20);
     const damageDealt = prevHp - this.playerData.hp;
-    this.updateHUD();
+    this.updateHpBar();
     this.saveProgress(true);
 
     if (window.RPGDialog) {
@@ -4705,6 +4717,10 @@ class MainApp {
 
   travelToElevatorFloor(target) {
     if (this._isElevatorTraveling) return;
+    if (this.engine && this.engine.fade && this.engine.fade.phase === 'none') {
+      this.engine.fade.active = false;
+    }
+    if (this.engine && this.engine.fade && this.engine.fade.active) return;
     this._isElevatorTraveling = true;
     setTimeout(() => { this._isElevatorTraveling = false; }, 800);
 
@@ -4717,10 +4733,6 @@ class MainApp {
       }
       this.addGold(-15);
       this.showToast('🛗 엘리베이터 이용료 15G를 지불했습니다.', 'info');
-    }
-
-    if (this.engine && this.engine.fade && this.engine.fade.phase === 'none') {
-      this.engine.fade.active = false;
     }
 
     if (target === 'floor_7' || target === 'floor_1') {
@@ -6664,14 +6676,20 @@ class MainApp {
       this.updateDashButtonUI();
     }
 
-    const prevMaxHp = this.playerData.maxHp;
     this.recalcCombatStats();
-    if (this.playerData.maxHp > prevMaxHp) {
-      this.playerData.hp += (this.playerData.maxHp - prevMaxHp);
-      this.updateHpBar();
+    if (this.playerData.isFallen || this.playerData.hp <= 0) {
+      this.playerData.hp = 0;
+    } else {
+      this.playerData.hp = Math.min(this.playerData.maxHp, this.playerData.hp);
     }
+    this.updateHpBar();
     this.saveProgress();
-    this.openInventory();
+    if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) {
+      this.openInventory();
+    }
+    if (this.modalEquipment && !this.modalEquipment.classList.contains('hidden')) {
+      this.openEquipmentModal();
+    }
   }
 
   unequipSlot(slotKey) {
@@ -7434,7 +7452,7 @@ class MainApp {
         this._persistedCoopSeal.startedAt === (raidCfg.startedAt || 0) &&
         this._persistedCoopSeal.turns > 0
       ) {
-        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns);
+        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns, true);
       }
     }
     this.updateBossRaidUI();
@@ -7476,6 +7494,10 @@ class MainApp {
     if (this.activeRaidConfig && this.activeRaidConfig.mode === 'solo' && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
       return;
     }
+    if (this.engine && this.engine.dragonFx) {
+      this.engine.dragonFx.breathActive = false;
+      this.engine.dragonFx.breathCallback = null;
+    }
     this.closeBossRaidModal({ resetMechanics: true });
     if (window.AudioManager) {
       window.AudioManager.playHit();
@@ -7509,7 +7531,13 @@ class MainApp {
 
   onBossRaidStateUpdate(state) {
     if (!state) return;
-    if (state.active) {
+    const isSoloOpen = !!(
+      this.activeRaidConfig &&
+      this.activeRaidConfig.mode === 'solo' &&
+      this.modalBossRaid &&
+      !this.modalBossRaid.classList.contains('hidden')
+    );
+    if (state.active && !isSoloOpen) {
       this.bossState.hasAttacked = false;
       this.bossState.damageDealt = 0;
     }
@@ -7522,6 +7550,7 @@ class MainApp {
       if (!state.active && state.stoppedByTeacher) {
         this.engine.dragonFx.landingActive = false;
         this.engine.dragonFx.breathActive = false;
+        this.engine.dragonFx.breathCallback = null;
         this.engine.dragonFx.bannerUntil = 0;
         this.engine.dragonFx.shakePower = 0;
         this.engine.dragonFx.flashAlpha = 0;
@@ -7532,12 +7561,6 @@ class MainApp {
         this.engine.dragonFx.landingReady = true;
       }
     }
-    const isSoloOpen = !!(
-      this.activeRaidConfig &&
-      this.activeRaidConfig.mode === 'solo' &&
-      this.modalBossRaid &&
-      !this.modalBossRaid.classList.contains('hidden')
-    );
     if (!isSoloOpen) {
       this.bossState.maxHp = state.maxHp || 3000;
       this.bossState.currentHp = state.currentHp !== undefined ? state.currentHp : this.bossState.maxHp;
@@ -7626,6 +7649,10 @@ class MainApp {
       // 솔로 골렘 진행 중 타 구역 협동 레이드 클리어 시 솔로 전투 유지 및 무임승차 보상 차단
       if (window.BOSS_CONFIG) window.BOSS_CONFIG.active = false;
       return;
+    }
+    if (this.engine && this.engine.dragonFx) {
+      this.engine.dragonFx.breathActive = false;
+      this.engine.dragonFx.breathCallback = null;
     }
     this.closeBossRaidModal({ resetMechanics: true });
     if (!isSoloClear) {
@@ -8596,6 +8623,14 @@ class MainApp {
       clearTimeout(this._fieldNextCooldownTimer);
       this._fieldNextCooldownTimer = null;
     }
+    if (this._fieldVictoryTimer) {
+      clearTimeout(this._fieldVictoryTimer);
+      this._fieldVictoryTimer = null;
+    }
+    if (this._fieldDefeatTimer) {
+      clearTimeout(this._fieldDefeatTimer);
+      this._fieldDefeatTimer = null;
+    }
     const btnNext = document.getElementById('btn-battle-next-turn');
     if (btnNext) {
       btnNext.disabled = false;
@@ -8880,7 +8915,13 @@ class MainApp {
         this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
       }
       this.saveProgress(true);
-      setTimeout(() => {
+      if (this._fieldDefeatTimer) {
+        clearTimeout(this._fieldDefeatTimer);
+        this._fieldDefeatTimer = null;
+      }
+      this._fieldDefeatTimer = setTimeout(() => {
+        this._fieldDefeatTimer = null;
+        if (!this.playerData.isFallen && this.playerData.hp > 0) return;
         this.closeFieldBattleModal();
         if (window.RPGDialog) {
           window.RPGDialog.confirm(
@@ -8955,7 +8996,12 @@ class MainApp {
             ? `🛡️ <b>완벽 패링 결정타!</b> 피해 0 + 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}로 승리했습니다!`
             : `🧩 <b>어순 완성 결정타 (+10%)!</b> <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag}로 승리했습니다!`;
         }
-        setTimeout(() => this.handleFieldBattleVictory(mob), 400);
+        if (this._fieldVictoryTimer) clearTimeout(this._fieldVictoryTimer);
+        this._fieldVictoryTimer = setTimeout(() => {
+          this._fieldVictoryTimer = null;
+          if (!this.currentFieldMob || this.currentFieldMob !== mob) return;
+          this.handleFieldBattleVictory(mob);
+        }, 400);
         return;
       }
 
@@ -9036,7 +9082,12 @@ class MainApp {
           if (logEl.style) logEl.style.display = 'block';
           logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 결정타를 날려 승리했습니다!${listenLogTag}`;
         }
-        setTimeout(() => this.handleFieldBattleVictory(mob), 400);
+        if (this._fieldVictoryTimer) clearTimeout(this._fieldVictoryTimer);
+        this._fieldVictoryTimer = setTimeout(() => {
+          this._fieldVictoryTimer = null;
+          if (!this.currentFieldMob || this.currentFieldMob !== mob) return;
+          this.handleFieldBattleVictory(mob);
+        }, 400);
         return;
       }
 
@@ -9479,7 +9530,7 @@ class MainApp {
     if (this.engine) {
       this.engine.triggerFadeWarp(() => {
         this.engine.warpToFloor(7, 15 * 32, 10 * 32);
-      });
+      }, { force: true });
     }
 
     if (this.networkManager.socket) {
@@ -9585,6 +9636,7 @@ class MainApp {
     }
 
     const executeReturn = () => {
+      if (this.engine && this.engine.fade && this.engine.fade.active) return;
       this.removeItem('item_return_scroll', 1);
 
       // Close inventory modal
@@ -9714,6 +9766,8 @@ class MainApp {
       this.closeTeleportModal();
       return;
     }
+
+    if (this.engine && this.engine.fade && this.engine.fade.active) return;
 
     // 1장 차감
     this.removeItem('item_teleport_scroll', 1);
@@ -10107,16 +10161,23 @@ class MainApp {
       window.RPGDialog.show('✨ 부활 수락 완료!', '동료의 부활 주문서를 수락하여 체력 50%로 전투에 복귀했습니다!\n힘을 합쳐 보스를 공략해보세요!', '💫');
     }
 
-    // Ensure boss raid window is open and load next turn
+    // Ensure boss raid window is open and load next turn ONLY when in the boss room
     const activeCfg = this.getActiveRaidConfig();
-    if (activeCfg && activeCfg.active) {
+    const curRoom = this.engine && this.engine.player ? this.engine.player.room : '';
+    const isBossRoom = (curRoom === 'room_702' || curRoom === 'playground');
+    if (isBossRoom && activeCfg && activeCfg.active) {
       if (!this.activeRaidConfig && window.BOSS_CONFIG && window.BOSS_CONFIG.active) {
         this.activeRaidConfig = {
           mode: 'coop',
           ...window.BOSS_CONFIG
         };
-        if (window.BattleMechanics) {
-          window.BattleMechanics.configureRaid(this.activeRaidConfig);
+        if (window.BattleMechanics && typeof window.BattleMechanics.configureBossRaid === 'function') {
+          window.BattleMechanics.configureBossRaid({
+            name: this.activeRaidConfig.name,
+            maxHp: this.activeRaidConfig.maxHp,
+            totalHealed: this.activeRaidConfig.totalHealed || 0,
+            maxHealCap: this.activeRaidConfig.maxHealCap
+          });
         }
       }
       if (this.modalBossRaid) {
@@ -10490,13 +10551,15 @@ class MainApp {
             return;
           }
 
+          const escOpt = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           let html = '<option value="">-- 학생을 선택하세요 (' + ids.length + '명 등록됨) --</option>';
           ids.forEach(id => {
             const s = all[id];
-            const name = s.name || '무명';
-            const lv = s.level || 1;
-            const g = s.gold !== undefined ? s.gold : 0;
-            html += `<option value="${id}">${id} - ${name} (Lv.${lv} · ${g}G)</option>`;
+            const name = escOpt(s.name || '무명');
+            const safeId = escOpt(id);
+            const lv = Number(s.level) || 1;
+            const g = Number(s.gold !== undefined ? s.gold : 0) || 0;
+            html += `<option value="${safeId}">${safeId} - ${name} (Lv.${lv} · ${g}G)</option>`;
           });
           selectEditStudent.innerHTML = html;
 
@@ -12000,7 +12063,14 @@ class MainApp {
   async fetchProgressFromServer(studentId) {
     if (!studentId || studentId === '교사') return null;
     try {
-      const res = await fetch(`/api/load-progress?studentId=${encodeURIComponent(studentId)}`);
+      const headers = {};
+      if (this.playerData && this.playerData.studentAuthToken) {
+        headers['x-student-token'] = this.playerData.studentAuthToken;
+      }
+      if (this.playerData && this.playerData.teacherToken) {
+        headers['x-teacher-token'] = this.playerData.teacherToken;
+      }
+      const res = await fetch(`/api/load-progress?studentId=${encodeURIComponent(studentId)}`, { headers });
       if (res.ok) {
         const data = await res.json();
         if (data && data.success && data.progress) {
@@ -12057,7 +12127,14 @@ class MainApp {
   onAdminProgressSynced(updatedProgress) {
     if (!this.playerData || !updatedProgress) return;
     const incomingStudentId = updatedProgress.studentId || this.playerData.studentId;
-    if (this.playerData.studentId && incomingStudentId !== this.playerData.studentId) return;
+    const isRenameForMe = !!(updatedProgress.previousStudentId && updatedProgress.previousStudentId === this.playerData.studentId);
+    if (this.playerData.studentId && incomingStudentId !== this.playerData.studentId && !isRenameForMe) return;
+    if (isRenameForMe) {
+      this.playerData.studentId = incomingStudentId;
+      if (updatedProgress.studentAuthToken) {
+        this.playerData.studentAuthToken = updatedProgress.studentAuthToken;
+      }
+    }
     this.playerData.level = updatedProgress.level || this.playerData.level;
     this.playerData.gold = updatedProgress.gold !== undefined ? updatedProgress.gold : this.playerData.gold;
     this.playerData.exp = updatedProgress.exp !== undefined ? updatedProgress.exp : this.playerData.exp;
@@ -12099,14 +12176,20 @@ class MainApp {
     this.recalcCombatStats();
     this.updateExpBar();
     this.updatePlayerNameDisplay();
+    if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
+    if (this.hudLevel) this.hudLevel.innerText = 'Lv.' + this.playerData.level;
     this.showToast(`선생님께서 학생 정보를 갱신하셨습니다! (Lv.${this.playerData.level}, ${this.playerData.gold}G)`, 'info');
   }
 
   onAdminProgressReset(data) {
     if (this.playerData && this.playerData.studentId === data.studentId) {
       this.clearLocalStudentData(data.studentId);
-      alert('⚠️ 선생님에 의해 플레이 세이브 데이터가 완전히 초기화(삭제)되었습니다.\n처음 화면으로 돌아갑니다.');
-      window.location.reload();
+      this.showGameDialog(
+        '데이터 초기화 안내',
+        '선생님에 의해 플레이 세이브 데이터가 완전히 초기화(삭제)되었습니다.\n처음 화면으로 돌아갑니다.',
+        '⚠️',
+        () => window.location.reload()
+      );
     }
   }
 
@@ -12116,7 +12199,14 @@ class MainApp {
     let server = null;
     let deletedAt = 0;
     try {
-      const res = await fetch(`/api/load-progress?studentId=${encodeURIComponent(studentId)}`);
+      const headers = {};
+      if (this.playerData && this.playerData.studentAuthToken) {
+        headers['x-student-token'] = this.playerData.studentAuthToken;
+      }
+      if (this.playerData && this.playerData.teacherToken) {
+        headers['x-teacher-token'] = this.playerData.teacherToken;
+      }
+      const res = await fetch(`/api/load-progress?studentId=${encodeURIComponent(studentId)}`, { headers });
       if (res.ok) {
         const data = await res.json();
         if (data && data.success) {
@@ -14811,15 +14901,23 @@ class MainApp {
     alert(`${rejectTitle}\n\n${msg}`);
   }
 
-  onForceSaveAndExit(data) {
+  async onForceSaveAndExit(data) {
     if (this.keepAliveInterval) {
       clearInterval(this.keepAliveInterval);
       this.keepAliveInterval = null;
     }
-    this.saveProgress();
+    try {
+      await this.flushProgressSync();
+    } catch (_) {
+      this.saveProgress(true);
+    }
     const msg = (data && data.message) ? data.message : '선생님께서 수업을 종료하여 서버를 닫았습니다.\n모든 진행 상황이 안전하게 저장되었습니다.';
-    alert('📢 [수업 종료 안내]\n\n' + msg);
-    window.location.reload();
+    this.showGameDialog(
+      '📢 [수업 종료 안내]',
+      msg,
+      '📢',
+      () => window.location.reload()
+    );
   }
 
   // =========================================================================
@@ -14896,12 +14994,12 @@ class MainApp {
       return 'available';
     }
     if (quest.status === 'done') return 'done';
-    if (quest.status === 'completed') return 'completed';
-    if (quest.status === 'in_progress') {
+    if (quest.status === 'in_progress' || quest.status === 'completed') {
       const allDone = qDef.objectives.every(obj => obj.getCount(quest) >= obj.targetCount);
       if (allDone) {
         return 'completed';
       }
+      quest.status = 'in_progress';
       return 'in_progress';
     }
     return 'available';
@@ -16233,12 +16331,13 @@ class MainApp {
     allNotes.forEach(n => {
       const card = document.createElement('div');
       card.style.cssText = 'background: rgba(30, 41, 59, 0.7); border: 1px solid #3b82f6; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; text-align: left;';
+      const escText = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       card.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <span style="font-weight: 800; font-size: 13px; color: #93c5fd;">✉️ ${n.author}</span>
-          <span style="font-size: 11px; color: #94a3b8;">${n.date}</span>
+          <span style="font-weight: 800; font-size: 13px; color: #93c5fd;">✉️ ${escText(n.author)}</span>
+          <span style="font-size: 11px; color: #94a3b8;">${escText(n.date)}</span>
         </div>
-        <div style="font-size: 13px; color: #f8fafc; line-height: 1.45;">${n.text}</div>
+        <div style="font-size: 13px; color: #f8fafc; line-height: 1.45;">${escText(n.text)}</div>
       `;
       listEl.appendChild(card);
     });

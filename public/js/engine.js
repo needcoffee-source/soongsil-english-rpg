@@ -157,6 +157,7 @@ class GameEngine {
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.fade.active) return; // ignore clicks during fade
       if (this.player.isFallen) return; // 기절 상태 시 터치 조작/이동 전면 차단
+      if (window.MainApp && typeof window.MainApp.hasOpenModal === 'function' && window.MainApp.hasOpenModal()) return;
 
       const rect = this.canvas.getBoundingClientRect();
       const scaleX = this.width / rect.width;
@@ -273,8 +274,8 @@ class GameEngine {
   // ========================================================
   // FADE TO BLACK TRANSITION SYSTEM (암전 효과)
   // ========================================================
-  triggerFadeWarp(onMidpoint) {
-    if (this.fade.active) return;
+  triggerFadeWarp(onMidpoint, opts = {}) {
+    if (this.fade.active && !opts.force) return;
     if (window.AudioManager) window.AudioManager.playSelect();
     this.fade.active = true;
     this.fade.alpha = 0;
@@ -348,8 +349,9 @@ class GameEngine {
     const isBrawlStunned = !isTeacherNoclip && !!(window.BrawlBall && Date.now() < window.BrawlBall.stunnedUntil);
     const isBrawlKickoffWait = !isTeacherNoclip && !!(window.BrawlBall && window.BrawlBall.match && window.BrawlBall.myTeam && window.BrawlBall.kickoffUntil && Date.now() < window.BrawlBall.kickoffUntil);
     const isDragonBreathCutscene = !!(this.dragonFx && this.dragonFx.breathActive);
-    const isMovementLocked = !!((!isTeacherNoclip && this.player.isFallen) || isBrawlStunned || isBrawlKickoffWait || isDragonBreathCutscene || (this.player.stunnedUntil && Date.now() < this.player.stunnedUntil));
-    if (this.player.isFallen || isBrawlStunned || (this.player.stunnedUntil && Date.now() < this.player.stunnedUntil)) {
+    const isModalBlocking = !!(window.MainApp && typeof window.MainApp.hasOpenModal === 'function' && window.MainApp.hasOpenModal());
+    const isMovementLocked = !!((!isTeacherNoclip && this.player.isFallen) || isBrawlStunned || isBrawlKickoffWait || isDragonBreathCutscene || isModalBlocking || (this.player.stunnedUntil && Date.now() < this.player.stunnedUntil));
+    if (this.player.isFallen || isBrawlStunned || isModalBlocking || (this.player.stunnedUntil && Date.now() < this.player.stunnedUntil)) {
       this.keys.up = false;
       this.keys.down = false;
       this.keys.left = false;
@@ -1121,6 +1123,18 @@ class GameEngine {
         this.player.x = 45 * 32;
         this.player.y = 13 * 32;
         this.player.roomName = '🏛️ 교무실';
+      } else if (room === 'room_cafeteria') {
+        this.player.floor = 1;
+        this.player.room = 'room_cafeteria';
+        this.player.x = 15 * 32;
+        this.player.y = 14 * 32;
+        this.player.roomName = '🍱 숭실 급식실';
+      } else if (room === 'room_gym') {
+        this.player.floor = 1;
+        this.player.room = 'room_gym';
+        this.player.x = 20 * 32;
+        this.player.y = 18 * 32;
+        this.player.roomName = '🏀 체육관 실내 농구장';
       } else if (room === 'room_history') {
         this.player.floor = 0;
         this.player.room = 'room_history';
@@ -1414,12 +1428,12 @@ class GameEngine {
           const gDist = Math.hypot(pg.gymGate.x * 32 - this.player.x, (pg.gymGate.y + 0.5) * 32 - this.player.y);
           if (gDist < 64 && gDist < minDist) {
             const pLevel = Number((window.MainApp && window.MainApp.playerData && window.MainApp.playerData.level) || (this.player && this.player.level)) || 1;
-            const canEnterGymPlaza = !!(this.player.isTeacher || pLevel >= 12);
+            const canEnterGymPlaza = !!(this.player.isTeacher || pLevel >= 10);
             closest = {
               type: 'gym_gate',
               data: pg.gymGate,
               name: pg.gymGate.name || '🚗 숭실 체육관 & 주차장 진입 게이트',
-              prompt: canEnterGymPlaza ? '체육관 & 주차장 진입 (SPACE)' : '체육관 & 주차장 게이트 (Lv.12+ 입장)'
+              prompt: canEnterGymPlaza ? '체육관 & 주차장 진입 (SPACE)' : '체육관 & 주차장 게이트 (Lv.10+ 입장)'
             };
             minDist = gDist;
           }
@@ -1766,29 +1780,9 @@ class GameEngine {
           }
         }
       }
-      if (this.player.room === 'room_history') {
-        if (cr.interactive) {
-          for (const item of cr.interactive) {
-            if (item.type === 'mystery_letter_clue2') {
-              if (!window.MainApp || typeof window.MainApp.isMysteryLetterClueActive !== 'function' || !window.MainApp.isMysteryLetterClueActive(2)) {
-                continue;
-              }
-            }
-            const dist = Math.hypot((item.x + 0.5) * 32 - this.player.x, (item.y + 0.5) * 32 - this.player.y);
-            if (dist < 64 && dist < minDist) {
-              closest = {
-                type: item.type,
-                data: item,
-                name: item.name,
-                prompt: item.prompt || '조사하기 (SPACE)'
-              };
-              minDist = dist;
-            }
-          }
-        }
-      }
-      if ((this.player.room === 'room_career' || this.player.room === 'room_staff_office' || this.player.room === 'room_702' || this.player.room === 'room_history' || this.player.room === 'room_secret_history' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') && cr.interactive) {
+      if (Array.isArray(cr.interactive)) {
         for (const item of cr.interactive) {
+          if (item.noInteract) continue;
           if (item.type === 'quest_memo') {
             if (window.MainApp && typeof window.MainApp.isQuestMemoCollected === 'function' && window.MainApp.isQuestMemoCollected()) {
               continue;
@@ -1873,7 +1867,7 @@ class GameEngine {
         const tdDist = Math.hypot(cr.teacherDesk.x * 32 - this.player.x, (cr.teacherDesk.y + 0.5) * 32 - this.player.y);
         if (tdDist < 64 && tdDist < minDist) {
           closest = {
-            type: 'teacher_desk',
+            type: cr.teacherDesk.type || 'teacher_desk',
             data: cr.teacherDesk,
             name: cr.teacherDesk.name || '교탁(골드)',
             prompt: cr.teacherDesk.prompt || '골드 문제 풀기'
@@ -1884,8 +1878,9 @@ class GameEngine {
       if (cr.blackboard) {
         const bDist = Math.hypot(cr.blackboard.x * 32 - this.player.x, cr.blackboard.y * 32 - this.player.y);
         if (bDist < 72 && bDist < minDist) {
+          const boardType = cr.blackboard.type || (this.player.room === 'room_704' ? 'moral_board' : (this.player.room === 'room_health' ? 'health_board' : 'teacher_desk'));
           closest = {
-            type: (this.player.room === 'room_704') ? 'moral_board' : 'teacher_desk',
+            type: boardType,
             data: cr.blackboard,
             name: cr.blackboard.name || '교탁(골드)',
             prompt: cr.blackboard.prompt || '골드 문제 풀기'
@@ -2226,6 +2221,22 @@ class GameEngine {
         if (gymData.guardTeacher && Math.hypot(gymData.guardTeacher.x * 32 - x, (gymData.guardTeacher.y + 0.5) * 32 - y) < 56) {
           return { type: 'gym_guard_teacher', name: gymData.guardTeacher.name, prompt: gymData.guardTeacher.prompt };
         }
+        if (gymData.teacherCar) {
+          const carBayXs = [13.1, 18.1, 23.1, 28.1, 33.1];
+          let minTapDist = 99999;
+          let minPlayerDist = 99999;
+          for (const cx of carBayXs) {
+            const tapDx = Math.max(0, Math.abs(x - cx * 32) - 1.3 * 32);
+            const tapDy = Math.max(0, Math.abs(y - 16.0 * 32) - 2.5 * 32);
+            const pDx = Math.max(0, Math.abs(this.player.x - cx * 32) - 1.3 * 32);
+            const pDy = Math.max(0, Math.abs(this.player.y - 16.0 * 32) - 2.5 * 32);
+            minTapDist = Math.min(minTapDist, Math.hypot(tapDx, tapDy));
+            minPlayerDist = Math.min(minPlayerDist, Math.hypot(pDx, pDy));
+          }
+          if (minTapDist < 52 && minPlayerDist < 140) {
+            return { type: 'gym_teacher_car', name: gymData.teacherCar.name || '🚗 교직원 럭셔리 세단', prompt: '', hiddenPrompt: true };
+          }
+        }
       }
     } else {
       const cr = this.getCurrentClassroomData();
@@ -2271,21 +2282,11 @@ class GameEngine {
           }
         }
       }
-      if (this.player.room === 'room_history') {
-        if (cr.historyMonsters) {
-          for (const mob of cr.historyMonsters) {
-            if (mob.defeated) continue;
-            if (Math.hypot(mob.x * 32 - x, (mob.y + 0.5) * 32 - y) < 48) {
-              return { type: 'field_monster', data: mob, name: `${mob.icon} ${mob.name}`, prompt: '1:1 퀴즈 배틀' };
-            }
-          }
-        }
-        if (cr.interactive) {
-          for (const item of cr.interactive) {
-            const tapDist = (item.type === 'cafeteria_key_safe') ? 80 : 48;
-          if (Math.hypot((item.x + 0.5) * 32 - x, (item.y + 0.5) * 32 - y) < tapDist) {
-              return { type: item.type, data: item, name: item.name };
-            }
+      if (this.player.room === 'room_history' && cr.historyMonsters) {
+        for (const mob of cr.historyMonsters) {
+          if (mob.defeated) continue;
+          if (Math.hypot(mob.x * 32 - x, (mob.y + 0.5) * 32 - y) < 48) {
+            return { type: 'field_monster', data: mob, name: `${mob.icon} ${mob.name}`, prompt: '1:1 퀴즈 배틀' };
           }
         }
       }
@@ -2297,8 +2298,9 @@ class GameEngine {
           }
         }
       }
-      if ((this.player.room === 'room_career' || this.player.room === 'room_staff_office' || this.player.room === 'room_702' || this.player.room === 'room_history' || this.player.room === 'room_secret_history' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') && cr.interactive) {
+      if (Array.isArray(cr.interactive)) {
         for (const item of cr.interactive) {
+          if (item.noInteract) continue;
           if (item.type === 'quest_memo') {
             if (window.MainApp && typeof window.MainApp.isQuestMemoCollected === 'function' && window.MainApp.isQuestMemoCollected()) {
               continue;
@@ -2362,10 +2364,11 @@ class GameEngine {
         return { type: 'drum_kit', data: cr.drumKit, name: cr.drumKit.name || '🥁 숭실 드럼 세트' };
       }
       if (cr.teacherDesk && Math.hypot(cr.teacherDesk.x * 32 - x, (cr.teacherDesk.y + 0.5) * 32 - y) < 48) {
-        return { type: 'teacher_desk', data: cr.teacherDesk, name: cr.teacherDesk.name || '교탁(골드)' };
+        return { type: cr.teacherDesk.type || 'teacher_desk', data: cr.teacherDesk, name: cr.teacherDesk.name || '교탁(골드)' };
       }
       if (cr.blackboard && Math.hypot(cr.blackboard.x * 32 - x, cr.blackboard.y * 32 - y) < 60) {
-        return { type: (this.player.room === 'room_704') ? 'moral_board' : 'teacher_desk', data: cr.blackboard, name: cr.blackboard.name || '교탁(골드)' };
+        const boardType = cr.blackboard.type || (this.player.room === 'room_704' ? 'moral_board' : (this.player.room === 'room_health' ? 'health_board' : 'teacher_desk'));
+        return { type: boardType, data: cr.blackboard, name: cr.blackboard.name || '교탁(골드)' };
       }
       for (const spot of (cr.gatherSpots || [])) {
         if (Math.hypot(spot.x * 32 - x, spot.y * 32 - y) < 48) {
@@ -8899,10 +8902,18 @@ class GameEngine {
 
     // 현재 축구장 보스가 철수(레이드 종료) 상태이거나 미지원 보스인지 확인
     const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
-    if (isStoppedByTeacher) return;
+    if (isStoppedByTeacher) {
+      fx.breathActive = false;
+      fx.breathCallback = null;
+      return;
+    }
 
     const currentKind = this.getCurrentSoccerBossKind();
-    if (!currentKind) return;
+    if (!currentKind) {
+      fx.breathActive = false;
+      fx.breathCallback = null;
+      return;
+    }
 
     const dist = Math.hypot((this.player.x + 12) - bx, (this.player.y + 14) - by);
 

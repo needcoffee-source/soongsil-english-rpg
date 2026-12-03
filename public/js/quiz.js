@@ -331,8 +331,13 @@ window.ListeningTTS = {
     const speakText = q.audioText || '';
     if (btnPlay) btnPlay.addEventListener('click', () => this.speak(speakText, 1.0, setStatus));
     if (btnSlow) btnSlow.addEventListener('click', () => this.speak(speakText, 0.75, setStatus));
+    if (this._autoPlayTimer) {
+      clearTimeout(this._autoPlayTimer);
+      this._autoPlayTimer = null;
+    }
     if (autoPlay && speakText) {
-      setTimeout(() => {
+      this._autoPlayTimer = setTimeout(() => {
+        this._autoPlayTimer = null;
         if (!el.classList.contains('hidden')) {
           this.speak(speakText, 1.0, setStatus);
         }
@@ -385,7 +390,10 @@ class QuizManager {
     this.playerGrade = grade || 1;
     try {
       const res = await fetch(`/api/quiz?grade=${this.playerGrade}`);
-      this.questions = await res.json();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Invalid quiz array');
+      this.questions = data;
       this.unitDecks = {};
       this.listeningDecks = {};
     } catch (e) {
@@ -557,8 +565,13 @@ class QuizManager {
     this.optionsGrid.innerHTML = '';
 
     // 0.35초 입력 디바운스: 문제가 나타나자마자 화면 연타로 찍기 방지
+    if (this._debounceTimer) {
+      clearTimeout(this._debounceTimer);
+      this._debounceTimer = null;
+    }
     this.optionsClickable = false;
-    setTimeout(() => {
+    this._debounceTimer = setTimeout(() => {
+      this._debounceTimer = null;
       this.optionsClickable = true;
     }, 350);
 
@@ -651,8 +664,13 @@ class QuizManager {
     }
     this.optionsGrid.innerHTML = '';
 
+    if (this._debounceTimer) {
+      clearTimeout(this._debounceTimer);
+      this._debounceTimer = null;
+    }
     this.optionsClickable = false;
-    setTimeout(() => {
+    this._debounceTimer = setTimeout(() => {
+      this._debounceTimer = null;
       this.optionsClickable = true;
     }, 350);
 
@@ -975,7 +993,17 @@ class QuizManager {
 
   closeQuiz() {
     this._clearNextCooldownTimer();
-    if (window.ListeningTTS) window.ListeningTTS.hideBar(this.listeningBarEl);
+    if (this._debounceTimer) {
+      clearTimeout(this._debounceTimer);
+      this._debounceTimer = null;
+    }
+    if (window.ListeningTTS) {
+      if (window.ListeningTTS._autoPlayTimer) {
+        clearTimeout(window.ListeningTTS._autoPlayTimer);
+        window.ListeningTTS._autoPlayTimer = null;
+      }
+      window.ListeningTTS.hideBar(this.listeningBarEl);
+    }
     this.modal.classList.add('hidden');
     this.currentQuestion = null;
     this.isHandlingAnswer = false;

@@ -275,8 +275,8 @@
     const to = ZONES[toId];
     const a = getCenter(from);
     const b = getCenter(to);
-    const isFromBld = fromId.startsWith('f');
-    const isToBld = toId.startsWith('f');
+    const isFromBld = from.kind === 'floor';
+    const isToBld = to.kind === 'floor';
     const shaftX = 539;
     const exitY = 250;
     const bridgeMidX = 496;
@@ -369,6 +369,7 @@
 
     if (z.id === 'caf') {
       return `
+        <rect x="${z.x - 10}" y="${z.y - 12}" width="${z.w + 20}" height="${z.h + 20}" fill="transparent" />
         <polygon points="${z.x - 1},${z.y} ${z.x + 4},${z.y - 6} ${z.x + z.w - 4},${z.y - 6} ${z.x + z.w + 1},${z.y}" fill="#0f172a" stroke="${stroke}" stroke-width="1.2" ${dashAttr} />
         <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${z.rx}" fill="${z.tint}" stroke="${stroke}" stroke-width="${strokeW}" ${dashAttr} />
       `;
@@ -376,6 +377,7 @@
 
     if (z.id === 'hist') {
       return `
+        <rect x="${z.x - 10}" y="${z.y - 14}" width="${z.w + 20}" height="${z.h + 22}" fill="transparent" />
         <polygon points="${z.x - 2},${z.y} ${cx},${z.y - 9} ${z.x + z.w + 2},${z.y}" fill="#0f172a" stroke="${stroke}" stroke-width="1.2" ${dashAttr} />
         <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${z.rx}" fill="${z.tint}" stroke="${stroke}" stroke-width="${strokeW}" ${dashAttr} />
       `;
@@ -393,6 +395,7 @@
     const questData = getActiveQuestTargets(app);
 
     let selectedZone = options.initialSelected;
+    let hasExplicitSelection = Boolean(options.initialSelected && ZONES[options.initialSelected]);
     if (!selectedZone || !ZONES[selectedZone]) {
       if (mode === 'teleport') {
         selectedZone = (questData.primaryZone && TELEPORT_TARGETS[questData.primaryZone]) ? questData.primaryZone : playerZone;
@@ -489,11 +492,13 @@
         isQuestRoute = true;
       }
 
+      const questMarkerId = `campus-arrow-quest-${mode}`;
+      const navMarkerId = `campus-arrow-nav-${mode}`;
       const rData = buildRouteData(playerZone, routeTarget);
       let routeHtml = '';
       if (rData) {
         const col = isQuestRoute ? '#facc15' : '#38bdf8';
-        const marker = isQuestRoute ? 'url(#campus-arrow-quest)' : 'url(#campus-arrow-nav)';
+        const marker = isQuestRoute ? `url(#${questMarkerId})` : `url(#${navMarkerId})`;
         const wpHtml = rData.waypoints.map((wp) => `
           <g>
             <circle cx="${wp.x}" cy="${wp.y}" r="8.5" fill="${col}" stroke="#0f172a" stroke-width="1.5" />
@@ -515,11 +520,12 @@
         const basePinY = isCompact ? (z.y + z.h / 2) : (z.y + 15);
 
         if (isTarget) {
-          const qx = isHere ? (isCompact ? basePinX + 18 : basePinX - 22) : basePinX;
+          const qx = isHere ? (isCompact ? basePinX : basePinX - 22) : basePinX;
+          const qy = (isHere && isCompact) ? (basePinY - 20) : basePinY;
           pinsHtml += `
             <g class="campus-quest-pin">
-              <path d="M ${qx} ${basePinY + 11} L ${qx - 7} ${basePinY - 1} A 9 9 0 1 1 ${qx + 7} ${basePinY - 1} Z" fill="#facc15" stroke="#0f172a" stroke-width="1.6" />
-              <text x="${qx}" y="${basePinY + 1.5}" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="900">!</text>
+              <path d="M ${qx} ${qy + 11} L ${qx - 7} ${qy - 1} A 9 9 0 1 1 ${qx + 7} ${qy - 1} Z" fill="#facc15" stroke="#0f172a" stroke-width="1.6" />
+              <text x="${qx}" y="${qy + 1.5}" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="900">!</text>
             </g>
           `;
         }
@@ -542,7 +548,9 @@
 
       let footerRightHtml = '';
       if (mode === 'teleport') {
-        if (teleKey) {
+        if (sel.id === playerZone) {
+          footerRightHtml = `<span class="campus-teleport-blocked-hint">📍 현재 위치한 구역입니다 (다른 구역을 선택하세요)</span>`;
+        } else if (teleKey) {
           footerRightHtml = `
             <button type="button" id="btn-campus-teleport-execute" class="btn-campus-teleport-go" data-teleport-target="${teleKey}">
               🌀 ${escapeHtml(sel.shortName)}(으)로 순간이동 (1장 소모)
@@ -558,10 +566,10 @@
       containerEl.innerHTML = `
         <svg viewBox="0 0 760 286" class="campus-map-svg" role="img" aria-label="숭실 캠퍼스 미니맵">
           <defs>
-            <marker id="campus-arrow-quest" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <marker id="${questMarkerId}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
             </marker>
-            <marker id="campus-arrow-nav" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <marker id="${navMarkerId}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
             </marker>
           </defs>
@@ -611,11 +619,12 @@
             window.AudioManager.playSelect();
           }
 
-          if (mode === 'teleport' && selectedZone === clickedZone && TELEPORT_TARGETS[clickedZone] && onTeleport) {
+          if (mode === 'teleport' && hasExplicitSelection && selectedZone === clickedZone && clickedZone !== playerZone && TELEPORT_TARGETS[clickedZone] && onTeleport) {
             onTeleport(TELEPORT_TARGETS[clickedZone]);
             return;
           }
 
+          hasExplicitSelection = true;
           selectedZone = clickedZone;
           paint();
         });
