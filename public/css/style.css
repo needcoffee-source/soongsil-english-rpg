@@ -4279,7 +4279,63 @@ body, html {
   cursor: not-allowed;
 }
 
+/* ========================================================
+   TABLET & SHORT-VIEWPORT RESPONSIVE POLISH
+   ======================================================== */
+@media (max-width: 1200px) {
+  #canvas-header-bar {
+    height: auto;
+    min-height: 42px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .btn-top-quick {
+    font-size: 11.5px;
+    padding: 4px 8px;
+  }
+  .btn-sound-toggle {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+}
 
+@media (max-height: 820px) {
+  #modal-boss-raid .boss-raid-card {
+    max-height: 94vh;
+    padding: 12px 14px;
+  }
+  #modal-boss-raid .boss-raid-header {
+    padding-bottom: 8px;
+  }
+  #modal-boss-raid .boss-status-box {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  #modal-boss-raid .player-status-box {
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  #modal-boss-raid .battle-combo-bar {
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    gap: 5px;
+  }
+  #modal-boss-raid .raid-intent-bar {
+    padding: 6px 9px;
+    margin-bottom: 6px;
+    gap: 4px;
+  }
+  #modal-boss-raid .raid-potion-group {
+    gap: 4px !important;
+    margin-top: 5px !important;
+  }
+}
 
-
+@media (max-width: 520px) {
+  .scramble-tray {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 

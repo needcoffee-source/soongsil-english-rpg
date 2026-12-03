@@ -202,10 +202,10 @@ check('History hall entrance portal prompt is clean "🏛️ 숭실역사관"', 
 // 5. Version Cache-Buster Consistency
 console.log('\n--- 5. CACHE BUSTER CONSISTENCY AUDIT ---');
 const indexHtml = fs.readFileSync('public/index.html', 'utf8');
-const vOldMatches = (indexHtml.match(/v=(171|284|285|286|287|288|289|290|291|292|293|294|295|296|297)\b/g) || []).length;
-const vCurMatches = (indexHtml.match(/v=298/g) || []).length;
-check('No stale v=171/284/285/286/287/288/289/290/291/292/293/294/295/296/297 cache tags in index.html', vOldMatches === 0, `Found ${vOldMatches} stale tags`);
-check('All assets use v=298 cache tags in index.html', vCurMatches >= 8, `Found ${vCurMatches} v=298 tags`);
+const vOldMatches = (indexHtml.match(/v=(171|284|285|286|287|288|289|290|291|292|293|294|295|296|297|298)\b/g) || []).length;
+const vCurMatches = (indexHtml.match(/v=299/g) || []).length;
+check('No stale v=171/284..298 cache tags in index.html', vOldMatches === 0, `Found ${vOldMatches} stale tags`);
+check('All assets use v=299 cache tags in index.html', vCurMatches >= 8, `Found ${vCurMatches} v=299 tags`);
 
 // 6. DOM Element ID Integrity Audit
 console.log('\n--- 6. DOM ELEMENT ID INTEGRITY AUDIT ---');

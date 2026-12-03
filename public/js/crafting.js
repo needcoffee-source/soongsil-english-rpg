@@ -262,6 +262,11 @@ class CraftingManager {
       const isConsumable = recipe.category === 'potion' || (recipe.result && recipe.result.type === 'consumable');
       if (isConsumable) {
         this.btnCheckCraftBulk.classList.remove('hidden');
+        const bulkBase = (recipe.requiredGold || 0) * 5;
+        const bulkCost = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+          ? window.CampusWeather.getDiscountedPrice(bulkBase)
+          : bulkBase;
+        this.btnCheckCraftBulk.innerText = bulkCost > 0 ? `🧪 5개 한꺼번에 제작 (${bulkCost}G)` : '🧪 5개 한꺼번에 제작';
       } else {
         this.btnCheckCraftBulk.classList.add('hidden');
       }
@@ -271,11 +276,55 @@ class CraftingManager {
     this.koreanTargetEl.innerText = `"${recipe.unscramble.korean}"`;
     this.placedWords = [];
 
-    // Shuffle words
-    const shuffled = [...recipe.unscramble.words].sort(() => Math.random() - 0.5);
+    // Fisher-Yates shuffle avoiding starting already solved
+    const origWords = Array.isArray(recipe.unscramble.words) ? recipe.unscramble.words : [];
+    const shuffled = [...origWords];
+    for (let attempt = 0; attempt < 5 && shuffled.length > 1; attempt++) {
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      if (shuffled.some((w, idx) => w !== origWords[idx])) break;
+    }
+    if (shuffled.length > 1 && shuffled.every((w, idx) => w === origWords[idx])) {
+      [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+    }
     this.availableWords = shuffled.map((w, idx) => ({ id: `w_${idx}_${w}`, text: w }));
 
     this.renderUnscramble();
+  }
+
+  refreshPriceUI() {
+    const recipe = this.selectedRecipe;
+    if (!recipe || !this.materialsEl) return;
+    const baseCraftGold = recipe.requiredGold || 0;
+    const isAutumnDiscount = !!(window.CampusWeather && typeof window.CampusWeather.isDiscountActive === 'function' && window.CampusWeather.isDiscountActive());
+    const requiredGold = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+      ? window.CampusWeather.getDiscountedPrice(baseCraftGold)
+      : baseCraftGold;
+    const playerGold = (window.MainApp && window.MainApp.playerData) ? window.MainApp.playerData.gold : 0;
+    const goldBadge = this.materialsEl.querySelector('.mat-status-badge.gold');
+    if (goldBadge && baseCraftGold > 0) {
+      const isGoldEnough = playerGold >= requiredGold;
+      goldBadge.className = `mat-status-badge gold ${isGoldEnough ? 'enough' : 'lack'}`;
+      const countEl = goldBadge.querySelector('.mat-status-count');
+      const tagEl = goldBadge.querySelector('.mat-status-tag');
+      if (countEl) {
+        countEl.innerHTML = isAutumnDiscount && requiredGold < baseCraftGold
+          ? `${playerGold} / <s style="color:#94a3b8;">${baseCraftGold}</s> ${requiredGold} G <span style="color:#fb923c;">(🍁 -10%)</span>`
+          : `${playerGold} / ${requiredGold} G`;
+      }
+      if (tagEl) {
+        tagEl.innerText = isGoldEnough ? '충족 ✔️' : '부족 ❌';
+      }
+    }
+    if (this.btnCheckCraftBulk && !this.btnCheckCraftBulk.classList.contains('hidden')) {
+      const bulkBase = baseCraftGold * 5;
+      const bulkCost = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
+        ? window.CampusWeather.getDiscountedPrice(bulkBase)
+        : bulkBase;
+      this.btnCheckCraftBulk.innerText = bulkCost > 0 ? `🧪 5개 한꺼번에 제작 (${bulkCost}G)` : '🧪 5개 한꺼번에 제작';
+    }
   }
 
   renderUnscramble() {

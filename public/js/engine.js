@@ -332,6 +332,7 @@ class GameEngine {
     const stepScale = (typeof dtScale === 'number' && Number.isFinite(dtScale))
       ? Math.max(0.05, Math.min(2.0, dtScale))
       : 1;
+    this._lastDtScale = stepScale;
 
     // Update screen fade transition
     this.updateFade(stepScale);
@@ -2596,7 +2597,7 @@ class GameEngine {
 
     // 🌦️ Outdoor Weather Visual Overlay (운동장 & 체육관 광장 전용)
     if (window.CampusWeather && this.player && (this.player.room === 'playground' || this.player.room === 'playground_gym')) {
-      window.CampusWeather.renderOutdoorOverlay(this.ctx, this.width, this.height);
+      window.CampusWeather.renderOutdoorOverlay(this.ctx, this.width, this.height, this._lastDtScale || 1);
     }
 
     // ========================================================

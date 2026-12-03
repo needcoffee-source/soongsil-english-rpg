@@ -662,7 +662,8 @@
   function matchUnitPool(pool, unitFilter, usedSet) {
     let candidates = pool;
     if (unitFilter) {
-      const filters = Array.isArray(unitFilter) ? unitFilter : [unitFilter];
+      const filters = (Array.isArray(unitFilter) ? unitFilter : [unitFilter])
+        .map(f => String(f || '').trim().replace(/^L([1-8])$/i, '$1단원'));
       const matched = pool.filter(item => filters.some(f => item.unit && item.unit.includes(f)));
       if (matched.length > 0) candidates = matched;
     }
@@ -813,6 +814,11 @@
     });
 
     syncUI();
+    try {
+      if (typeof optionsEl.scrollIntoView === 'function') {
+        optionsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } catch (_) {}
   }
 
   function renderOxParryUI({ ctx, item, questionEl, optionsEl, durationMs = 3000, onResolve }) {
@@ -838,10 +844,17 @@
       </div>
     `;
 
+    try {
+      if (typeof optionsEl.scrollIntoView === 'function') {
+        optionsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } catch (_) {}
+
     const fillEl = optionsEl.querySelector('.parry-timer-fill');
     const secEl = optionsEl.querySelector('.parry-timer-sec');
     const oxBtns = Array.from(optionsEl.querySelectorAll('.btn-ox-choice'));
-    const endTime = Date.now() + durationMs;
+    let remMs = durationMs;
+    let lastTick = Date.now();
     let resolved = false;
 
     const finishParry = (chosen, timedOut) => {
@@ -878,7 +891,13 @@
         clearParryTimer(ctx);
         return;
       }
-      const remMs = Math.max(0, endTime - Date.now());
+      const now = Date.now();
+      const dt = Math.max(0, now - lastTick);
+      lastTick = now;
+      if (window.RPGDialog && window.RPGDialog.isOpen) {
+        return;
+      }
+      remMs = Math.max(0, remMs - dt);
       const pct = Math.max(0, Math.min(100, (remMs / durationMs) * 100));
       if (fillEl) {
         fillEl.style.width = `${pct.toFixed(1)}%`;

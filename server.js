@@ -68,17 +68,19 @@ function pickRandomPuddles(count = 2) {
   return pool.slice(0, count);
 }
 
-function rollNextCampusWeather() {
+function rollNextCampusWeather(excludeId = null) {
   const mustBeSpecial = (campusWeatherState.consecutiveSunny >= 2);
   const candidates = CAMPUS_WEATHERS.filter(w => {
+    if (excludeId && w.id === excludeId) return false;
     if (mustBeSpecial && w.id === 'sunny') return false;
     if (campusWeatherState.lastSpecialId && w.id === campusWeatherState.lastSpecialId) return false;
     return true;
   });
-  const totalWeight = candidates.reduce((sum, w) => sum + w.weight, 0);
+  const pool = candidates.length > 0 ? candidates : CAMPUS_WEATHERS;
+  const totalWeight = pool.reduce((sum, w) => sum + w.weight, 0);
   let r = Math.random() * totalWeight;
-  let picked = candidates[0] || CAMPUS_WEATHERS[0];
-  for (const w of candidates) {
+  let picked = pool[0] || CAMPUS_WEATHERS[0];
+  for (const w of pool) {
     r -= w.weight;
     if (r <= 0) {
       picked = w;
@@ -120,6 +122,9 @@ function applyCampusWeather(weatherId, opts = {}) {
   campusWeatherState.id = target.id;
   if (typeof opts.locked === 'boolean') {
     campusWeatherState.locked = opts.locked;
+    if (!opts.locked && !idChanged && now >= campusWeatherState.nextChangeAt) {
+      campusWeatherState.nextChangeAt = now + WEATHER_CYCLE_MS;
+    }
   }
   const payload = getPublicWeatherPayload();
   if (typeof io !== 'undefined' && io) {
@@ -188,13 +193,19 @@ function issueTeacherToken() {
 
 function isValidTeacherToken(token) {
   if (!token || typeof token !== 'string') return false;
-  if (activeTeacherTokens.has(token)) return true;
   const payload = verifySessionPayload(token);
-  if (payload && payload.k === 'teacher') {
-    activeTeacherTokens.add(token);
-    return true;
+  if (!payload || payload.k !== 'teacher') {
+    activeTeacherTokens.delete(token);
+    return false;
   }
-  return false;
+  if (!activeTeacherTokens.has(token)) {
+    if (activeTeacherTokens.size >= 32) {
+      const oldest = activeTeacherTokens.values().next().value;
+      activeTeacherTokens.delete(oldest);
+    }
+    activeTeacherTokens.add(token);
+  }
+  return true;
 }
 
 function isAuthorizedTeacherHttp(req) {
@@ -295,18 +306,27 @@ app.post('/api/teacher-auth', (req, res) => {
 
 // Teacher Question Addition / Update API
 app.post('/api/admin/questions', requireTeacherHttp, (req, res) => {
-  const { grade, questionData } = req.body;
-  if (!grade || !questionData) return res.status(400).json({ error: 'Invalid data' });
+  const body = parseJsonBody(req.body);
+  const grade = parseInt(body.grade, 10);
+  const questionData = body.questionData;
+  if (![1, 2, 3].includes(grade) || !questionData || typeof questionData !== 'object' || Array.isArray(questionData)) {
+    return res.status(400).json({ error: 'Invalid data' });
+  }
 
-  let targetFile = `questions_grade${grade}.json`;
-  let targetPath = path.join(DATA_DIR, targetFile);
-  let questions = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
+  try {
+    const targetFile = `questions_grade${grade}.json`;
+    const targetPath = path.join(DATA_DIR, targetFile);
+    const questions = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
 
-  questionData.id = `q_custom_${Date.now()}`;
-  questions.push(questionData);
+    questionData.id = `q_custom_${Date.now()}`;
+    questions.push(questionData);
 
-  fs.writeFileSync(targetPath, JSON.stringify(questions, null, 2), 'utf8');
-  res.json({ success: true, question: questionData });
+    fs.writeFileSync(targetPath, JSON.stringify(questions, null, 2), 'utf8');
+    return res.json({ success: true, question: questionData });
+  } catch (err) {
+    console.error('[Admin Question Save Error]', err);
+    return res.status(500).json({ error: '문항 저장에 실패했습니다.' });
+  }
 });
 
 // ========================================================
@@ -684,9 +704,9 @@ function saveServerGateState() {
   }
 }
 
-function applyServerGateStateChange(isOpen, message = '', updatedBy = '교사') {
+function applyServerGateStateChange(isOpen, message = '', updatedBy = '교사', opts = {}) {
   serverGateState.isOpen = !!isOpen;
-  if (message) serverGateState.closedMessage = message;
+  if (message && !opts.ephemeralMessage) serverGateState.closedMessage = message;
   serverGateState.updatedAt = Date.now();
   serverGateState.updatedBy = updatedBy || '교사';
   if (serverGateState.isOpen) {
@@ -694,25 +714,41 @@ function applyServerGateStateChange(isOpen, message = '', updatedBy = '교사') 
   }
   saveServerGateState();
 
-  io.emit('server_state_changed', getPublicServerGatePayload());
+  const publicPayload = getPublicServerGatePayload();
+  if (opts.ephemeralMessage && message) {
+    publicPayload.closedMessage = message;
+  }
+  io.emit('server_state_changed', publicPayload);
 
   if (!serverGateState.isOpen) {
     const studentIds = Object.keys(players).filter(id => !players[id].isTeacher);
     for (const sId of studentIds) {
+      const p = players[sId];
       const studentSocket = io.sockets.sockets.get(sId);
+      if (p) {
+        const roomName = `server_${p.grade}_f${p.floor}_${p.room}`;
+        io.to(roomName).emit('player_left', sId);
+      }
+      const bqIdx = brawlQueue.findIndex(q => q.socketId === sId);
+      if (bqIdx !== -1) brawlQueue.splice(bqIdx, 1);
+      if (activeAcidRainPlayers.has(sId)) activeAcidRainPlayers.delete(sId);
       if (studentSocket) {
         studentSocket.emit('force_save_and_exit', {
           message: '선생님께서 수업을 종료하여 서버를 닫았습니다.\n지금까지의 모든 진행 상황이 안전하게 저장되었습니다.'
         });
+        setTimeout(() => { try { studentSocket.disconnect(true); } catch (_) {} }, 200);
       }
       delete players[sId];
     }
+    broadcastBrawlQueue();
+    broadcastAcidRainSeats();
     broadcastStudentList();
   }
 
   const statusText = serverGateState.isOpen ? '🟢 서버 개방 (수업 시작)' : '🔴 서버 닫힘 (수업 종료)';
-  io.emit('teacher_action_alert', { message: `[알림] 선생님에 의해 ${statusText} 상태로 전환되었습니다.` });
-  return getPublicServerGatePayload();
+  const actorLabel = updatedBy && updatedBy !== '교사' ? updatedBy : '선생님';
+  io.emit('teacher_action_alert', { message: `[알림] ${actorLabel}에 의해 ${statusText} 상태로 전환되었습니다.` });
+  return publicPayload;
 }
 
 let plantWaterCount = 0;
@@ -863,26 +899,22 @@ function issueTimedToken(storeMap, data, ttlMs) {
     const oldest = storeMap.keys().next().value;
     storeMap.delete(oldest);
   }
-  storeMap.set(token, { ...data, expiresAt });
+  storeMap.set(token, { ...data, iat, pv, expiresAt });
   return token;
 }
 
 function consumeValidToken(storeMap, token, remove = false) {
   if (!token || typeof token !== 'string') return null;
   let entry = storeMap.get(token);
+  const payload = verifySessionPayload(token);
   if (!entry) {
-    const payload = verifySessionPayload(token);
     if (!payload || payload.k !== 'student' || !payload.studentId) return null;
-    const revokedAt = revokedStudentBefore.get(payload.studentId) || 0;
-    if (payload.iat && payload.iat < revokedAt) return null;
-    if (payload.pv) {
-      const rec = (getStudentsProgress() || {})[payload.studentId];
-      if (!rec || String(rec.pinHash || '').slice(0, 8) !== payload.pv) return null;
-    }
     entry = {
       studentId: payload.studentId,
       email: payload.email || '',
       name: payload.name || '',
+      iat: payload.iat || 0,
+      pv: payload.pv || '',
       expiresAt: payload.exp
     };
     if (!remove) storeMap.set(token, entry);
@@ -890,6 +922,20 @@ function consumeValidToken(storeMap, token, remove = false) {
   if (Date.now() > entry.expiresAt) {
     storeMap.delete(token);
     return null;
+  }
+  const revokedAt = revokedStudentBefore.get(entry.studentId) || 0;
+  const issuedAt = entry.iat || (payload && payload.iat) || 0;
+  if (revokedAt && (!issuedAt || issuedAt < revokedAt)) {
+    storeMap.delete(token);
+    return null;
+  }
+  const pv = entry.pv || (payload && payload.pv) || '';
+  if (pv) {
+    const rec = (getStudentsProgress() || {})[entry.studentId];
+    if (!rec || String(rec.pinHash || '').slice(0, 8) !== pv) {
+      storeMap.delete(token);
+      return null;
+    }
   }
   if (remove) storeMap.delete(token);
   return entry;
@@ -968,13 +1014,15 @@ app.post('/api/auth/student-login', async (req, res) => {
     }
   }
 
-  const all = getStudentsProgress() || {};
+  let all = getStudentsProgress() || {};
   let existing = all[studentId];
 
   // 📊 Google Sheets 실시간 PIN · 계정 · 진행상태 동기화
   let sheetRow = null;
   if (isGoogleSheetsReady() && (googleSheetsConfig.syncPinOnLogin || !existing)) {
     sheetRow = await pullSingleStudentFromSheet(studentId);
+    all = getStudentsProgress() || {};
+    existing = all[studentId];
     if (sheetRow) {
       const sheetPinRaw = String(sheetRow.pin || '').trim();
       const isSheetPinValid4 = /^\d{4}$/.test(sheetPinRaw);
@@ -1000,6 +1048,10 @@ app.post('/api/auth/student-login', async (req, res) => {
           delete existing.pinHash;
           delete existing.pinSalt;
           delete existing.pinPlain;
+          revokedStudentBefore.set(studentId, Date.now());
+          for (const [tok, sess] of activeStudentSessions.entries()) {
+            if (sess.studentId === studentId) activeStudentSessions.delete(tok);
+          }
           touched = true;
         }
         if (touched) {
@@ -1140,8 +1192,8 @@ app.post('/api/auth/student-login', async (req, res) => {
       level: (sheetRow && Number(sheetRow.level)) || (sheetSnap && Number(sheetSnap.level)) || 1,
       exp: (sheetSnap && Number.isFinite(Number(sheetSnap.exp))) ? Number(sheetSnap.exp) : 0,
       gold: (sheetRow && sheetRow.gold !== undefined && sheetRow.gold !== '')
-        ? Number(sheetRow.gold)
-        : ((sheetSnap && sheetSnap.gold !== undefined) ? Number(sheetSnap.gold) : 10),
+        ? Math.max(0, Math.floor(Number(String(sheetRow.gold).replace(/,/g, '')) || 0))
+        : ((sheetSnap && sheetSnap.gold !== undefined) ? Math.max(0, Math.floor(Number(sheetSnap.gold) || 0)) : 10),
       hairColor: (sheetSnap && sheetSnap.hairColor) || (['black', 'brown', 'blonde'].includes(body.hairColor) ? body.hairColor : 'black'),
       outfitColor: (sheetSnap && sheetSnap.outfitColor) || (['red', 'blue', 'green'].includes(body.outfitColor) ? body.outfitColor : 'red'),
       email,
@@ -1198,8 +1250,24 @@ app.post('/api/auth/emergency-student', (req, res) => {
   const body = parseJsonBody(req.body);
   const studentId = String(body.studentId || '').trim();
   const name = String(body.name || '').trim();
-  if (!studentId || studentId === '교사' || !name) {
-    return res.status(400).json({ success: false, error: '학번과 이름을 모두 입력해 주세요.' });
+  if (!studentId || studentId === '교사' || studentId.length < 2 || !name) {
+    return res.status(400).json({ success: false, error: '학번과 이름을 모두 올바르게 입력해 주세요.' });
+  }
+  if (serverGateState.requireRosterWhitelist) {
+    const roster = getStudentRoster();
+    const rEntry = roster[studentId];
+    if (!rEntry) {
+      return res.status(403).json({
+        success: false,
+        error: `📋 선생님이 등록한 학생 명단에 없는 학번([${studentId}])입니다.\n학번을 확인하거나 선생님께 명단 등록을 요청해 주세요.`
+      });
+    }
+    if (rEntry.name && rEntry.name.trim() !== name) {
+      return res.status(403).json({
+        success: false,
+        error: `📋 등록된 명단의 이름과 일치하지 않습니다. 본인 이름인지 확인해 주세요.`
+      });
+    }
   }
   const all = getStudentsProgress() || {};
   const existing = all[studentId];
@@ -1232,12 +1300,15 @@ app.get('/api/load-progress', (req, res) => {
 app.post('/api/save-progress', (req, res) => {
   const body = parseJsonBody(req.body);
   const { studentId, progress } = body || {};
-  if (!studentId || !progress) return res.status(400).json({ error: 'Invalid data' });
-  if (body && body.fromAdmin && !isAuthorizedTeacherHttp(req)) {
+  if (!studentId || !progress || typeof progress !== 'object' || Array.isArray(progress)) {
+    return res.status(400).json({ error: 'Invalid data' });
+  }
+  const isTeacherHttp = isAuthorizedTeacherHttp(req);
+  if (body && body.fromAdmin && !isTeacherHttp) {
     return res.status(401).json({ success: false, error: '🔒 교사 관리자 권한이 필요합니다.' });
   }
   const providedStudentToken = req.headers['x-student-token'] || body.studentAuthToken;
-  if (!isAuthorizedTeacherHttp(req)) {
+  if (!isTeacherHttp) {
     const sess = consumeValidToken(activeStudentSessions, providedStudentToken, false);
     if (!sess || sess.studentId !== studentId) {
       return res.status(401).json({ success: false, error: '🔒 학생 세션 토큰이 유효하지 않습니다.' });
@@ -1249,7 +1320,7 @@ app.post('/api/save-progress', (req, res) => {
     ? progress.email.trim().toLowerCase()
     : undefined;
 
-  const isTeacherRecord = !!(progress.isTeacher || studentId === '교사');
+  const isTeacherRecord = !!(isTeacherHttp && (progress.isTeacher || studentId === '교사'));
   const nextLevel = Math.max(1, Number(progress.level !== undefined ? progress.level : existingRecord.level) || 1);
   let sanitizedEquipment = progress.equipment !== undefined ? progress.equipment : existingRecord.equipment;
   if (!isTeacherRecord && sanitizedEquipment && typeof sanitizedEquipment === 'object') {
@@ -1270,6 +1341,7 @@ app.post('/api/save-progress', (req, res) => {
   all[studentId] = {
     ...existingRecord,
     ...progress,
+    isTeacher: isTeacherRecord,
     ...(sanitizedEquipment ? { equipment: sanitizedEquipment } : {}),
     ...(existingRecord.email ? { email: existingRecord.email } : {}),
     ...(adminUpdatedEmail !== undefined ? (adminUpdatedEmail ? { email: adminUpdatedEmail } : {}) : {}),
@@ -1279,7 +1351,7 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.authProvider ? { authProvider: existingRecord.authProvider } : {}),
     ...(existingRecord.registeredAt ? { registeredAt: existingRecord.registeredAt } : {}),
     studentId: studentId,
-    updatedAt: progress.updatedAt || Date.now()
+    updatedAt: Date.now()
   };
   if (adminUpdatedEmail === '') {
     delete all[studentId].email;
@@ -1332,7 +1404,7 @@ app.post('/api/save-progress', (req, res) => {
 app.get('/api/admin/export-progress', requireTeacherHttp, (req, res) => {
   res.setHeader('Content-Disposition', 'attachment; filename=students_progress_backup.json');
   res.setHeader('Content-Type', 'application/json');
-  res.send(fs.readFileSync(PROGRESS_FILE, 'utf8'));
+  res.send(JSON.stringify(getStudentsProgress() || {}, null, 2));
 });
 
 // Download Complete Item Drop Table & Acquisition Routes Excel (.xlsx)
@@ -1385,7 +1457,7 @@ app.post('/api/admin/weather', requireTeacherHttp, (req, res) => {
   const body = parseJsonBody(req.body);
   let targetId = typeof body.weatherId === 'string' ? body.weatherId.trim() : campusWeatherState.id;
   if (targetId === 'random') {
-    targetId = rollNextCampusWeather();
+    targetId = rollNextCampusWeather(campusWeatherState.id);
   }
   if (!CAMPUS_WEATHERS.some(w => w.id === targetId)) {
     return res.status(400).json({ success: false, error: '지원하지 않는 날씨 ID입니다.' });
@@ -1712,6 +1784,7 @@ async function syncAllFromGoogleSheet({ quiet = false } = {}) {
     }
 
     const revokeStudentSessions = () => {
+      revokedStudentBefore.set(sid, Date.now());
       for (const [tok, sess] of activeStudentSessions.entries()) {
         if (sess.studentId === sid) activeStudentSessions.delete(tok);
       }
@@ -1843,6 +1916,11 @@ app.post('/api/admin/delete-students-by-grade', requireTeacherHttp, (req, res) =
   }
 
   if (deletedIds.length > 0) {
+    const revokeTs = Date.now();
+    deletedIds.forEach(sid => revokedStudentBefore.set(sid, revokeTs));
+    for (const [tok, sess] of activeStudentSessions.entries()) {
+      if (deletedIds.includes(sess.studentId)) activeStudentSessions.delete(tok);
+    }
     saveStudentsProgress(all, true);
     saveDeletedStudents(deletedMap);
     for (const p of Object.values(players)) {
@@ -1871,6 +1949,10 @@ app.get('/api/admin/all-students-progress', requireTeacherHttp, async (req, res)
 });
 
 app.post('/api/admin/clear-all-students-progress', requireTeacherHttp, (req, res) => {
+  const prevAll = getStudentsProgress() || {};
+  const revokeTs = Date.now();
+  Object.keys(prevAll).forEach(sid => revokedStudentBefore.set(sid, revokeTs));
+  activeStudentSessions.clear();
   studentsProgressCache = {};
   try {
     fs.writeFileSync(PROGRESS_FILE, JSON.stringify({}, null, 2), 'utf8');
@@ -2028,7 +2110,7 @@ function broadcastBrawlQueue() {
 }
 
 function startBrawlMatchFromQueue(forceBots = false) {
-  if (brawlMatch && brawlMatch.status === 'playing') return;
+  if (brawlMatch) return;
 
   let candidates = [...brawlQueue];
   if (candidates.length < 6 && forceBots) {
@@ -2199,6 +2281,7 @@ function startBrawlMatchFromQueue(forceBots = false) {
 
 function endBrawlMatch(winnerTeam, reason = '경기 종료') {
   if (!brawlMatch) return;
+  const endedMatchId = brawlMatch.matchId;
   clearInterval(brawlTimerInterval);
   brawlMatch.status = 'ended';
 
@@ -2212,8 +2295,10 @@ function endBrawlMatch(winnerTeam, reason = '경기 종료') {
 
   const resetDelay = (winnerTeam === 'aborted') ? 2500 : 4000;
   setTimeout(() => {
-    brawlMatch = null;
-    broadcastBrawlQueue();
+    if (brawlMatch && brawlMatch.matchId === endedMatchId) {
+      brawlMatch = null;
+      broadcastBrawlQueue();
+    }
   }, resetDelay);
 }
 
@@ -2715,7 +2800,8 @@ function authorizeStudentAction(req, res, targetStudentId) {
   if (isAuthorizedTeacherHttp(req)) {
     return { studentId: sid, isTeacher: true };
   }
-  const token = req.headers['x-student-token'] || (req.body && req.body.studentAuthToken);
+  const parsedBody = parseJsonBody(req.body);
+  const token = req.headers['x-student-token'] || (parsedBody && parsedBody.studentAuthToken);
   const sess = consumeValidToken(activeStudentSessions, token, false);
   if (!sess || sess.studentId !== sid) {
     res.status(401).json({ success: false, error: '🔒 학생 세션 인증이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요.' });
@@ -2898,6 +2984,7 @@ app.post('/api/craft', (req, res) => {
     exp: record.exp,
     gold: record.gold,
     inventory: record.inventory,
+    equipment: record.equipment,
     expGained,
     craftedItem: resultDef
   });
@@ -2969,7 +3056,14 @@ app.post('/api/store/sell', (req, res) => {
   const def = ALL_GAME_ITEMS[itemId] || {};
   const type = (def.meta && def.meta.type) || '';
   const unitPrice = getServerItemSellPrice(itemId);
-  if (itemId === 'equip_vintage_armband' || itemId === 'equip_elevator_pass' || type === 'quest' || (def.meta && def.meta.isQuestItem) || unitPrice <= 0) {
+  if (
+    itemId === 'equip_vintage_armband' ||
+    itemId === 'equip_elevator_pass' ||
+    itemId.startsWith('item_lib_book_') ||
+    type === 'quest' ||
+    (def.meta && def.meta.isQuestItem) ||
+    unitPrice <= 0
+  ) {
     return res.status(400).json({ success: false, error: '이 유물/특수 아이템은 매점에서 매각할 수 없습니다!' });
   }
   if (type === 'consumable' || itemId.includes('potion') || itemId.includes('scroll') || itemId.includes('elixir')) {
@@ -3227,7 +3321,7 @@ function broadcastStudentList() {
       room: p.room,
       isMuted: isStudentMuted(p)
     }));
-  io.emit('teacher_student_list', studentList);
+  io.to('teachers').emit('teacher_student_list', studentList);
 }
 
 // Only allow known equipment ids for character visuals (착용 장비 외형 검증)
@@ -3287,8 +3381,10 @@ io.on('connection', (socket) => {
       socket.teacherToken = isValidTeacherToken(teacherToken)
         ? teacherToken
         : issueTeacherToken();
+      socket.join('teachers');
     } else {
       socket.teacherToken = null;
+      socket.leave('teachers');
     }
 
     // 🔒 Teacher Gate Enforcement: If server is closed and not a verified teacher, reject entry
@@ -3302,6 +3398,7 @@ io.on('connection', (socket) => {
     }
 
     // 🔐 Enforce @senedu.kr Email + 4-digit PIN session when emergency login is disabled
+    let verifiedStudentId = studentId;
     if (!isVerifiedTeacher && !serverGateState.allowEmergencyStudentLogin) {
       const sess = consumeValidToken(activeStudentSessions, studentAuthToken, false);
       if (!sess || (studentId && sess.studentId !== String(studentId).trim())) {
@@ -3309,47 +3406,57 @@ io.on('connection', (socket) => {
           reason: 'pin_auth_required',
           message: `🔒 @${ALLOWED_EMAIL_DOMAIN} 이메일과 4자리 PIN 인증이 필요합니다.\n로그인 화면에서 이메일과 PIN을 입력해 주세요!`
         });
+        setTimeout(() => { try { socket.disconnect(true); } catch (_) {} }, 150);
         return;
       }
+      verifiedStudentId = sess.studentId;
     }
+
+    for (const rName of Array.from(socket.rooms || [])) {
+      if (rName !== socket.id && rName.startsWith('server_')) {
+        socket.leave(rName);
+      }
+    }
+
+    const joinData = (data && typeof data === 'object') ? data : {};
     const resolvedName = isVerifiedTeacher ? ((name && name !== '교사') ? name : '갓준철') : (name || '학생_' + socket.id.substr(0, 4));
-    const initRoom = data.room || 'hallway';
-    const initFloor = normalizeSingletonRoomFloor(initRoom, (data.floor !== undefined) ? parseInt(data.floor) : 7);
+    const initRoom = joinData.room || 'hallway';
+    const initFloor = normalizeSingletonRoomFloor(initRoom, (joinData.floor !== undefined) ? parseInt(joinData.floor) : 7);
     const joinedStats = isVerifiedTeacher
       ? { atk: 9999, def: 9999 }
       : computeStudentCombatStats({
-          level: data.level || 1,
-          baseAtk: data.baseAtk,
-          baseDef: data.baseDef,
-          equipment: data.equipment,
-          atk: data.atk,
-          def: data.def
+          level: joinData.level || 1,
+          baseAtk: joinData.baseAtk,
+          baseDef: joinData.baseDef,
+          equipment: joinData.equipment,
+          atk: joinData.atk,
+          def: joinData.def
         });
     players[socket.id] = {
       id: socket.id,
       name: resolvedName,
-      studentId: isVerifiedTeacher ? '교사' : (studentId || '10101'),
+      studentId: isVerifiedTeacher ? '교사' : (verifiedStudentId || '10101'),
       grade: parseInt(grade) || 1,
       avatar: avatar || 'student_m1',
       isTeacher: isVerifiedTeacher,
       hp: isVerifiedTeacher ? 9999 : 100,
       maxHp: isVerifiedTeacher ? 9999 : 100,
-      baseAtk: isVerifiedTeacher ? 9999 : (Number(data.baseAtk) || 10),
-      baseDef: isVerifiedTeacher ? 9999 : (Number(data.baseDef) >= 0 ? Number(data.baseDef) : 2),
+      baseAtk: isVerifiedTeacher ? 9999 : (Number(joinData.baseAtk) || 10),
+      baseDef: isVerifiedTeacher ? 9999 : (Number(joinData.baseDef) >= 0 ? Number(joinData.baseDef) : 2),
       atk: joinedStats.atk,
       def: joinedStats.def,
       floor: initFloor,
       room: initRoom,
-      x: (data.x !== undefined) ? parseInt(data.x) : 14 * 32,
-      y: (data.y !== undefined) ? parseInt(data.y) : 11 * 32,
-      direction: data.direction || 'down',
-      gold: data.gold !== undefined ? data.gold : 10,
-      level: data.level || 1,
-      exp: data.exp || 0,
-      hairColor: ['black', 'brown', 'blonde'].includes(data.hairColor) ? data.hairColor : 'black',
-      outfitColor: ['red', 'blue', 'green'].includes(data.outfitColor) ? data.outfitColor : 'red',
-      gear: sanitizeGear(data.gear),
-      equippedTitle: data.equippedTitle || null,
+      x: (joinData.x !== undefined) ? parseInt(joinData.x) : 14 * 32,
+      y: (joinData.y !== undefined) ? parseInt(joinData.y) : 11 * 32,
+      direction: joinData.direction || 'down',
+      gold: joinData.gold !== undefined ? joinData.gold : 10,
+      level: joinData.level || 1,
+      exp: joinData.exp || 0,
+      hairColor: ['black', 'brown', 'blonde'].includes(joinData.hairColor) ? joinData.hairColor : 'black',
+      outfitColor: ['red', 'blue', 'green'].includes(joinData.outfitColor) ? joinData.outfitColor : 'red',
+      gear: sanitizeGear(joinData.gear),
+      equippedTitle: joinData.equippedTitle || null,
       inventory: []
     };
     lastOccupiedAt = Date.now();
@@ -3452,7 +3559,7 @@ io.on('connection', (socket) => {
   // Room / Floor Change (Pokemon-style warp)
   socket.on('change_location', (data) => {
     const player = players[socket.id];
-    if (!player) return;
+    if (!player || !data || typeof data !== 'object') return;
 
     const oldRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.leave(oldRoom);
@@ -3497,9 +3604,11 @@ io.on('connection', (socket) => {
   });
 
   // Chat message
-  socket.on('send_chat', (text) => {
+  socket.on('send_chat', (rawText) => {
     const player = players[socket.id];
-    if (!player) return;
+    if (!player || typeof rawText !== 'string') return;
+    const text = rawText.trim().slice(0, 200);
+    if (!text) return;
 
     if (isStudentMuted(player)) {
       socket.emit('chat_muted', { message: '선생님에 의해 채팅이 제한된 상태입니다.' });
@@ -3528,11 +3637,11 @@ io.on('connection', (socket) => {
     io.to(currentRoom).emit('new_chat', chatItem);
 
     // Also push to teacher monitoring stream
-    io.emit('teacher_chat_log', chatItem);
+    io.to('teachers').emit('teacher_chat_log', chatItem);
   });
 
   // 1:1 Trade System (Disabled per teacher policy - teacher grants items directly)
-  socket.on('trade_request', ({ targetId }) => {
+  socket.on('trade_request', () => {
     socket.emit('teacher_action_alert', {
       message: '🤝 현재 학생 간 1:1 교환 기능은 비활성화되어 있습니다. (선생님께 요청하세요!)'
     });
@@ -3660,7 +3769,7 @@ io.on('connection', (socket) => {
     const p = players[socket.id] || {};
 
     const teacherPos = {
-      floor: floor || p.floor || 7,
+      floor: (floor !== undefined && floor !== null) ? floor : (p.floor !== undefined ? p.floor : 7),
       room: room || p.room || 'hallway',
       x: x !== undefined ? x : p.x,
       y: y !== undefined ? y : p.y,
@@ -3766,24 +3875,28 @@ io.on('connection', (socket) => {
   socket.on('boss_raid_attack', ({ damage } = {}) => {
     if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
     const attacker = players[socket.id];
+    if (!attacker || attacker.isFallen) return;
     const now = Date.now();
-    if ((!attacker || !attacker.isTeacher) && socket.lastBossAttackAt && (now - socket.lastBossAttackAt) < 650) {
+    if (!attacker.isTeacher && socket.lastBossAttackAt && (now - socket.lastBossAttackAt) < 650) {
       return; // 과도한 연속 패킷(매크로/스팸) 방지
     }
     socket.lastBossAttackAt = now;
-    const maxAllowedDmg = (attacker && attacker.isTeacher)
+    const maxAllowedDmg = attacker.isTeacher
       ? 99999
-      : Math.max(100, Math.min(2000, ((attacker && attacker.level) || 1) * 20 + 250));
+      : Math.max(100, Math.min(2000, (attacker.level || 1) * 20 + 250));
     const rawDmg = parseInt(damage, 10) || 5;
     const dmg = Math.max(1, Math.min(maxAllowedDmg, rawDmg));
     bossRaidEvent.currentHp = Math.max(0, bossRaidEvent.currentHp - dmg);
 
-    const pName = attacker ? attacker.name : '학생';
-    const pStudentId = attacker ? attacker.studentId : null;
-    if (!bossRaidEvent.participants[socket.id]) {
-      bossRaidEvent.participants[socket.id] = { name: pName, damage: 0, studentId: pStudentId };
+    const pName = attacker.name || '학생';
+    const pStudentId = attacker.studentId || null;
+    const partKey = pStudentId || socket.id;
+    if (!bossRaidEvent.participants[partKey]) {
+      bossRaidEvent.participants[partKey] = { name: pName, damage: 0, studentId: pStudentId, socketId: socket.id };
     }
-    bossRaidEvent.participants[socket.id].damage += dmg;
+    bossRaidEvent.participants[partKey].name = pName;
+    bossRaidEvent.participants[partKey].socketId = socket.id;
+    bossRaidEvent.participants[partKey].damage += dmg;
 
     io.emit('boss_raid_hp_sync', {
       currentHp: bossRaidEvent.currentHp,
@@ -3815,8 +3928,8 @@ io.on('connection', (socket) => {
         rewardGold: bossRaidEvent.rewardGold,
         rewardExp: bossRaidEvent.rewardExp,
         mvp,
-        participantIds: Object.keys(bossRaidEvent.participants),
-        participantStudentIds: Object.values(bossRaidEvent.participants).map(p => p.studentId).filter(Boolean)
+        participantIds: Object.values(bossRaidEvent.participants).map(p => p.socketId).filter(Boolean),
+        participantStudentIds: Array.from(new Set(Object.values(bossRaidEvent.participants).map(p => p.studentId).filter(Boolean)))
       });
       io.emit('boss_raid_state', bossRaidEvent);
     }
@@ -3824,6 +3937,8 @@ io.on('connection', (socket) => {
 
   socket.on('boss_raid_heal', () => {
     if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
+    const player = players[socket.id];
+    if (!player) return;
     if (bossRaidEvent.currentHp <= 0 || bossRaidEvent.currentHp >= bossRaidEvent.maxHp) return;
     const now = Date.now();
     if (bossRaidEvent.lastHealAt && (now - bossRaidEvent.lastHealAt) < 3000) {
@@ -3854,41 +3969,34 @@ io.on('connection', (socket) => {
   });
 
   // Boss Raid Knockout & Revival Sync
-  socket.on('player_fallen', ({ name }) => {
+  socket.on('player_fallen', ({ name } = {}) => {
     const p = players[socket.id];
-    if (p) p.isFallen = true;
-    const currentRoom = p ? `server_${p.grade}_f${p.floor}_${p.room}` : null;
-    if (currentRoom) {
-      io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: true, name: name || (p ? p.name : '학생') });
-    }
+    if (!p) return;
+    p.isFallen = true;
+    const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
+    io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: true, name: name || p.name || '학생' });
   });
 
-  socket.on('use_revive_scroll', ({ targetSocketId, targetName }) => {
+  socket.on('use_revive_scroll', ({ targetSocketId, targetName } = {}) => {
     const sender = players[socket.id];
-    const target = players[targetSocketId];
-    const currentRoom = sender ? `server_${sender.grade}_f${sender.floor}_${sender.room}` : null;
-    if (currentRoom) {
-      io.to(currentRoom).emit('teacher_action_alert', {
-        message: `📜 [부활 주문서] ${sender ? sender.name : '친구'} 학생이 ${targetName} 친구에게 부활 주문서를 보냈습니다!`
-      });
-    }
-    const payload = { revivedBy: sender ? sender.name : '친구', senderId: socket.id };
+    if (!sender || !targetSocketId || targetSocketId === socket.id || !players[targetSocketId]) return;
+    const currentRoom = `server_${sender.grade}_f${sender.floor}_${sender.room}`;
+    io.to(currentRoom).emit('teacher_action_alert', {
+      message: `📜 [부활 주문서] ${sender.name || '친구'} 학생이 ${targetName || '친구'} 친구에게 부활 주문서를 보냈습니다!`
+    });
+    const payload = { revivedBy: sender.name || '친구', senderId: socket.id };
     io.to(targetSocketId).emit('player_revive_offered', payload);
-    io.to(targetSocketId).emit('player_revived_event', payload);
   });
 
-  socket.on('player_revive_accepted', ({ name }) => {
+  socket.on('player_revive_accepted', ({ name } = {}) => {
     const p = players[socket.id];
-    if (p) {
-      p.isFallen = false;
-    }
-    const currentRoom = p ? `server_${p.grade}_f${p.floor}_${p.room}` : null;
-    if (currentRoom) {
-      io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: name || (p ? p.name : '학생') });
-      io.to(currentRoom).emit('teacher_action_alert', {
-        message: `✨ [전투 복귀] ${name || (p ? p.name : '학생')} 학생이 부활을 수락하고 전장으로 복귀했습니다!`
-      });
-    }
+    if (!p) return;
+    p.isFallen = false;
+    const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
+    io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: name || p.name || '학생' });
+    io.to(currentRoom).emit('teacher_action_alert', {
+      message: `✨ [전투 복귀] ${name || p.name || '학생'} 학생이 부활을 수락하고 전장으로 복귀했습니다!`
+    });
   });
 
   socket.on('player_respawn_hallway', () => {
@@ -3920,16 +4028,18 @@ io.on('connection', (socket) => {
     socket.emit('current_room_players', others);
   });
 
-  socket.on('field_monster_defeat', ({ mobId, respawnSec }) => {
-    if (!mobId) return;
-    const respawnAt = Date.now() + (parseInt(respawnSec) || 15) * 1000;
-    defeatedFieldMobs[mobId] = respawnAt;
+  socket.on('field_monster_defeat', ({ mobId, respawnSec } = {}) => {
     const killer = players[socket.id];
-    const killerName = killer ? killer.name : '동료';
+    if (!killer || typeof mobId !== 'string') return;
+    const cleanMobId = mobId.trim().slice(0, 64);
+    if (!cleanMobId) return;
+    const clampedSec = Math.max(5, Math.min(120, parseInt(respawnSec, 10) || 15));
+    const respawnAt = Date.now() + clampedSec * 1000;
+    defeatedFieldMobs[cleanMobId] = respawnAt;
     io.emit('field_monster_defeated_sync', {
-      mobId,
+      mobId: cleanMobId,
       respawnAt,
-      defeatedBy: killerName
+      defeatedBy: killer.name || '동료'
     });
   });
 
@@ -3937,9 +4047,11 @@ io.on('connection', (socket) => {
   // 1학년 3반 컴퓨터실 산성비 4석 동시 플레이 핸들러
   // ========================================================
   socket.on('request_acid_rain_seat', (data = {}, callback) => {
-    const isTeacher = socket.isTeacher || (data && data.isTeacher);
-    const studentId = data.studentId || (socket.player && socket.player.studentId) || 'unknown';
-    const name = data.name || (socket.player && socket.player.name) || '학생';
+    const p = players[socket.id];
+    const isTeacher = !!(socket.isTeacher || (p && p.isTeacher));
+    const safeData = (data && typeof data === 'object') ? data : {};
+    const studentId = safeData.studentId || (p && p.studentId) || 'unknown';
+    const name = safeData.name || (p && p.name) || '학생';
 
     if (activeAcidRainPlayers.has(socket.id)) {
       if (typeof callback === 'function') {
@@ -4082,8 +4194,11 @@ io.on('connection', (socket) => {
     socket.broadcast.emit('brawl_ball_synced', data);
   });
 
-  socket.on('brawl_goal_scored', (data) => {
-    if (!brawlMatch || brawlMatch.status !== 'playing') return;
+  socket.on('brawl_goal_scored', (data = {}) => {
+    if (!brawlMatch || brawlMatch.status !== 'playing' || !data || typeof data !== 'object') return;
+    const allParticipants = [...(brawlMatch.teams.blue || []), ...(brawlMatch.teams.red || [])];
+    if (!allParticipants.some(m => !m.isBot && m.socketId === socket.id)) return;
+    const goalMatchId = brawlMatch.matchId;
     const scoringTeam = data.team;
     if (scoringTeam === 'blue' || scoringTeam === 'red') {
       brawlMatch.status = 'goal_celebration';
@@ -4098,7 +4213,7 @@ io.on('connection', (socket) => {
         endBrawlMatch(scoringTeam, '🔥 2골 선승 달성! 승리!');
       } else {
         setTimeout(() => {
-          if (brawlMatch && brawlMatch.status !== 'ended') {
+          if (brawlMatch && brawlMatch.matchId === goalMatchId && brawlMatch.status !== 'ended') {
             brawlMatch.status = 'playing';
             brawlMatch.kickoffUntil = Date.now() + 3000;
             brawlMatch.ball = {
@@ -4186,35 +4301,49 @@ const bossRaidMonitorTimer = setInterval(() => {
     }
   }
 
-  if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
+  if (!bossRaidEvent.active) return;
+
+  if (bossRaidEvent.mode !== 'coop') {
+    if (bossRaidEvent.expiresAt && now >= bossRaidEvent.expiresAt) {
+      bossRaidEvent.active = false;
+      bossRaidEvent.stoppedByTeacher = true;
+      io.emit('boss_raid_state', bossRaidEvent);
+    }
+    return;
+  }
 
   // 1. 3분(180초) 타임오버 감지
   if (bossRaidEvent.expiresAt && now >= bossRaidEvent.expiresAt) {
     if (bossRaidEvent.currentHp > 0) {
+      const targetRoom = isSoccerFieldBoss(bossRaidEvent.name) ? 'playground' : 'room_702';
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
       bossRaidEvent.currentHp = bossRaidEvent.maxHp;
+      bossRaidEvent.totalHealed = 0;
+      bossRaidEvent.lastHealAt = 0;
       bossRaidEvent.participants = {};
       io.emit('boss_raid_timeout', {
         message: '⏰ [레이드 시간 초과] 3분 제한 시간이 초과되었습니다! 보스가 광폭화하여 체력을 완전히 회복하고 모두를 복도로 밀어냈습니다!'
       });
       io.emit('boss_raid_state', bossRaidEvent);
-      io.emit('boss_raid_force_warp_hallway');
+      io.emit('boss_raid_force_warp_hallway', { targetRoom });
       return;
     }
   }
 
-  // 2. 보스방 파티 전멸(Wipe) 감지 (전투 중 보스방 안의 생존자가 0명일 때)
+  // 2. 보스방 파티 전멸(Wipe) 감지 (전투 중 보스방 안의 생존 도전자/교사가 0명일 때)
   if (bossRaidEvent.currentHp < bossRaidEvent.maxHp && bossRaidEvent.currentHp > 0) {
     const isSoccerBoss = isSoccerFieldBoss(bossRaidEvent.name);
     const targetRoom = isSoccerBoss ? 'playground' : 'room_702';
 
     const studentsInRoom = Object.values(players).filter(p => !p.isTeacher && p.room === targetRoom);
-    const aliveStudents = studentsInRoom.filter(p => !p.isFallen);
+    const aliveChallengers = Object.values(players).filter(p => p.room === targetRoom && !p.isFallen);
 
-    if (aliveStudents.length === 0) {
+    if (aliveChallengers.length === 0) {
       const reason = studentsInRoom.length === 0 ? '도전자 전원 후퇴/이탈' : '전원 기절로 파티 전멸';
       bossRaidEvent.currentHp = bossRaidEvent.maxHp;
+      bossRaidEvent.totalHealed = 0;
+      bossRaidEvent.lastHealAt = 0;
       bossRaidEvent.participants = {};
       bossRaidEvent.startedAt = now;
       bossRaidEvent.expiresAt = now + (bossRaidEvent.duration || 180) * 1000;
@@ -4224,7 +4353,9 @@ const bossRaidMonitorTimer = setInterval(() => {
       });
       io.emit('boss_raid_hp_sync', {
         currentHp: bossRaidEvent.maxHp,
-        maxHp: bossRaidEvent.maxHp
+        maxHp: bossRaidEvent.maxHp,
+        totalHealed: 0,
+        maxHealCap: bossRaidEvent.maxHealCap || Math.round((bossRaidEvent.maxHp || 2000) * 0.50)
       });
       io.emit('boss_raid_state', bossRaidEvent);
     }
@@ -4244,7 +4375,8 @@ function checkIdleServerAutoClose() {
     applyServerGateStateChange(
       false,
       '장시간(20분 이상) 접속자가 없어 서버가 자동으로 닫혔습니다.\n선생님께서 다시 서버를 열어주실 때까지 잠시 대기해주세요!',
-      '시스템(20분 미접속 자동닫힘)'
+      '시스템(20분 미접속 자동닫힘)',
+      { ephemeralMessage: true }
     );
     console.log(`[Server Gate] Auto-closed after ${Math.round(IDLE_AUTO_CLOSE_MS / 1000)}s with 0 connected players.`);
     return true;

@@ -267,13 +267,22 @@
 
   function updateHudPill() {
     const btn = document.getElementById('btn-campus-weather');
-    if (!btn) return;
-    const meta = getMeta();
-    const lockPrefix = state.locked ? '🔒 ' : '';
-    btn.innerText = `${lockPrefix}${meta.icon} ${meta.shortName} ${formatRemaining()}`;
-    btn.style.background = meta.badgeBg;
-    btn.style.borderColor = meta.badgeBorder;
-    btn.style.color = meta.badgeColor;
+    if (btn) {
+      const meta = getMeta();
+      const lockPrefix = state.locked ? '🔒 ' : '';
+      btn.innerText = `${lockPrefix}${meta.icon} ${meta.shortName} ${formatRemaining()}`;
+      btn.style.background = meta.badgeBg;
+      btn.style.borderColor = meta.badgeBorder;
+      btn.style.color = meta.badgeColor;
+    }
+
+    const weatherModal = document.getElementById('modal-campus-weather');
+    if (weatherModal && !weatherModal.classList.contains('hidden')) {
+      const remEl = weatherModal.querySelector('.weather-modal-rem');
+      if (remEl) {
+        remEl.innerText = state.locked ? '⏱️ 선생님 고정 상태 🔒' : `⏱️ ${formatRemaining()} 후 다음 날씨로 변경`;
+      }
+    }
 
     const teacherBadge = document.getElementById('teacher-weather-status-badge');
     if (teacherBadge) {
@@ -322,8 +331,8 @@
         const craftModal = document.getElementById('modal-crafting');
         if (craftModal && !craftModal.classList.contains('hidden') && window.MainApp.craftingManager) {
           window.MainApp.craftingManager.renderRecipeList();
-          if (window.MainApp.craftingManager.selectedRecipe) {
-            window.MainApp.craftingManager.selectRecipe(window.MainApp.craftingManager.selectedRecipe);
+          if (typeof window.MainApp.craftingManager.refreshPriceUI === 'function') {
+            window.MainApp.craftingManager.refreshPriceUI();
           }
         }
       }
@@ -338,9 +347,36 @@
     }
   }
 
+  function getPuddleStorageKey() {
+    const sid = (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.studentId) || 'guest';
+    return `soongsil_puddle_claims_${sid}`;
+  }
+
+  function getCurrentCycleKey() {
+    return `${state.cycleId}_${state.startedAt}`;
+  }
+
+  function getClaimedIdsForCurrentCycle() {
+    const cycleKey = getCurrentCycleKey();
+    let list = Array.isArray(state.claimedByCycle[cycleKey]) ? [...state.claimedByCycle[cycleKey]] : null;
+    if (!list) {
+      try {
+        const raw = localStorage.getItem(getPuddleStorageKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.cycleKey === cycleKey && Array.isArray(parsed.ids)) {
+            list = [...parsed.ids];
+            state.claimedByCycle[cycleKey] = list;
+          }
+        }
+      } catch (_) {}
+    }
+    return list || [];
+  }
+
   function getActiveUnclaimedPuddles() {
     if (state.id !== 'rain') return [];
-    const claimed = state.claimedByCycle[state.cycleId] || [];
+    const claimed = getClaimedIdsForCurrentCycle();
     if (claimed.length >= 2) return [];
     return state.activePuddles
       .filter(id => !claimed.includes(id))
@@ -353,17 +389,20 @@
 
   function getRemainingPuddleCount() {
     if (state.id !== 'rain') return 0;
-    const claimed = state.claimedByCycle[state.cycleId] || [];
+    const claimed = getClaimedIdsForCurrentCycle();
     return Math.max(0, Math.min(2, state.activePuddles.length) - claimed.length);
   }
 
   function markPuddleClaimed(puddleId) {
-    if (!state.claimedByCycle[state.cycleId]) {
-      state.claimedByCycle[state.cycleId] = [];
+    const cycleKey = getCurrentCycleKey();
+    const current = getClaimedIdsForCurrentCycle();
+    if (!current.includes(puddleId)) {
+      current.push(puddleId);
     }
-    if (!state.claimedByCycle[state.cycleId].includes(puddleId)) {
-      state.claimedByCycle[state.cycleId].push(puddleId);
-    }
+    state.claimedByCycle[cycleKey] = current;
+    try {
+      localStorage.setItem(getPuddleStorageKey(), JSON.stringify({ cycleKey, ids: current }));
+    } catch (_) {}
     const weatherModal = document.getElementById('modal-campus-weather');
     if (weatherModal && !weatherModal.classList.contains('hidden')) {
       renderWeatherModalBody();
@@ -402,7 +441,7 @@
       <div style="padding:14px; border-radius:12px; border:2px solid ${meta.badgeBorder}; background:rgba(15,23,42,0.92); margin-bottom:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <div style="font-size:18px; font-weight:900; color:#f8fafc;">${meta.icon} ${meta.name} <span style="font-size:12px; font-weight:800; color:#fde047;">(${meta.tier})</span></div>
-          <div style="font-size:11.5px; font-weight:800; color:#93c5fd;">⏱️ ${rem}</div>
+          <div class="weather-modal-rem" style="font-size:11.5px; font-weight:800; color:#93c5fd;">⏱️ ${rem}</div>
         </div>
         <div style="margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(30,41,59,0.9); border:1px solid #475569; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <div>
@@ -490,7 +529,12 @@
     const btnCloseX = document.getElementById('btn-close-weather-x');
     const modal = document.getElementById('modal-campus-weather');
     if (btnCloseX && modal) {
-      btnCloseX.addEventListener('click', () => modal.classList.add('hidden'));
+      btnCloseX.addEventListener('click', () => {
+        if (window.ListeningTTS && typeof window.ListeningTTS.stop === 'function') {
+          window.ListeningTTS.stop();
+        }
+        modal.classList.add('hidden');
+      });
     }
 
     const btnLock = document.getElementById('btn-teacher-weather-lock');
@@ -515,11 +559,14 @@
     } catch (_) {}
   }
 
-  function renderOutdoorOverlay(ctx, width, height) {
+  function renderOutdoorOverlay(ctx, width, height, dtScale = 1) {
     lastOverlayW = width;
     lastOverlayH = height;
     const id = state.id;
     if (id === 'sunny') return;
+    const dt = (typeof dtScale === 'number' && Number.isFinite(dtScale))
+      ? Math.max(0.1, Math.min(2.5, dtScale))
+      : 1;
 
     if (particleWeatherId !== id) {
       initParticlesForWeather(id, width, height);
@@ -545,7 +592,7 @@
       if (lightningAlpha > 0.005) {
         ctx.fillStyle = `rgba(224, 242, 254, ${lightningAlpha})`;
         ctx.fillRect(0, 0, width, height);
-        lightningAlpha *= 0.85;
+        lightningAlpha *= Math.pow(0.85, dt);
       }
     } else if (id === 'sunset') {
       const grad = ctx.createLinearGradient(0, 0, 0, height);
@@ -593,9 +640,9 @@
         };
       }
       if (shootingStar) {
-        shootingStar.x += shootingStar.vx;
-        shootingStar.y += shootingStar.vy;
-        shootingStar.life -= 0.032;
+        shootingStar.x += shootingStar.vx * dt;
+        shootingStar.y += shootingStar.vy * dt;
+        shootingStar.life -= 0.032 * dt;
         if (shootingStar.life <= 0) {
           shootingStar = null;
           nextShootingStarAt = now + 2600 + Math.random() * 2500;
@@ -613,12 +660,12 @@
     // 2. Particles
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      p.phase += 0.03;
-      p.rot += p.rotSpd;
+      p.phase += 0.03 * dt;
+      p.rot += p.rotSpd * dt;
 
       if (id === 'rain' || id === 'thunder') {
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
         if (p.y > height) {
           p.y = -12;
           p.x = Math.random() * (width + 60);
@@ -630,8 +677,8 @@
         ctx.lineTo(p.x + p.vx * 1.4, p.y + p.vy * 1.4);
         ctx.stroke();
       } else if (id === 'forsythia' || id === 'autumn') {
-        p.x += p.vx + Math.sin(p.phase) * 0.45;
-        p.y += p.vy;
+        p.x += (p.vx + Math.sin(p.phase) * 0.45) * dt;
+        p.y += p.vy * dt;
         if (p.y > height + 10) {
           p.y = -10;
           p.x = Math.random() * (width + 40);
@@ -648,8 +695,8 @@
         ctx.fill();
         ctx.restore();
       } else if (id === 'snow') {
-        p.x += p.vx + Math.sin(p.phase) * 0.35;
-        p.y += p.vy;
+        p.x += (p.vx + Math.sin(p.phase) * 0.35) * dt;
+        p.y += p.vy * dt;
         if (p.y > height + 8) {
           p.y = -8;
           p.x = Math.random() * width;

@@ -36,6 +36,14 @@ class NetworkManager {
   }
 
   connect(userData) {
+    if (this.socket) {
+      try {
+        this.socket.removeAllListeners();
+        this.socket.disconnect();
+      } catch (_) {}
+      this.socket = null;
+    }
+    this._hasReceivedWeather = false;
     this.socket = io();
 
     this.socket.on('connect', () => {
@@ -51,10 +59,29 @@ class NetworkManager {
         userData.direction = this.engine.player.direction;
       }
       this.socket.emit('player_join', userData);
+
+      // Render 콜드 스타트 중 오프라인 입장으로 퀴즈/레시피 풀이 비어 있으면 재조회
+      const app = window.MainApp;
+      if (app && app.playerData) {
+        const g = app.playerData.grade || 1;
+        if (app.quizManager && (!app.quizManager.questions || app.quizManager.questions.length === 0)) {
+          app.quizManager.loadQuestions(g);
+        }
+        if (app.craftingManager && (!app.craftingManager.recipes || app.craftingManager.recipes.length === 0)) {
+          app.craftingManager.loadRecipes(g);
+        }
+      }
+      if (window.CampusWeather && typeof window.CampusWeather.fetchInitial === 'function') {
+        window.CampusWeather.fetchInitial();
+      }
     });
 
     this.socket.on('disconnect', () => {
       console.warn('[Network] Disconnected from server');
+      if (this.engine) {
+        this.engine.otherPlayers = {};
+      }
+      this.activeTradePartnerId = null;
       if (window.MainApp && typeof window.MainApp.setServerStatus === 'function') {
         window.MainApp.setServerStatus(false);
       }
@@ -80,7 +107,9 @@ class NetworkManager {
 
     this.socket.on('campus_weather_update', (data) => {
       if (window.CampusWeather && typeof window.CampusWeather.applyServerState === 'function') {
-        window.CampusWeather.applyServerState(data, true);
+        const shouldAnnounce = Boolean(this._hasReceivedWeather);
+        this._hasReceivedWeather = true;
+        window.CampusWeather.applyServerState(data, shouldAnnounce);
       }
     });
 
@@ -181,9 +210,13 @@ class NetworkManager {
     this.socket.on('chat_message', (data) => {
       if (!data) return;
       if (data.system || !data.senderName) {
-        if (data.message) this.addSystemChat(data.message);
+        if (data.message || data.text) this.addSystemChat(data.message || data.text);
       } else {
-        this.renderChat(data);
+        this.renderChat({
+          ...data,
+          id: data.id || ('chat_' + Date.now()),
+          text: data.text !== undefined ? data.text : (data.message || '')
+        });
       }
     });
 
@@ -199,7 +232,9 @@ class NetworkManager {
     this.socket.on('teacher_announcement_popup', ({ message }) => {
       this.announcementText.innerText = message;
       this.announcementBanner.classList.remove('hidden');
-      setTimeout(() => {
+      if (this._announcementTimer) clearTimeout(this._announcementTimer);
+      this._announcementTimer = setTimeout(() => {
+        this._announcementTimer = null;
         this.announcementBanner.classList.add('hidden');
       }, 7000);
     });
@@ -298,13 +333,27 @@ class NetworkManager {
       }
     });
 
-    this.socket.on('boss_raid_force_warp_hallway', () => {
-      if (this.engine && this.engine.player && this.engine.player.room === 'room_702') {
-        if (window.MainApp && window.MainApp.modalBossRaid) {
-          window.MainApp.modalBossRaid.classList.add('hidden');
+    this.socket.on('boss_raid_force_warp_hallway', (data = {}) => {
+      const app = window.MainApp;
+      const isSoloOpen = !!(
+        app &&
+        app.activeRaidConfig &&
+        app.activeRaidConfig.mode === 'solo' &&
+        app.modalBossRaid &&
+        !app.modalBossRaid.classList.contains('hidden')
+      );
+      if (isSoloOpen) return;
+
+      const targetRoom = (data && data.targetRoom) || 'room_702';
+      if (this.engine && this.engine.player && this.engine.player.room === targetRoom) {
+        if (app && app.modalBossRaid) {
+          app.modalBossRaid.classList.add('hidden');
+        }
+        if (window.BattleMechanics && typeof window.BattleMechanics.resetBattle === 'function') {
+          window.BattleMechanics.resetBattle('raid');
         }
         this.engine.teleportTo(7, 'hallway', 15 * 32, 10 * 32);
-        this.addSystemChat('💨 보스룸에서 복도로 튕겨져 나왔습니다!');
+        this.addSystemChat('💨 보스전에서 복도로 튕겨져 나왔습니다!');
       }
     });
 
@@ -430,9 +479,7 @@ class NetworkManager {
     });
 
     this.socket.on('player_revived_event', (data) => {
-      if (window.MainApp && window.MainApp.onPlayerReviveOffered) {
-        window.MainApp.onPlayerReviveOffered(data);
-      } else if (window.MainApp && window.MainApp.onPlayerRevived) {
+      if (window.MainApp && typeof window.MainApp.onPlayerRevived === 'function') {
         window.MainApp.onPlayerRevived(data);
       }
     });
@@ -561,6 +608,9 @@ class NetworkManager {
     row.appendChild(document.createTextNode(' '));
     row.appendChild(textSpan);
     this.chatMessagesEl.appendChild(row);
+    while (this.chatMessagesEl.children.length > 150) {
+      this.chatMessagesEl.removeChild(this.chatMessagesEl.firstChild);
+    }
     this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
   }
 
@@ -571,6 +621,9 @@ class NetworkManager {
     row.style.fontStyle = 'italic';
     row.innerText = text;
     this.chatMessagesEl.appendChild(row);
+    while (this.chatMessagesEl.children.length > 150) {
+      this.chatMessagesEl.removeChild(this.chatMessagesEl.firstChild);
+    }
     this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
   }
 

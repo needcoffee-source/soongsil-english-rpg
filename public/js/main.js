@@ -741,8 +741,10 @@ class MainApp {
     // 최초 접속 시 Render 슬립 해제(콜드 스타트)를 고려해 온라인 응답이 올 때까지 자동 재시도합니다.
     const probeServer = async () => {
       probeAttempts += 1;
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
       try {
-        const res = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+        const res = await fetch('/api/health', { method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
         if (!res.ok) {
           this.isServerOnline = false;
           this.updateServerGateUI();
@@ -751,29 +753,37 @@ class MainApp {
         }
         this.isServerOnline = true;
         this.updateServerGateUI();
-        if (this._serverProbeTimer) {
-          clearTimeout(this._serverProbeTimer);
-          this._serverProbeTimer = null;
-        }
 
         const [statusRes, authRes] = await Promise.all([
           fetch('/api/server-status', { method: 'GET', cache: 'no-store' }).catch(() => null),
           fetch('/api/auth-config', { method: 'GET', cache: 'no-store' }).catch(() => null)
         ]);
+        let syncedBoth = false;
         if (statusRes && statusRes.ok) {
           const statusData = await statusRes.json().catch(() => null);
           if (statusData && typeof statusData.isOpen === 'boolean') {
             this.onServerStateSync(statusData);
+            syncedBoth = true;
           }
         }
         if (authRes && authRes.ok) {
           const authData = await authRes.json().catch(() => null);
           if (authData) this.applyAuthConfig(authData);
+        } else {
+          syncedBoth = false;
+        }
+        if (syncedBoth && this._serverProbeTimer) {
+          clearTimeout(this._serverProbeTimer);
+          this._serverProbeTimer = null;
+        } else if (!syncedBoth) {
+          scheduleNextProbe();
         }
       } catch (_) {
         this.isServerOnline = false;
         this.updateServerGateUI();
         scheduleNextProbe();
+      } finally {
+        if (tid) clearTimeout(tid);
       }
     };
 
@@ -1164,6 +1174,21 @@ class MainApp {
       if (this.hasOpenModal()) {
         if (this.engine && typeof this.engine.resetInputState === 'function') {
           this.engine.resetInputState();
+        }
+        if (e.key === 'Enter' && (!window.RPGDialog || !window.RPGDialog.isOpen)) {
+          const nextPairs = [
+            { modalId: 'modal-field-battle', btnId: 'btn-battle-next-turn' },
+            { modalId: 'modal-boss-raid', btnId: 'btn-raid-next-turn' }
+          ];
+          for (const pair of nextPairs) {
+            const mEl = document.getElementById(pair.modalId);
+            const nBtn = document.getElementById(pair.btnId);
+            if (mEl && !mEl.classList.contains('hidden') && nBtn && !nBtn.classList.contains('hidden') && !nBtn.disabled) {
+              e.preventDefault();
+              nBtn.click();
+              return;
+            }
+          }
         }
         return;
       }
@@ -3132,6 +3157,8 @@ class MainApp {
       this.showToast(`💧 [빗물 웅덩이 보물 획득!] ${rewardLine}`, 'success');
     };
 
+    const openedWeather = window.CampusWeather.getCurrent();
+    const openedCycleId = openedWeather && openedWeather.cycleId;
     const puddleTitle = `💧 반짝이는 빗물 웅덩이 (${puddle.label || '운동장'})`;
     let granted = false;
     this.openAdventureQuizModal({
@@ -3143,6 +3170,11 @@ class MainApp {
       successFeedback: '💧 ✨ 정답입니다! 반짝이는 빗물 웅덩이 속 보물을 발견했습니다!\n(남은 소나기 보물은 상단 날씨 아이콘에서 확인할 수 있습니다)',
       onSolved: () => {
         if (granted) return;
+        const curWeather = window.CampusWeather ? window.CampusWeather.getCurrent() : null;
+        if (!curWeather || curWeather.id !== 'rain' || curWeather.cycleId !== openedCycleId) {
+          this.showToast('🌦️ 소나기가 그치거나 날씨가 바뀌어 웅덩이가 사라졌습니다.', 'info');
+          return;
+        }
         granted = true;
         applyPuddleReward();
         const feedTextEl = document.getElementById('career-clue-feedback-text');
@@ -6141,13 +6173,7 @@ class MainApp {
     const btnCloseBossX = document.getElementById('btn-close-boss-x');
     if (btnCloseBossX) {
       btnCloseBossX.addEventListener('click', () => {
-        if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
-        this.modalBossRaid.classList.add('hidden');
-        if (this.bossTimerInterval) {
-          clearInterval(this.bossTimerInterval);
-          this.bossTimerInterval = null;
-        }
-        this.updateFallenBannerUI();
+        this.closeBossRaidModal({ resetMechanics: false });
       });
     }
 
@@ -6500,10 +6526,11 @@ class MainApp {
     // 3. 이미 최대 체력인 경우 회복 불필요
     if (this.playerData.hp >= this.playerData.maxHp) return;
 
-    // 4. 보스전 중에는 시간끌기 꼼수 방지를 위해 회복 정지 (보스 레이드 창이 열려있거나 1학년 2반 보스 교실인 경우)
+    // 4. 전투 중에는 시간끌기 꼼수 방지를 위해 회복 정지 (보스 레이드 · 1학년 2반 보스 교실 · 1:1 필드 배틀 중)
     const isBossRaidOpen = this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden');
+    const isFieldBattleOpen = this.modalFieldBattle && !this.modalFieldBattle.classList.contains('hidden');
     const isInBossRoom = this.engine && this.engine.player && this.engine.player.room === 'room_702';
-    if (isBossRaidOpen || isInBossRoom) return;
+    if (isBossRaidOpen || isFieldBattleOpen || isInBossRoom) return;
 
     // 5. 체력 자연 회복 및 UI 동기화 (메딕 직업은 3초당 3 HP 회복 + 별똥별 밤하늘 5배)
     const baseRegen = (this.playerData.job === 'doctor' || this.playerData.job === 'medic') ? 3 : 1;
@@ -6667,6 +6694,16 @@ class MainApp {
   usePotion(itemId = 'item_hp_potion') {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
       this.showToast('💀 기절한 상태에서는 스스로 물약을 마실 수 없습니다!', 'error');
+      return false;
+    }
+    if (
+      this.modalBossRaid &&
+      !this.modalBossRaid.classList.contains('hidden') &&
+      window.BattleMechanics &&
+      typeof window.BattleMechanics.isRaidPotionSealed === 'function' &&
+      window.BattleMechanics.isRaidPotionSealed()
+    ) {
+      this.showToast('🌀 집중 방해로 물약이 봉인되어 있습니다!', 'warning');
       return false;
     }
 
@@ -7146,6 +7183,60 @@ class MainApp {
   // =========================================================================
   // SEASON 1 BOSS RAID SYSTEM (1학년 2반 보스 레이드 & 교사 이벤트 연동)
   // =========================================================================
+  getActiveRaidConfig() {
+    return this.activeRaidConfig || window.BOSS_CONFIG || {};
+  }
+
+  startBossTimerLoop() {
+    if (this.bossTimerInterval) clearInterval(this.bossTimerInterval);
+    this.bossTimerInterval = setInterval(() => {
+      if (this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+        this.updateBossRaidTimerOnly();
+      } else {
+        clearInterval(this.bossTimerInterval);
+        this.bossTimerInterval = null;
+      }
+    }, 500);
+  }
+
+  closeBossRaidModal({ resetMechanics = false } = {}) {
+    if (this._raidNextCooldownTimer) {
+      clearTimeout(this._raidNextCooldownTimer);
+      this._raidNextCooldownTimer = null;
+    }
+    if (window.BattleMechanics) {
+      if (resetMechanics) {
+        this._persistedCoopSeal = null;
+        window.BattleMechanics.resetBattle('raid');
+      } else {
+        const cfg = this.getActiveRaidConfig();
+        const turnCtx = typeof window.BattleMechanics.getBossTurnContext === 'function'
+          ? window.BattleMechanics.getBossTurnContext()
+          : null;
+        if (cfg && cfg.mode === 'coop' && turnCtx && turnCtx.potionSealTurns > 0) {
+          this._persistedCoopSeal = {
+            startedAt: cfg.startedAt || 0,
+            turns: turnCtx.potionSealTurns
+          };
+        }
+        window.BattleMechanics.clearParryTimer('raid');
+      }
+    }
+    if (resetMechanics) {
+      this.activeRaidConfig = null;
+    }
+    if (this.modalBossRaid) {
+      this.modalBossRaid.classList.add('hidden');
+    }
+    if (this.bossTimerInterval) {
+      clearInterval(this.bossTimerInterval);
+      this.bossTimerInterval = null;
+    }
+    if (typeof this.updateFallenBannerUI === 'function') {
+      this.updateFallenBannerUI();
+    }
+  }
+
   async openBossRaid(bossData) {
     this.recalcCombatStats();
 
@@ -7161,12 +7252,11 @@ class MainApp {
       const startLeatherGolemRaidWithScroll = (useWeaknessScroll) => {
         const finalHp = useWeaknessScroll ? 200 : 2000;
         const finalDef = useWeaknessScroll ? 5 : 14;
-        window.BOSS_CONFIG = {
-          ...window.BOSS_CONFIG,
+        this.activeRaidConfig = {
           name: '🪵 가죽 골렘',
           title: '1-2반 1:1 솔로 상시 토벌',
           level: 10,
-          mode: 'solo', // 무조건 1:1 솔로 레이드로 고정
+          mode: 'solo', // 무조건 1:1 솔로 레이드로 고정 (전역 window.BOSS_CONFIG 미오염)
           unitFilter: 'ALL',
           maxHp: finalHp,
           currentHp: finalHp,
@@ -7204,30 +7294,21 @@ class MainApp {
           logEl.innerHTML = '';
         }
 
-        this.updateBossRaidUI();
         if (window.BattleMechanics) {
           window.BattleMechanics.resetBattle('raid');
           if (typeof window.BattleMechanics.configureBossRaid === 'function') {
             window.BattleMechanics.configureBossRaid({
-              name: window.BOSS_CONFIG.name,
-              maxHp: window.BOSS_CONFIG.maxHp,
+              name: this.activeRaidConfig.name,
+              maxHp: this.activeRaidConfig.maxHp,
               totalHealed: 0,
-              maxHealCap: Math.round((window.BOSS_CONFIG.maxHp || 2000) * 0.50)
+              maxHealCap: Math.round((this.activeRaidConfig.maxHp || 2000) * 0.50)
             });
           }
         }
+        this.updateBossRaidUI();
         this.loadNextBossQuestion();
         this.modalBossRaid.classList.remove('hidden');
-
-        if (this.bossTimerInterval) clearInterval(this.bossTimerInterval);
-        this.bossTimerInterval = setInterval(() => {
-          if (this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
-            this.updateBossRaidTimerOnly();
-          } else {
-            clearInterval(this.bossTimerInterval);
-            this.bossTimerInterval = null;
-          }
-        }, 500);
+        this.startBossTimerLoop();
       };
 
       const hasWeaknessScroll = this.hasItem('item_golem_weakness_scroll') || (this.playerData && this.playerData.inventory && this.playerData.inventory['item_golem_weakness_scroll'] > 0);
@@ -7285,8 +7366,7 @@ class MainApp {
 
     if (isSoloRaid && isDragonRaid) {
       const baseHp = (bossData && bossData.maxHp) || 5000;
-      window.BOSS_CONFIG = {
-        ...window.BOSS_CONFIG,
+      this.activeRaidConfig = {
         name: '🐲 고대 청동 드래곤',
         level: (bossData && bossData.level) || 15,
         mode: 'solo',
@@ -7300,23 +7380,29 @@ class MainApp {
         isWeakened: false,
         expiresAt: Date.now() + 180 * 1000
       };
+    } else {
+      this.activeRaidConfig = {
+        ...window.BOSS_CONFIG,
+        mode: window.BOSS_CONFIG.active ? (window.BOSS_CONFIG.mode || 'coop') : 'solo'
+      };
     }
 
+    const raidCfg = this.getActiveRaidConfig();
     if (this.bossState.currentHp <= 0 || isSoloRaid) {
-      this.bossState.currentHp = window.BOSS_CONFIG.maxHp;
+      this.bossState.currentHp = raidCfg.maxHp;
     }
-    this.bossState.maxHp = window.BOSS_CONFIG.maxHp;
+    this.bossState.maxHp = raidCfg.maxHp;
     this.bossState.hasAttacked = false;
     this.bossState.damageDealt = 0;
 
-    const modeTag = window.BOSS_CONFIG.mode === 'coop' ? '협동 레이드' : '1:1 솔로 레이드';
-    document.getElementById('boss-raid-title').innerText = `${window.BOSS_CONFIG.name} [${modeTag}]`;
-    document.getElementById('boss-name-label').innerText = window.BOSS_CONFIG.name;
+    const modeTag = raidCfg.mode === 'coop' ? '협동 레이드' : '1:1 솔로 레이드';
+    document.getElementById('boss-raid-title').innerText = `${raidCfg.name} [${modeTag}]`;
+    document.getElementById('boss-name-label').innerText = raidCfg.name;
 
     // 전투창 상단 비책 발동 점등 알림
     const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
     if (weaknessBanner) {
-      if (window.BOSS_CONFIG.isWeakened) {
+      if (raidCfg.isWeakened) {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
         weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)';
@@ -7332,42 +7418,42 @@ class MainApp {
       logEl.innerHTML = '';
     }
 
-    this.updateBossRaidUI();
     if (window.BattleMechanics) {
       window.BattleMechanics.resetBattle('raid');
       if (typeof window.BattleMechanics.configureBossRaid === 'function') {
         window.BattleMechanics.configureBossRaid({
-          name: window.BOSS_CONFIG.name,
-          maxHp: window.BOSS_CONFIG.maxHp,
-          totalHealed: window.BOSS_CONFIG.totalHealed || 0,
-          maxHealCap: window.BOSS_CONFIG.maxHealCap || Math.round((window.BOSS_CONFIG.maxHp || 2000) * 0.50)
+          name: raidCfg.name,
+          maxHp: raidCfg.maxHp,
+          totalHealed: raidCfg.totalHealed || 0,
+          maxHealCap: raidCfg.maxHealCap || Math.round((raidCfg.maxHp || 2000) * 0.50)
         });
       }
+      if (
+        raidCfg.mode === 'coop' &&
+        this._persistedCoopSeal &&
+        this._persistedCoopSeal.startedAt === (raidCfg.startedAt || 0) &&
+        this._persistedCoopSeal.turns > 0
+      ) {
+        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns);
+      }
     }
+    this.updateBossRaidUI();
     this.loadNextBossQuestion();
     this.modalBossRaid.classList.remove('hidden');
-
-    if (this.bossTimerInterval) clearInterval(this.bossTimerInterval);
-    this.bossTimerInterval = setInterval(() => {
-      if (this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
-        this.updateBossRaidTimerOnly();
-      } else {
-        clearInterval(this.bossTimerInterval);
-        this.bossTimerInterval = null;
-      }
-    }, 500);
+    this.startBossTimerLoop();
   }
 
   updateBossRaidTimerOnly() {
     const timerText = document.getElementById('boss-raid-timer-text');
     const timerBar = document.getElementById('boss-raid-timer-bar');
     if (!timerText) return;
-    if (window.BOSS_CONFIG && window.BOSS_CONFIG.expiresAt) {
-      const remainingMs = Math.max(0, window.BOSS_CONFIG.expiresAt - Date.now());
+    const raidCfg = this.getActiveRaidConfig();
+    if (raidCfg && raidCfg.expiresAt) {
+      const remainingMs = Math.max(0, raidCfg.expiresAt - Date.now());
       const totalSec = Math.floor(remainingMs / 1000);
       const min = Math.floor(totalSec / 60);
       const sec = totalSec % 60;
-      timerText.innerText = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      timerText.innerText = `⏱️ 남은 시간: ${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
       if (timerBar) {
         if (totalSec <= 30) {
           timerBar.classList.add('urgent');
@@ -7375,21 +7461,22 @@ class MainApp {
           timerBar.classList.remove('urgent');
         }
       }
+      if (raidCfg.mode === 'solo' && remainingMs <= 0 && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+        this.closeBossRaidModal({ resetMechanics: true });
+        if (window.AudioManager) window.AudioManager.playHit();
+        this.showGameDialog('솔로 레이드 시간 초과', '3분 제한 시간이 초과되어 보스전에서 물러났습니다!', '⏳');
+      }
     } else {
-      timerText.innerText = '03:00';
+      timerText.innerText = '⏱️ 남은 시간: 03:00';
       if (timerBar) timerBar.classList.remove('urgent');
     }
   }
 
   onBossRaidTimeout(data) {
-    if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
-    if (this.modalBossRaid) {
-      this.modalBossRaid.classList.add('hidden');
+    if (this.activeRaidConfig && this.activeRaidConfig.mode === 'solo' && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+      return;
     }
-    if (this.bossTimerInterval) {
-      clearInterval(this.bossTimerInterval);
-      this.bossTimerInterval = null;
-    }
+    this.closeBossRaidModal({ resetMechanics: true });
     if (window.AudioManager) {
       window.AudioManager.playHit();
     }
@@ -7401,10 +7488,17 @@ class MainApp {
   }
 
   onBossRaidWiped(data) {
+    if (this.activeRaidConfig && this.activeRaidConfig.mode === 'solo' && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+      return;
+    }
+    this._persistedCoopSeal = null;
     if (window.AudioManager) {
       window.AudioManager.playHit();
     }
     this.bossState.currentHp = this.bossState.maxHp;
+    if (window.BattleMechanics && typeof window.BattleMechanics.syncBossHealCap === 'function') {
+      window.BattleMechanics.syncBossHealCap({ totalHealed: 0 });
+    }
     this.updateBossRaidUI();
     const logEl = document.getElementById('raid-battle-log');
     if (logEl) {
@@ -7438,8 +7532,19 @@ class MainApp {
         this.engine.dragonFx.landingReady = true;
       }
     }
-    this.bossState.maxHp = state.maxHp || 3000;
-    this.bossState.currentHp = state.currentHp !== undefined ? state.currentHp : this.bossState.maxHp;
+    const isSoloOpen = !!(
+      this.activeRaidConfig &&
+      this.activeRaidConfig.mode === 'solo' &&
+      this.modalBossRaid &&
+      !this.modalBossRaid.classList.contains('hidden')
+    );
+    if (!isSoloOpen) {
+      this.bossState.maxHp = state.maxHp || 3000;
+      this.bossState.currentHp = state.currentHp !== undefined ? state.currentHp : this.bossState.maxHp;
+      if (this.activeRaidConfig && this.activeRaidConfig.mode === 'coop') {
+        this.activeRaidConfig = { ...this.activeRaidConfig, ...state };
+      }
+    }
 
 // 1학년 2반은 가죽 골렘 상시 토벌로 완전 분리 유지 (교사 협동 레이드와 비연동)
 
@@ -7448,7 +7553,7 @@ class MainApp {
       if (state.active) {
         badge.style.background = '#991b1b';
         badge.style.color = '#fef08a';
-        badge.innerText = `🔥 레이드 진행중 (HP ${this.bossState.currentHp} / ${this.bossState.maxHp})`;
+        badge.innerText = `🔥 레이드 진행중 (HP ${state.currentHp !== undefined ? state.currentHp : (state.maxHp || 3000)} / ${state.maxHp || 3000})`;
       } else {
         badge.style.background = '#334155';
         badge.style.color = '#cbd5e1';
@@ -7456,9 +7561,9 @@ class MainApp {
       }
     }
 
-    if (!this.modalBossRaid.classList.contains('hidden')) {
+    if (!isSoloOpen && !this.modalBossRaid.classList.contains('hidden')) {
       if (!state.active) {
-        this.modalBossRaid.classList.add('hidden');
+        this.closeBossRaidModal({ resetMechanics: true });
       } else {
         if (window.BattleMechanics && typeof window.BattleMechanics.syncBossHealCap === 'function' && state.totalHealed !== undefined) {
           window.BattleMechanics.syncBossHealCap(state);
@@ -7470,24 +7575,35 @@ class MainApp {
 
   onBossRaidHpSync(data) {
     if (!data) return;
-    // 1:1 솔로 가죽 골렘 진행 중에는 협동 레이드 HP 동기화 패킷 무시
-    if (window.BOSS_CONFIG && window.BOSS_CONFIG.mode === 'solo' && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
-      return;
-    }
     window.BOSS_CONFIG.currentHp = data.currentHp;
     window.BOSS_CONFIG.maxHp = data.maxHp;
     if (data.totalHealed !== undefined) window.BOSS_CONFIG.totalHealed = data.totalHealed;
     if (data.maxHealCap !== undefined) window.BOSS_CONFIG.maxHealCap = data.maxHealCap;
-    this.bossState.currentHp = data.currentHp;
-    this.bossState.maxHp = data.maxHp;
-
-    if (window.BattleMechanics && typeof window.BattleMechanics.syncBossHealCap === 'function' && data.totalHealed !== undefined) {
-      window.BattleMechanics.syncBossHealCap(data);
-    }
 
     const badge = document.getElementById('admin-boss-status-badge');
     if (badge && window.BOSS_CONFIG.active) {
-      badge.innerText = `🔥 레이드 진행중 (HP ${this.bossState.currentHp} / ${this.bossState.maxHp})`;
+      badge.innerText = `🔥 레이드 진행중 (HP ${data.currentHp} / ${data.maxHp})`;
+    }
+
+    const isSoloOpen = !!(
+      this.activeRaidConfig &&
+      this.activeRaidConfig.mode === 'solo' &&
+      this.modalBossRaid &&
+      !this.modalBossRaid.classList.contains('hidden')
+    );
+    if (isSoloOpen) return;
+
+    this.bossState.currentHp = data.currentHp;
+    this.bossState.maxHp = data.maxHp;
+    if (this.activeRaidConfig) {
+      this.activeRaidConfig.currentHp = data.currentHp;
+      this.activeRaidConfig.maxHp = data.maxHp;
+      if (data.totalHealed !== undefined) this.activeRaidConfig.totalHealed = data.totalHealed;
+      if (data.maxHealCap !== undefined) this.activeRaidConfig.maxHealCap = data.maxHealCap;
+    }
+
+    if (window.BattleMechanics && typeof window.BattleMechanics.syncBossHealCap === 'function' && data.totalHealed !== undefined) {
+      window.BattleMechanics.syncBossHealCap(data);
     }
 
     if (!this.modalBossRaid.classList.contains('hidden')) {
@@ -7499,12 +7615,20 @@ class MainApp {
   }
 
   onBossRaidCleared(data) {
-    if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
-    if (this.bossTimerInterval) {
-      clearInterval(this.bossTimerInterval);
-      this.bossTimerInterval = null;
+    const isSoloClear = !!(data && data.isSoloClear);
+    const isSoloOpen = !!(
+      this.activeRaidConfig &&
+      this.activeRaidConfig.mode === 'solo' &&
+      this.modalBossRaid &&
+      !this.modalBossRaid.classList.contains('hidden')
+    );
+    if (!isSoloClear && isSoloOpen) {
+      // 솔로 골렘 진행 중 타 구역 협동 레이드 클리어 시 솔로 전투 유지 및 무임승차 보상 차단
+      if (window.BOSS_CONFIG) window.BOSS_CONFIG.active = false;
+      return;
     }
-    if (!data || !data.isSoloClear) {
+    this.closeBossRaidModal({ resetMechanics: true });
+    if (!isSoloClear) {
       window.BOSS_CONFIG.active = false;
     }
     const bName = data.bossName || window.BOSS_CONFIG.name || '';
@@ -7518,15 +7642,12 @@ class MainApp {
       (this.bossState && (this.bossState.damageDealt > 0 || this.bossState.hasAttacked))
     );
 
-    const isModalOpen = !this.modalBossRaid.classList.contains('hidden');
     const isInBossRoom = this.engine && this.engine.player && this.engine.player.room === 'room_702';
-    const isInPlayground = this.engine && this.engine.player && this.engine.player.room === 'playground';
 
     // 1차 관문 보스(가죽 골렘): 반드시 직접 레이드에 참가하여 유효 공격을 가한 학생만 엘리베이터 해금 & 보상 수령!
     if (bName.includes('골렘') || bName.includes('golem')) {
       if (!hasParticipated) {
-        if (isModalOpen || isInBossRoom) {
-          this.modalBossRaid.classList.add('hidden');
+        if (isInBossRoom) {
           this.showGameDialog(
             '가죽 골렘 토벌 알림',
             '급우들이 1차 관문 보스 [가죽 골렘]을 격파했습니다!\n\n※ 직접 골렘 레이드에 참가하여 1회 이상 유효 타격을 입혀야 중앙 엘리베이터 점검이 완료되어 운동장으로 갈 수 있습니다.\n(참가하지 못한 학생은 1학년 2반에서 언제든 다시 골렘 레이드에 도전할 수 있습니다!)',
@@ -7537,7 +7658,7 @@ class MainApp {
       }
     }
 
-    if (hasParticipated || isModalOpen) {
+    if (hasParticipated) {
       const cw = window.CampusWeather;
       const wGoldMult = (cw && typeof cw.getGoldMult === 'function') ? cw.getGoldMult() : 1;
       const wExpMult = (cw && typeof cw.getExpMult === 'function') ? cw.getExpMult() : 1;
@@ -7811,8 +7932,9 @@ class MainApp {
     if (bossHpText) bossHpText.innerText = `HP ${this.bossState.currentHp.toLocaleString()} / ${this.bossState.maxHp.toLocaleString()}`;
 
     const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
+    const raidCfg = this.getActiveRaidConfig();
     if (weaknessBanner) {
-      if (window.BOSS_CONFIG && window.BOSS_CONFIG.isWeakened) {
+      if (raidCfg && raidCfg.isWeakened) {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
         weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)';
@@ -7864,6 +7986,9 @@ class MainApp {
     }
 
     this.updateBossRaidTimerOnly();
+    if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
+      window.BattleMechanics.renderBar('raid');
+    }
   }
 
   updateCombatPotionButtons(prefix) {
@@ -7894,12 +8019,17 @@ class MainApp {
   }
 
   loadNextBossQuestion() {
-    let uFilter = (window.BOSS_CONFIG.unitFilter && window.BOSS_CONFIG.unitFilter !== 'ALL' && window.BOSS_CONFIG.unitFilter !== 'AUTO')
-      ? window.BOSS_CONFIG.unitFilter
+    if (this._raidNextCooldownTimer) {
+      clearTimeout(this._raidNextCooldownTimer);
+      this._raidNextCooldownTimer = null;
+    }
+    const raidCfg = this.getActiveRaidConfig();
+    let uFilter = (raidCfg.unitFilter && raidCfg.unitFilter !== 'ALL' && raidCfg.unitFilter !== 'AUTO')
+      ? raidCfg.unitFilter
       : null;
 
     if (!uFilter) {
-      const bName = (window.BOSS_CONFIG.name || '').toLowerCase();
+      const bName = (raidCfg.name || '').toLowerCase();
       if (bName.includes('골렘') || bName.includes('golem') || bName.includes('드래곤') || bName.includes('dragon')) {
         // 골렘, 드래곤: 1~4단원 출제
         uFilter = ['1단원', '2단원', '3단원', '4단원'];
@@ -7944,7 +8074,13 @@ class MainApp {
       optionsEl.innerHTML = '';
     }
     const btnRaidNext = document.getElementById('btn-raid-next-turn');
-    if (btnRaidNext) btnRaidNext.classList.add('hidden');
+    if (btnRaidNext) {
+      btnRaidNext.classList.add('hidden');
+      btnRaidNext.disabled = false;
+      btnRaidNext.innerText = '다음 턴 ➔';
+      btnRaidNext.style.opacity = '1';
+      btnRaidNext.style.cursor = 'pointer';
+    }
 
     const bm = window.BattleMechanics;
     const turnPick = bm ? bm.pickTurnPattern('raid', uFilter, { disableParry: false }) : { type: 'mc4' };
@@ -7999,7 +8135,8 @@ class MainApp {
     this.bossState.hasAttacked = true;
     this.bossState.damageDealt = (this.bossState.damageDealt || 0) + myDmg;
 
-    if (window.BOSS_CONFIG.active && window.BOSS_CONFIG.mode === 'coop' && this.networkManager.socket) {
+    const raidCfg = this.getActiveRaidConfig();
+    if (raidCfg.active && raidCfg.mode === 'coop' && this.networkManager.socket) {
       this.networkManager.socket.emit('boss_raid_attack', { damage: myDmg });
       return false;
     }
@@ -8008,9 +8145,9 @@ class MainApp {
       this.updateBossRaidUI();
       this.bossState.currentHp = this.bossState.maxHp;
       this.onBossRaidCleared({
-        bossName: window.BOSS_CONFIG.name,
-        rewardGold: window.BOSS_CONFIG.rewardGold,
-        rewardExp: window.BOSS_CONFIG.rewardExp,
+        bossName: raidCfg.name,
+        rewardGold: raidCfg.rewardGold,
+        rewardExp: raidCfg.rewardExp,
         isSoloClear: true,
         participantIds: (this.networkManager && this.networkManager.socket) ? [this.networkManager.socket.id] : [],
         participantStudentIds: this.playerData.studentId ? [this.playerData.studentId] : []
@@ -8021,12 +8158,13 @@ class MainApp {
   }
 
   _computeBossBaseDamage() {
+    const raidCfg = this.getActiveRaidConfig();
     const cw = window.CampusWeather;
     const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
     const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
     const effAtk = Math.round(this.playerData.atk * wAtkMult);
     const effDef = Math.round(this.playerData.def * wDefMult);
-    let baseDmg = Math.max(5, effAtk - window.BOSS_CONFIG.def);
+    let baseDmg = Math.max(5, effAtk - (raidCfg.def || 0));
     if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
       baseDmg = Math.round(baseDmg * 1.10);
     }
@@ -8034,9 +8172,10 @@ class MainApp {
   }
 
   _applyBossWrongPenalty() {
+    const raidCfg = this.getActiveRaidConfig();
     const cw = window.CampusWeather;
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
-    let incomingDmg = this.playerData.isTeacher ? 0 : window.BOSS_CONFIG.atk;
+    let incomingDmg = this.playerData.isTeacher ? 0 : (raidCfg.atk || 35);
     const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
     if (incomingDmg > 0 && isMedic) {
       incomingDmg = Math.max(1, Math.round(incomingDmg * 0.9));
@@ -8100,6 +8239,10 @@ class MainApp {
     }
 
     const nextBtn = document.getElementById('btn-raid-next-turn');
+    if (this._raidNextCooldownTimer) {
+      clearTimeout(this._raidNextCooldownTimer);
+      this._raidNextCooldownTimer = null;
+    }
     if (nextBtn) {
       nextBtn.classList.remove('hidden');
       if (!isCorrect) {
@@ -8107,7 +8250,8 @@ class MainApp {
         nextBtn.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
         nextBtn.style.opacity = '0.5';
         nextBtn.style.cursor = 'not-allowed';
-        setTimeout(() => {
+        this._raidNextCooldownTimer = setTimeout(() => {
+          this._raidNextCooldownTimer = null;
           if (nextBtn) {
             nextBtn.disabled = false;
             nextBtn.innerText = '다음 턴 ➔';
@@ -8128,11 +8272,12 @@ class MainApp {
     if (turnCtx && turnCtx.healCapped) {
       return '🧪 회복 영창 발동 (누적 50% 상한 도달로 회복 없음)';
     }
-    if (window.BOSS_CONFIG && window.BOSS_CONFIG.active && window.BOSS_CONFIG.mode === 'coop' && this.networkManager && this.networkManager.socket) {
+    const raidCfg = this.getActiveRaidConfig();
+    if (raidCfg && raidCfg.active && raidCfg.mode === 'coop' && this.networkManager && this.networkManager.socket) {
       this.networkManager.socket.emit('boss_raid_heal');
       return '🧪 저지 실패! 보스 HP 회복 영창 발동! (+2%)';
     }
-    const maxHp = Math.max(50, this.bossState.maxHp || window.BOSS_CONFIG.maxHp || 2000);
+    const maxHp = Math.max(50, this.bossState.maxHp || raidCfg.maxHp || 2000);
     const cap = (turnCtx && turnCtx.bossHealCap) || Math.round(maxHp * 0.50);
     const healedSoFar = (turnCtx && turnCtx.bossHealTotal) || 0;
     const remCap = Math.max(0, cap - healedSoFar);
@@ -8140,7 +8285,7 @@ class MainApp {
     const healAmt = Math.min(rawHeal, remCap, Math.max(0, maxHp - this.bossState.currentHp));
     if (healAmt > 0) {
       this.bossState.currentHp = Math.min(maxHp, this.bossState.currentHp + healAmt);
-      if (window.BOSS_CONFIG) window.BOSS_CONFIG.currentHp = this.bossState.currentHp;
+      if (this.activeRaidConfig) this.activeRaidConfig.currentHp = this.bossState.currentHp;
       if (bm && typeof bm.addLocalBossHeal === 'function') bm.addLocalBossHeal(healAmt);
       return `🧪 저지 실패! 보스가 <b>+${healAmt} HP</b> 회복했습니다!`;
     }
@@ -8299,7 +8444,8 @@ class MainApp {
   resolveBossMiniTurn(pattern, res) {
     if (!res) return;
     const logEl = document.getElementById('raid-battle-log');
-    const bossAtk = window.BOSS_CONFIG.atk;
+    const raidCfg = this.getActiveRaidConfig();
+    const bossAtk = raidCfg.atk || 35;
 
     if (pattern === 'ox_parry') {
       if (res.isCorrect) {
@@ -8383,7 +8529,8 @@ class MainApp {
     const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
 
-    const bossAtk = window.BOSS_CONFIG.atk;
+    const raidCfg = this.getActiveRaidConfig();
+    const bossAtk = raidCfg.atk || 35;
 
     if (isCorrect) {
       btnEl.classList.add('correct');
@@ -8445,6 +8592,17 @@ class MainApp {
   }
 
   closeFieldBattleModal() {
+    if (this._fieldNextCooldownTimer) {
+      clearTimeout(this._fieldNextCooldownTimer);
+      this._fieldNextCooldownTimer = null;
+    }
+    const btnNext = document.getElementById('btn-battle-next-turn');
+    if (btnNext) {
+      btnNext.disabled = false;
+      btnNext.innerText = '다음 턴 ➔';
+      btnNext.style.opacity = '1';
+      btnNext.style.cursor = 'pointer';
+    }
     if (window.BattleMechanics) window.BattleMechanics.resetBattle('field');
     if (window.ListeningTTS) {
       window.ListeningTTS.hideBar(document.getElementById('battle-listening-bar'));
@@ -8574,6 +8732,9 @@ class MainApp {
         cardEl.style.border = '2.5px solid #f97316';
       }
     }
+    if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
+      window.BattleMechanics.renderBar('field');
+    }
   }
 
   loadNextFieldBattleQuestion() {
@@ -8604,8 +8765,18 @@ class MainApp {
       optEl.classList.remove('battle-mini-options');
       optEl.innerHTML = '';
     }
+    if (this._fieldNextCooldownTimer) {
+      clearTimeout(this._fieldNextCooldownTimer);
+      this._fieldNextCooldownTimer = null;
+    }
     const btnNext = document.getElementById('btn-battle-next-turn');
-    if (btnNext) btnNext.classList.add('hidden');
+    if (btnNext) {
+      btnNext.classList.add('hidden');
+      btnNext.disabled = false;
+      btnNext.innerText = '다음 턴 ➔';
+      btnNext.style.opacity = '1';
+      btnNext.style.cursor = 'pointer';
+    }
 
     const bm = window.BattleMechanics;
     const disableParry = !!(mob && mob.hp <= Math.max(10, Math.round((mob.maxHp || 60) * 0.15)));
@@ -8735,6 +8906,10 @@ class MainApp {
       return;
     }
 
+    if (this._fieldNextCooldownTimer) {
+      clearTimeout(this._fieldNextCooldownTimer);
+      this._fieldNextCooldownTimer = null;
+    }
     const btnNext = document.getElementById('btn-battle-next-turn');
     if (btnNext) {
       btnNext.classList.remove('hidden');
@@ -8742,7 +8917,8 @@ class MainApp {
       btnNext.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
       btnNext.style.opacity = '0.5';
       btnNext.style.cursor = 'not-allowed';
-      setTimeout(() => {
+      this._fieldNextCooldownTimer = setTimeout(() => {
+        this._fieldNextCooldownTimer = null;
         if (btnNext) {
           btnNext.disabled = false;
           btnNext.innerText = '다음 턴 ➔';
@@ -8792,7 +8968,17 @@ class MainApp {
         }
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
-      if (btnNext) btnNext.classList.remove('hidden');
+      if (btnNext) {
+        if (this._fieldNextCooldownTimer) {
+          clearTimeout(this._fieldNextCooldownTimer);
+          this._fieldNextCooldownTimer = null;
+        }
+        btnNext.disabled = false;
+        btnNext.innerText = '다음 턴 ➔';
+        btnNext.style.opacity = '1';
+        btnNext.style.cursor = 'pointer';
+        btnNext.classList.remove('hidden');
+      }
     } else {
       if (window.AudioManager) window.AudioManager.playWrong();
       if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
@@ -8859,7 +9045,17 @@ class MainApp {
         logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
-      if (btnNext) btnNext.classList.remove('hidden');
+      if (btnNext) {
+        if (this._fieldNextCooldownTimer) {
+          clearTimeout(this._fieldNextCooldownTimer);
+          this._fieldNextCooldownTimer = null;
+        }
+        btnNext.disabled = false;
+        btnNext.innerText = '다음 턴 ➔';
+        btnNext.style.opacity = '1';
+        btnNext.style.cursor = 'pointer';
+        btnNext.classList.remove('hidden');
+      }
     } else {
       btnEl.classList.add('wrong');
       allBtns.forEach(b => {
@@ -9270,21 +9466,14 @@ class MainApp {
   }
 
   respawnAtHallway() {
-    if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
     this.playerData.isFallen = false;
     this.engine.player.isFallen = false;
     this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.15));
     this.updateHpBar();
     this.updateBossRaidUI();
 
-    // Close Boss Raid Modal
-    if (this.modalBossRaid) {
-      this.modalBossRaid.classList.add('hidden');
-    }
-    if (this.bossTimerInterval) {
-      clearInterval(this.bossTimerInterval);
-      this.bossTimerInterval = null;
-    }
+    // Close Boss Raid Modal cleanly
+    this.closeBossRaidModal({ resetMechanics: true });
 
     // Warp player to 7th floor hallway center (15*32, 10*32)
     if (this.engine) {
@@ -9407,13 +9596,7 @@ class MainApp {
         this.closeFieldBattleModal();
       }
       // Close active boss raid modal if in raid
-      if (this.modalBossRaid) {
-        this.modalBossRaid.classList.add('hidden');
-      }
-      if (this.bossTimerInterval) {
-        clearInterval(this.bossTimerInterval);
-        this.bossTimerInterval = null;
-      }
+      this.closeBossRaidModal({ resetMechanics: true });
 
       // Play teleport sound
       if (window.AudioManager) {
@@ -9539,11 +9722,7 @@ class MainApp {
     this.closeTeleportModal();
     if (this.modalInventory) this.modalInventory.classList.add('hidden');
     if (this.closeFieldBattleModal) this.closeFieldBattleModal();
-    if (this.modalBossRaid) this.modalBossRaid.classList.add('hidden');
-    if (this.bossTimerInterval) {
-      clearInterval(this.bossTimerInterval);
-      this.bossTimerInterval = null;
-    }
+    this.closeBossRaidModal({ resetMechanics: true });
 
     // 사운드
     if (window.AudioManager) {
@@ -9929,10 +10108,21 @@ class MainApp {
     }
 
     // Ensure boss raid window is open and load next turn
-    if (window.BOSS_CONFIG && window.BOSS_CONFIG.active) {
+    const activeCfg = this.getActiveRaidConfig();
+    if (activeCfg && activeCfg.active) {
+      if (!this.activeRaidConfig && window.BOSS_CONFIG && window.BOSS_CONFIG.active) {
+        this.activeRaidConfig = {
+          mode: 'coop',
+          ...window.BOSS_CONFIG
+        };
+        if (window.BattleMechanics) {
+          window.BattleMechanics.configureRaid(this.activeRaidConfig);
+        }
+      }
       if (this.modalBossRaid) {
         this.modalBossRaid.classList.remove('hidden');
       }
+      this.startBossTimerLoop();
       this.loadNextBossQuestion();
     }
   }
@@ -14596,6 +14786,10 @@ class MainApp {
       clearInterval(this.keepAliveInterval);
       this.keepAliveInterval = null;
     }
+    if (this.hpRegenInterval) {
+      clearInterval(this.hpRegenInterval);
+      this.hpRegenInterval = null;
+    }
     if (this.networkManager && this.networkManager.socket) {
       try { this.networkManager.socket.disconnect(); } catch (_) {}
     }
@@ -14607,6 +14801,7 @@ class MainApp {
       this.updateServerGateUI();
     }
     if (this.modalLogin) this.modalLogin.classList.remove('hidden');
+    this.initServerStatusMonitor();
     const startBtn = document.getElementById('btn-start-game');
     if (startBtn) {
       startBtn.disabled = false;
