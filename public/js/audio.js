@@ -57,7 +57,7 @@ class AudioManager {
     const btn = document.getElementById('btn-toggle-sound');
     if (btn) {
       btn.innerText = this.muted ? '🔇' : '🔊';
-      btn.title = this.muted ? '소리 켜기' : '소리 끄기';
+      btn.title = this.muted ? '소리 켜기 (V)' : '소리 끄기 (V)';
     }
   }
 

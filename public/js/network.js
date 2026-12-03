@@ -617,7 +617,12 @@ class NetworkManager {
   initChatEvents() {
     this.btnSendChat.addEventListener('click', () => this.sendChatMessage());
     this.chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') this.sendChatMessage();
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.sendChatMessage();
+        this.chatInput.blur();
+      }
     });
 
     // Quick Phrases

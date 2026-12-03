@@ -1118,12 +1118,17 @@ class MainApp {
     });
 
     window.addEventListener('keydown', (e) => {
-      // [ESC] 키로 모든 활성 모달 / 팝업 즉시 닫기
+      // [ESC] 키로 모든 활성 모달 / 팝업 즉시 닫기 (전체화면 상태에서는 ESC 전파 차단)
       if (e.key === 'Escape') {
         if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
           document.activeElement.blur();
         }
         if (this.closeTopModal()) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (this.isFullscreenActive()) {
           e.preventDefault();
           e.stopPropagation();
           return;
@@ -1139,6 +1144,57 @@ class MainApp {
       if (peModal && !peModal.classList.contains('hidden')) return;
       const uphillModal = document.getElementById('modal-uphill-rush');
       if (uphillModal && !uphillModal.classList.contains('hidden')) return;
+
+      const lowerKey = typeof e.key === 'string' ? e.key.toLowerCase() : '';
+      const isLoggedIn = !this.modalLogin || this.modalLogin.classList.contains('hidden');
+
+      // 글로벌/메뉴 단축키 (F: 전체화면, V: 음소거, I: 가방, E: 장비창, M: 지도, G: 매뉴얼, K: 백과사전)
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        if (e.code === 'KeyF' || lowerKey === 'f') {
+          e.preventDefault();
+          this.toggleFullscreen();
+          return;
+        }
+        if (e.code === 'KeyV' || lowerKey === 'v') {
+          if (window.AudioManager && typeof window.AudioManager.toggleMute === 'function') {
+            e.preventDefault();
+            window.AudioManager.toggleMute();
+            return;
+          }
+        }
+        if (isLoggedIn) {
+          if (e.code === 'KeyI' || lowerKey === 'i') {
+            if (this.toggleShortcutMenuModal('modal-inventory', () => this.openInventory())) {
+              e.preventDefault();
+              return;
+            }
+          }
+          if (e.code === 'KeyE' || lowerKey === 'e') {
+            if (this.toggleShortcutMenuModal('modal-equipment', () => this.openEquipmentModal())) {
+              e.preventDefault();
+              return;
+            }
+          }
+          if (e.code === 'KeyM' || lowerKey === 'm') {
+            if (this.toggleShortcutMenuModal('modal-campus-map', () => this.openCampusMapModal())) {
+              e.preventDefault();
+              return;
+            }
+          }
+          if (e.code === 'KeyG' || lowerKey === 'g') {
+            if (this.toggleShortcutMenuModal('modal-roadmap', () => this.openRoadmapModal())) {
+              e.preventDefault();
+              return;
+            }
+          }
+          if (e.code === 'KeyK' || lowerKey === 'k') {
+            if (this.toggleShortcutMenuModal('modal-codex', () => this.openCodexModal())) {
+              e.preventDefault();
+              return;
+            }
+          }
+        }
+      }
 
       // 1~4 숫자 키로 퀴즈 / 배틀 / 레이드 선택지 즉시 선택
       if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4')) {
@@ -1198,34 +1254,6 @@ class MainApp {
         return;
       }
 
-      // 단축키 (I: 가방, C: 제작, M: 로드맵)
-      const isLoggedIn = !this.modalLogin || this.modalLogin.classList.contains('hidden');
-      if (isLoggedIn && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (e.key === 'i' || e.key === 'I') {
-          e.preventDefault();
-          if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) {
-            this.modalInventory.classList.add('hidden');
-          } else {
-            this.openInventory();
-          }
-          return;
-        }
-        if (e.key === 'c' || e.key === 'C') {
-          e.preventDefault();
-          if (this.craftingManager && typeof this.craftingManager.open === 'function') {
-            this.craftingManager.open();
-          }
-          return;
-        }
-        if (e.key === 'm' || e.key === 'M') {
-          e.preventDefault();
-          if (typeof this.openRoadmapModal === 'function') {
-            this.openRoadmapModal();
-          }
-          return;
-        }
-      }
-
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') this.engine.setDirectionInput('up', true);
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') this.engine.setDirectionInput('down', true);
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.engine.setDirectionInput('left', true);
@@ -1238,12 +1266,21 @@ class MainApp {
           window.BrawlBall.trySuper();
         }
       }
-      if (e.key === ' ' || e.key === 'Enter') {
+      if (e.key === ' ') {
         e.preventDefault();
         if (window.BrawlBall && window.BrawlBall.tryKick()) {
           return;
         }
         this.engine.interact();
+      } else if (e.key === 'Enter' && !e.isComposing && !e.repeat && isLoggedIn) {
+        const chatInput = document.getElementById('chat-input');
+        if (chatInput && !chatInput.disabled) {
+          e.preventDefault();
+          if (this.engine && typeof this.engine.resetInputState === 'function') {
+            this.engine.resetInputState();
+          }
+          chatInput.focus();
+        }
       }
     });
 
@@ -1278,6 +1315,105 @@ class MainApp {
     };
 
     window.addEventListener('resize', () => this.engine.resize());
+  }
+
+  isFullscreenActive() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  lockFullscreenEscapeKey() {
+    try {
+      if (navigator && navigator.keyboard && typeof navigator.keyboard.lock === 'function') {
+        Promise.resolve(navigator.keyboard.lock(['Escape'])).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  unlockFullscreenEscapeKey() {
+    try {
+      if (navigator && navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
+        navigator.keyboard.unlock();
+      }
+    } catch (e) {}
+  }
+
+  requestFullscreenSafe() {
+    try {
+      const docEl = document.documentElement;
+      if (docEl.requestFullscreen) {
+        Promise.resolve(docEl.requestFullscreen())
+          .then(() => this.lockFullscreenEscapeKey())
+          .catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen();
+        this.lockFullscreenEscapeKey();
+      } else if (docEl.mozRequestFullScreen) {
+        docEl.mozRequestFullScreen();
+        this.lockFullscreenEscapeKey();
+      } else if (docEl.msRequestFullscreen) {
+        docEl.msRequestFullscreen();
+        this.lockFullscreenEscapeKey();
+      }
+    } catch (e) {}
+  }
+
+  exitFullscreenSafe() {
+    this.unlockFullscreenEscapeKey();
+    try {
+      if (document.exitFullscreen) {
+        Promise.resolve(document.exitFullscreen()).catch(() => {});
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.mozCancelFullScreen) {
+        document.mozCancelFullScreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+    } catch (e) {}
+  }
+
+  toggleFullscreen() {
+    if (this.isFullscreenActive()) {
+      this.exitFullscreenSafe();
+    } else {
+      this.requestFullscreenSafe();
+    }
+  }
+
+  toggleShortcutMenuModal(targetModalId, openFn) {
+    if (window.RPGDialog && window.RPGDialog.isOpen) return false;
+    const switchableIds = new Set([
+      'modal-inventory',
+      'modal-equipment',
+      'modal-campus-map',
+      'modal-roadmap',
+      'modal-codex'
+    ]);
+    const openModals = Array.from(document.querySelectorAll('.modal-overlay:not(.hidden)'));
+    if (openModals.some(m => !switchableIds.has(m.id))) {
+      return false;
+    }
+
+    const wasOpen = openModals.some(m => m.id === targetModalId);
+    openModals.forEach(m => m.classList.add('hidden'));
+
+    if (!wasOpen) {
+      if (this.engine && typeof this.engine.resetInputState === 'function') {
+        this.engine.resetInputState();
+      }
+      if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+        window.AudioManager.playSelect();
+      }
+      if (typeof openFn === 'function') {
+        openFn();
+      }
+    }
+    return true;
   }
 
   hasOpenModal() {
@@ -5153,9 +5289,14 @@ class MainApp {
     if (!alreadyReceived && !this.playerData.isTeacher) {
       this.openSoongsilGiftModal();
     } else {
-      alert(
-        `🐶 [마스코트 숭실이 - 조작법 가이드]\n\n"멍멍! 안녕! 나는 숭실중 마스코트 숭실이야! 🐾\n기본 조작법을 알려줄게!\n\n🎮 [이동 방법]\n• 키보드: WASD 키 또는 방향키\n• 태블릿: 화면 왼쪽 아래의 반투명 조이스틱 패드\n\n🟢 [상호작용 / 대화 / 입장]\n• 화면 우측 초록색 [SPACE] 버튼 터치!\n• 또는 키보드 Spacebar / Enter 키\n• 문, 책상, 게시판, 친구, 선생님 앞에서 SPACE를 눌러봐!"`
-      );
+      const page1 = `🐶 [마스코트 숭실이 - 기본 조작법 (1/2)]\n\n"멍멍! 안녕! 나는 숭실중 마스코트 숭실이야! 🐾\n기본 이동과 상호작용 방법을 알려줄게!\n\n🎮 [이동 & 달리기]\n• 키보드: WASD 키 또는 방향키 (Shift/B로 달리기)\n• 태블릿: 화면 왼쪽 아래 조이스틱 패드\n\n🟢 [상호작용 / 대화 / 입장]\n• 화면 우측 초록색 [SPACE] 버튼 터치 또는 Space 키\n• 문·책상·게시판·선생님·제단 앞에서 눌러봐!"`;
+      const page2 = `⌨️ [마스코트 숭실이 - 키보드 단축키 (2/2)]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 토글 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴\n\n💡 제작은 각 제작대와 역사관 제단에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
+      if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
+        window.RPGDialog.show('🐶 마스코트 숭실이', page1, '🐶');
+        window.RPGDialog.show('🐶 마스코트 숭실이', page2, '⌨️');
+      } else {
+        alert(`${page1}\n\n${page2}`);
+      }
     }
   }
 
@@ -5204,7 +5345,7 @@ class MainApp {
     if (window.AudioManager) window.AudioManager.playFanfare();
 
     alert(
-      `🎉 [숭실이의 입학 축하 선물 지급 완료!]\n\n숭실이가 준 [${chosenItem.icon} ${chosenItem.name}]을(를) 받았습니다!\n\n🎒 가방을 열어 터치하면 즉시 장착하여 전투력(공격력/방어력)을 올릴 수 있어 멍!`
+      `🎉 [숭실이의 입학 축하 선물 지급 완료!]\n\n숭실이가 준 [${chosenItem.icon} ${chosenItem.name}]을(를) 받았습니다!\n\n🎒 가방([I])을 열어 터치하면 즉시 장착해 공격력/방어력을 올릴 수 있어 멍!\n💡 단축키 팁: 가방[I] · 장비창[E] · 지도[M] · 매뉴얼[G] (궁금하면 나한테 다시 말 걸어 멍!)`
     );
   }
 
@@ -5429,36 +5570,6 @@ class MainApp {
     setTimeout(updatePreview, 60);
     setTimeout(updatePreview, 250);
 
-    // Tablet & Desktop Fullscreen Helper Functions
-    const requestFullscreenSafe = () => {
-      try {
-        const docEl = document.documentElement;
-        if (docEl.requestFullscreen) {
-          docEl.requestFullscreen().catch(() => {});
-        } else if (docEl.webkitRequestFullscreen) {
-          docEl.webkitRequestFullscreen();
-        } else if (docEl.mozRequestFullScreen) {
-          docEl.mozRequestFullScreen();
-        } else if (docEl.msRequestFullscreen) {
-          docEl.msRequestFullscreen();
-        }
-      } catch (e) {}
-    };
-
-    const exitFullscreenSafe = () => {
-      try {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        } else if (document.mozCancelFullScreen) {
-          document.mozCancelFullScreen();
-        } else if (document.msExitFullscreen) {
-          document.msExitFullscreen();
-        }
-      } catch (e) {}
-    };
-
     // 🚀 버전 갱신에 따른 1회성 자동 로컬스토리지 정리 (학생 데이터 일괄 초기화 요청 반영)
     try {
       const PURGE_KEY = 'soongsil_storage_purge_v215';
@@ -5478,7 +5589,7 @@ class MainApp {
       try {
         const checkFs = document.getElementById('check-auto-fullscreen');
         if (checkFs && checkFs.checked) {
-          requestFullscreenSafe();
+          this.requestFullscreenSafe();
         }
 
         const pwdInput = document.getElementById('input-teacher-pwd');
@@ -6079,26 +6190,28 @@ class MainApp {
     // Tablet & Desktop Fullscreen Toggle Button (상단 탭/주소창 숨기기)
     const btnToggleFs = document.getElementById('btn-toggle-fullscreen');
     const updateFsIcon = () => {
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+      const isFs = this.isFullscreenActive();
+      if (isFs) {
+        this.lockFullscreenEscapeKey();
+      } else {
+        this.unlockFullscreenEscapeKey();
+      }
       if (btnToggleFs) {
         btnToggleFs.innerHTML = isFs ? '🗗' : '⛶';
-        btnToggleFs.title = isFs ? '전체화면 종료' : '전체화면 (상단 탭/주소창 숨기기)';
+        btnToggleFs.title = isFs ? '전체화면 종료 (F)' : '전체화면 (F)';
       }
     };
 
     if (btnToggleFs) {
       btnToggleFs.addEventListener('click', () => {
-        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
-        if (!isFs) {
-          requestFullscreenSafe();
-        } else {
-          exitFullscreenSafe();
-        }
+        this.toggleFullscreen();
       });
     }
 
     document.addEventListener('fullscreenchange', updateFsIcon);
     document.addEventListener('webkitfullscreenchange', updateFsIcon);
+    document.addEventListener('mozfullscreenchange', updateFsIcon);
+    document.addEventListener('MSFullscreenChange', updateFsIcon);
 
     // Inventory Modal
     this.currentInvTab = 'all';
@@ -14419,13 +14532,14 @@ class MainApp {
     if (modal) modal.classList.add('hidden');
   }
 
-  openRoadmapModal() {
+  openRoadmapModal(defaultTab = 'steps') {
     const modal = document.getElementById('modal-roadmap');
     if (!modal) return;
     modal.classList.remove('hidden');
 
     this.currentRoadmapStep = this.currentRoadmapStep || 1;
     this.showRoadmapStep(this.currentRoadmapStep);
+    this.switchRoadmapTab(defaultTab === 'shortcuts' ? 'shortcuts' : 'steps');
 
     if (!this._roadmapModalInitialized) {
       this._roadmapModalInitialized = true;
@@ -14433,6 +14547,11 @@ class MainApp {
       if (btnCloseX) btnCloseX.addEventListener('click', () => modal.classList.add('hidden'));
       const btnClose = document.getElementById('btn-close-roadmap');
       if (btnClose) btnClose.addEventListener('click', () => modal.classList.add('hidden'));
+
+      const btnTabSteps = document.getElementById('btn-roadmap-tab-steps');
+      const btnTabShortcuts = document.getElementById('btn-roadmap-tab-shortcuts');
+      if (btnTabSteps) btnTabSteps.addEventListener('click', () => this.switchRoadmapTab('steps'));
+      if (btnTabShortcuts) btnTabShortcuts.addEventListener('click', () => this.switchRoadmapTab('shortcuts'));
 
       // Next / Prev button listeners
       const btnPrev = document.getElementById('btn-roadmap-prev');
@@ -14470,6 +14589,19 @@ class MainApp {
         });
       });
     }
+  }
+
+  switchRoadmapTab(tab = 'steps') {
+    const isShortcuts = (tab === 'shortcuts');
+    const btnSteps = document.getElementById('btn-roadmap-tab-steps');
+    const btnShortcuts = document.getElementById('btn-roadmap-tab-shortcuts');
+    const paneSteps = document.getElementById('roadmap-pane-steps');
+    const paneShortcuts = document.getElementById('roadmap-pane-shortcuts');
+
+    if (btnSteps) btnSteps.classList.toggle('active', !isShortcuts);
+    if (btnShortcuts) btnShortcuts.classList.toggle('active', isShortcuts);
+    if (paneSteps) paneSteps.style.display = isShortcuts ? 'none' : 'block';
+    if (paneShortcuts) paneShortcuts.style.display = isShortcuts ? 'block' : 'none';
   }
 
   showRoadmapStep(step) {

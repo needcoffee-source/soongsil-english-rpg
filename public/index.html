@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=300">
+  <link rel="manifest" href="/manifest.json?v=303">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=300">
+  <link rel="stylesheet" href="css/style.css?v=303">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -33,12 +33,12 @@
         <span id="current-floor-tag" class="floor-pill">시즌 1 (v2.0)</span>
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
           <button id="btn-campus-weather" class="btn-top-quick weather-pill" title="캠퍼스 실시간 날씨 및 히든 보너스">☀️ 맑음 20:00</button>
-          <button id="btn-open-campus-map" class="btn-top-quick" title="숭실 캠퍼스 지도 (미니맵)">🗺️ 지도</button>
-          <button id="btn-open-roadmap" class="btn-top-quick" title="진행 매뉴얼 (핵심 공략 로드맵)">🧭 매뉴얼</button>
-          <button id="btn-open-codex" class="btn-top-quick" title="숭실백과사전 (아이템 & 제작 정보)">📖 숭실백과사전</button>
-          <button id="btn-toggle-sound" class="btn-sound-toggle" title="8비트 소리 켜기/끄기">🔊</button>
+          <button id="btn-open-campus-map" class="btn-top-quick" title="숭실 캠퍼스 지도 (M)">🗺️ 지도 <kbd class="kbd-hint">M</kbd></button>
+          <button id="btn-open-roadmap" class="btn-top-quick" title="진행 매뉴얼 (G)">🧭 매뉴얼 <kbd class="kbd-hint">G</kbd></button>
+          <button id="btn-open-codex" class="btn-top-quick" title="숭실백과사전 (K)">📖 숭실백과사전 <kbd class="kbd-hint">K</kbd></button>
+          <button id="btn-toggle-sound" class="btn-sound-toggle" data-kbd="V" title="8비트 소리 켜기/끄기 (V)">🔊</button>
           <button id="btn-toggle-gamepad" class="btn-sound-toggle" title="가상 게임패드 (조이스틱/버튼) 켜기/끄기">🎮</button>
-          <button id="btn-toggle-fullscreen" class="btn-sound-toggle" title="전체화면 (상단 탭/주소창 숨기기)">⛶</button>
+          <button id="btn-toggle-fullscreen" class="btn-sound-toggle" data-kbd="F" title="전체화면 토글 (F)">⛶</button>
         </div>
       </div>
 
@@ -187,8 +187,8 @@
       <!-- 3. Navigation Menu Tabs -->
       <section class="side-card menu-card">
         <div class="menu-btn-grid" id="student-menu-grid">
-          <button class="menu-btn" id="btn-inventory">🎒 가방</button>
-          <button class="menu-btn" id="btn-equipment">🛡️ 장비창</button>
+          <button class="menu-btn" id="btn-inventory" title="가방 열기/닫기 (I)">🎒 가방 <kbd class="kbd-hint">I</kbd></button>
+          <button class="menu-btn" id="btn-equipment" title="장비창 열기/닫기 (E)">🛡️ 장비창 <kbd class="kbd-hint">E</kbd></button>
         </div>
       </section>
 
@@ -255,7 +255,7 @@
         </div>
 
         <div id="chat-input-row" class="side-chat-input-row">
-          <input type="text" id="chat-input" placeholder="메시지 입력..." maxlength="60">
+          <input type="text" id="chat-input" placeholder="메시지 입력... (Enter)" maxlength="60">
           <button id="btn-send-chat">전송</button>
         </div>
       </section>
@@ -2239,6 +2239,13 @@
       </div>
       
       <div class="modal-body" style="padding: 14px; overflow-y: auto; flex: 1; background: #f8fafc;">
+        <!-- Roadmap Tabs: Progression vs Keyboard Shortcuts -->
+        <div class="roadmap-tab-row">
+          <button type="button" id="btn-roadmap-tab-steps" class="roadmap-tab-btn active">🚩 모험 로드맵</button>
+          <button type="button" id="btn-roadmap-tab-shortcuts" class="roadmap-tab-btn">⌨️ 조작법 &amp; 단축키</button>
+        </div>
+
+        <div id="roadmap-pane-steps">
         <!-- Top Quick Flow Banner (Interactive Step Tracker) -->
         <div style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; border: 1.5px solid #334155; text-align: center;">
           <div id="roadmap-flow-container" style="display: flex; flex-direction: column; align-items: center; font-weight: 700; gap: 6px;">
@@ -2272,7 +2279,7 @@
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
               <li><b>위치</b>: 7층 1학년 복도 서쪽 끝 ➔ <code>1학년 1반</code> 입장</li>
               <li><b>목표</b>: 책상·사물함·교탁·화분 퀴즈를 풀어 <code>단단한 목재(🪵)</code>등 기타 재료를 수집</li>
-              <li><b>제작</b>: 단축키 <b>[C]</b> 제작창 ➔ <b>[나무검 · 나무투구 · 나무갑옷]</b> 세트 제작 &amp; 장착</li>
+              <li><b>제작</b>: <b>복도 장비 제작대(🔨)</b> ➔ <b>[나무검 · 나무투구 · 나무갑옷]</b> 세트 제작 &amp; 장착</li>
               <li><b>핵심 팁</b>: 나무 3종 세트를 모두 장착한 상태로 1-2반 앞 한강우 선생님과 대화하세요.</li>
             </ul>
           </div>
@@ -2374,6 +2381,56 @@
 
         <div style="margin-top: 10px; text-align: center; font-size: 11.5px; color: #64748b;">
           💡 상단 화살표(➔)나 번호 버튼을 직접 클릭해도 원하는 단계로 즉시 이동할 수 있습니다!
+        </div>
+        </div>
+
+        <div id="roadmap-pane-shortcuts" style="display: none;">
+          <div class="roadmap-shortcut-grid">
+            <div class="roadmap-shortcut-card">
+              <h4>🎮 이동 · 상호작용</h4>
+              <ul class="roadmap-shortcut-list">
+                <li><span>캐릭터 이동</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">WASD</kbd><kbd class="roadmap-kbd">방향키</kbd></span></li>
+                <li><span>달리기 / 태클</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Shift</kbd><kbd class="roadmap-kbd">B</kbd></span></li>
+                <li><span>대화 · 입장 · 슛</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Space</kbd></span></li>
+                <li><span>채팅 입력 / 전송</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Enter</kbd></span></li>
+              </ul>
+            </div>
+
+            <div class="roadmap-shortcut-card">
+              <h4>🎒 메뉴 토글</h4>
+              <ul class="roadmap-shortcut-list">
+                <li><span>가방 열기/닫기</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">I</kbd></span></li>
+                <li><span>장비창 열기/닫기</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">E</kbd></span></li>
+                <li><span>캠퍼스 지도</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">M</kbd></span></li>
+                <li><span>진행 매뉴얼</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">G</kbd></span></li>
+                <li><span>숭실백과사전</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">K</kbd></span></li>
+              </ul>
+            </div>
+
+            <div class="roadmap-shortcut-card">
+              <h4>🖥️ 화면 · 소리</h4>
+              <ul class="roadmap-shortcut-list">
+                <li><span>전체화면 토글</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">F</kbd></span></li>
+                <li><span>음소거 토글</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">V</kbd></span></li>
+                <li><span>열린 창 닫기/취소</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">ESC</kbd></span></li>
+              </ul>
+              <div style="margin-top: 8px; font-size: 11px; color: #64748b; line-height: 1.45;">
+                ※ 전체화면은 <b>[F]</b> 또는 상단 <b>⛶/🗗</b> 버튼으로만 종료됩니다.
+              </div>
+            </div>
+
+            <div class="roadmap-shortcut-card">
+              <h4>⚔️ 전투 · 퀴즈 · 미니게임</h4>
+              <ul class="roadmap-shortcut-list">
+                <li><span>1~4번 선택지</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">1</kbd>~<kbd class="roadmap-kbd">4</kbd></span></li>
+                <li><span>전투/레이드 다음 턴</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Enter</kbd></span></li>
+                <li><span>브롤볼 슈퍼 스킬</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Q</kbd></span></li>
+              </ul>
+              <div style="margin-top: 8px; font-size: 11px; color: #64748b; line-height: 1.45;">
+                ※ 🔨 제작은 학교 안 <b>제작대 · 역사관 제단</b>에서 직접 이용할 수 있습니다.
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2892,24 +2949,24 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=300"></script>
-  <script src="js/dialog.js?v=300"></script>
+  <script src="js/audio.js?v=303"></script>
+  <script src="js/dialog.js?v=303"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=300"></script>
-  <script src="js/engine.js?v=300"></script>
-  <script src="js/quiz.js?v=300"></script>
-  <script src="js/crafting.js?v=300"></script>
-  <script src="js/network.js?v=300"></script>
-  <script src="js/acid_rain.js?v=300"></script>
-  <script src="js/brawl_ball.js?v=300"></script>
-  <script src="js/uphill_rush.js?v=300"></script>
-  <script src="js/codex_data.js?v=300"></script>
-  <script src="js/quests_data.js?v=300"></script>
-  <script src="js/campus_map.js?v=300"></script>
-  <script src="js/weather.js?v=300"></script>
-  <script src="js/battle_mechanics.js?v=300"></script>
-  <script src="js/main.js?v=300"></script>
+  <script src="js/world.js?v=303"></script>
+  <script src="js/engine.js?v=303"></script>
+  <script src="js/quiz.js?v=303"></script>
+  <script src="js/crafting.js?v=303"></script>
+  <script src="js/network.js?v=303"></script>
+  <script src="js/acid_rain.js?v=303"></script>
+  <script src="js/brawl_ball.js?v=303"></script>
+  <script src="js/uphill_rush.js?v=303"></script>
+  <script src="js/codex_data.js?v=303"></script>
+  <script src="js/quests_data.js?v=303"></script>
+  <script src="js/campus_map.js?v=303"></script>
+  <script src="js/weather.js?v=303"></script>
+  <script src="js/battle_mechanics.js?v=303"></script>
+  <script src="js/main.js?v=303"></script>
 
 </body>
 </html>
