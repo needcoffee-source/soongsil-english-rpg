@@ -163,10 +163,9 @@
   }
 
   function getComboInfo(combo) {
-    if (combo >= 5) return { mult: 1.35, pct: 35, label: '🔥 5+ COMBO (+35%)', tier: 'gold' };
-    if (combo >= 3) return { mult: 1.20, pct: 20, label: '🔥 3+ COMBO (+20%)', tier: 'orange' };
-    if (combo >= 2) return { mult: 1.10, pct: 10, label: '✨ 2 COMBO (+10%)', tier: 'sky' };
-    return { mult: 1.00, pct: 0, label: '', tier: 'none' };
+    if (combo >= 5) return { mult: 1.10, pct: 10, label: '🔥 5+ COMBO (+10%)', tier: 'gold' };
+    if (combo >= 3) return { mult: 1.05, pct: 5, label: '🔥 3+ COMBO (+5%)', tier: 'orange' };
+    return { mult: 1.00, pct: 0, label: '', tier: combo >= 1 ? 'sky' : 'none' };
   }
 
   function resetBattle(ctx) {
@@ -214,7 +213,7 @@
     let burstMult = 1.0;
     if (s.burstArmed === 'strike') {
       burstUsed = true;
-      burstMult = 2.5;
+      burstMult = 2.0;
       s.burstArmed = null;
     }
 
@@ -239,7 +238,6 @@
     clearParryTimer(ctx);
     s.answered = true;
     s.combo = 0;
-    s.gauge = Math.max(0, s.gauge - 1);
     s.burstArmed = null;
 
     const { questionEl } = getDomRefs(ctx);
@@ -264,7 +262,7 @@
         else if (typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
       }
       if (app && typeof app.showToast === 'function') {
-        app.showToast('⚡ [일격필살 장전!] 이번 턴 정답 시 데미지 2.5배!', 'success');
+        app.showToast('⚡ [일격필살 장전!] 이번 턴 정답 시 데미지 2배!', 'success');
       }
       renderBar(ctx);
       return;
@@ -350,9 +348,9 @@
     const canHint = gaugeFull && !s.answered && !s.hintUsedThisTurn && s.currentPattern === 'mc4';
     const canHeal = gaugeFull && canHealHp;
 
-    const comboBadgeText = s.combo >= 2
+    const comboBadgeText = s.combo >= 3
       ? comboInfo.label
-      : (s.combo === 1 ? '✨ 1 COMBO' : '콤보 0 (연속 정답 시 +ATK)');
+      : (s.combo >= 1 ? `✨ ${s.combo} COMBO` : '콤보 0 (3연속 정답 시 +5%)');
 
     let pipsHtml = '';
     for (let i = 1; i <= 5; i++) {
@@ -361,7 +359,7 @@
     }
 
     const gaugeLabel = s.burstArmed === 'strike'
-      ? '<span class="gauge-status-armed">⚡ 일격필살 장전됨 (2.5x)</span>'
+      ? '<span class="gauge-status-armed">⚡ 일격필살 장전됨 (2x)</span>'
       : (gaugeFull
         ? '<span class="gauge-status-max">MAX! 필살기 사용 가능</span>'
         : `<span class="gauge-status-num">${s.gauge}/5</span>`);
@@ -376,7 +374,7 @@
         </div>
       </div>
       <div class="burst-skill-row">
-        <button type="button" class="btn-burst-skill skill-strike${s.burstArmed === 'strike' ? ' armed' : ''}" data-skill="strike" ${canStrike ? '' : 'disabled'}>⚡ 일격필살 2.5x</button>
+        <button type="button" class="btn-burst-skill skill-strike${s.burstArmed === 'strike' ? ' armed' : ''}" data-skill="strike" ${canStrike ? '' : 'disabled'}>⚡ 일격필살 2x</button>
         <button type="button" class="btn-burst-skill skill-hint" data-skill="hint" ${canHint ? '' : 'disabled'}>🔍 50:50 힌트</button>
         <button type="button" class="btn-burst-skill skill-heal" data-skill="heal" ${canHeal ? '' : 'disabled'}>💚 응급치유 +30%</button>
       </div>
@@ -434,7 +432,7 @@
   function renderScrambleUI({ ctx, item, questionEl, optionsEl, onResolve }) {
     if (!item || !questionEl || !optionsEl) return;
     questionEl.innerHTML = `
-      <div class="mini-turn-badge mini-badge-scramble">🧩 단어 블록 어순 맞추기 · 정답 시 공격력 +20%</div>
+      <div class="mini-turn-badge mini-badge-scramble">🧩 단어 블록 어순 맞추기 · 정답 시 공격력 +10%</div>
       <div class="mini-turn-prompt">${escapeHtml(item.ko)}</div>
       <div class="mini-turn-sub">아래 단어 블록을 순서대로 톡톡 탭해 문장을 완성하세요!</div>
     `;
@@ -526,10 +524,10 @@
               el.disabled = true;
             });
             hintNote.innerHTML = isCorrect
-              ? '<span style="color:#4ade80; font-weight:900;">✨ 문장 완성! (공격력 +20%)</span>'
+              ? '<span style="color:#4ade80; font-weight:900;">✨ 문장 완성! (공격력 +10%)</span>'
               : `<span style="color:#fca5a5; font-weight:800;">정답: ${escapeHtml(item.full)}</span>`;
             if (typeof onResolve === 'function') {
-              onResolve({ isCorrect, expectedText: item.full, bonusDmgMult: 1.20 });
+              onResolve({ isCorrect, expectedText: item.full, bonusDmgMult: 1.10 });
             }
           }
         });
@@ -546,7 +544,7 @@
     syncUI();
   }
 
-  function renderOxParryUI({ ctx, item, questionEl, optionsEl, durationMs = 7000, onResolve }) {
+  function renderOxParryUI({ ctx, item, questionEl, optionsEl, durationMs = 3000, onResolve }) {
     if (!item || !questionEl || !optionsEl) return;
     const s = getCtx(ctx);
     clearParryTimer(ctx);
@@ -613,7 +611,7 @@
       const pct = Math.max(0, Math.min(100, (remMs / durationMs) * 100));
       if (fillEl) {
         fillEl.style.width = `${pct.toFixed(1)}%`;
-        fillEl.classList.toggle('urgent', remMs <= 2500);
+        fillEl.classList.toggle('urgent', remMs <= 1200);
       }
       if (secEl) {
         secEl.innerText = `${(remMs / 1000).toFixed(1)}초`;

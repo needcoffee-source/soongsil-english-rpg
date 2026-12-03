@@ -8084,7 +8084,7 @@ class MainApp {
         ? window.BattleMechanics.onCorrect('raid')
         : null;
       const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
-      const patternMult = (pattern === 'scramble') ? 1.20 : 1.15;
+      const patternMult = (pattern === 'scramble') ? 1.10 : 1.20;
       const bmMult = bmRes ? bmRes.totalMult : 1;
       const myDmg = Math.max(5, Math.round(baseDmg * patternMult * bmMult));
 
@@ -8098,7 +8098,7 @@ class MainApp {
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
         const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
-        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
         const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
         const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
         if (pattern === 'ox_parry') {
@@ -8107,7 +8107,7 @@ class MainApp {
           const counterNote = incomingDmg > 0
             ? `/ 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`
             : `/ 🛡️ 방어력(${effDef}${wDefNote}) 완벽 방어 (피해 0)!`;
-          logEl.innerHTML = `🧩 <b>어순 완성 (+20%)!</b> 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterNote}`;
+          logEl.innerHTML = `🧩 <b>어순 완성 (+10%)!</b> 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterNote}`;
         }
       }
     } else {
@@ -8160,7 +8160,7 @@ class MainApp {
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
         const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
-        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
         const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
         const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
         if (incomingDmg > 0) {
@@ -8529,21 +8529,21 @@ class MainApp {
       const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
         ? window.BattleMechanics.onCorrect('field')
         : null;
-      const patternMult = (pattern === 'scramble') ? 1.20 : 1.15;
+      const patternMult = (pattern === 'scramble') ? 1.10 : 1.20;
       const bmMult = bmRes ? bmRes.totalMult : 1;
       const { myDmg, weatherAtkTag } = this._computeFieldAttackDamage(mob, patternMult * bmMult);
       mob.hp = Math.max(0, mob.hp - myDmg);
       this.updateFieldBattleUI();
 
       const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
-      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
 
       if (mob.hp <= 0) {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
           logEl.innerHTML = pattern === 'ox_parry'
             ? `🛡️ <b>완벽 패링 결정타!</b> 피해 0 + 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}로 승리했습니다!`
-            : `🧩 <b>어순 완성 결정타 (+20%)!</b> <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag}로 승리했습니다!`;
+            : `🧩 <b>어순 완성 결정타 (+10%)!</b> <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag}로 승리했습니다!`;
         }
         setTimeout(() => this.handleFieldBattleVictory(mob), 400);
         return;
@@ -8554,7 +8554,7 @@ class MainApp {
         if (pattern === 'ox_parry') {
           logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + <b>${mob.name}</b> 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag} (남은 HP: ${mob.hp})<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
         } else {
-          logEl.innerHTML = `🧩 <b>어순 완성 (+20%)!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})`;
+          logEl.innerHTML = `🧩 <b>어순 완성 (+10%)!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})`;
         }
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
@@ -8608,7 +8608,7 @@ class MainApp {
         ? '<br><span style="color:#38bdf8; font-weight:800;">🎧 리스닝 정답! 승리 시 EXP·골드 1.2배 적용!</span>'
         : '';
       const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
-      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
 
       if (mob.hp <= 0) {
         if (logEl) {
