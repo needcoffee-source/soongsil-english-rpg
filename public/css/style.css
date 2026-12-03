@@ -4141,6 +4141,145 @@ body, html {
   cursor: default;
 }
 
+/* Boss Intent & 3-Stance Selector (Bronze Dragon+) */
+.raid-intent-bar {
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  border: 1.5px solid #475569;
+  background: rgba(15, 23, 42, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.raid-intent-bar.hidden {
+  display: none !important;
+}
+.raid-intent-bar.tone-normal {
+  border-color: #64748b;
+}
+.raid-intent-bar.tone-danger {
+  border-color: #ef4444;
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.42), rgba(15, 23, 42, 0.94));
+}
+.raid-intent-bar.tone-shield {
+  border-color: #38bdf8;
+  background: linear-gradient(135deg, rgba(7, 89, 133, 0.36), rgba(15, 23, 42, 0.94));
+}
+.raid-intent-bar.tone-heal {
+  border-color: #22c55e;
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.40), rgba(15, 23, 42, 0.94));
+}
+.raid-intent-bar.tone-overload {
+  border-color: #f97316;
+  background: linear-gradient(135deg, rgba(154, 52, 18, 0.42), rgba(15, 23, 42, 0.94));
+}
+.raid-intent-bar.tone-seal {
+  border-color: #a855f7;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.42), rgba(15, 23, 42, 0.94));
+}
+.intent-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.intent-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.intent-tier-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid #64748b;
+  color: #cbd5e1;
+}
+.intent-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fef08a;
+}
+.intent-meta-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.intent-heal-cap {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #86efac;
+  background: rgba(22, 101, 52, 0.45);
+  border: 1px solid #22c55e;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.potion-seal-pill {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fecaca;
+  background: rgba(153, 27, 27, 0.72);
+  border: 1px solid #f87171;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.intent-desc {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.35;
+}
+.stance-btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+.btn-stance {
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1.5px solid #475569;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.btn-stance:not(:disabled):hover {
+  transform: translateY(-1px);
+  border-color: #94a3b8;
+}
+.btn-stance.stance-attack.active {
+  background: linear-gradient(135deg, #b91c1c, #ea580c);
+  border-color: #fdba74;
+  color: #fff7ed;
+  box-shadow: 0 0 8px rgba(234, 88, 12, 0.45);
+}
+.btn-stance.stance-defend.active {
+  background: linear-gradient(135deg, #0369a1, #2563eb);
+  border-color: #93c5fd;
+  color: #eff6ff;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.45);
+}
+.btn-stance.stance-interrupt.active {
+  background: linear-gradient(135deg, #6d28d9, #eab308);
+  border-color: #fef08a;
+  color: #fefce8;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
+}
+.btn-stance:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
 
 
 

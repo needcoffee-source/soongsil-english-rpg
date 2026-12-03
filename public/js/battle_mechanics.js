@@ -88,6 +88,81 @@
     { id: 'ox_u8_4', unit: '8단원', statement: '단어 "greedy" 는 \'배려심 깊은, 친절한\' 이라는 뜻이다.', answer: 'X', explanation: 'greedy는 \'욕심 많은\', 배려심 깊은은 caring 또는 thoughtful입니다.' }
   ];
 
+  const BOSS_INTENTS = {
+    normal: {
+      id: 'normal',
+      icon: '⚔️',
+      title: '일반 공격 예정',
+      desc: '보스가 기본 공격을 준비합니다. ⚔️ 공격으로 정면 승부하세요!',
+      tone: 'normal',
+      weight: 30
+    },
+    heavy_strike: {
+      id: 'heavy_strike',
+      icon: '💥',
+      title: '강공격 예고! (피해 3배 준비 중)',
+      desc: '🛡️ 방어 후 정답 시 피해 80% 감소 + 1배 반사!',
+      tone: 'danger',
+      weight: 20
+    },
+    thorn_shield: {
+      id: 'thorn_shield',
+      icon: '🛡️',
+      title: '가시 강철 보호막 전개',
+      desc: '⚔️ 공격 시 딜 반감 + 2배 강한 반격! ⚡ 저지로 파괴하세요!',
+      tone: 'shield',
+      weight: 18
+    },
+    heal_cast: {
+      id: 'heal_cast',
+      icon: '🧪',
+      title: 'HP 회복 영창 중!',
+      desc: '⚡ 저지로 차단하세요! 실패 시 보스 HP가 회복됩니다!',
+      tone: 'heal',
+      weight: 16
+    },
+    overload: {
+      id: 'overload',
+      icon: '🔥',
+      title: '마력 과부하 (피해 1.5배 맞딜!)',
+      desc: '서로 피해 1.5배! ⚔️ 공격으로 폭딜하거나 🛡️ 방어로 안전 회피!',
+      tone: 'overload',
+      weight: 14
+    },
+    potion_seal: {
+      id: 'potion_seal',
+      icon: '🌀',
+      title: '집중 방해 (물약 2턴 봉인 예고)',
+      desc: '⚡ 저지로 차단하세요! 실패 시 다음 2턴 동안 물약 잠금!',
+      tone: 'seal',
+      weight: 12
+    }
+  };
+
+  const BOSS_TIER_POOLS = {
+    1: ['normal', 'heavy_strike'],
+    2: ['normal', 'heavy_strike', 'thorn_shield'],
+    3: ['normal', 'heavy_strike', 'thorn_shield', 'heal_cast'],
+    4: ['normal', 'heavy_strike', 'thorn_shield', 'heal_cast', 'overload'],
+    5: ['normal', 'heavy_strike', 'thorn_shield', 'heal_cast', 'overload', 'potion_seal']
+  };
+
+  function getBossTier(bossName = '', maxHp = 0) {
+    const name = String(bossName || '').toLowerCase();
+    if (name.includes('골렘') || name.includes('golem')) return 0;
+    if (name.includes('나태') || name.includes('거인') || name.includes('sloth')) return 5;
+    if (name.includes('파멸신') || name.includes('기말고사') || name.includes('final_god') || name.includes('finalgod')) return 4;
+    if (name.includes('케르베로스') || name.includes('수행평가') || name.includes('cerberus')) return 3;
+    if (name.includes('대마왕') || name.includes('중간고사') || name.includes('demon')) return 2;
+    if (name.includes('드래곤') || name.includes('청동') || name.includes('dragon')) return 1;
+    const hp = Number(maxHp) || 0;
+    if (hp >= 12000) return 5;
+    if (hp >= 9500) return 4;
+    if (hp >= 7800) return 3;
+    if (hp >= 6500) return 2;
+    return 1;
+  }
+
   function createContextState() {
     return {
       combo: 0,
@@ -100,7 +175,14 @@
       hintUsedThisTurn: false,
       parryTimer: null,
       usedScrambleIds: new Set(),
-      usedOxIds: new Set()
+      usedOxIds: new Set(),
+      bossTier: 0,
+      bossIntent: null,
+      lastBossIntentId: null,
+      bossStance: 'attack',
+      potionSealTurns: 0,
+      bossHealTotal: 0,
+      bossHealCap: 0
     };
   }
 
@@ -181,10 +263,196 @@
     s.hintUsedThisTurn = false;
     s.usedScrambleIds.clear();
     s.usedOxIds.clear();
+    if (ctx === 'raid') {
+      s.bossTier = 0;
+      s.bossIntent = null;
+      s.lastBossIntentId = null;
+      s.bossStance = 'attack';
+      s.potionSealTurns = 0;
+      s.bossHealTotal = 0;
+      s.bossHealCap = 0;
+    }
     const { questionEl, optionsEl } = getDomRefs(ctx);
     if (questionEl) questionEl.classList.remove('burst-strike-armed');
     if (optionsEl) optionsEl.classList.remove('battle-mini-options');
     renderBar(ctx);
+    if (ctx === 'raid') renderBossIntentBar();
+  }
+
+  function configureBossRaid({ name, maxHp, totalHealed = 0, maxHealCap } = {}) {
+    const s = getCtx('raid');
+    const hpNum = Math.max(50, Number(maxHp) || 2000);
+    s.bossTier = getBossTier(name, hpNum);
+    s.bossHealTotal = Math.max(0, Number(totalHealed) || 0);
+    s.bossHealCap = Math.max(0, Number(maxHealCap) || Math.round(hpNum * 0.50));
+    s.bossIntent = null;
+    s.lastBossIntentId = null;
+    s.bossStance = 'attack';
+    s.potionSealTurns = 0;
+    renderBossIntentBar();
+  }
+
+  function syncBossHealCap({ totalHealed, maxHealCap } = {}) {
+    const s = getCtx('raid');
+    if (typeof totalHealed === 'number') s.bossHealTotal = Math.max(0, totalHealed);
+    if (typeof maxHealCap === 'number' && maxHealCap > 0) s.bossHealCap = maxHealCap;
+    renderBossIntentBar();
+  }
+
+  function addLocalBossHeal(amount) {
+    const s = getCtx('raid');
+    s.bossHealTotal = Math.max(0, (s.bossHealTotal || 0) + Math.max(0, Number(amount) || 0));
+    renderBossIntentBar();
+  }
+
+  function prepareBossTurn(pattern = 'mc4') {
+    const s = getCtx('raid');
+    if (s.potionSealTurns > 0) {
+      s.potionSealTurns = Math.max(0, s.potionSealTurns - 1);
+      if (window.MainApp && typeof window.MainApp.updateCombatPotionButtons === 'function') {
+        window.MainApp.updateCombatPotionButtons('raid');
+      }
+    }
+    s.bossStance = 'attack';
+
+    if (s.bossTier <= 0) {
+      s.bossIntent = null;
+      renderBossIntentBar();
+      return null;
+    }
+
+    if (pattern === 'ox_parry') {
+      s.bossIntent = {
+        id: 'ox_parry_special',
+        icon: '⚡',
+        title: '긴급 패링 발동! (3초 제한)',
+        desc: '3초 안에 O/X로 막아내면 피해 0 + 1.2배 반격!',
+        tone: 'danger'
+      };
+      renderBossIntentBar();
+      return s.bossIntent;
+    }
+
+    if (s.turnCount === 0) {
+      s.bossIntent = BOSS_INTENTS.normal;
+      s.lastBossIntentId = 'normal';
+      renderBossIntentBar();
+      return s.bossIntent;
+    }
+
+    const basePool = BOSS_TIER_POOLS[s.bossTier] || BOSS_TIER_POOLS[1];
+    const healCapped = s.bossHealCap > 0 && s.bossHealTotal >= s.bossHealCap;
+    let allowedIds = basePool.filter(id => {
+      if (id === 'heal_cast' && healCapped) return false;
+      if (s.lastBossIntentId && s.lastBossIntentId !== 'normal' && id === s.lastBossIntentId) return false;
+      return true;
+    });
+    if (allowedIds.length === 0) allowedIds = ['normal'];
+
+    const items = allowedIds.map(id => BOSS_INTENTS[id]).filter(Boolean);
+    const totalWeight = items.reduce((acc, it) => acc + (it.weight || 10), 0);
+    let roll = Math.random() * totalWeight;
+    let picked = items[0] || BOSS_INTENTS.normal;
+    for (const it of items) {
+      roll -= (it.weight || 10);
+      if (roll <= 0) {
+        picked = it;
+        break;
+      }
+    }
+    s.bossIntent = picked;
+    s.lastBossIntentId = picked.id;
+    renderBossIntentBar();
+    return picked;
+  }
+
+  function setBossStance(stance) {
+    const s = getCtx('raid');
+    if (s.bossTier <= 0 || s.answered || s.currentPattern === 'ox_parry') return;
+    if (!['attack', 'defend', 'interrupt'].includes(stance)) return;
+    s.bossStance = stance;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    renderBossIntentBar();
+  }
+
+  function applyPotionSeal(turns = 2) {
+    const s = getCtx('raid');
+    s.potionSealTurns = Math.max(s.potionSealTurns, turns + 1);
+    if (window.MainApp && typeof window.MainApp.updateCombatPotionButtons === 'function') {
+      window.MainApp.updateCombatPotionButtons('raid');
+    }
+    renderBossIntentBar();
+  }
+
+  function isRaidPotionSealed() {
+    return getCtx('raid').potionSealTurns > 0;
+  }
+
+  function getBossTurnContext() {
+    const s = getCtx('raid');
+    return {
+      tier: s.bossTier,
+      intent: s.bossIntent,
+      stance: s.bossStance,
+      potionSealTurns: s.potionSealTurns,
+      bossHealTotal: s.bossHealTotal,
+      bossHealCap: s.bossHealCap,
+      healCapped: s.bossHealCap > 0 && s.bossHealTotal >= s.bossHealCap
+    };
+  }
+
+  function renderBossIntentBar() {
+    const barEl = document.getElementById('raid-intent-bar');
+    if (!barEl) return;
+    const s = getCtx('raid');
+    if (s.bossTier <= 0 || !s.bossIntent) {
+      barEl.className = 'raid-intent-bar hidden';
+      barEl.innerHTML = '';
+      return;
+    }
+
+    const intent = s.bossIntent;
+    const isParry = (s.currentPattern === 'ox_parry' || intent.id === 'ox_parry_special');
+    const stanceLocked = s.answered || isParry;
+    const sealLeft = Math.min(2, Math.max(0, s.potionSealTurns));
+    const sealBadge = sealLeft > 0
+      ? `<span class="potion-seal-pill">🔒 물약 봉인 (${sealLeft}턴)</span>`
+      : '';
+    const healCapNote = (intent.id === 'heal_cast' && s.bossHealCap > 0)
+      ? `<span class="intent-heal-cap">누적 회복 ${s.bossHealTotal}/${s.bossHealCap}</span>`
+      : '';
+
+    const stanceRowHtml = isParry
+      ? ''
+      : `
+        <div class="stance-btn-row">
+          <button type="button" class="btn-stance stance-attack${s.bossStance === 'attack' ? ' active' : ''}" data-stance="attack" ${stanceLocked ? 'disabled' : ''}>⚔️ 공격</button>
+          <button type="button" class="btn-stance stance-defend${s.bossStance === 'defend' ? ' active' : ''}" data-stance="defend" ${stanceLocked ? 'disabled' : ''}>🛡️ 방어</button>
+          <button type="button" class="btn-stance stance-interrupt${s.bossStance === 'interrupt' ? ' active' : ''}" data-stance="interrupt" ${stanceLocked ? 'disabled' : ''}>⚡ 저지</button>
+        </div>
+      `;
+
+    barEl.className = `raid-intent-bar tone-${intent.tone || 'normal'}`;
+    barEl.innerHTML = `
+      <div class="intent-top-row">
+        <div class="intent-title-wrap">
+          <span class="intent-tier-pill">보스 패턴 ${s.bossTier}단계</span>
+          <span class="intent-title">${intent.icon} ${escapeHtml(intent.title)}</span>
+        </div>
+        <div class="intent-meta-wrap">${healCapNote}${sealBadge}</div>
+      </div>
+      <div class="intent-desc">${escapeHtml(intent.desc)}</div>
+      ${stanceRowHtml}
+    `;
+
+    barEl.querySelectorAll('.btn-stance').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = btn.getAttribute('data-stance');
+        if (st) setBossStance(st);
+      });
+    });
   }
 
   function startTurn(ctx, pattern = 'mc4') {
@@ -221,6 +489,7 @@
     if (questionEl) questionEl.classList.remove('burst-strike-armed');
 
     renderBar(ctx);
+    if (ctx === 'raid') renderBossIntentBar();
     return {
       combo: s.combo,
       gauge: s.gauge,
@@ -244,6 +513,7 @@
     if (questionEl) questionEl.classList.remove('burst-strike-armed');
 
     renderBar(ctx);
+    if (ctx === 'raid') renderBossIntentBar();
     return { combo: 0, gauge: s.gauge };
   }
 
@@ -273,7 +543,8 @@
       const curQ = (ctx === 'raid') ? (app.bossState && app.bossState.currentQuestion) : app.fieldBattleQuestion;
       if (!curQ || !curQ.answer) return;
       const btns = Array.from(optionsEl.querySelectorAll('.quiz-opt-btn'));
-      const wrongBtns = btns.filter(b => !b.disabled && b.innerText !== curQ.answer);
+      const expectedAns = String(curQ.answer || '').trim();
+      const wrongBtns = btns.filter(b => !b.disabled && (b.innerText || '').trim() !== expectedAns);
       if (wrongBtns.length === 0) return;
 
       // Shuffle and eliminate up to 2 wrong choices
@@ -634,6 +905,16 @@
     renderScrambleUI,
     renderOxParryUI,
     getComboInfo,
+    getBossTier,
+    configureBossRaid,
+    syncBossHealCap,
+    addLocalBossHeal,
+    prepareBossTurn,
+    setBossStance,
+    applyPotionSeal,
+    isRaidPotionSealed,
+    getBossTurnContext,
+    renderBossIntentBar,
     getState: (ctx) => getCtx(ctx)
   };
 })();

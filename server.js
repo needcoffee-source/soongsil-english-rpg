@@ -2234,6 +2234,9 @@ let bossRaidEvent = {
   duration: 180,      // 3분 제한 시간
   startedAt: 0,
   expiresAt: 0,
+  totalHealed: 0,
+  maxHealCap: 1000,
+  lastHealAt: 0,
   participants: {}
 };
 
@@ -3692,6 +3695,9 @@ io.on('connection', (socket) => {
       duration: duration,
       startedAt: now,
       expiresAt: now + duration * 1000,
+      totalHealed: 0,
+      maxHealCap: Math.round(maxHp * 0.50),
+      lastHealAt: 0,
       stoppedByTeacher: false,
       participants: {}
     };
@@ -3814,6 +3820,37 @@ io.on('connection', (socket) => {
       });
       io.emit('boss_raid_state', bossRaidEvent);
     }
+  });
+
+  socket.on('boss_raid_heal', () => {
+    if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
+    if (bossRaidEvent.currentHp <= 0 || bossRaidEvent.currentHp >= bossRaidEvent.maxHp) return;
+    const now = Date.now();
+    if (bossRaidEvent.lastHealAt && (now - bossRaidEvent.lastHealAt) < 3000) {
+      return; // 3초 글로벌 서버 쿨타임
+    }
+    const maxHp = Math.max(50, Number(bossRaidEvent.maxHp) || 2000);
+    const cap = Number(bossRaidEvent.maxHealCap) || Math.round(maxHp * 0.50);
+    const totalHealed = Number(bossRaidEvent.totalHealed) || 0;
+    const remCap = Math.max(0, cap - totalHealed);
+    if (remCap <= 0) return;
+
+    const rawHeal = Math.max(50, Math.round(maxHp * 0.02));
+    const healAmt = Math.min(rawHeal, remCap, bossRaidEvent.maxHp - bossRaidEvent.currentHp);
+    if (healAmt <= 0) return;
+
+    bossRaidEvent.currentHp += healAmt;
+    bossRaidEvent.totalHealed = totalHealed + healAmt;
+    bossRaidEvent.lastHealAt = now;
+
+    io.emit('boss_raid_hp_sync', {
+      currentHp: bossRaidEvent.currentHp,
+      maxHp: bossRaidEvent.maxHp,
+      healed: healAmt,
+      totalHealed: bossRaidEvent.totalHealed,
+      maxHealCap: cap,
+      bossName: bossRaidEvent.name
+    });
   });
 
   // Boss Raid Knockout & Revival Sync

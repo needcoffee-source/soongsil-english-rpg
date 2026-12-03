@@ -6171,8 +6171,15 @@ class MainApp {
       const btn = document.getElementById(`btn-raid-use-${btnSuffix}`);
       if (btn) {
         btn.addEventListener('click', () => {
+          if (window.BattleMechanics && typeof window.BattleMechanics.isRaidPotionSealed === 'function' && window.BattleMechanics.isRaidPotionSealed()) {
+            this.showToast('🌀 집중 방해로 물약이 봉인되어 있습니다!', 'warning');
+            return;
+          }
           if (this.usePotion(itemId)) {
             this.updateBossRaidUI();
+            if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
+              window.BattleMechanics.renderBar('raid');
+            }
           }
         });
       }
@@ -6232,6 +6239,9 @@ class MainApp {
         btn.addEventListener('click', () => {
           if (this.usePotion(itemId)) {
             this.updateFieldBattleUI();
+            if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
+              window.BattleMechanics.renderBar('field');
+            }
           }
         });
       }
@@ -7195,7 +7205,17 @@ class MainApp {
         }
 
         this.updateBossRaidUI();
-        if (window.BattleMechanics) window.BattleMechanics.resetBattle('raid');
+        if (window.BattleMechanics) {
+          window.BattleMechanics.resetBattle('raid');
+          if (typeof window.BattleMechanics.configureBossRaid === 'function') {
+            window.BattleMechanics.configureBossRaid({
+              name: window.BOSS_CONFIG.name,
+              maxHp: window.BOSS_CONFIG.maxHp,
+              totalHealed: 0,
+              maxHealCap: Math.round((window.BOSS_CONFIG.maxHp || 2000) * 0.50)
+            });
+          }
+        }
         this.loadNextBossQuestion();
         this.modalBossRaid.classList.remove('hidden');
 
@@ -7313,7 +7333,17 @@ class MainApp {
     }
 
     this.updateBossRaidUI();
-    if (window.BattleMechanics) window.BattleMechanics.resetBattle('raid');
+    if (window.BattleMechanics) {
+      window.BattleMechanics.resetBattle('raid');
+      if (typeof window.BattleMechanics.configureBossRaid === 'function') {
+        window.BattleMechanics.configureBossRaid({
+          name: window.BOSS_CONFIG.name,
+          maxHp: window.BOSS_CONFIG.maxHp,
+          totalHealed: window.BOSS_CONFIG.totalHealed || 0,
+          maxHealCap: window.BOSS_CONFIG.maxHealCap || Math.round((window.BOSS_CONFIG.maxHp || 2000) * 0.50)
+        });
+      }
+    }
     this.loadNextBossQuestion();
     this.modalBossRaid.classList.remove('hidden');
 
@@ -7430,6 +7460,9 @@ class MainApp {
       if (!state.active) {
         this.modalBossRaid.classList.add('hidden');
       } else {
+        if (window.BattleMechanics && typeof window.BattleMechanics.syncBossHealCap === 'function' && state.totalHealed !== undefined) {
+          window.BattleMechanics.syncBossHealCap(state);
+        }
         this.updateBossRaidUI();
       }
     }
@@ -7437,10 +7470,20 @@ class MainApp {
 
   onBossRaidHpSync(data) {
     if (!data) return;
+    // 1:1 솔로 가죽 골렘 진행 중에는 협동 레이드 HP 동기화 패킷 무시
+    if (window.BOSS_CONFIG && window.BOSS_CONFIG.mode === 'solo' && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+      return;
+    }
     window.BOSS_CONFIG.currentHp = data.currentHp;
     window.BOSS_CONFIG.maxHp = data.maxHp;
+    if (data.totalHealed !== undefined) window.BOSS_CONFIG.totalHealed = data.totalHealed;
+    if (data.maxHealCap !== undefined) window.BOSS_CONFIG.maxHealCap = data.maxHealCap;
     this.bossState.currentHp = data.currentHp;
     this.bossState.maxHp = data.maxHp;
+
+    if (window.BattleMechanics && typeof window.BattleMechanics.syncBossHealCap === 'function' && data.totalHealed !== undefined) {
+      window.BattleMechanics.syncBossHealCap(data);
+    }
 
     const badge = document.getElementById('admin-boss-status-badge');
     if (badge && window.BOSS_CONFIG.active) {
@@ -7449,6 +7492,9 @@ class MainApp {
 
     if (!this.modalBossRaid.classList.contains('hidden')) {
       this.updateBossRaidUI();
+      if (data.healed > 0) {
+        this.showToast(`🧪 [${data.bossName || '보스'} HP 회복!] +${data.healed} HP 회복!`, 'warning');
+      }
     }
   }
 
@@ -7823,6 +7869,7 @@ class MainApp {
   updateCombatPotionButtons(prefix) {
     const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
     const hpFullOrFallen = !this.playerData || this.playerData.hp >= this.playerData.maxHp || this.playerData.isFallen;
+    const isSealed = (prefix === 'raid' && window.BattleMechanics && typeof window.BattleMechanics.isRaidPotionSealed === 'function' && window.BattleMechanics.isRaidPotionSealed());
     const potionDefs = [
       { id: 'item_red_potion', suffix: 'red-potion', iconHtml: '<span class="icon-red-potion">🧪</span>', label: '빨간 물약 (+10)' },
       { id: 'item_orange_potion', suffix: 'orange-potion', iconHtml: '<span class="icon-orange-potion">🧪</span>', label: '주홍 물약 (+25)' },
@@ -7841,8 +7888,8 @@ class MainApp {
       if (!btn) return;
       const entry = inv.find(i => i && i.item === p.id);
       const count = entry ? (entry.count || 0) : 0;
-      btn.innerHTML = `${p.iconHtml} ${p.label} ${count}개`;
-      btn.disabled = (count <= 0 || hpFullOrFallen);
+      btn.innerHTML = `${p.iconHtml} ${p.label} ${count}개${isSealed ? ' 🔒' : ''}`;
+      btn.disabled = (count <= 0 || hpFullOrFallen || isSealed);
     });
   }
 
@@ -7903,6 +7950,7 @@ class MainApp {
     const turnPick = bm ? bm.pickTurnPattern('raid', uFilter, { disableParry: false }) : { type: 'mc4' };
     if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && questionEl && optionsEl) {
       this.bossState.currentQuestion = null;
+      if (typeof bm.prepareBossTurn === 'function') bm.prepareBossTurn(turnPick.type);
       bm.startTurn('raid', turnPick.type);
       if (turnPick.type === 'scramble') {
         bm.renderScrambleUI({
@@ -7930,7 +7978,10 @@ class MainApp {
       return;
     }
     this.bossState.currentQuestion = q;
-    if (bm) bm.startTurn('raid', 'mc4');
+    if (bm) {
+      if (typeof bm.prepareBossTurn === 'function') bm.prepareBossTurn('mc4');
+      bm.startTurn('raid', 'mc4');
+    }
 
     if (questionEl) questionEl.innerText = q.question;
     if (!optionsEl) return;
@@ -8073,71 +8124,265 @@ class MainApp {
     }
   }
 
-  resolveBossMiniTurn(pattern, res) {
-    if (!res) return;
+  _triggerBossHealEffect(bm, turnCtx) {
+    if (turnCtx && turnCtx.healCapped) {
+      return '🧪 회복 영창 발동 (누적 50% 상한 도달로 회복 없음)';
+    }
+    if (window.BOSS_CONFIG && window.BOSS_CONFIG.active && window.BOSS_CONFIG.mode === 'coop' && this.networkManager && this.networkManager.socket) {
+      this.networkManager.socket.emit('boss_raid_heal');
+      return '🧪 저지 실패! 보스 HP 회복 영창 발동! (+2%)';
+    }
+    const maxHp = Math.max(50, this.bossState.maxHp || window.BOSS_CONFIG.maxHp || 2000);
+    const cap = (turnCtx && turnCtx.bossHealCap) || Math.round(maxHp * 0.50);
+    const healedSoFar = (turnCtx && turnCtx.bossHealTotal) || 0;
+    const remCap = Math.max(0, cap - healedSoFar);
+    const rawHeal = Math.max(25, Math.round(maxHp * 0.05));
+    const healAmt = Math.min(rawHeal, remCap, Math.max(0, maxHp - this.bossState.currentHp));
+    if (healAmt > 0) {
+      this.bossState.currentHp = Math.min(maxHp, this.bossState.currentHp + healAmt);
+      if (window.BOSS_CONFIG) window.BOSS_CONFIG.currentHp = this.bossState.currentHp;
+      if (bm && typeof bm.addLocalBossHeal === 'function') bm.addLocalBossHeal(healAmt);
+      return `🧪 저지 실패! 보스가 <b>+${healAmt} HP</b> 회복했습니다!`;
+    }
+    return '🧪 회복 영창 (보스 체력 최대/상한)';
+  }
+
+  _resolveBossIntentOutcome({ isCorrect, pattern, myBaseDmg, effDef, bossAtk, wAtkNote, wDefNote, comboTag, burstTag, attackVerbHtml, wrongLeadHtml }) {
     const logEl = document.getElementById('raid-battle-log');
-    const bossAtk = window.BOSS_CONFIG.atk;
+    const bm = window.BattleMechanics;
+    const turnCtx = (bm && typeof bm.getBossTurnContext === 'function') ? bm.getBossTurnContext() : { tier: 0, intent: null, stance: 'attack' };
+    const tier = turnCtx.tier || 0;
+    const intentId = (turnCtx.intent && turnCtx.intent.id) || 'normal';
+    const stance = turnCtx.stance || 'attack';
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const cw = window.CampusWeather;
+    const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
+    const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
 
-    if (res.isCorrect) {
-      if (window.AudioManager) window.AudioManager.playCorrect();
-      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
-        ? window.BattleMechanics.onCorrect('raid')
-        : null;
-      const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
-      const patternMult = (pattern === 'scramble') ? 1.10 : 1.20;
-      const bmMult = bmRes ? bmRes.totalMult : 1;
-      const myDmg = Math.max(5, Math.round(baseDmg * patternMult * bmMult));
+    const calcWrongDmg = (mult = 1) => {
+      if (isTeacher) return 0;
+      let d = bossAtk;
+      if (d > 0 && isMedic) d = Math.max(1, Math.round(d * 0.9));
+      if (d > 0 && wCounterMult !== 1) d = Math.max(1, Math.round(d * wCounterMult));
+      if (mult !== 1) d = Math.max(1, Math.round(d * mult));
+      return d;
+    };
+    const wWrongTag = (wCounterMult !== 1 && cw)
+      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+      : '';
+    const normalCorrectDmg = isTeacher ? 0 : Math.max(0, bossAtk - effDef);
 
-      if (this._applyBossAttackDamage(myDmg)) return;
+    if (isCorrect) {
+      let finalDmg = myBaseDmg;
+      let incomingDmg = normalCorrectDmg;
+      const extraNotes = [];
 
-      const incomingDmg = (pattern === 'ox_parry' || this.playerData.isTeacher) ? 0 : Math.max(0, bossAtk - effDef);
+      if (tier >= 1) {
+        if (intentId === 'heavy_strike') {
+          const rawHeavy = isTeacher ? 0 : Math.max(1, bossAtk * 3 - effDef);
+          if (stance === 'defend') {
+            finalDmg = myBaseDmg;
+            incomingDmg = isTeacher ? 0 : Math.round(rawHeavy * 0.20);
+            extraNotes.push('🛡️ 완벽 방어! 강공격 피해 80% 감소 + 1배 반사!');
+          } else {
+            incomingDmg = rawHeavy;
+            extraNotes.push('💥 강공격 방어 실패 (3배 피해 피격)!');
+          }
+        } else if (intentId === 'thorn_shield') {
+          if (stance === 'interrupt') {
+            finalDmg = myBaseDmg;
+            extraNotes.push('⚡ 가시 보호막 파괴!');
+          } else if (stance === 'attack') {
+            finalDmg = Math.max(5, Math.round(myBaseDmg * 0.5));
+            incomingDmg = isTeacher ? 0 : Math.max(Math.round(bossAtk * 0.6), Math.round(bossAtk * 2 - effDef));
+            extraNotes.push('🛡️ 가시 보호막에 딜 반감 & 2배 강한 반격!');
+          } else {
+            finalDmg = Math.max(3, Math.round(myBaseDmg * 0.25));
+            incomingDmg = isTeacher ? 0 : Math.round(normalCorrectDmg * 0.20);
+            extraNotes.push('🛡️ 방어 태세로 가시 회피 (피해 80% 감소)');
+          }
+        } else if (intentId === 'heal_cast') {
+          if (stance === 'interrupt') {
+            extraNotes.push('⚡ 회복 영창 차단 성공!');
+          } else {
+            if (stance === 'defend') {
+              finalDmg = Math.max(3, Math.round(myBaseDmg * 0.5));
+              incomingDmg = isTeacher ? 0 : Math.round(normalCorrectDmg * 0.20);
+            }
+            extraNotes.push(this._triggerBossHealEffect(bm, turnCtx));
+          }
+        } else if (intentId === 'overload') {
+          if (stance === 'attack') {
+            finalDmg = Math.max(5, Math.round(myBaseDmg * 1.5));
+            incomingDmg = isTeacher ? 0 : Math.round(normalCorrectDmg * 1.5);
+            extraNotes.push('🔥 마력 과부하 맞딜! (공격·피격 1.5배)');
+          } else if (stance === 'defend') {
+            finalDmg = Math.max(3, Math.round(myBaseDmg * 0.5));
+            incomingDmg = 0;
+            extraNotes.push('🛡️ 과부하 안전 회피! (받는 피해 0)');
+          } else {
+            incomingDmg = isTeacher ? 0 : Math.round(normalCorrectDmg * 1.5);
+            extraNotes.push('🔥 과부하 1.5배 피격!');
+          }
+        } else if (intentId === 'potion_seal') {
+          if (stance === 'interrupt') {
+            extraNotes.push('⚡ 집중 방해 차단 성공!');
+          } else {
+            if (stance === 'defend') {
+              finalDmg = Math.max(3, Math.round(myBaseDmg * 0.5));
+              incomingDmg = isTeacher ? 0 : Math.round(normalCorrectDmg * 0.20);
+            }
+            if (bm && typeof bm.applyPotionSeal === 'function') bm.applyPotionSeal(2);
+            extraNotes.push('🌀 저지 실패! 다음 2턴 물약 봉인 🔒');
+          }
+        } else {
+          if (stance === 'defend') {
+            finalDmg = Math.max(3, Math.round(myBaseDmg * 0.5));
+            incomingDmg = isTeacher ? 0 : Math.round(normalCorrectDmg * 0.20);
+            extraNotes.push('🛡️ 방어 태세 (피해 80% 감소)');
+          } else if (stance === 'interrupt') {
+            finalDmg = Math.max(5, Math.round(myBaseDmg * 0.85));
+          }
+        }
+      }
+
+      if (this._applyBossAttackDamage(finalDmg)) return;
+
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
       this.saveProgress(true);
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
-        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
-        const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
-        const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
-        if (pattern === 'ox_parry') {
-          logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + 보스 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
-        } else {
-          const counterNote = incomingDmg > 0
-            ? `/ 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`
-            : `/ 🛡️ 방어력(${effDef}${wDefNote}) 완벽 방어 (피해 0)!`;
-          logEl.innerHTML = `🧩 <b>어순 완성 (+10%)!</b> 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterNote}`;
+        const noteLine = extraNotes.length > 0 ? `<br><span style="color:#fde047; font-size:12px;">${extraNotes.join(' · ')}</span>` : '';
+        const counterText = incomingDmg > 0
+          ? `/ 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`
+          : `/ 🛡️ 피해 0 (${effDef > 0 ? `방어${wDefNote}` : '회피'})!`;
+        logEl.innerHTML = `${attackVerbHtml} <b>-${finalDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterText}${noteLine}`;
+      }
+    } else {
+      let mult = 1;
+      const failNotes = [];
+      if (tier >= 1) {
+        if (intentId === 'heavy_strike') {
+          mult = 3;
+          failNotes.push('💥 3배 강공격 피격!');
+        } else if (intentId === 'thorn_shield') {
+          mult = 2;
+          failNotes.push('🛡️ 2배 가시 반격 피격!');
+        } else if (intentId === 'overload') {
+          mult = 1.5;
+          failNotes.push('🔥 과부하 1.5배 피격!');
+        } else if (intentId === 'heal_cast') {
+          failNotes.push(this._triggerBossHealEffect(bm, turnCtx));
+        } else if (intentId === 'potion_seal') {
+          if (bm && typeof bm.applyPotionSeal === 'function') bm.applyPotionSeal(2);
+          failNotes.push('🌀 다음 2턴 물약 봉인 🔒!');
         }
       }
+
+      const incomingDmg = calcWrongDmg(mult);
+      this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
+      this.updateBossRaidUI();
+      this.saveProgress(true);
+
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        const noteLine = failNotes.length > 0 ? `<br><span style="color:#fca5a5; font-size:12px;">${failNotes.join(' · ')}</span>` : '';
+        logEl.innerHTML = `${wrongLeadHtml} / 🚨 <b>보스 반격 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wWrongTag})${noteLine}`;
+      }
+    }
+
+    this._finalizeBossTurnResult(isCorrect);
+  }
+
+  resolveBossMiniTurn(pattern, res) {
+    if (!res) return;
+    const logEl = document.getElementById('raid-battle-log');
+    const bossAtk = window.BOSS_CONFIG.atk;
+
+    if (pattern === 'ox_parry') {
+      if (res.isCorrect) {
+        if (window.AudioManager) window.AudioManager.playCorrect();
+        const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+          ? window.BattleMechanics.onCorrect('raid')
+          : null;
+        const { baseDmg } = this._computeBossBaseDamage();
+        const myDmg = Math.max(5, Math.round(baseDmg * 1.20 * (bmRes ? bmRes.totalMult : 1)));
+        if (this._applyBossAttackDamage(myDmg)) return;
+
+        this.updateBossRaidUI();
+        this.saveProgress(true);
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+          const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
+          logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + 보스 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
+        }
+      } else {
+        if (window.AudioManager) window.AudioManager.playWrong();
+        if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+          window.BattleMechanics.onWrong('raid');
+        }
+        const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
+          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
+        }
+      }
+      this._finalizeBossTurnResult(res.isCorrect);
+      return;
+    }
+
+    // 'scramble' mini-turn integrates cleanly with Boss Intents & Stances
+    if (res.isCorrect) {
+      if (window.AudioManager) window.AudioManager.playCorrect();
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('raid')
+        : null;
+      const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
+      const myBaseDmg = Math.max(5, Math.round(baseDmg * 1.10 * (bmRes ? bmRes.totalMult : 1)));
+      const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
+      const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+      const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
+      this._resolveBossIntentOutcome({
+        isCorrect: true,
+        pattern,
+        myBaseDmg,
+        effDef,
+        bossAtk,
+        wAtkNote,
+        wDefNote,
+        comboTag,
+        burstTag,
+        attackVerbHtml: '🧩 <b>어순 완성 (+10%)!</b> 보스에게'
+      });
     } else {
       if (window.AudioManager) window.AudioManager.playWrong();
       if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
         window.BattleMechanics.onWrong('raid');
       }
-      const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        if (pattern === 'ox_parry') {
-          const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
-          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
-        } else {
-          logEl.innerHTML = `😢 어순 오답 (정답: <b>${res.expectedText}</b>) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
-        }
-      }
+      this._resolveBossIntentOutcome({
+        isCorrect: false,
+        pattern,
+        myBaseDmg: 0,
+        effDef: 0,
+        bossAtk,
+        wrongLeadHtml: `😢 어순 오답 (정답: <b>${res.expectedText}</b>)`
+      });
     }
-
-    this._finalizeBossTurnResult(res.isCorrect);
   }
 
   handleBossRaidAnswer(selectedOpt, btnEl) {
+    if (!btnEl || btnEl.disabled) return;
     const q = this.bossState.currentQuestion;
     if (!q) return;
     const isCorrect = (selectedOpt === q.answer);
     const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
 
-    const logEl = document.getElementById('raid-battle-log');
     const bossAtk = window.BOSS_CONFIG.atk;
 
     if (isCorrect) {
@@ -8147,43 +8392,38 @@ class MainApp {
         ? window.BattleMechanics.onCorrect('raid')
         : null;
       const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
-      const myDmg = Math.max(5, Math.round(baseDmg * (bmRes ? bmRes.totalMult : 1)));
-
-      if (this._applyBossAttackDamage(myDmg)) return;
-
-      // 정답 시: (보스 공격력 - 날씨 보정 방어력)만큼만 피격 (방어력이 높으면 0 피해)
-      const incomingDmg = this.playerData.isTeacher ? 0 : Math.max(0, bossAtk - effDef);
-      this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
-      this.updateBossRaidUI();
-      this.saveProgress(true);
-
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
-        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
-        const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
-        const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
-        if (incomingDmg > 0) {
-          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} 데미지! / 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`;
-        } else {
-          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} 결정타! / 🛡️ 방어력(${effDef}${wDefNote})으로 보스 공격 완벽 방어 (피해 0)!`;
-        }
-      }
+      const myBaseDmg = Math.max(5, Math.round(baseDmg * (bmRes ? bmRes.totalMult : 1)));
+      const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
+      const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+      const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
+      this._resolveBossIntentOutcome({
+        isCorrect: true,
+        pattern: 'mc4',
+        myBaseDmg,
+        effDef,
+        bossAtk,
+        wAtkNote,
+        wDefNote,
+        comboTag,
+        burstTag,
+        attackVerbHtml: '⚔️ 보스에게'
+      });
     } else {
       btnEl.classList.add('wrong');
       if (window.AudioManager) window.AudioManager.playWrong();
       if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
         window.BattleMechanics.onWrong('raid');
       }
-      const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
-
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `😢 오답 (정답: ${q.answer}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
-      }
+      this._resolveBossIntentOutcome({
+        isCorrect: false,
+        pattern: 'mc4',
+        myBaseDmg: 0,
+        effDef: 0,
+        bossAtk,
+        wrongLeadHtml: `😢 오답 (정답: ${q.answer})`
+      });
     }
-
-    this._finalizeBossTurnResult(isCorrect);
   }
 
   // ========================================================
@@ -8333,12 +8573,6 @@ class MainApp {
       } else {
         cardEl.style.border = '2.5px solid #f97316';
       }
-    }
-
-    const logEl = document.getElementById('battle-action-log');
-    if (logEl) {
-      if (logEl.style) logEl.style.display = 'none';
-      logEl.innerHTML = '';
     }
   }
 
@@ -8579,6 +8813,7 @@ class MainApp {
   }
 
   handleFieldBattleAnswer(selectedOpt, btnEl) {
+    if (!btnEl || btnEl.disabled) return;
     const q = this.fieldBattleQuestion;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
