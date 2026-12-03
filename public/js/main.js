@@ -1135,8 +1135,14 @@ class MainApp {
         }
       }
 
-      const activeTag = document.activeElement ? document.activeElement.tagName : '';
-      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable)) return;
+      const activeEl = document.activeElement;
+      const activeTag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+      const targetEl = e.target;
+      const targetTag = targetEl && targetEl.tagName ? targetEl.tagName : '';
+      if (
+        activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (activeEl && activeEl.isContentEditable) ||
+        targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT' || (targetEl && targetEl.isContentEditable)
+      ) return;
 
       const arModal = document.getElementById('modal-acid-rain');
       if (arModal && !arModal.classList.contains('hidden')) return;
