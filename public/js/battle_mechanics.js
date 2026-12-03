@@ -1,0 +1,641 @@
+// =========================================================================
+// ⚔️ 턴제 전투 고도화 시스템: 연속 정답 콤보 & 필살기 3종 + 터치 미니 턴(어순/패링)
+// =========================================================================
+(function () {
+  const SCRAMBLE_POOL = [
+    // 1단원
+    { id: 'sc_u1_1', unit: '1단원', ko: '나는 축구하는 것을 좋아해요.', chunks: ['I', 'like', 'playing', 'soccer.'], full: 'I like playing soccer.' },
+    { id: 'sc_u1_2', unit: '1단원', ko: '너는 어느 반이니?', chunks: ['What', 'class', 'are', 'you in?'], full: 'What class are you in?' },
+    { id: 'sc_u1_3', unit: '1단원', ko: '나의 가장 좋아하는 과목은 영어예요.', chunks: ['My favorite', 'subject', 'is', 'English.'], full: 'My favorite subject is English.' },
+    { id: 'sc_u1_4', unit: '1단원', ko: '여기서 만나서 정말 반가워요.', chunks: ['Nice', 'to meet', 'you', 'here.'], full: 'Nice to meet you here.' },
+    // 2단원
+    { id: 'sc_u2_1', unit: '2단원', ko: '나는 매일 아침 7시에 일어나요.', chunks: ['I', 'get up', 'at', 'seven.'], full: 'I get up at seven.' },
+    { id: 'sc_u2_2', unit: '2단원', ko: '그녀는 방과 후에 피아노를 쳐요.', chunks: ['She', 'plays', 'the piano', 'after school.'], full: 'She plays the piano after school.' },
+    { id: 'sc_u2_3', unit: '2단원', ko: '그는 매일 밤 일기를 써요.', chunks: ['He', 'writes', 'a diary', 'every night.'], full: 'He writes a diary every night.' },
+    { id: 'sc_u2_4', unit: '2단원', ko: '우리는 걸어서 학교에 가요.', chunks: ['We', 'walk', 'to school', 'together.'], full: 'We walk to school together.' },
+    // 3단원
+    { id: 'sc_u3_1', unit: '3단원', ko: '우리는 영어 공부하는 것을 즐겨요.', chunks: ['We', 'enjoy', 'studying', 'English.'], full: 'We enjoy studying English.' },
+    { id: 'sc_u3_2', unit: '3단원', ko: '그녀는 동아리 방에서 그림을 그려요.', chunks: ['She', 'draws', 'pictures', 'in the club.'], full: 'She draws pictures in the club.' },
+    { id: 'sc_u3_3', unit: '3단원', ko: '함께 학교 동아리에 가입하자!', chunks: ['Let us', 'join', 'a school', 'club!'], full: 'Let us join a school club!' },
+    { id: 'sc_u3_4', unit: '3단원', ko: '너는 주말에 보통 무엇을 하니?', chunks: ['What', 'do you do', 'on', 'weekends?'], full: 'What do you do on weekends?' },
+    // 4단원
+    { id: 'sc_u4_1', unit: '4단원', ko: '네가 얼마나 정직한지!', chunks: ['How', 'honest', 'you', 'are!'], full: 'How honest you are!' },
+    { id: 'sc_u4_2', unit: '4단원', ko: '그 왕은 백성들과 쌀을 나누었어요.', chunks: ['The king', 'shared', 'his rice', 'with people.'], full: 'The king shared his rice with people.' },
+    { id: 'sc_u4_3', unit: '4단원', ko: '라니는 정말 지혜로운 소녀였어요!', chunks: ['What', 'a wise', 'girl', 'she was!'], full: 'What a wise girl she was!' },
+    { id: 'sc_u4_4', unit: '4단원', ko: '우리는 서로를 존중해야 해요.', chunks: ['We', 'should', 'respect', 'each other.'], full: 'We should respect each other.' },
+    // 5단원
+    { id: 'sc_u5_1', unit: '5단원', ko: '우리 가족은 지난 주말에 부산을 방문했어요.', chunks: ['We', 'visited', 'Busan', 'last weekend.'], full: 'We visited Busan last weekend.' },
+    { id: 'sc_u5_2', unit: '5단원', ko: '한복은 매우 아름답고 전통적이에요.', chunks: ['Hanbok', 'is very', 'pretty and', 'traditional.'], full: 'Hanbok is very pretty and traditional.' },
+    { id: 'sc_u5_3', unit: '5단원', ko: '경주에서 어떤 사진을 찍었니?', chunks: ['Did you', 'take', 'nice photos', 'there?'], full: 'Did you take nice photos there?' },
+    { id: 'sc_u5_4', unit: '5단원', ko: '너는 언제든 한국에 올 수 있어요.', chunks: ['You', 'can visit', 'Korea', 'anytime.'], full: 'You can visit Korea anytime.' },
+    // 6단원
+    { id: 'sc_u6_1', unit: '6단원', ko: '나는 멋진 그림을 그릴 수 있어요.', chunks: ['I', 'can paint', 'a cool', 'picture.'], full: 'I can paint a cool picture.' },
+    { id: 'sc_u6_2', unit: '6단원', ko: '저 음악은 들리기에 정말 훌륭해요.', chunks: ['That', 'music', 'sounds', 'great.'], full: 'That music sounds great.' },
+    { id: 'sc_u6_3', unit: '6단원', ko: '예술은 사람들에게 큰 기쁨을 주어요.', chunks: ['Art', 'brings', 'great joy', 'to people.'], full: 'Art brings great joy to people.' },
+    { id: 'sc_u6_4', unit: '6단원', ko: '이 미술 작품은 정말 놀라워요.', chunks: ['This', 'artwork', 'looks', 'amazing.'], full: 'This artwork looks amazing.' },
+    // 7단원
+    { id: 'sc_u7_1', unit: '7단원', ko: '점심 메뉴로 비빔밥은 어때요?', chunks: ['How about', 'bibimbap', 'for', 'lunch?'], full: 'How about bibimbap for lunch?' },
+    { id: 'sc_u7_2', unit: '7단원', ko: '이 수프는 정말 맛있어 보여요.', chunks: ['This', 'soup', 'looks', 'delicious.'], full: 'This soup looks delicious.' },
+    { id: 'sc_u7_3', unit: '7단원', ko: '급식을 감사한 마음으로 먹어요.', chunks: ['Eat', 'your meal', 'with', 'thanks.'], full: 'Eat your meal with thanks.' },
+    { id: 'sc_u7_4', unit: '7단원', ko: '과일과 채소는 우리 몸에 좋아요.', chunks: ['Fruits', 'are', 'good for', 'your health.'], full: 'Fruits are good for your health.' },
+    // 8단원
+    { id: 'sc_u8_1', unit: '8단원', ko: '그녀의 무거운 가방을 옮기는 걸 도와주자.', chunks: ['Let us', 'help', 'carry', 'her bag.'], full: 'Let us help carry her bag.' },
+    { id: 'sc_u8_2', unit: '8단원', ko: '친절한 말 한마디가 친구들을 웃게 해요.', chunks: ['Kind words', 'make', 'our friends', 'smile.'], full: 'Kind words make our friends smile.' },
+    { id: 'sc_u8_3', unit: '8단원', ko: '네가 우리를 도와주어서 정말 고마워.', chunks: ['Thank you', 'for', 'helping', 'us.'], full: 'Thank you for helping us.' },
+    { id: 'sc_u8_4', unit: '8단원', ko: '누군가를 돕기 위해 지금 손을 내밀어요.', chunks: ['Give', 'a warm', 'hand', 'today.'], full: 'Give a warm hand today.' }
+  ];
+
+  const OX_PARRY_POOL = [
+    // 1단원
+    { id: 'ox_u1_1', unit: '1단원', statement: '문장 "She am a middle school student." 는 문법상 옳은 문장이다.', answer: 'X', explanation: '주어가 3인칭 단수(She)이므로 am이 아니라 is를 써야 합니다.' },
+    { id: 'ox_u1_2', unit: '1단원', statement: '문장 "Are you in Class 1?" 에 대한 알맞은 긍정 대답은 "Yes, I am." 이다.', answer: 'O', explanation: 'Are you ~? 로 물었을 때는 Yes, I am. / No, I\'m not. 으로 대답합니다.' },
+    { id: 'ox_u1_3', unit: '1단원', statement: '단어 "favorite" 는 \'가장 싫어하는\' 이라는 뜻이다.', answer: 'X', explanation: 'favorite은 \'가장 좋아하는\'을 뜻합니다.' },
+    { id: 'ox_u1_4', unit: '1단원', statement: '문장 "We are good friends." 는 주어와 be동사가 알맞게 짝지어졌다.', answer: 'O', explanation: '복수 주어 We 뒤에는 are가 옵니다.' },
+    // 2단원
+    { id: 'ox_u2_1', unit: '2단원', statement: '문장 "He go to school by bus." 는 옳은 현재시제 문장이다.', answer: 'X', explanation: '주어가 3인칭 단수(He)인 현재시제이므로 goes를 써야 합니다.' },
+    { id: 'ox_u2_2', unit: '2단원', statement: '문장 "Do you get up early?" 는 자연스러운 영어 의문문이다.', answer: 'O', explanation: '일반동사(get up)의 현재 의문문은 Do + 주어 + 동사원형 순서입니다.' },
+    { id: 'ox_u2_3', unit: '2단원', statement: '문장 "She doesn\'t likes apples." 는 올바른 부정문이다.', answer: 'X', explanation: '조동사 doesn\'t 뒤에는 동사원형(like)을 써야 합니다.' },
+    { id: 'ox_u2_4', unit: '2단원', statement: '"always" 는 \'항상, 언제나\' 라는 뜻의 빈도부사이다.', answer: 'O', explanation: 'always(항상) - usually - often - sometimes - never 순서로 쓰입니다.' },
+    // 3단원
+    { id: 'ox_u3_1', unit: '3단원', statement: '동사 "enjoy" 뒤에는 보통 동명사(-ing) 형태를 쓴다. (예: enjoy reading)', answer: 'O', explanation: 'enjoy는 동명사(-ing)를 목적어로 취하는 대표 동사입니다.' },
+    { id: 'ox_u3_2', unit: '3단원', statement: '표현 "Let\'s playing basketball!" 은 올바른 권유 문장이다.', answer: 'X', explanation: 'Let\'s 뒤에는 동사원형(play)을 써야 합니다.' },
+    { id: 'ox_u3_3', unit: '3단원', statement: '문장 "Does Mina play the guitar?" 는 3인칭 단수 의문문으로 올바르다.', answer: 'O', explanation: '주어가 Mina(3인칭 단수)이므로 Does + 주어 + 동사원형(play)이 맞습니다.' },
+    { id: 'ox_u3_4', unit: '3단원', statement: '단어 "library" 는 \'체육관\' 이라는 뜻이다.', answer: 'X', explanation: 'library는 \'도서관\', 체육관은 gym입니다.' },
+    // 4단원
+    { id: 'ox_u4_1', unit: '4단원', statement: '감탄문 "How wise she is!" 는 올바른 어순이다.', answer: 'O', explanation: 'How + 형용사(wise) + 주어(she) + 동사(is) 공식에 맞습니다.' },
+    { id: 'ox_u4_2', unit: '4단원', statement: '동사 "give" 의 과거형은 "gived" 이다.', answer: 'X', explanation: 'give는 불규칙 동사이므로 과거형은 gave입니다.' },
+    { id: 'ox_u4_3', unit: '4단원', statement: '단어 "honest" 는 \'정직한\' 이라는 뜻이며 발음할 때 h 소리가 나지 않는다.', answer: 'O', explanation: 'honest는 묵음 h로 시작하며 \'정직한\'을 뜻합니다.' },
+    { id: 'ox_u4_4', unit: '4단원', statement: '감탄문 "How a nice boy he is!" 는 올바른 문장이다.', answer: 'X', explanation: 'a + 형용사 + 명사가 있을 때는 How가 아니라 What을 써야 합니다.' },
+    // 5단원
+    { id: 'ox_u5_1', unit: '5단원', statement: '문장 "Did you went to Seoul yesterday?" 는 올바른 과거 의문문이다.', answer: 'X', explanation: 'Did 뒤에는 동사원형(go)을 써야 합니다.' },
+    { id: 'ox_u5_2', unit: '5단원', statement: '동사 "take" 의 과거형은 "took" 이다.', answer: 'O', explanation: 'take - took - taken 불규칙 변화입니다.' },
+    { id: 'ox_u5_3', unit: '5단원', statement: '단어 "traditional" 은 \'전통적인\' 이라는 뜻이다.', answer: 'O', explanation: 'traditional food(전통 음식), traditional clothes(전통 의상) 등에 쓰입니다.' },
+    { id: 'ox_u5_4', unit: '5단원', statement: '문장 "We didn\'t saw the palace." 는 옳은 과거 부정문이다.', answer: 'X', explanation: 'didn\'t 뒤에는 동사원형(see)을 써야 합니다.' },
+    // 6단원
+    { id: 'ox_u6_1', unit: '6단원', statement: '감각동사 "look / sound / taste" 뒤에는 보통 형용사가 온다.', answer: 'O', explanation: 'look happy, sound great, taste good처럼 형용사가 보어로 옵니다.' },
+    { id: 'ox_u6_2', unit: '6단원', statement: '문장 "That song sounds wonderfully." 는 올바른 표현이다.', answer: 'X', explanation: '감각동사 sound 뒤에는 부사(-ly)가 아닌 형용사(wonderful)를 씁니다.' },
+    { id: 'ox_u6_3', unit: '6단원', statement: '단어 "exhibition" 은 \'전시회\' 라는 뜻이다.', answer: 'O', explanation: 'art exhibition(미술 전시회)에서 자주 쓰이는 핵심 어휘입니다.' },
+    { id: 'ox_u6_4', unit: '6단원', statement: '조동사 "can" 뒤에는 동사에 -s 나 -ing 를 붙인다.', answer: 'X', explanation: '조동사 can 뒤에는 항상 동사원형이 옵니다.' },
+    // 7단원
+    { id: 'ox_u7_1', unit: '7단원', statement: '제안 표현 "How about pizza?" 는 \'피자 어때?\' 라는 뜻이다.', answer: 'O', explanation: 'How about + 명사/동명사(-ing)? 는 제안을 나타내는 표현입니다.' },
+    { id: 'ox_u7_2', unit: '7단원', statement: '단어 "delicious" 는 \'매우 짠\' 이라는 뜻이다.', answer: 'X', explanation: 'delicious는 \'아주 맛있는\'이라는 뜻입니다. (짠 = salty)' },
+    { id: 'ox_u7_3', unit: '7단원', statement: '표현 "be famous for ~" 는 \'~로 유명하다\' 라는 뜻이다.', answer: 'O', explanation: 'Italy is famous for pizza. 처럼 유명한 이유를 나타낼 때 씁니다.' },
+    { id: 'ox_u7_4', unit: '7단원', statement: '문장 "There is many vegetables in the bowl." 는 올바른 문장이다.', answer: 'X', explanation: 'many vegetables는 복수이므로 There is가 아닌 There are를 써야 합니다.' },
+    // 8단원
+    { id: 'ox_u8_1', unit: '8단원', statement: '단어 "volunteer" 는 \'자원봉사하다 / 자원봉사자\' 라는 뜻이다.', answer: 'O', explanation: '8단원 봉사와 배려의 핵심 단어입니다.' },
+    { id: 'ox_u8_2', unit: '8단원', statement: '표현 "Thank you for help me." 는 문법상 올바르다.', answer: 'X', explanation: '전치사 for 뒤에는 동명사(helping)를 써야 합니다.' },
+    { id: 'ox_u8_3', unit: '8단원', statement: '"give a hand" 는 \'도움을 주다, 거들다\' 라는 뜻의 관용 표현이다.', answer: 'O', explanation: '손을 내밀어 남을 돕는다는 따뜻한 표현입니다.' },
+    { id: 'ox_u8_4', unit: '8단원', statement: '단어 "greedy" 는 \'배려심 깊은, 친절한\' 이라는 뜻이다.', answer: 'X', explanation: 'greedy는 \'욕심 많은\', 배려심 깊은은 caring 또는 thoughtful입니다.' }
+  ];
+
+  function createContextState() {
+    return {
+      combo: 0,
+      gauge: 0,
+      burstArmed: null,
+      turnCount: 0,
+      lastPattern: 'mc4',
+      currentPattern: 'mc4',
+      answered: false,
+      hintUsedThisTurn: false,
+      parryTimer: null,
+      usedScrambleIds: new Set(),
+      usedOxIds: new Set()
+    };
+  }
+
+  const contexts = {
+    field: createContextState(),
+    raid: createContextState()
+  };
+
+  function getCtx(ctx) {
+    return contexts[ctx] || contexts.field;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function shuffleDifferent(arr) {
+    const copy = arr.map((text, idx) => ({ text, origIdx: idx }));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      const sameOrder = copy.every((item, idx) => item.origIdx === idx);
+      if (!sameOrder || copy.length <= 1) break;
+    }
+    if (copy.length > 1 && copy.every((item, idx) => item.origIdx === idx)) {
+      [copy[0], copy[1]] = [copy[1], copy[0]];
+    }
+    return copy;
+  }
+
+  function getDomRefs(ctx) {
+    if (ctx === 'raid') {
+      return {
+        barEl: document.getElementById('raid-combo-bar'),
+        questionEl: document.getElementById('raid-quiz-question'),
+        optionsEl: document.getElementById('raid-quiz-options'),
+        logEl: document.getElementById('raid-battle-log')
+      };
+    }
+    return {
+      barEl: document.getElementById('battle-combo-bar'),
+      questionEl: document.getElementById('battle-quiz-question'),
+      optionsEl: document.getElementById('battle-quiz-options'),
+      logEl: document.getElementById('battle-action-log')
+    };
+  }
+
+  function clearParryTimer(ctx) {
+    const s = getCtx(ctx);
+    if (s.parryTimer) {
+      clearInterval(s.parryTimer);
+      s.parryTimer = null;
+    }
+  }
+
+  function getComboInfo(combo) {
+    if (combo >= 5) return { mult: 1.35, pct: 35, label: '🔥 5+ COMBO (+35%)', tier: 'gold' };
+    if (combo >= 3) return { mult: 1.20, pct: 20, label: '🔥 3+ COMBO (+20%)', tier: 'orange' };
+    if (combo >= 2) return { mult: 1.10, pct: 10, label: '✨ 2 COMBO (+10%)', tier: 'sky' };
+    return { mult: 1.00, pct: 0, label: '', tier: 'none' };
+  }
+
+  function resetBattle(ctx) {
+    const s = getCtx(ctx);
+    clearParryTimer(ctx);
+    s.combo = 0;
+    s.gauge = 0;
+    s.burstArmed = null;
+    s.turnCount = 0;
+    s.lastPattern = 'mc4';
+    s.currentPattern = 'mc4';
+    s.answered = false;
+    s.hintUsedThisTurn = false;
+    s.usedScrambleIds.clear();
+    s.usedOxIds.clear();
+    const { questionEl, optionsEl } = getDomRefs(ctx);
+    if (questionEl) questionEl.classList.remove('burst-strike-armed');
+    if (optionsEl) optionsEl.classList.remove('battle-mini-options');
+    renderBar(ctx);
+  }
+
+  function startTurn(ctx, pattern = 'mc4') {
+    const s = getCtx(ctx);
+    clearParryTimer(ctx);
+    s.turnCount += 1;
+    s.currentPattern = pattern;
+    s.answered = false;
+    s.hintUsedThisTurn = false;
+    const { questionEl } = getDomRefs(ctx);
+    if (questionEl) {
+      questionEl.classList.toggle('burst-strike-armed', s.burstArmed === 'strike' && pattern !== 'ox_parry');
+    }
+    renderBar(ctx);
+  }
+
+  function onCorrect(ctx) {
+    const s = getCtx(ctx);
+    clearParryTimer(ctx);
+    s.answered = true;
+    s.combo += 1;
+    s.gauge = Math.min(5, s.gauge + 1);
+
+    const comboInfo = getComboInfo(s.combo);
+    let burstUsed = false;
+    let burstMult = 1.0;
+    if (s.burstArmed === 'strike') {
+      burstUsed = true;
+      burstMult = 2.5;
+      s.burstArmed = null;
+    }
+
+    const { questionEl } = getDomRefs(ctx);
+    if (questionEl) questionEl.classList.remove('burst-strike-armed');
+
+    renderBar(ctx);
+    return {
+      combo: s.combo,
+      gauge: s.gauge,
+      comboMult: comboInfo.mult,
+      comboPct: comboInfo.pct,
+      comboLabel: comboInfo.label,
+      burstUsed,
+      burstMult,
+      totalMult: comboInfo.mult * burstMult
+    };
+  }
+
+  function onWrong(ctx) {
+    const s = getCtx(ctx);
+    clearParryTimer(ctx);
+    s.answered = true;
+    s.combo = 0;
+    s.gauge = Math.max(0, s.gauge - 1);
+    s.burstArmed = null;
+
+    const { questionEl } = getDomRefs(ctx);
+    if (questionEl) questionEl.classList.remove('burst-strike-armed');
+
+    renderBar(ctx);
+    return { combo: 0, gauge: s.gauge };
+  }
+
+  function useBurstSkill(ctx, skill) {
+    const s = getCtx(ctx);
+    const app = window.MainApp;
+    const { questionEl, optionsEl, logEl } = getDomRefs(ctx);
+
+    if (skill === 'strike') {
+      if (s.gauge < 5 || s.answered || s.burstArmed === 'strike' || s.currentPattern === 'ox_parry') return;
+      s.gauge = Math.max(0, s.gauge - 5);
+      s.burstArmed = 'strike';
+      if (questionEl) questionEl.classList.add('burst-strike-armed');
+      if (window.AudioManager) {
+        if (typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
+        else if (typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+      }
+      if (app && typeof app.showToast === 'function') {
+        app.showToast('⚡ [일격필살 장전!] 이번 턴 정답 시 데미지 2.5배!', 'success');
+      }
+      renderBar(ctx);
+      return;
+    }
+
+    if (skill === 'hint') {
+      if (s.gauge < 5 || s.answered || s.hintUsedThisTurn || s.currentPattern !== 'mc4' || !optionsEl || !app) return;
+      const curQ = (ctx === 'raid') ? (app.bossState && app.bossState.currentQuestion) : app.fieldBattleQuestion;
+      if (!curQ || !curQ.answer) return;
+      const btns = Array.from(optionsEl.querySelectorAll('.quiz-opt-btn'));
+      const wrongBtns = btns.filter(b => !b.disabled && b.innerText !== curQ.answer);
+      if (wrongBtns.length === 0) return;
+
+      // Shuffle and eliminate up to 2 wrong choices
+      for (let i = wrongBtns.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [wrongBtns[i], wrongBtns[j]] = [wrongBtns[j], wrongBtns[i]];
+      }
+      wrongBtns.slice(0, 2).forEach(b => {
+        b.disabled = true;
+        b.classList.add('quiz-opt-eliminated');
+      });
+
+      s.gauge = Math.max(0, s.gauge - 5);
+      s.hintUsedThisTurn = true;
+      if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+        window.AudioManager.playSelect();
+      }
+      if (app && typeof app.showToast === 'function') {
+        app.showToast('🔍 [50:50 힌트 발동!] 오답 보기 2개를 제거했습니다!', 'info');
+      }
+      renderBar(ctx);
+      return;
+    }
+
+    if (skill === 'heal') {
+      if (s.gauge < 5 || !app || !app.playerData) return;
+      if (app.playerData.hp <= 0 || app.playerData.isFallen || app.playerData.hp >= app.playerData.maxHp) return;
+
+      const prevLogDisplay = logEl && logEl.style ? logEl.style.display : 'none';
+      const prevLogHtml = logEl ? logEl.innerHTML : '';
+
+      const healAmt = Math.max(15, Math.round(app.playerData.maxHp * 0.30));
+      app.playerData.hp = Math.min(app.playerData.maxHp, app.playerData.hp + healAmt);
+      if (app.engine && app.engine.player) {
+        app.engine.player.hp = app.playerData.hp;
+      }
+      s.gauge = Math.max(0, s.gauge - 5);
+
+      if (typeof app.updateHpBar === 'function') app.updateHpBar();
+      if (ctx === 'raid' && typeof app.updateBossRaidUI === 'function') {
+        app.updateBossRaidUI();
+      } else if (ctx === 'field' && typeof app.updateFieldBattleUI === 'function') {
+        app.updateFieldBattleUI();
+        if (logEl && prevLogHtml && prevLogDisplay !== 'none') {
+          logEl.style.display = prevLogDisplay;
+          logEl.innerHTML = prevLogHtml;
+        }
+      }
+      if (typeof app.saveProgress === 'function') app.saveProgress(true);
+      if (window.AudioManager) {
+        if (typeof window.AudioManager.playRevive === 'function') window.AudioManager.playRevive();
+        else if (typeof window.AudioManager.playCorrect === 'function') window.AudioManager.playCorrect();
+      }
+      if (typeof app.showToast === 'function') {
+        app.showToast(`💚 [응급 치유!] 체력 +${healAmt} HP 회복!`, 'success');
+      }
+      renderBar(ctx);
+    }
+  }
+
+  function renderBar(ctx) {
+    const { barEl } = getDomRefs(ctx);
+    if (!barEl) return;
+
+    const s = getCtx(ctx);
+    const app = window.MainApp;
+    const comboInfo = getComboInfo(s.combo);
+    const gaugeFull = s.gauge >= 5;
+    const canHealHp = !!(app && app.playerData && !app.playerData.isFallen && app.playerData.hp > 0 && app.playerData.hp < app.playerData.maxHp);
+
+    const canStrike = gaugeFull && !s.answered && s.burstArmed !== 'strike' && s.currentPattern !== 'ox_parry';
+    const canHint = gaugeFull && !s.answered && !s.hintUsedThisTurn && s.currentPattern === 'mc4';
+    const canHeal = gaugeFull && canHealHp;
+
+    const comboBadgeText = s.combo >= 2
+      ? comboInfo.label
+      : (s.combo === 1 ? '✨ 1 COMBO' : '콤보 0 (연속 정답 시 +ATK)');
+
+    let pipsHtml = '';
+    for (let i = 1; i <= 5; i++) {
+      const filled = i <= s.gauge;
+      pipsHtml += `<span class="gauge-pip${filled ? ' filled' : ''}${gaugeFull ? ' max' : ''}"></span>`;
+    }
+
+    const gaugeLabel = s.burstArmed === 'strike'
+      ? '<span class="gauge-status-armed">⚡ 일격필살 장전됨 (2.5x)</span>'
+      : (gaugeFull
+        ? '<span class="gauge-status-max">MAX! 필살기 사용 가능</span>'
+        : `<span class="gauge-status-num">${s.gauge}/5</span>`);
+
+    barEl.innerHTML = `
+      <div class="combo-bar-top">
+        <span class="combo-pill combo-tier-${comboInfo.tier}">${comboBadgeText}</span>
+        <div class="gauge-wrap">
+          <span class="gauge-label">⚡ 필살기</span>
+          <div class="gauge-pips">${pipsHtml}</div>
+          ${gaugeLabel}
+        </div>
+      </div>
+      <div class="burst-skill-row">
+        <button type="button" class="btn-burst-skill skill-strike${s.burstArmed === 'strike' ? ' armed' : ''}" data-skill="strike" ${canStrike ? '' : 'disabled'}>⚡ 일격필살 2.5x</button>
+        <button type="button" class="btn-burst-skill skill-hint" data-skill="hint" ${canHint ? '' : 'disabled'}>🔍 50:50 힌트</button>
+        <button type="button" class="btn-burst-skill skill-heal" data-skill="heal" ${canHeal ? '' : 'disabled'}>💚 응급치유 +30%</button>
+      </div>
+    `;
+
+    barEl.querySelectorAll('.btn-burst-skill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const skill = btn.getAttribute('data-skill');
+        if (skill) useBurstSkill(ctx, skill);
+      });
+    });
+  }
+
+  function matchUnitPool(pool, unitFilter, usedSet) {
+    let candidates = pool;
+    if (unitFilter) {
+      const filters = Array.isArray(unitFilter) ? unitFilter : [unitFilter];
+      const matched = pool.filter(item => filters.some(f => item.unit && item.unit.includes(f)));
+      if (matched.length > 0) candidates = matched;
+    }
+    let fresh = candidates.filter(item => !usedSet.has(item.id));
+    if (fresh.length === 0) {
+      candidates.forEach(item => usedSet.delete(item.id));
+      fresh = candidates;
+    }
+    const picked = fresh[Math.floor(Math.random() * fresh.length)];
+    if (picked) usedSet.add(picked.id);
+    return picked;
+  }
+
+  function pickTurnPattern(ctx, unitFilter, opts = {}) {
+    const s = getCtx(ctx);
+    if (s.turnCount === 0 || s.lastPattern !== 'mc4') {
+      s.lastPattern = 'mc4';
+      return { type: 'mc4' };
+    }
+    const r = Math.random();
+    if (r < 0.14) {
+      const item = matchUnitPool(SCRAMBLE_POOL, unitFilter, s.usedScrambleIds);
+      if (item) {
+        s.lastPattern = 'scramble';
+        return { type: 'scramble', item };
+      }
+    } else if (r < 0.26 && !opts.disableParry) {
+      const item = matchUnitPool(OX_PARRY_POOL, unitFilter, s.usedOxIds);
+      if (item) {
+        s.lastPattern = 'ox_parry';
+        return { type: 'ox_parry', item };
+      }
+    }
+    s.lastPattern = 'mc4';
+    return { type: 'mc4' };
+  }
+
+  function renderScrambleUI({ ctx, item, questionEl, optionsEl, onResolve }) {
+    if (!item || !questionEl || !optionsEl) return;
+    questionEl.innerHTML = `
+      <div class="mini-turn-badge mini-badge-scramble">🧩 단어 블록 어순 맞추기 · 정답 시 공격력 +20%</div>
+      <div class="mini-turn-prompt">${escapeHtml(item.ko)}</div>
+      <div class="mini-turn-sub">아래 단어 블록을 순서대로 톡톡 탭해 문장을 완성하세요!</div>
+    `;
+
+    optionsEl.classList.add('battle-mini-options');
+    optionsEl.innerHTML = '';
+
+    const bank = shuffleDifferent(item.chunks);
+    const placed = [null, null, null, null];
+    let resolved = false;
+
+    const trayEl = document.createElement('div');
+    trayEl.className = 'scramble-tray';
+
+    const bankEl = document.createElement('div');
+    bankEl.className = 'scramble-bank';
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'scramble-actions';
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn-scramble-reset';
+    resetBtn.innerText = '↺ 다시 놓기';
+
+    const hintNote = document.createElement('span');
+    hintNote.className = 'scramble-progress-note';
+    hintNote.innerText = '0 / 4 선택됨';
+
+    actionsEl.appendChild(hintNote);
+    actionsEl.appendChild(resetBtn);
+
+    optionsEl.appendChild(trayEl);
+    optionsEl.appendChild(bankEl);
+    optionsEl.appendChild(actionsEl);
+
+    const syncUI = () => {
+      const filledCount = placed.filter(v => v !== null).length;
+      if (!resolved) {
+        hintNote.innerText = `${filledCount} / 4 선택됨 (넣은 블록을 누르면 취소)`;
+      }
+
+      trayEl.innerHTML = '';
+      placed.forEach((bankIdx, slotIdx) => {
+        const slotBtn = document.createElement('button');
+        slotBtn.type = 'button';
+        slotBtn.className = 'scramble-slot' + (bankIdx !== null ? ' filled' : '');
+        slotBtn.innerText = bankIdx !== null ? bank[bankIdx].text : `${slotIdx + 1}`;
+        slotBtn.disabled = resolved || bankIdx === null;
+        slotBtn.addEventListener('click', () => {
+          if (resolved || placed[slotIdx] === null) return;
+          if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+            window.AudioManager.playSelect();
+          }
+          placed[slotIdx] = null;
+          syncUI();
+        });
+        trayEl.appendChild(slotBtn);
+      });
+
+      bankEl.innerHTML = '';
+      bank.forEach((chip, bankIdx) => {
+        const isUsed = placed.includes(bankIdx);
+        const chipBtn = document.createElement('button');
+        chipBtn.type = 'button';
+        chipBtn.className = 'scramble-chip' + (isUsed ? ' used' : '');
+        chipBtn.innerText = chip.text;
+        chipBtn.disabled = resolved || isUsed;
+        chipBtn.addEventListener('click', () => {
+          if (resolved || placed.includes(bankIdx)) return;
+          const emptyIdx = placed.indexOf(null);
+          if (emptyIdx === -1) return;
+          if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+            window.AudioManager.playSelect();
+          }
+          placed[emptyIdx] = bankIdx;
+          syncUI();
+
+          if (!placed.includes(null)) {
+            resolved = true;
+            resetBtn.disabled = true;
+            const built = placed.map(bi => bank[bi].text).join(' ');
+            const isCorrect = (built === item.chunks.join(' '));
+            trayEl.querySelectorAll('.scramble-slot').forEach(el => {
+              el.disabled = true;
+              el.classList.add(isCorrect ? 'slot-correct' : 'slot-wrong');
+            });
+            bankEl.querySelectorAll('.scramble-chip').forEach(el => {
+              el.disabled = true;
+            });
+            hintNote.innerHTML = isCorrect
+              ? '<span style="color:#4ade80; font-weight:900;">✨ 문장 완성! (공격력 +20%)</span>'
+              : `<span style="color:#fca5a5; font-weight:800;">정답: ${escapeHtml(item.full)}</span>`;
+            if (typeof onResolve === 'function') {
+              onResolve({ isCorrect, expectedText: item.full, bonusDmgMult: 1.20 });
+            }
+          }
+        });
+        bankEl.appendChild(chipBtn);
+      });
+    };
+
+    resetBtn.addEventListener('click', () => {
+      if (resolved) return;
+      for (let i = 0; i < placed.length; i++) placed[i] = null;
+      syncUI();
+    });
+
+    syncUI();
+  }
+
+  function renderOxParryUI({ ctx, item, questionEl, optionsEl, durationMs = 7000, onResolve }) {
+    if (!item || !questionEl || !optionsEl) return;
+    const s = getCtx(ctx);
+    clearParryTimer(ctx);
+
+    questionEl.innerHTML = `
+      <div class="mini-turn-badge mini-badge-parry">⚡ 긴급 패링! (${Math.round(durationMs / 1000)}초 제한)</div>
+      <div class="mini-turn-sub" style="margin-bottom:6px;">몬스터의 강공격을 O / X로 막아내면 <b>피해 0 + 반격!</b></div>
+      <div class="mini-turn-prompt">${escapeHtml(item.statement)}</div>
+    `;
+
+    optionsEl.classList.add('battle-mini-options');
+    optionsEl.innerHTML = `
+      <div class="parry-timer-wrap">
+        <div class="parry-timer-track"><div class="parry-timer-fill" style="width:100%;"></div></div>
+        <span class="parry-timer-sec">${(durationMs / 1000).toFixed(1)}초</span>
+      </div>
+      <div class="ox-parry-grid">
+        <button type="button" class="btn-ox-choice btn-ox-o" data-choice="O">⭕ O (맞다)</button>
+        <button type="button" class="btn-ox-choice btn-ox-x" data-choice="X">❌ X (틀리다)</button>
+      </div>
+    `;
+
+    const fillEl = optionsEl.querySelector('.parry-timer-fill');
+    const secEl = optionsEl.querySelector('.parry-timer-sec');
+    const oxBtns = Array.from(optionsEl.querySelectorAll('.btn-ox-choice'));
+    const endTime = Date.now() + durationMs;
+    let resolved = false;
+
+    const finishParry = (chosen, timedOut) => {
+      if (resolved) return;
+      resolved = true;
+      clearParryTimer(ctx);
+      const isCorrect = !timedOut && chosen === item.answer;
+      oxBtns.forEach(b => {
+        b.disabled = true;
+        const val = b.getAttribute('data-choice');
+        if (val === item.answer) b.classList.add('correct');
+        else if (!timedOut && val === chosen) b.classList.add('wrong');
+      });
+      if (typeof onResolve === 'function') {
+        onResolve({
+          isCorrect,
+          timedOut,
+          expectedAnswer: item.answer,
+          explanation: item.explanation
+        });
+      }
+    };
+
+    oxBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const choice = btn.getAttribute('data-choice');
+        finishParry(choice, false);
+      });
+    });
+
+    s.parryTimer = setInterval(() => {
+      const parentModal = questionEl.closest('.modal-overlay');
+      if (resolved || !questionEl.isConnected || (parentModal && parentModal.classList.contains('hidden'))) {
+        clearParryTimer(ctx);
+        return;
+      }
+      const remMs = Math.max(0, endTime - Date.now());
+      const pct = Math.max(0, Math.min(100, (remMs / durationMs) * 100));
+      if (fillEl) {
+        fillEl.style.width = `${pct.toFixed(1)}%`;
+        fillEl.classList.toggle('urgent', remMs <= 2500);
+      }
+      if (secEl) {
+        secEl.innerText = `${(remMs / 1000).toFixed(1)}초`;
+      }
+      if (remMs <= 0) {
+        finishParry(null, true);
+      }
+    }, 100);
+  }
+
+  window.BattleMechanics = {
+    resetBattle,
+    clearParryTimer,
+    startTurn,
+    onCorrect,
+    onWrong,
+    useBurstSkill,
+    renderBar,
+    pickTurnPattern,
+    renderScrambleUI,
+    renderOxParryUI,
+    getComboInfo,
+    getState: (ctx) => getCtx(ctx)
+  };
+})();

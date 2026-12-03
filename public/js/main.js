@@ -6141,6 +6141,7 @@ class MainApp {
     const btnCloseBossX = document.getElementById('btn-close-boss-x');
     if (btnCloseBossX) {
       btnCloseBossX.addEventListener('click', () => {
+        if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
         this.modalBossRaid.classList.add('hidden');
         if (this.bossTimerInterval) {
           clearInterval(this.bossTimerInterval);
@@ -7194,6 +7195,7 @@ class MainApp {
         }
 
         this.updateBossRaidUI();
+        if (window.BattleMechanics) window.BattleMechanics.resetBattle('raid');
         this.loadNextBossQuestion();
         this.modalBossRaid.classList.remove('hidden');
 
@@ -7311,6 +7313,7 @@ class MainApp {
     }
 
     this.updateBossRaidUI();
+    if (window.BattleMechanics) window.BattleMechanics.resetBattle('raid');
     this.loadNextBossQuestion();
     this.modalBossRaid.classList.remove('hidden');
 
@@ -7349,6 +7352,7 @@ class MainApp {
   }
 
   onBossRaidTimeout(data) {
+    if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
     if (this.modalBossRaid) {
       this.modalBossRaid.classList.add('hidden');
     }
@@ -7449,6 +7453,7 @@ class MainApp {
   }
 
   onBossRaidCleared(data) {
+    if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
     if (this.bossTimerInterval) {
       clearInterval(this.bossTimerInterval);
       this.bossTimerInterval = null;
@@ -7878,23 +7883,57 @@ class MainApp {
       uFilter = ['1단원', '2단원', '3단원', '4단원', '5단원', '6단원', '7단원', '8단원'];
     }
 
-    const q = this.quizManager.getRandomQuestion(uFilter);
-    if (!q) {
-      alert('출제할 영어 문제가 없습니다.');
-      return;
-    }
-    this.bossState.currentQuestion = q;
-
     const logEl = document.getElementById('raid-battle-log');
     if (logEl) {
       if (logEl.style) logEl.style.display = 'none';
       logEl.innerHTML = '';
     }
 
-    document.getElementById('raid-quiz-question').innerText = q.question;
+    const questionEl = document.getElementById('raid-quiz-question');
     const optionsEl = document.getElementById('raid-quiz-options');
-    optionsEl.innerHTML = '';
-    document.getElementById('btn-raid-next-turn').classList.add('hidden');
+    if (questionEl) questionEl.classList.remove('burst-strike-armed');
+    if (optionsEl) {
+      optionsEl.classList.remove('battle-mini-options');
+      optionsEl.innerHTML = '';
+    }
+    const btnRaidNext = document.getElementById('btn-raid-next-turn');
+    if (btnRaidNext) btnRaidNext.classList.add('hidden');
+
+    const bm = window.BattleMechanics;
+    const turnPick = bm ? bm.pickTurnPattern('raid', uFilter, { disableParry: false }) : { type: 'mc4' };
+    if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && questionEl && optionsEl) {
+      this.bossState.currentQuestion = null;
+      bm.startTurn('raid', turnPick.type);
+      if (turnPick.type === 'scramble') {
+        bm.renderScrambleUI({
+          ctx: 'raid',
+          item: turnPick.item,
+          questionEl,
+          optionsEl,
+          onResolve: (res) => this.resolveBossMiniTurn('scramble', res)
+        });
+      } else {
+        bm.renderOxParryUI({
+          ctx: 'raid',
+          item: turnPick.item,
+          questionEl,
+          optionsEl,
+          onResolve: (res) => this.resolveBossMiniTurn('ox_parry', res)
+        });
+      }
+      return;
+    }
+
+    const q = this.quizManager.getRandomQuestion(uFilter);
+    if (!q) {
+      alert('출제할 영어 문제가 없습니다.');
+      return;
+    }
+    this.bossState.currentQuestion = q;
+    if (bm) bm.startTurn('raid', 'mc4');
+
+    if (questionEl) questionEl.innerText = q.question;
+    if (!optionsEl) return;
 
     q.options.forEach(opt => {
       const btn = document.createElement('button');
@@ -7905,96 +7944,66 @@ class MainApp {
     });
   }
 
-  handleBossRaidAnswer(selectedOpt, btnEl) {
-    const q = this.bossState.currentQuestion;
-    const isCorrect = (selectedOpt === q.answer);
-    const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
-    allBtns.forEach(b => b.disabled = true);
+  _applyBossAttackDamage(myDmg) {
+    this.bossState.hasAttacked = true;
+    this.bossState.damageDealt = (this.bossState.damageDealt || 0) + myDmg;
 
-    const logEl = document.getElementById('raid-battle-log');
-    const bossAtk = window.BOSS_CONFIG.atk;
-    const bossDef = window.BOSS_CONFIG.def;
-
-    if (isCorrect) {
-      btnEl.classList.add('correct');
-      if (window.AudioManager) window.AudioManager.playCorrect();
-      const cw = window.CampusWeather;
-      const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
-      const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
-      const effAtk = Math.round(this.playerData.atk * wAtkMult);
-      const effDef = Math.round(this.playerData.def * wDefMult);
-
-      let myDmg = Math.max(5, effAtk - bossDef);
-      // 🥊 파이터 직업: 보스 레이드 공격 데미지 +10% 상승
-      if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
-        myDmg = Math.round(myDmg * 1.10);
-      }
-      this.bossState.hasAttacked = true;
-      this.bossState.damageDealt = (this.bossState.damageDealt || 0) + myDmg;
-
-      if (window.BOSS_CONFIG.active && window.BOSS_CONFIG.mode === 'coop' && this.networkManager.socket) {
-        // 협동 레이드: 서버로 데미지 전송하여 전교생 보스 HP 공유 차감
-        this.networkManager.socket.emit('boss_raid_attack', { damage: myDmg });
-      } else {
-        this.bossState.currentHp = Math.max(0, this.bossState.currentHp - myDmg);
-        if (this.bossState.currentHp <= 0) {
-          this.updateBossRaidUI();
-          this.bossState.currentHp = this.bossState.maxHp;
-          this.onBossRaidCleared({
-            bossName: window.BOSS_CONFIG.name,
-            rewardGold: window.BOSS_CONFIG.rewardGold,
-            rewardExp: window.BOSS_CONFIG.rewardExp,
-            isSoloClear: true,
-            participantIds: (this.networkManager && this.networkManager.socket) ? [this.networkManager.socket.id] : [],
-            participantStudentIds: this.playerData.studentId ? [this.playerData.studentId] : []
-          });
-          return;
-        }
-      }
-
-      // 정답 시: (보스 공격력 - 날씨 보정 방어력)만큼만 피격 (방어력이 높으면 0 피해)
-      const incomingDmg = this.playerData.isTeacher ? 0 : Math.max(0, bossAtk - effDef);
-      this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
-      this.updateBossRaidUI();
-      this.saveProgress(true);
-
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
-        const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
-        if (incomingDmg > 0) {
-          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote} 데미지! / 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`;
-        } else {
-          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote} 결정타! / 🛡️ 방어력(${effDef}${wDefNote})으로 보스 공격 완벽 방어 (피해 0)!`;
-        }
-      }
-    } else {
-      btnEl.classList.add('wrong');
-      if (window.AudioManager) window.AudioManager.playWrong();
-      // 오답 시 방어력을 무시하고 보스의 공격력(bossAtk) 기준 피해 (메딕 직업 -10% + 날씨 반격 배율)
-      const cw = window.CampusWeather;
-      const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
-      let incomingDmg = this.playerData.isTeacher ? 0 : bossAtk;
-      const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
-      if (incomingDmg > 0 && isMedic) {
-        incomingDmg = Math.max(1, Math.round(incomingDmg * 0.9));
-      }
-      if (incomingDmg > 0 && wCounterMult !== 1) {
-        incomingDmg = Math.max(1, Math.round(incomingDmg * wCounterMult));
-      }
-      this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
-      this.updateBossRaidUI();
-      this.saveProgress(true);
-
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        const wTag = (wCounterMult !== 1 && cw)
-          ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
-          : '';
-        logEl.innerHTML = `😢 오답 (정답: ${q.answer}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
-      }
+    if (window.BOSS_CONFIG.active && window.BOSS_CONFIG.mode === 'coop' && this.networkManager.socket) {
+      this.networkManager.socket.emit('boss_raid_attack', { damage: myDmg });
+      return false;
     }
+    this.bossState.currentHp = Math.max(0, this.bossState.currentHp - myDmg);
+    if (this.bossState.currentHp <= 0) {
+      this.updateBossRaidUI();
+      this.bossState.currentHp = this.bossState.maxHp;
+      this.onBossRaidCleared({
+        bossName: window.BOSS_CONFIG.name,
+        rewardGold: window.BOSS_CONFIG.rewardGold,
+        rewardExp: window.BOSS_CONFIG.rewardExp,
+        isSoloClear: true,
+        participantIds: (this.networkManager && this.networkManager.socket) ? [this.networkManager.socket.id] : [],
+        participantStudentIds: this.playerData.studentId ? [this.playerData.studentId] : []
+      });
+      return true;
+    }
+    return false;
+  }
 
+  _computeBossBaseDamage() {
+    const cw = window.CampusWeather;
+    const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
+    const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
+    const effAtk = Math.round(this.playerData.atk * wAtkMult);
+    const effDef = Math.round(this.playerData.def * wDefMult);
+    let baseDmg = Math.max(5, effAtk - window.BOSS_CONFIG.def);
+    if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
+      baseDmg = Math.round(baseDmg * 1.10);
+    }
+    return { cw, wAtkMult, wDefMult, effAtk, effDef, baseDmg };
+  }
+
+  _applyBossWrongPenalty() {
+    const cw = window.CampusWeather;
+    const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
+    let incomingDmg = this.playerData.isTeacher ? 0 : window.BOSS_CONFIG.atk;
+    const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
+    if (incomingDmg > 0 && isMedic) {
+      incomingDmg = Math.max(1, Math.round(incomingDmg * 0.9));
+    }
+    if (incomingDmg > 0 && wCounterMult !== 1) {
+      incomingDmg = Math.max(1, Math.round(incomingDmg * wCounterMult));
+    }
+    this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
+    this.updateBossRaidUI();
+    this.saveProgress(true);
+    const wTag = (wCounterMult !== 1 && cw)
+      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+      : '';
+    return { incomingDmg, isMedic, wTag };
+  }
+
+  _finalizeBossTurnResult(isCorrect) {
+    const logEl = document.getElementById('raid-battle-log');
     if (this.playerData.hp <= 0) {
       this.playerData.hp = 0;
       this.playerData.isFallen = true;
@@ -8005,40 +8014,37 @@ class MainApp {
       if (this.networkManager.socket) {
         this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
       }
-
       if (window.AudioManager) {
         window.AudioManager.playHit();
       }
-
-      logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(50%)를 기다릴 수 있습니다.</span>`;
-      document.getElementById('raid-quiz-question').innerText = '💀 전투 불능 상태입니다. 부활 방식을 선택해 주세요.';
+      if (logEl) {
+        logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(50%)를 기다릴 수 있습니다.</span>`;
+      }
+      const qEl = document.getElementById('raid-quiz-question');
+      if (qEl) qEl.innerText = '💀 전투 불능 상태입니다. 부활 방식을 선택해 주세요.';
 
       const optionsEl = document.getElementById('raid-quiz-options');
-      optionsEl.innerHTML = `
-        <div class="respawn-choice-container">
-          <button id="btn-respawn-hallway" class="btn-respawn-choice btn-respawn-hallway">
-            🏛️ 복도(출발지) 부활
-            <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(체력 15% 회복 · 로비 귀환)</span>
-          </button>
-          <button id="btn-wait-revive" class="btn-respawn-choice btn-wait-revive">
-            ⏳ 교실에서 대기하기
-            <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(주문서 사용 시 체력 50% 복귀)</span>
-          </button>
-        </div>
-      `;
-
+      if (optionsEl) {
+        optionsEl.classList.remove('battle-mini-options');
+        optionsEl.innerHTML = `
+          <div class="respawn-choice-container">
+            <button id="btn-respawn-hallway" class="btn-respawn-choice btn-respawn-hallway">
+              🏛️ 복도(출발지) 부활
+              <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(체력 15% 회복 · 로비 귀환)</span>
+            </button>
+            <button id="btn-wait-revive" class="btn-respawn-choice btn-wait-revive">
+              ⏳ 교실에서 대기하기
+              <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(주문서 사용 시 체력 50% 복귀)</span>
+            </button>
+          </div>
+        `;
+      }
       document.getElementById('btn-raid-next-turn').classList.add('hidden');
 
       const btnRespawn = document.getElementById('btn-respawn-hallway');
-      if (btnRespawn) {
-        btnRespawn.addEventListener('click', () => this.respawnAtHallway());
-      }
-
+      if (btnRespawn) btnRespawn.addEventListener('click', () => this.respawnAtHallway());
       const btnWait = document.getElementById('btn-wait-revive');
-      if (btnWait) {
-        btnWait.addEventListener('click', () => this.showWaitingReviveState());
-      }
-
+      if (btnWait) btnWait.addEventListener('click', () => this.showWaitingReviveState());
       return;
     }
 
@@ -8067,6 +8073,119 @@ class MainApp {
     }
   }
 
+  resolveBossMiniTurn(pattern, res) {
+    if (!res) return;
+    const logEl = document.getElementById('raid-battle-log');
+    const bossAtk = window.BOSS_CONFIG.atk;
+
+    if (res.isCorrect) {
+      if (window.AudioManager) window.AudioManager.playCorrect();
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('raid')
+        : null;
+      const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
+      const patternMult = (pattern === 'scramble') ? 1.20 : 1.15;
+      const bmMult = bmRes ? bmRes.totalMult : 1;
+      const myDmg = Math.max(5, Math.round(baseDmg * patternMult * bmMult));
+
+      if (this._applyBossAttackDamage(myDmg)) return;
+
+      const incomingDmg = (pattern === 'ox_parry' || this.playerData.isTeacher) ? 0 : Math.max(0, bossAtk - effDef);
+      this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
+      this.updateBossRaidUI();
+      this.saveProgress(true);
+
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+        const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+        const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
+        if (pattern === 'ox_parry') {
+          logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + 보스 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
+        } else {
+          const counterNote = incomingDmg > 0
+            ? `/ 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`
+            : `/ 🛡️ 방어력(${effDef}${wDefNote}) 완벽 방어 (피해 0)!`;
+          logEl.innerHTML = `🧩 <b>어순 완성 (+20%)!</b> 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterNote}`;
+        }
+      }
+    } else {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+        window.BattleMechanics.onWrong('raid');
+      }
+      const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        if (pattern === 'ox_parry') {
+          const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
+          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
+        } else {
+          logEl.innerHTML = `😢 어순 오답 (정답: <b>${res.expectedText}</b>) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
+        }
+      }
+    }
+
+    this._finalizeBossTurnResult(res.isCorrect);
+  }
+
+  handleBossRaidAnswer(selectedOpt, btnEl) {
+    const q = this.bossState.currentQuestion;
+    if (!q) return;
+    const isCorrect = (selectedOpt === q.answer);
+    const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    const logEl = document.getElementById('raid-battle-log');
+    const bossAtk = window.BOSS_CONFIG.atk;
+
+    if (isCorrect) {
+      btnEl.classList.add('correct');
+      if (window.AudioManager) window.AudioManager.playCorrect();
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('raid')
+        : null;
+      const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
+      const myDmg = Math.max(5, Math.round(baseDmg * (bmRes ? bmRes.totalMult : 1)));
+
+      if (this._applyBossAttackDamage(myDmg)) return;
+
+      // 정답 시: (보스 공격력 - 날씨 보정 방어력)만큼만 피격 (방어력이 높으면 0 피해)
+      const incomingDmg = this.playerData.isTeacher ? 0 : Math.max(0, bossAtk - effDef);
+      this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
+      this.updateBossRaidUI();
+      this.saveProgress(true);
+
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+        const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+        const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+        const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
+        if (incomingDmg > 0) {
+          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} 데미지! / 💥 보스 반격 <b>-${incomingDmg} HP</b>${wDefNote}`;
+        } else {
+          logEl.innerHTML = `⚔️ 보스에게 <b>-${myDmg} HP</b>${wAtkNote}${comboTag}${burstTag} 결정타! / 🛡️ 방어력(${effDef}${wDefNote})으로 보스 공격 완벽 방어 (피해 0)!`;
+        }
+      }
+    } else {
+      btnEl.classList.add('wrong');
+      if (window.AudioManager) window.AudioManager.playWrong();
+      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+        window.BattleMechanics.onWrong('raid');
+      }
+      const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
+
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        logEl.innerHTML = `😢 오답 (정답: ${q.answer}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
+      }
+    }
+
+    this._finalizeBossTurnResult(isCorrect);
+  }
+
   // ========================================================
   // 1:1 FIELD MONSTER BATTLE (농구장 1:1 퀴즈 대결)
   // ========================================================
@@ -8081,10 +8200,12 @@ class MainApp {
     mob.inBattle = true;
     this.modalFieldBattle.classList.remove('hidden');
     this.updateFieldBattleUI();
+    if (window.BattleMechanics) window.BattleMechanics.resetBattle('field');
     this.loadNextFieldBattleQuestion();
   }
 
   closeFieldBattleModal() {
+    if (window.BattleMechanics) window.BattleMechanics.resetBattle('field');
     if (window.ListeningTTS) {
       window.ListeningTTS.hideBar(document.getElementById('battle-listening-bar'));
     }
@@ -8241,6 +8362,44 @@ class MainApp {
       logEl.innerHTML = '';
     }
 
+    const battleListenBar = document.getElementById('battle-listening-bar');
+    const qEl = document.getElementById('battle-quiz-question');
+    const optEl = document.getElementById('battle-quiz-options');
+    if (qEl) qEl.classList.remove('burst-strike-armed');
+    if (optEl) {
+      optEl.classList.remove('battle-mini-options');
+      optEl.innerHTML = '';
+    }
+    const btnNext = document.getElementById('btn-battle-next-turn');
+    if (btnNext) btnNext.classList.add('hidden');
+
+    const bm = window.BattleMechanics;
+    const disableParry = !!(mob && mob.hp <= Math.max(10, Math.round((mob.maxHp || 60) * 0.15)));
+    const turnPick = bm ? bm.pickTurnPattern('field', unitFilter, { disableParry }) : { type: 'mc4' };
+    if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && qEl && optEl) {
+      this.fieldBattleQuestion = null;
+      if (window.ListeningTTS) window.ListeningTTS.hideBar(battleListenBar);
+      bm.startTurn('field', turnPick.type);
+      if (turnPick.type === 'scramble') {
+        bm.renderScrambleUI({
+          ctx: 'field',
+          item: turnPick.item,
+          questionEl: qEl,
+          optionsEl: optEl,
+          onResolve: (res) => this.resolveFieldMiniTurn('scramble', res)
+        });
+      } else {
+        bm.renderOxParryUI({
+          ctx: 'field',
+          item: turnPick.item,
+          questionEl: qEl,
+          optionsEl: optEl,
+          onResolve: (res) => this.resolveFieldMiniTurn('ox_parry', res)
+        });
+      }
+      return;
+    }
+
     const q = this.quizManager.getRandomQuestion(unitFilter, { allowListening: true });
     if (!q) {
       const unitLabel = Array.isArray(unitFilter) ? unitFilter.join(', ') : unitFilter;
@@ -8248,8 +8407,8 @@ class MainApp {
       return;
     }
     this.fieldBattleQuestion = q;
+    if (bm) bm.startTurn('field', 'mc4');
 
-    const battleListenBar = document.getElementById('battle-listening-bar');
     if (window.ListeningTTS) {
       if (q.isListening) {
         window.ListeningTTS.mountBar(battleListenBar, q, true);
@@ -8258,15 +8417,8 @@ class MainApp {
       }
     }
 
-    const qEl = document.getElementById('battle-quiz-question');
     if (qEl) qEl.innerText = q.question;
-
-    const optEl = document.getElementById('battle-quiz-options');
     if (!optEl) return;
-    optEl.innerHTML = '';
-
-    const btnNext = document.getElementById('btn-battle-next-turn');
-    if (btnNext) btnNext.classList.add('hidden');
 
     q.options.forEach(opt => {
       const btn = document.createElement('button');
@@ -8275,6 +8427,155 @@ class MainApp {
       btn.addEventListener('click', () => this.handleFieldBattleAnswer(opt, btn));
       optEl.appendChild(btn);
     });
+  }
+
+  _computeFieldAttackDamage(mob, extraMult = 1) {
+    const cw = window.CampusWeather;
+    const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
+    const effAtk = Math.round(this.playerData.atk * wAtkMult);
+    let myDmg = Math.max(8, effAtk - mob.def);
+    if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
+      myDmg = Math.round(myDmg * 1.10);
+    }
+    if (extraMult !== 1) {
+      myDmg = Math.max(8, Math.round(myDmg * extraMult));
+    }
+    const weatherAtkTag = (wAtkMult > 1 && cw) ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+    return { myDmg, weatherAtkTag };
+  }
+
+  _applyFieldWrongPenalty(mob) {
+    const cw = window.CampusWeather;
+    const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
+    let counterDmg = mob.counterDmg || Math.round(this.playerData.maxHp * 0.20);
+    const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
+    if (counterDmg > 0 && isMedic) {
+      counterDmg = Math.max(1, Math.round(counterDmg * 0.9));
+    }
+    if (counterDmg > 0 && wCounterMult !== 1) {
+      counterDmg = Math.max(1, Math.round(counterDmg * wCounterMult));
+    }
+    this.playerData.hp = Math.max(0, this.playerData.hp - counterDmg);
+    this.updateFieldBattleUI();
+    this.updateHpBar();
+    this.saveProgress(true);
+    const wCounterTag = (wCounterMult !== 1 && cw)
+      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+      : '';
+    return { counterDmg, isMedic, wCounterTag };
+  }
+
+  _finalizeFieldWrongEnd(mob) {
+    if (this.playerData.hp <= 0) {
+      this.playerData.isFallen = true;
+      if (this.engine && this.engine.player) {
+        this.engine.player.isFallen = true;
+      }
+      if (this.networkManager && this.networkManager.socket) {
+        this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
+      }
+      this.saveProgress(true);
+      setTimeout(() => {
+        this.closeFieldBattleModal();
+        if (window.RPGDialog) {
+          window.RPGDialog.confirm(
+            '😵 전투 패배',
+            `${mob.name}의 강력한 일격에 쓰러졌습니다!\n\n7층 복도(안전 구역)로 귀환하시겠습니까?\n(취소 시 현 위치에서 동료의 부활 주문서를 기다립니다)`,
+            '💀',
+            () => {
+              this.respawnAtHallway();
+            },
+            null,
+            '귀환하기',
+            '현 위치 대기'
+          );
+        } else {
+          const respawn = confirm(
+            `😵 [전투 패배]\n\n${mob.name}의 강력한 일격에 쓰러졌습니다!\n\n7층 복도(안전 구역)로 귀환하시겠습니까?\n(취소 시 현 위치에서 동료의 부활 주문서를 기다립니다)`
+          );
+          if (respawn) {
+            this.respawnAtHallway();
+          }
+        }
+      }, 500);
+      return;
+    }
+
+    const btnNext = document.getElementById('btn-battle-next-turn');
+    if (btnNext) {
+      btnNext.classList.remove('hidden');
+      btnNext.disabled = true;
+      btnNext.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
+      btnNext.style.opacity = '0.5';
+      btnNext.style.cursor = 'not-allowed';
+      setTimeout(() => {
+        if (btnNext) {
+          btnNext.disabled = false;
+          btnNext.innerText = '다음 턴 ➔';
+          btnNext.style.opacity = '1';
+          btnNext.style.cursor = 'pointer';
+        }
+      }, 1000);
+    }
+  }
+
+  resolveFieldMiniTurn(pattern, res) {
+    const mob = this.currentFieldMob;
+    if (!mob || !res) return;
+    const logEl = document.getElementById('battle-action-log');
+
+    if (res.isCorrect) {
+      if (window.AudioManager) window.AudioManager.playCorrect();
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('field')
+        : null;
+      const patternMult = (pattern === 'scramble') ? 1.20 : 1.15;
+      const bmMult = bmRes ? bmRes.totalMult : 1;
+      const { myDmg, weatherAtkTag } = this._computeFieldAttackDamage(mob, patternMult * bmMult);
+      mob.hp = Math.max(0, mob.hp - myDmg);
+      this.updateFieldBattleUI();
+
+      const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
+
+      if (mob.hp <= 0) {
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          logEl.innerHTML = pattern === 'ox_parry'
+            ? `🛡️ <b>완벽 패링 결정타!</b> 피해 0 + 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}로 승리했습니다!`
+            : `🧩 <b>어순 완성 결정타 (+20%)!</b> <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag}로 승리했습니다!`;
+        }
+        setTimeout(() => this.handleFieldBattleVictory(mob), 400);
+        return;
+      }
+
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        if (pattern === 'ox_parry') {
+          logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + <b>${mob.name}</b> 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag} (남은 HP: ${mob.hp})<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
+        } else {
+          logEl.innerHTML = `🧩 <b>어순 완성 (+20%)!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})`;
+        }
+      }
+      const btnNext = document.getElementById('btn-battle-next-turn');
+      if (btnNext) btnNext.classList.remove('hidden');
+    } else {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+        window.BattleMechanics.onWrong('field');
+      }
+      const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        if (pattern === 'ox_parry') {
+          const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
+          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''})<br>🚨 <b>${mob.name}</b>의 일격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+        } else {
+          logEl.innerHTML = `💥 <b>어순 오답!</b> 정답은 [<b>${res.expectedText}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+        }
+      }
+      this._finalizeFieldWrongEnd(mob);
+    }
   }
 
   handleFieldBattleAnswer(selectedOpt, btnEl) {
@@ -8296,26 +8597,23 @@ class MainApp {
         this.fieldBattleListeningBonus = true;
       }
 
-      const cw = window.CampusWeather;
-      const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
-      const effAtk = Math.round(this.playerData.atk * wAtkMult);
-      let myDmg = Math.max(8, effAtk - mob.def);
-      // 🥊 파이터 직업: 필드 몬스터 공격 데미지 +10% 상승
-      if (this.playerData && (this.playerData.job === 'fighter' || this.playerData.job === 'wrestler')) {
-        myDmg = Math.round(myDmg * 1.10);
-      }
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('field')
+        : null;
+      const { myDmg, weatherAtkTag } = this._computeFieldAttackDamage(mob, bmRes ? bmRes.totalMult : 1);
       mob.hp = Math.max(0, mob.hp - myDmg);
       this.updateFieldBattleUI();
 
       const listenLogTag = q.isListening
         ? '<br><span style="color:#38bdf8; font-weight:800;">🎧 리스닝 정답! 승리 시 EXP·골드 1.2배 적용!</span>'
         : '';
-      const weatherAtkTag = (wAtkMult > 1 && cw) ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+      const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2.5배!' : '';
 
       if (mob.hp <= 0) {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
-          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag} 결정타를 날려 승리했습니다!${listenLogTag}`;
+          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 결정타를 날려 승리했습니다!${listenLogTag}`;
         }
         setTimeout(() => this.handleFieldBattleVictory(mob), 400);
         return;
@@ -8323,7 +8621,7 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
+        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
       if (btnNext) btnNext.classList.remove('hidden');
@@ -8333,82 +8631,18 @@ class MainApp {
         if (b.innerText === q.answer) b.classList.add('correct');
       });
       if (window.AudioManager) window.AudioManager.playWrong();
+      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+        window.BattleMechanics.onWrong('field');
+      }
 
-      // 고정 반격 피해 적용 (메딕 직업 -10% 경감 + 날씨 반격 배율)
-      const cw = window.CampusWeather;
-      const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
-      let counterDmg = mob.counterDmg || Math.round(this.playerData.maxHp * 0.20);
-      const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
-      if (counterDmg > 0 && isMedic) {
-        counterDmg = Math.max(1, Math.round(counterDmg * 0.9));
-      }
-      if (counterDmg > 0 && wCounterMult !== 1) {
-        counterDmg = Math.max(1, Math.round(counterDmg * wCounterMult));
-      }
-      this.playerData.hp = Math.max(0, this.playerData.hp - counterDmg);
-      this.updateFieldBattleUI();
-      this.updateHpBar();
-      this.saveProgress(true);
+      const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        const wCounterTag = (wCounterMult !== 1 && cw)
-          ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
-          : '';
         logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${q.answer}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
       }
 
-      if (this.playerData.hp <= 0) {
-        this.playerData.isFallen = true;
-        if (this.engine && this.engine.player) {
-          this.engine.player.isFallen = true;
-        }
-        if (this.networkManager && this.networkManager.socket) {
-          this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
-        }
-        this.saveProgress(true);
-        setTimeout(() => {
-          this.closeFieldBattleModal();
-          if (window.RPGDialog) {
-            window.RPGDialog.confirm(
-              '😵 전투 패배',
-              `${mob.name}의 강력한 일격에 쓰러졌습니다!\n\n7층 복도(안전 구역)로 귀환하시겠습니까?\n(취소 시 현 위치에서 동료의 부활 주문서를 기다립니다)`,
-              '💀',
-              () => {
-                this.respawnAtHallway();
-              },
-              null,
-              '귀환하기',
-              '현 위치 대기'
-            );
-          } else {
-            const respawn = confirm(
-              `😵 [전투 패배]\n\n${mob.name}의 강력한 일격에 쓰러졌습니다!\n\n7층 복도(안전 구역)로 귀환하시겠습니까?\n(취소 시 현 위치에서 동료의 부활 주문서를 기다립니다)`
-            );
-            if (respawn) {
-              this.respawnAtHallway();
-            }
-          }
-        }, 500);
-        return;
-      }
-
-      const btnNext = document.getElementById('btn-battle-next-turn');
-      if (btnNext) {
-        btnNext.classList.remove('hidden');
-        btnNext.disabled = true;
-        btnNext.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
-        btnNext.style.opacity = '0.5';
-        btnNext.style.cursor = 'not-allowed';
-        setTimeout(() => {
-          if (btnNext) {
-            btnNext.disabled = false;
-            btnNext.innerText = '다음 턴 ➔';
-            btnNext.style.opacity = '1';
-            btnNext.style.cursor = 'pointer';
-          }
-        }, 1000);
-      }
+      this._finalizeFieldWrongEnd(mob);
     }
   }
 
@@ -8801,6 +9035,7 @@ class MainApp {
   }
 
   respawnAtHallway() {
+    if (window.BattleMechanics) window.BattleMechanics.clearParryTimer('raid');
     this.playerData.isFallen = false;
     this.engine.player.isFallen = false;
     this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.15));
