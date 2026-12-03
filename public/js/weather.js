@@ -379,14 +379,19 @@
       ? `<div style="margin-top:8px; padding:7px 10px; border-radius:8px; background:rgba(56,189,248,0.16); border:1px solid #38bdf8; color:#bae6fd; font-size:12px; font-weight:700;">💧 남은 반짝이는 빗물 웅덩이 보물: <b>${getRemainingPuddleCount()} / 2회</b> (운동장 탐색!)</div>`
       : '';
 
-    const cardsHtml = ORDER.map(id => {
+    const visibleOrder = ORDER.filter(id => {
+      const w = WEATHERS[id];
+      return w && (w.tier !== '초레어' || id === state.id);
+    });
+
+    const cardsHtml = visibleOrder.map(id => {
       const w = WEATHERS[id];
       const isCur = id === state.id;
       return `
         <div style="padding:8px 10px; border-radius:8px; border:1.5px solid ${isCur ? w.badgeBorder : '#334155'}; background:${isCur ? 'rgba(30,41,59,0.95)' : 'rgba(15,23,42,0.7)'}; display:flex; flex-direction:column; gap:3px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
             <span style="font-weight:800; font-size:12.5px; color:${isCur ? '#fef08a' : '#f1f5f9'};">${w.icon} ${w.name}</span>
-            <span style="font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:999px; background:#1e293b; border:1px solid #475569; color:#94a3b8;">${w.tier} · ${w.chance}</span>
+            <span style="font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:999px; background:#1e293b; border:1px solid #475569; color:#94a3b8;">${w.tier}</span>
           </div>
           <div style="font-size:11px; color:#cbd5e1; line-height:1.4;">${escapeHtml(w.summary)}</div>
         </div>
@@ -396,7 +401,7 @@
     body.innerHTML = `
       <div style="padding:14px; border-radius:12px; border:2px solid ${meta.badgeBorder}; background:rgba(15,23,42,0.92); margin-bottom:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <div style="font-size:18px; font-weight:900; color:#f8fafc;">${meta.icon} ${meta.name} <span style="font-size:12px; font-weight:800; color:#fde047;">(${meta.tier} · ${meta.chance})</span></div>
+          <div style="font-size:18px; font-weight:900; color:#f8fafc;">${meta.icon} ${meta.name} <span style="font-size:12px; font-weight:800; color:#fde047;">(${meta.tier})</span></div>
           <div style="font-size:11.5px; font-weight:800; color:#93c5fd;">⏱️ ${rem}</div>
         </div>
         <div style="margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(30,41,59,0.9); border:1px solid #475569; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">

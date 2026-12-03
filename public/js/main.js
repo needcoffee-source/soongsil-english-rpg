@@ -718,33 +718,66 @@ class MainApp {
 
   initServerStatusMonitor() {
     this.isServerOnline = true;
+    if (this._serverProbeTimer) {
+      clearTimeout(this._serverProbeTimer);
+      this._serverProbeTimer = null;
+    }
+
+    const MAX_PROBE_RETRIES = 15;
+    const PROBE_RETRY_MS = 4000;
+    let probeAttempts = 0;
+
+    const scheduleNextProbe = () => {
+      if (probeAttempts >= MAX_PROBE_RETRIES) return;
+      if (this.modalLogin && this.modalLogin.classList.contains('hidden')) return;
+      if (this._serverProbeTimer) clearTimeout(this._serverProbeTimer);
+      this._serverProbeTimer = setTimeout(() => {
+        this._serverProbeTimer = null;
+        probeServer();
+      }, PROBE_RETRY_MS);
+    };
+
     // 실시간 서버 상태는 NetworkManager의 Socket.IO 연결/해제 이벤트(connect/disconnect)로 동기화됩니다.
-    // 최초 1회 경량 헬스체크만 수행하여 불필요한 전체 학생 데이터 폴링 부하를 제거합니다.
-    fetch('/api/health', { method: 'GET', cache: 'no-store' })
-      .then(res => {
-        this.isServerOnline = res.ok;
+    // 최초 접속 시 Render 슬립 해제(콜드 스타트)를 고려해 온라인 응답이 올 때까지 자동 재시도합니다.
+    const probeServer = async () => {
+      probeAttempts += 1;
+      try {
+        const res = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+        if (!res.ok) {
+          this.isServerOnline = false;
+          this.updateServerGateUI();
+          scheduleNextProbe();
+          return;
+        }
+        this.isServerOnline = true;
         this.updateServerGateUI();
-      })
-      .catch(() => {
+        if (this._serverProbeTimer) {
+          clearTimeout(this._serverProbeTimer);
+          this._serverProbeTimer = null;
+        }
+
+        const [statusRes, authRes] = await Promise.all([
+          fetch('/api/server-status', { method: 'GET', cache: 'no-store' }).catch(() => null),
+          fetch('/api/auth-config', { method: 'GET', cache: 'no-store' }).catch(() => null)
+        ]);
+        if (statusRes && statusRes.ok) {
+          const statusData = await statusRes.json().catch(() => null);
+          if (statusData && typeof statusData.isOpen === 'boolean') {
+            this.onServerStateSync(statusData);
+          }
+        }
+        if (authRes && authRes.ok) {
+          const authData = await authRes.json().catch(() => null);
+          if (authData) this.applyAuthConfig(authData);
+        }
+      } catch (_) {
         this.isServerOnline = false;
         this.updateServerGateUI();
-      });
+        scheduleNextProbe();
+      }
+    };
 
-    fetch('/api/server-status', { method: 'GET', cache: 'no-store' })
-      .then(r => r.json())
-      .then(data => {
-        if (data && typeof data.isOpen === 'boolean') {
-          this.onServerStateSync(data);
-        }
-      })
-      .catch(() => {});
-
-    fetch('/api/auth-config', { method: 'GET', cache: 'no-store' })
-      .then(r => r.json())
-      .then(data => {
-        if (data) this.applyAuthConfig(data);
-      })
-      .catch(() => {});
+    probeServer();
   }
 
   applyAuthConfig(data = {}) {
@@ -5394,82 +5427,135 @@ class MainApp {
     } catch (e) {}
 
     document.getElementById('btn-start-game').addEventListener('click', async () => {
-      const checkFs = document.getElementById('check-auto-fullscreen');
-      if (checkFs && checkFs.checked) {
-        requestFullscreenSafe();
-      }
+      if (this._isLoggingIn) return;
+      this._isLoggingIn = true;
+      const startBtn = document.getElementById('btn-start-game');
 
-      const pwdInput = document.getElementById('input-teacher-pwd');
-      const enteredPwd = (pwdInput ? pwdInput.value : '').trim();
-      // 교사 체크박스 활성화 또는 교사 암호 입력 시 교사 접속 검증 (평문 비밀번호는 서버 API로만 검증)
-      const isTeacher = (checkIsTeacher && checkIsTeacher.checked) || (enteredPwd.length > 0);
-      let name = document.getElementById('input-nickname').value.trim();
-      let studentId = document.getElementById('input-student-id').value.trim();
-      const grade = parseInt(document.querySelector('input[name="server-grade"]:checked').value) || 1;
-
-      if (!isTeacher) {
-        try {
-          const gateRes = await fetch('/api/server-status', { method: 'GET', cache: 'no-store' });
-          if (gateRes.ok) {
-            this.isServerOnline = true;
-            const gateData = await gateRes.json();
-            if (gateData && typeof gateData.isOpen === 'boolean') {
-              this.onServerStateSync(gateData);
-            }
-          }
-        } catch (_) {}
-      }
-
-      if (!this.isServerOnline && !isTeacher) {
-        const proceed = await this.confirmGameDialog(
-          '서버 연결 지연',
-          '현재 서버 응답이 지연되거나 오프라인 상태입니다.\n\n계속 입장하시겠습니까?',
-          '⚠️',
-          '계속 입장',
-          '취소'
-        );
-        if (!proceed) return;
-      }
-
-      // 🔒 Server Gate Check: Block students when server is closed
-      if (!this.isServerOpen && !isTeacher) {
-        const msg = '⚠️ [서버 점검 및 수업 대기 안내]\n\n' + (this.serverClosedMessage || '지금은 서버 점검 및 수업 준비 중입니다.\n선생님께서 서버를 개방하실 때까지 잠시 대기해주세요!');
-        alert(msg);
-        return;
-      }
-
-      if (isTeacher) {
-        let verifiedToken = '';
-        let verifiedOffline = false;
-        try {
-          const authRes = await fetch('/api/teacher-auth', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: enteredPwd })
-          });
-          if (authRes.ok) {
-            const authData = await authRes.json();
-            verifiedToken = (authData && authData.token) || '';
-          } else {
-            alert('🔒 교사 인증 암호가 일치하지 않습니다.');
-            if (pwdInput) {
-              pwdInput.focus();
-              pwdInput.select();
-            }
-            return;
-          }
-        } catch (authErr) {
-          // 서버 오프라인 시에만 SHA-256 다이제스트로 로컬 확인 (평문 미보관)
-          verifiedOffline = await this.verifyTeacherPasswordOffline(enteredPwd);
-          if (!verifiedOffline) {
-            alert('🔒 교사 인증 암호가 일치하지 않습니다.');
-            if (pwdInput) {
-              pwdInput.focus();
-              pwdInput.select();
-            }
-            return;
-          }
+      try {
+        const checkFs = document.getElementById('check-auto-fullscreen');
+        if (checkFs && checkFs.checked) {
+          requestFullscreenSafe();
         }
+
+        const pwdInput = document.getElementById('input-teacher-pwd');
+        const enteredPwd = (pwdInput ? pwdInput.value : '').trim();
+        // 교사 체크박스 활성화 또는 교사 암호 입력 시 교사 접속 검증 (평문 비밀번호는 서버 API로만 검증)
+        const isTeacher = (checkIsTeacher && checkIsTeacher.checked) || (enteredPwd.length > 0);
+        let name = document.getElementById('input-nickname').value.trim();
+        let studentId = document.getElementById('input-student-id').value.trim();
+        const grade = parseInt(document.querySelector('input[name="server-grade"]:checked').value) || 1;
+
+        if (!isTeacher) {
+          try {
+            const gateRes = await fetch('/api/server-status', { method: 'GET', cache: 'no-store' });
+            if (gateRes.ok) {
+              this.isServerOnline = true;
+              const gateData = await gateRes.json();
+              if (gateData && typeof gateData.isOpen === 'boolean') {
+                this.onServerStateSync(gateData);
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!this.isServerOnline && !isTeacher) {
+          const proceed = await this.confirmGameDialog(
+            '서버 연결 지연',
+            '현재 서버 응답이 지연되거나 오프라인 상태입니다.\n\n계속 입장하시겠습니까?',
+            '⚠️',
+            '계속 입장',
+            '취소'
+          );
+          if (!proceed) return;
+        }
+
+        // 🔒 Server Gate Check: Block students when server is closed
+        if (!this.isServerOpen && !isTeacher) {
+          const msg = '⚠️ [서버 점검 및 수업 대기 안내]\n\n' + (this.serverClosedMessage || '지금은 서버 점검 및 수업 준비 중입니다.\n선생님께서 서버를 개방하실 때까지 잠시 대기해주세요!');
+          alert(msg);
+          return;
+        }
+
+        if (isTeacher) {
+          let verifiedToken = '';
+          let verifiedOffline = false;
+          let hadTransientError = false;
+          const maxAttempts = 5;
+          const retryDelays = [2000, 3500, 5000, 6500];
+
+          if (startBtn) {
+            startBtn.disabled = true;
+            startBtn.innerText = '🔐 교사 인증 중...';
+          }
+
+          for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+            try {
+              const authRes = await fetch('/api/teacher-auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: enteredPwd }),
+                signal: controller ? controller.signal : undefined
+              });
+              if (authRes.ok) {
+                const authData = await authRes.json().catch(() => ({}));
+                verifiedToken = (authData && authData.token) || '';
+                this.isServerOnline = true;
+                break;
+              }
+              if (authRes.status === 401) {
+                alert('🔒 교사 인증 암호가 일치하지 않습니다.');
+                if (pwdInput) {
+                  pwdInput.focus();
+                  pwdInput.select();
+                }
+                return;
+              }
+              if (authRes.status >= 500 || authRes.status === 429) {
+                hadTransientError = true;
+              } else {
+                alert(`🔒 교사 인증 중 오류가 발생했습니다. (HTTP ${authRes.status})`);
+                if (pwdInput) {
+                  pwdInput.focus();
+                  pwdInput.select();
+                }
+                return;
+              }
+            } catch (_) {
+              hadTransientError = true;
+            } finally {
+              if (timeoutId) clearTimeout(timeoutId);
+            }
+
+            if (attempt < maxAttempts) {
+              if (startBtn) {
+                startBtn.innerText = `⏳ 서버 기동 대기 중... (${attempt}/${maxAttempts - 1} 재시도)`;
+              }
+              await new Promise(resolve => setTimeout(resolve, retryDelays[attempt - 1] || 3000));
+            }
+          }
+
+          if (!verifiedToken) {
+            // Render 콜드 스타트 지연/오프라인 시 SHA-256 다이제스트로 로컬 확인 (평문 미보관)
+            verifiedOffline = await this.verifyTeacherPasswordOffline(enteredPwd);
+            if (verifiedOffline) {
+              if (typeof this.showToast === 'function') {
+                this.showToast('⏳ 서버가 깨어나는 중입니다. 연결되면 자동으로 동기화됩니다.', 'info');
+              }
+            } else if (hadTransientError) {
+              alert('⏳ 라이브 서버가 깨어나는 중이거나 응답이 지연되고 있습니다.\n10~20초 후 다시 [입장하기]를 눌러 주세요. (또는 암호를 확인해 주세요)');
+              if (pwdInput) pwdInput.focus();
+              return;
+            } else {
+              alert('🔒 교사 인증 암호가 일치하지 않습니다.');
+              if (pwdInput) {
+                pwdInput.focus();
+                pwdInput.select();
+              }
+              return;
+            }
+          }
 
         // 교사 계정 접속: 학번과 이름을 완전히 무시하고 마스터 프로필('교사', '갓준철') 적용
         name = '갓준철';
@@ -5877,6 +5963,13 @@ class MainApp {
             } catch (e) {}
           }
         });
+      }
+      } finally {
+        this._isLoggingIn = false;
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.innerText = '입장하기 🚀';
+        }
       }
     });
 
