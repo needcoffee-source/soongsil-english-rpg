@@ -8050,20 +8050,35 @@ class GameEngine {
     const P = this.getCharacterPalette(o.teacher, o.hairColor, o.outfitColor);
     const S = { skin: '#fcd5b0', skinShade: '#e8a87c', blush: '#f9a8a8', eye: '#1e1b2e' };
     const W = {
-      wood: { blade: '#e3b778', hi: '#f5d7a1', shade: '#a0703c', guard: '#6b4423', hilt: '#3f2a14' },
-      leather: { blade: '#e2e8f0', hi: '#ffffff', shade: '#94a3b8', guard: '#854d0e', hilt: '#451a03' },
-      bronze: { blade: '#f2c14e', hi: '#fff1b8', shade: '#c27c0e', guard: '#7c2d12', hilt: '#3b1a08' },
-      forsythia: { blade: '#fde047', hi: '#fef08a', shade: '#ca8a04', guard: '#15803d', hilt: '#166534' },
-      ginkgo: { blade: '#f59e0b', hi: '#fef08a', shade: '#b45309', guard: '#78350f', hilt: '#451a03' }
+      wood:     { blade: '#e3b778', hi: '#f5d7a1', shade: '#a0703c', guard: '#6b4423', hilt: '#3f2a14' },
+      leather:  { blade: '#cbd5e1', hi: '#ffffff', shade: '#64748b', guard: '#92400e', hilt: '#451a03' },
+      bronze:   { blade: '#f2c14e', hi: '#fef08a', shade: '#b45309', guard: '#dc2626', hilt: '#451a03' },
+      heritage: { blade: '#bae6fd', hi: '#ffffff', shade: '#38bdf8', guard: '#fbbf24', hilt: '#1d4ed8', gem: '#38bdf8' },
+      immortal: { blade: '#fb7185', hi: '#fef08a', shade: '#be123c', guard: '#fbbf24', hilt: '#1e1b2e', gem: '#fde047' },
+      forsythia:{ blade: '#fde047', hi: '#fef08a', shade: '#ca8a04', guard: '#15803d', hilt: '#166534' },
+      ginkgo:   { blade: '#f59e0b', hi: '#fef08a', shade: '#b45309', guard: '#78350f', hilt: '#451a03' }
     };
     const A = {
-      wood: { base: '#b7791f', hi: '#d69e2e', shade: '#7b4f12', dark: '#5c3d0e' },
-      leather: { base: '#854d0e', hi: '#a16207', shade: '#713f12', dark: '#451a03' },
-      bronze: { base: '#d97706', hi: '#fcd34d', shade: '#92400e', dark: '#78350f' },
-      forsythia: { base: '#22c55e', hi: '#86efac', shade: '#15803d', dark: '#14532d' },
-      ginkgo: { base: '#eab308', hi: '#fef08a', shade: '#a16207', dark: '#713f12' }
+      wood:     { base: '#b7791f', hi: '#d69e2e', shade: '#7b4f12', dark: '#5c3d0e', belt: '#78350f' },
+      leather:  { base: '#6b3e26', hi: '#8b5a2b', shade: '#4a2511', dark: '#2e1608', belt: '#f59e0b' },
+      bronze:   { base: '#d97706', hi: '#fcd34d', shade: '#92400e', dark: '#78350f', belt: '#dc2626' },
+      heritage: { base: '#e2e8f0', hi: '#ffffff', shade: '#64748b', dark: '#1d4ed8', belt: '#fbbf24', cape: '#1d4ed8', capeHi: '#60a5fa' },
+      immortal: { base: '#1e1b2e', hi: '#f43f5e', shade: '#0f172a', dark: '#fbbf24', belt: '#f59e0b', cape: '#991b1b', capeHi: '#f43f5e' },
+      forsythia:{ base: '#22c55e', hi: '#86efac', shade: '#15803d', dark: '#14532d', belt: '#facc15' },
+      ginkgo:   { base: '#eab308', hi: '#fef08a', shade: '#a16207', dark: '#713f12', belt: '#78350f' }
+    };
+    const SHOES = {
+      samdidas: { shoe: '#f8fafc', sole: '#1e293b' },
+      leather:  { shoe: '#5c3a21', sole: '#f8fafc' },
+      bronze:   { shoe: '#b45309', sole: '#fde047' },
+      heritage: { shoe: '#1e3a8a', sole: '#fbbf24' },
+      immortal: { shoe: '#dc2626', sole: '#fef08a' },
+      wood:     { shoe: '#78350f', sole: '#451a03' }
     };
     const gear = o.gear || {};
+    const shoeSpec = gear.shoes && SHOES[gear.shoes];
+    const shoeC = shoeSpec ? shoeSpec.shoe : P.shoe;
+    const soleC = shoeSpec ? shoeSpec.sole : P.sole;
     const f = o.frame || 0;
     const bob = (f % 2 === 1) ? 1 : 0; // 걸음 프레임에서 상체가 살짝 내려앉음
 
@@ -8080,36 +8095,83 @@ class GameEngine {
     const drawHelmet = (side) => {
       const h = A[gear.helmet] || A.wood;
       if (!h) return;
+      const tier = gear.helmet;
       if (side) {
         r(6, -1, 5, 1, h.base); r(5, 0, 7, 1, h.base); r(4, 1, 8, 2, h.base);
         r(6, 0, 2, 1, h.hi); r(5, 1, 1, 1, h.hi);
-        if (gear.helmet === 'wood') { r(7, -1, 1, 4, h.shade); r(10, 0, 1, 3, h.shade); }
+        if (tier === 'wood') { r(7, -1, 1, 4, h.shade); r(10, 0, 1, 3, h.shade); }
         r(3, 3, 10, 1, h.dark);
-        if (gear.helmet === 'bronze') {
+        if (tier === 'leather') {
+          r(3, 2, 5, 1, '#0f172a'); r(4, 2, 2, 1, '#38bdf8');
+        } else if (tier === 'bronze') {
           r(8, -3, 3, 2, '#dc2626'); r(8, -3, 1, 1, '#f87171');
           r(8, 4, 1, 3, h.base);
+        } else if (tier === 'heritage') {
+          r(4, 0, 8, 1, '#fbbf24');
+          r(5, -2, 1, 2, '#fbbf24'); r(8, -3, 2, 3, '#fde047');
+          r(5, 1, 1, 1, '#38bdf8');
+        } else if (tier === 'immortal') {
+          r(4, 0, 8, 1, '#fbbf24');
+          r(5, -3, 2, 3, '#fbbf24'); r(6, -3, 1, 1, '#fef08a');
+          r(9, -3, 3, 2, '#f43f5e'); r(11, -3, 2, 1, '#fbbf24');
+          r(4, 2, 3, 1, '#f43f5e');
         }
       } else {
         r(5, -1, 6, 1, h.base); r(4, 0, 8, 1, h.base); r(3, 1, 10, 2, h.base);
         r(5, 0, 2, 1, h.hi); r(4, 1, 1, 1, h.hi);
-        if (gear.helmet === 'wood') { r(6, -1, 1, 4, h.shade); r(9, -1, 1, 4, h.shade); }
+        if (tier === 'wood') { r(6, -1, 1, 4, h.shade); r(9, -1, 1, 4, h.shade); }
         r(2, 3, 12, 1, h.dark);
-        if (gear.helmet === 'bronze') {
+        if (tier === 'leather') {
+          r(4, 2, 8, 1, '#0f172a');
+          r(5, 2, 2, 1, '#38bdf8'); r(9, 2, 2, 1, '#38bdf8');
+        } else if (tier === 'bronze') {
           r(7, -3, 2, 2, '#dc2626'); r(7, -3, 1, 1, '#f87171');
           if (o.dir === 'down') { r(7, 4, 2, 3, h.base); r(7, 4, 1, 3, h.hi); }
+        } else if (tier === 'heritage') {
+          r(3, 1, 10, 1, '#fbbf24');
+          r(4, -2, 2, 3, '#fbbf24'); r(7, -3, 2, 4, '#fde047'); r(10, -2, 2, 3, '#fbbf24');
+          if (o.dir === 'down') r(7, -1, 2, 2, '#38bdf8');
+        } else if (tier === 'immortal') {
+          r(3, 1, 10, 1, '#fbbf24');
+          r(2, -3, 2, 4, '#fbbf24'); r(1, -3, 1, 2, '#fef08a');
+          r(12, -3, 2, 4, '#fbbf24'); r(14, -3, 1, 2, '#fef08a');
+          r(6, -3, 4, 3, '#f43f5e'); r(7, -3, 2, 1, '#fde047');
+          if (o.dir === 'down') { r(7, 2, 2, 1, '#f43f5e'); r(7, 4, 2, 1, '#fbbf24'); }
         }
       }
     };
 
-    // Upright sword held at the side (front/back view)
+    // Upright sword/wand held at the side (front/back view)
     const drawSwordUpright = (bx, dy) => {
+      if (gear.weapon === 'omr_wand') {
+        r(bx, 11 + dy, 2, 8, '#1e293b'); r(bx, 11 + dy, 1, 8, '#475569');
+        r(bx - 1, 14 + dy, 4, 1, '#fbbf24');
+        r(bx - 1, 7 + dy, 4, 4, '#38bdf8'); r(bx, 8 + dy, 2, 2, '#ffffff');
+        r(bx - 2, 6 + dy, 1, 1, '#fde047'); r(bx + 3, 9 + dy, 1, 1, '#c084fc');
+        return;
+      }
       const w = W[gear.weapon] || W.wood;
       if (!w) return;
-      r(bx, 9 + dy, 2, 7, w.blade); r(bx, 9 + dy, 1, 7, w.hi);
-      r(bx, 8 + dy, 1, 1, w.hi); r(bx + 1, 15 + dy, 1, 1, w.shade);
-      r(bx - 1, 16 + dy, 4, 1, w.guard);
-      r(bx, 17 + dy, 2, 2, w.hilt);
-      r(bx, 19 + dy, 2, 1, w.guard);
+      if (gear.weapon === 'immortal') {
+        r(bx - 1, 5 + dy, 3, 11, w.blade); r(bx - 1, 5 + dy, 1, 11, w.hi);
+        r(bx, 4 + dy, 1, 1, '#ffffff');
+        r(bx - 2, 16 + dy, 5, 1, w.guard);
+        r(bx, 17 + dy, 2, 2, w.hilt);
+        r(bx - 1, 19 + dy, 4, 1, w.gem || w.guard);
+      } else if (gear.weapon === 'heritage') {
+        r(bx, 6 + dy, 2, 10, w.blade); r(bx, 6 + dy, 1, 10, w.hi);
+        r(bx, 5 + dy, 1, 1, '#ffffff');
+        r(bx - 2, 15 + dy, 1, 1, w.guard); r(bx + 3, 15 + dy, 1, 1, w.guard);
+        r(bx - 1, 16 + dy, 4, 1, w.guard); r(bx, 16 + dy, 2, 1, w.gem || w.hi);
+        r(bx, 17 + dy, 2, 2, w.hilt);
+        r(bx, 19 + dy, 2, 1, w.guard);
+      } else {
+        r(bx, 9 + dy, 2, 7, w.blade); r(bx, 9 + dy, 1, 7, w.hi);
+        r(bx, 8 + dy, 1, 1, w.hi); r(bx + 1, 15 + dy, 1, 1, w.shade);
+        r(bx - 1, 16 + dy, 4, 1, w.guard);
+        r(bx, 17 + dy, 2, 2, w.hilt);
+        r(bx, 19 + dy, 2, 1, w.guard);
+      }
     };
 
     if (o.dir === 'down' || o.dir === 'up') {
@@ -8119,23 +8181,34 @@ class GameEngine {
       const lDy = f === 1 ? 1 : (f === 3 ? -1 : 0);
       const rDy = -lDy;
 
+      // Cape behind back for 4-Tier Heritage & 5-Tier Immortal
+      if (gear.armor && (gear.armor === 'heritage' || gear.armor === 'immortal')) {
+        const ca = A[gear.armor];
+        if (!front && ca && ca.cape) {
+          r(3, 11, 10, 9, ca.cape); r(4, 12, 2, 7, ca.capeHi); r(10, 12, 2, 7, ca.capeHi);
+          r(3, 19, 10, 1, ca.dark);
+        } else if (front && ca && ca.cape) {
+          r(3, 13, 1, 6, ca.cape); r(12, 13, 1, 6, ca.cape);
+        }
+      }
+
       // Legs & shoes
       if (o.teacher) {
-        // 교사 (여성): 단정한 H라인 스커트 + 다리/스타킹 + 브라운 단화
+        // 교사 (여성): 단정한 H라인 스커트 + 다리/스타킹 + 신발
         rl(4, 18, 8, 3, P.skirt);
         rl(4, 20, 8, 1, P.skirtShade);
         rl(5, 21 - lUp, 2, 1, P.legs);
         rl(9, 21 - rUp, 2, 1, P.legs);
-        rl(5, 22 - lUp, 3, 1, P.shoe);
-        rl(9, 22 - rUp, 3, 1, P.shoe);
-        rl(5, 23 - lUp, 3, 1, P.sole);
-        rl(9, 23 - rUp, 3, 1, P.sole);
+        rl(5, 22 - lUp, 3, 1, shoeC);
+        rl(9, 22 - rUp, 3, 1, shoeC);
+        rl(5, 23 - lUp, 3, 1, soleC);
+        rl(9, 23 - rUp, 3, 1, soleC);
       } else {
         // 남학생: 팬츠 + 스니커즈
         rl(4, 18, 4, 3 - lUp, P.pants); rl(8, 18, 4, 3 - rUp, P.pants);
         rl(7, 18, 1, 3 - lUp, P.pantsShade);
-        rl(4, 21 - lUp, 4, 1, P.shoe); rl(4, 22 - lUp, 4, 1, P.sole);
-        rl(8, 21 - rUp, 4, 1, P.shoe); rl(8, 22 - rUp, 4, 1, P.sole);
+        rl(4, 21 - lUp, 4, 1, shoeC); rl(4, 22 - lUp, 4, 1, soleC);
+        rl(8, 21 - rUp, 4, 1, shoeC); rl(8, 22 - rUp, 4, 1, soleC);
       }
 
       // Arms (팔 흔들기)
@@ -8163,13 +8236,27 @@ class GameEngine {
         const a = A[gear.armor] || A.wood;
         if (a) {
           r(5, 12, 6, 5, a.base); r(5, 12, 6, 1, a.hi); r(5, 16, 6, 1, a.shade);
-          if (gear.armor === 'wood') r(5, 14, 6, 1, a.shade);
-          else { r(6, 13, 1, 1, a.hi); r(9, 13, 1, 1, a.hi); r(7, 14, 2, 1, a.hi); }
+          if (gear.armor === 'wood') {
+            r(5, 14, 6, 1, a.shade);
+          } else if (gear.armor === 'leather') {
+            r(5, 12, 1, 5, a.belt); r(10, 12, 1, 5, a.belt);
+            r(6, 14, 4, 1, a.belt); r(7, 14, 2, 1, '#fef08a');
+          } else if (gear.armor === 'heritage') {
+            r(7, 12, 2, 5, '#1d4ed8'); r(5, 14, 6, 1, '#fbbf24');
+            r(7, 13, 2, 2, '#38bdf8');
+          } else if (gear.armor === 'immortal') {
+            r(6, 13, 4, 3, '#991b1b');
+            r(7, 13, 2, 2, '#fbbf24'); r(7, 14, 2, 1, '#fef08a');
+            r(5, 16, 6, 1, '#fbbf24');
+          } else {
+            r(6, 13, 1, 1, a.hi); r(9, 13, 1, 1, a.hi); r(7, 14, 2, 1, a.hi);
+            if (a.belt) r(5, 16, 6, 1, a.belt);
+          }
         }
       }
 
-      // Backpack / satchel strap (뒷모습)
-      if (!front) {
+      // Backpack / satchel strap (뒷모습 · 망토 미착용 시)
+      if (!front && gear.armor !== 'heritage' && gear.armor !== 'immortal') {
         if (!o.teacher) {
           r(5, 12, 6, 5, P.bag); r(5, 13, 6, 1, P.bagShade); r(5, 16, 6, 1, P.bagShade);
           r(5, 11, 1, 1, P.bagShade); r(10, 11, 1, 1, P.bagShade);
@@ -8186,6 +8273,12 @@ class GameEngine {
           if (gear.armor === 'bronze') {
             r(1, 11, 4, 2, a.base); r(1, 11, 4, 1, a.hi);
             r(11, 11, 4, 2, a.base); r(11, 11, 4, 1, a.hi);
+          } else if (gear.armor === 'heritage') {
+            r(1, 10, 4, 3, a.hi); r(1, 10, 4, 1, '#fbbf24'); r(1, 12, 4, 1, '#1d4ed8');
+            r(11, 10, 4, 3, a.hi); r(11, 10, 4, 1, '#fbbf24'); r(11, 12, 4, 1, '#1d4ed8');
+          } else if (gear.armor === 'immortal') {
+            r(0, 10, 5, 3, a.base); r(0, 9, 2, 1, '#fbbf24'); r(1, 11, 3, 1, '#f43f5e');
+            r(11, 10, 5, 3, a.base); r(14, 9, 2, 1, '#fbbf24'); r(12, 11, 3, 1, '#f43f5e');
           } else {
             r(2, 11, 3, 2, a.dark); r(2, 11, 3, 1, a.base);
             r(11, 11, 3, 2, a.dark); r(11, 11, 3, 1, a.base);
@@ -8200,29 +8293,25 @@ class GameEngine {
 
         if (o.teacher) {
           // 👩‍🏫 여성 교사 (긴머리):
-          // 볼륨감 있는 둥근 정수리 라인 (납작함 완전 해소!)
-          r(5, 1, 6, 1, P.hair); r(6, 1, 4, 1, P.hairHi); // row 1 (최상단 부드러운 아치 곡선)
-          r(4, 2, 8, 1, P.hair); r(5, 2, 5, 1, P.hairHi); // row 2 (정수리 볼륨)
-          r(3, 3, 10, 2, P.hair); r(4, 3, 3, 1, P.hairHi); // row 3-4 (풍성한 상단)
+          r(5, 1, 6, 1, P.hair); r(6, 1, 4, 1, P.hairHi);
+          r(4, 2, 8, 1, P.hair); r(5, 2, 5, 1, P.hairHi);
+          r(3, 3, 10, 2, P.hair); r(4, 3, 3, 1, P.hairHi);
           r(3, 5, 2, 2, P.hair); r(11, 5, 2, 2, P.hair);
           r(5, 5, 2, 1, P.hair); r(9, 5, 2, 1, P.hair);
-          // 양 어깨 너머로 가슴까지 흘러내리는 풍성한 긴 생머리!
           r(2, 6, 2, 9, P.hair); r(2, 7, 1, 7, P.hairHi); r(2, 14, 2, 1, P.hairShade);
           r(12, 6, 2, 9, P.hair); r(13, 7, 1, 7, P.hairHi); r(12, 14, 2, 1, P.hairShade);
-          // 골드 펄 헤어핀 포인트
           r(3, 3, 2, 2, '#fde047'); r(4, 4, 1, 1, '#ca8a04');
 
-          // 여성스러운 눈매 (속눈썹 라인)
           if (o.ko) { drawKoEyes(5); drawKoEyes(10); }
           else if (o.blink) { r(4, 7, 3, 1, S.eye); r(9, 7, 3, 1, S.eye); }
           else {
-            r(4, 6, 3, 1, '#1e1b2e'); // 상단 속눈썹 라인
+            r(4, 6, 3, 1, '#1e1b2e');
             r(5, 7, 1, 2, S.eye);
             r(9, 6, 3, 1, '#1e1b2e');
             r(10, 7, 1, 2, S.eye);
           }
-          r(4, 9, 1, 1, '#fca5a5'); r(11, 9, 1, 1, '#fca5a5'); // 핑크 볼터치
-          r(7, 9, 2, 1, '#f43f5e'); // 로즈 립
+          r(4, 9, 1, 1, '#fca5a5'); r(11, 9, 1, 1, '#fca5a5');
+          r(7, 9, 2, 1, '#f43f5e');
         } else {
           // 👦 남학생:
           r(3, 4, 10, 2, P.hair);
@@ -8237,7 +8326,6 @@ class GameEngine {
       } else {
         // 뒷모습 (Facing Up)
         if (o.teacher) {
-          // 👩‍🏫 교사 뒷모습: 볼륨 정수리 & 등 뒤 허리선까지 풍성하게 내려오는 긴 생머리!
           r(5, 1, 6, 1, P.hair); r(6, 1, 4, 1, P.hairHi);
           r(4, 2, 8, 1, P.hair); r(5, 2, 5, 1, P.hairHi);
           r(3, 3, 10, 11, P.hair);
@@ -8246,7 +8334,6 @@ class GameEngine {
           r(5, 14, 6, 1, P.hairShade);
           r(2, 6, 1, 7, P.hair); r(13, 6, 1, 7, P.hair);
         } else {
-          // 👦 남학생 뒷머리
           r(3, 4, 10, 6, P.hair); r(5, 5, 3, 1, P.hairHi);
           r(3, 7, 1, 2, S.skin); r(12, 7, 1, 2, S.skin);
           r(5, 10, 6, 1, S.skinShade);
@@ -8257,7 +8344,6 @@ class GameEngine {
       if (gear.helmet) {
         drawHelmet(false);
       } else if (!o.teacher) {
-        // 남학생 캡 모자
         r(5, 0, 6, 1, P.cap); r(4, 1, 8, 1, P.cap); r(3, 2, 10, 1, P.cap);
         if (front) { r(6, 1, 4, 2, P.capAccent); r(2, 3, 12, 1, P.capShade); }
         else { r(3, 3, 10, 1, P.cap); r(6, 3, 4, 1, P.capShade); }
@@ -8272,6 +8358,10 @@ class GameEngine {
       } else if (gear.accessory === 'ginkgo' && front) {
         r(6, 12, 1, 1, '#78350f'); r(9, 12, 1, 1, '#78350f');
         r(7, 13, 2, 2, '#fbbf24'); r(7, 13, 1, 1, '#fef3c7');
+      } else if (gear.accessory === 'victory_medal' && front) {
+        r(7, 12, 2, 2, '#fbbf24'); r(7, 12, 1, 1, '#fef08a');
+      } else if (gear.accessory === 'vintage_armband') {
+        r(12, 13 + rDy, 2, 1, '#fbbf24');
       } else if (gear.accessory === 'heritage') {
         if (front) {
           r(13, 17 + rDy, 2, 2, '#38bdf8');
@@ -8288,8 +8378,13 @@ class GameEngine {
     const step = f % 2 === 1;
     const aDx = f === 1 ? -1 : (f === 3 ? 1 : 0);
 
-    // Backpack / satchel (등 뒤)
-    if (!o.teacher) {
+    // Cape behind back or Backpack / satchel (등 뒤)
+    if (gear.armor === 'heritage' || gear.armor === 'immortal') {
+      const ca = A[gear.armor];
+      if (ca && ca.cape) {
+        r(9, 11, 5, 9, ca.cape); r(11, 12, 2, 7, ca.capeHi);
+      }
+    } else if (!o.teacher) {
       r(9, 12, 4, 5, P.bag); r(12, 12, 1, 5, P.bagShade); r(9, 16, 4, 1, P.bagShade);
     } else {
       r(10, 13, 3, 4, P.bag); r(12, 13, 1, 4, P.bagShade);
@@ -8297,24 +8392,22 @@ class GameEngine {
 
     // Legs & shoes
     if (o.teacher) {
-      // 교사 측면 스커트 & 다리
       rl(5, 18, 5, 3, P.skirt); rl(8, 18, 2, 3, P.skirtShade);
       if (step) {
-        rl(4, 21, 2, 1, P.legs); rl(3, 22, 3, 1, P.shoe); rl(3, 23, 3, 1, P.sole);
-        rl(8, 21, 2, 1, P.legs); rl(8, 22, 3, 1, P.shoe); rl(8, 23, 3, 1, P.sole);
+        rl(4, 21, 2, 1, P.legs); rl(3, 22, 3, 1, shoeC); rl(3, 23, 3, 1, soleC);
+        rl(8, 21, 2, 1, P.legs); rl(8, 22, 3, 1, shoeC); rl(8, 23, 3, 1, soleC);
       } else {
-        rl(6, 21, 3, 1, P.legs); rl(5, 22, 4, 1, P.shoe); rl(5, 23, 4, 1, P.sole);
+        rl(6, 21, 3, 1, P.legs); rl(5, 22, 4, 1, shoeC); rl(5, 23, 4, 1, soleC);
       }
     } else {
-      // 남학생 팬츠 & 스니커즈
       if (step) {
         const frontC = f === 1 ? P.pants : P.pantsShade;
         const backC = f === 1 ? P.pantsShade : P.pants;
-        rl(9, 18, 3, 3, backC); rl(9, 21, 3, 1, P.shoe); rl(9, 22, 3, 1, P.sole);
-        rl(4, 18, 3, 3, frontC); rl(3, 21, 4, 1, P.shoe); rl(3, 22, 4, 1, P.sole);
+        rl(9, 18, 3, 3, backC); rl(9, 21, 3, 1, shoeC); rl(9, 22, 3, 1, soleC);
+        rl(4, 18, 3, 3, frontC); rl(3, 21, 4, 1, shoeC); rl(3, 22, 4, 1, soleC);
       } else {
         rl(6, 18, 4, 3, P.pants); rl(8, 18, 1, 3, P.pantsShade);
-        rl(5, 21, 5, 1, P.shoe); rl(5, 22, 5, 1, P.sole);
+        rl(5, 21, 5, 1, shoeC); rl(5, 22, 5, 1, soleC);
       }
     }
 
@@ -8329,15 +8422,17 @@ class GameEngine {
       if (a) {
         r(5, 12, 4, 5, a.base); r(5, 12, 4, 1, a.hi); r(5, 16, 4, 1, a.shade);
         if (gear.armor === 'wood') r(5, 14, 4, 1, a.shade);
+        else if (gear.armor === 'leather') r(5, 14, 4, 1, a.belt);
+        else if (gear.armor === 'heritage') { r(5, 14, 4, 1, '#fbbf24'); r(5, 13, 1, 2, '#38bdf8'); }
+        else if (gear.armor === 'immortal') { r(5, 13, 3, 3, '#991b1b'); r(5, 14, 2, 1, '#fbbf24'); }
       }
     }
-    if (gear.accessory === 'ginkgo') r(5, 13, 1, 2, '#fbbf24');
+    if (gear.accessory === 'ginkgo' || gear.accessory === 'victory_medal') r(5, 13, 1, 2, '#fbbf24');
 
     // Head
     r(4, 5, 5, 5, S.skin); r(5, 10, 4, 1, S.skin); r(3, 8, 1, 1, S.skin);
 
     if (o.teacher) {
-      // 👩‍🏫 교사 측면 긴머리: 볼륨 정수리 & 등 뒤로 흘러내리는 롱헤어 실루엣
       r(6, 1, 4, 1, P.hair); r(7, 1, 2, 1, P.hairHi);
       r(5, 2, 6, 1, P.hair); r(6, 2, 3, 1, P.hairHi);
       r(4, 3, 7, 2, P.hair); r(4, 5, 2, 2, P.hair);
@@ -8348,13 +8443,12 @@ class GameEngine {
       if (o.ko) drawKoEyes(5);
       else if (o.blink) r(4, 7, 2, 1, S.eye);
       else {
-        r(4, 6, 2, 1, '#1e1b2e'); // 속눈썹 라인
+        r(4, 6, 2, 1, '#1e1b2e');
         r(5, 7, 1, 2, S.eye);
       }
       r(6, 9, 1, 1, '#fca5a5');
       r(4, 9, 1, 1, S.skinShade);
     } else {
-      // 👦 남학생 측면
       r(4, 4, 9, 1, P.hair); r(9, 5, 4, 5, P.hair); r(4, 5, 1, 1, P.hair); r(8, 5, 1, 1, P.hair);
       r(10, 6, 2, 1, P.hairHi);
       r(9, 7, 1, 2, S.skin); r(9, 8, 1, 1, S.skinShade);
@@ -8364,7 +8458,6 @@ class GameEngine {
       r(6, 9, 1, 1, S.blush);
       r(4, 9, 1, 1, S.skinShade);
 
-      // 남학생 측면 캡 모자
       if (!gear.helmet) {
         r(6, 0, 5, 1, P.cap); r(5, 1, 7, 1, P.cap); r(4, 2, 8, 1, P.cap);
         r(5, 1, 3, 2, P.capAccent);
@@ -8382,24 +8475,35 @@ class GameEngine {
     if (gear.armor) {
       const a = A[gear.armor] || A.wood;
       if (a) {
-        if (gear.armor === 'bronze') { r(6, 11, 4, 2, a.base); r(6, 11, 4, 1, a.hi); }
-        else { r(6, 11, 3, 2, a.dark); r(6, 11, 3, 1, a.base); }
+        if (gear.armor === 'bronze' || gear.armor === 'heritage' || gear.armor === 'immortal') {
+          r(6, 10, 4, 3, a.base); r(6, 10, 4, 1, a.hi);
+        } else {
+          r(6, 11, 3, 2, a.dark); r(6, 11, 3, 1, a.base);
+        }
       }
     }
 
     // Weapon pointing forward (전방 겨누기)
     if (gear.weapon) {
-      const w = W[gear.weapon] || W.wood;
-      if (w) {
-        r(hx - 7, 16, 6, 1, w.hi); r(hx - 7, 17, 6, 1, w.blade);
-        r(hx - 8, 17, 1, 1, w.blade); r(hx - 3, 17, 2, 1, w.shade);
-        r(hx - 1, 15, 1, 4, w.guard);
-        r(hx, 16, 2, 1, w.hilt); r(hx + 2, 17, 1, 1, w.guard);
+      if (gear.weapon === 'omr_wand') {
+        r(hx - 6, 16, 6, 2, '#1e293b'); r(hx - 2, 15, 1, 4, '#fbbf24');
+        r(hx - 9, 15, 3, 3, '#38bdf8'); r(hx - 8, 16, 1, 1, '#ffffff');
+        r(hx, 16, 2, 1, '#1e293b');
+      } else {
+        const w = W[gear.weapon] || W.wood;
+        if (w) {
+          const len = (gear.weapon === 'immortal') ? 8 : (gear.weapon === 'heritage' ? 7 : 6);
+          r(hx - len - 1, 16, len, 1, w.hi); r(hx - len - 1, 17, len, 1, w.blade);
+          r(hx - len - 2, 17, 1, 1, w.blade); r(hx - 3, 17, 2, 1, w.shade);
+          r(hx - 1, 15, 1, 4, w.guard);
+          r(hx, 16, 2, 1, w.hilt); r(hx + 2, 17, 1, 1, w.guard);
+        }
       }
     }
     r(hx, 17, 2, 1, S.skin);
     if (gear.accessory === 'forsythia') r(hx, 17, 1, 1, '#facc15');
     else if (gear.accessory === 'heritage') r(hx, 17, 1, 1, '#38bdf8');
+    else if (gear.accessory === 'vintage_armband') r(hx, 13, 2, 1, '#fbbf24');
   }
 
   // Builds (or reuses) an outlined sprite canvas for the given look
@@ -8408,7 +8512,7 @@ class GameEngine {
     const key = [
       opts.dir, opts.frame, opts.teacher ? 1 : 0, opts.blink ? 1 : 0, opts.ko ? 1 : 0,
       opts.hairColor || 'black', opts.outfitColor || 'red',
-      gr.weapon || '-', gr.helmet || '-', gr.armor || '-', gr.accessory || '-'
+      gr.weapon || '-', gr.helmet || '-', gr.armor || '-', gr.shoes || '-', gr.accessory || '-'
     ].join('|');
 
     if (!this.spriteCache) this.spriteCache = new Map();
@@ -8485,12 +8589,24 @@ class GameEngine {
     const gearSrc = p.gear || {};
     const tier = (id) => {
       if (!id) return null;
+      if (id === 'equip_omr_wand' || id.includes('omr_wand')) return 'omr_wand';
+      if (id.includes('immortal')) return 'immortal';
       if (id.includes('heritage')) return 'heritage';
       if (id.includes('bronze')) return 'bronze';
       if (id.includes('leather')) return 'leather';
+      if (id.includes('samdidas')) return 'samdidas';
+      if (id.includes('victory_medal')) return 'victory_medal';
+      if (id.includes('vintage_armband')) return 'vintage_armband';
       if (id.includes('forsythia')) return 'forsythia';
       if (id.includes('ginkgo')) return 'ginkgo';
       return 'wood';
+    };
+    const resolvedGear = {
+      weapon: tier(gearSrc.weapon),
+      helmet: tier(gearSrc.helmet),
+      armor: tier(gearSrc.armor),
+      shoes: tier(gearSrc.shoes),
+      accessory: tier(gearSrc.accessory)
     };
     // 2배 크기 렌더링 (24x32 -> 48x64)
     const SCALE = 2.0;
@@ -8510,12 +8626,7 @@ class GameEngine {
         ko: isFallen,
         hairColor: p.hairColor || 'black',
         outfitColor: p.outfitColor || 'red',
-        gear: {
-          weapon: tier(gearSrc.weapon),
-          helmet: tier(gearSrc.helmet),
-          armor: tier(gearSrc.armor),
-          accessory: tier(gearSrc.accessory)
-        }
+        gear: resolvedGear
       });
 
       if (isFallen) {
@@ -8550,6 +8661,21 @@ class GameEngine {
         // === 👩‍🏫 선생님 전용 황금빛 반짝이 아우라 이펙트 (뒷쪽에서 은은하게 발광) ===
         if (isTeacher) {
           this.renderTeacherGoldenAura(px, py, now);
+        } else {
+          const hasImmortal = resolvedGear.helmet === 'immortal' || resolvedGear.armor === 'immortal' || resolvedGear.weapon === 'immortal';
+          const hasHeritage = resolvedGear.helmet === 'heritage' || resolvedGear.armor === 'heritage' || resolvedGear.weapon === 'heritage';
+          if (hasImmortal || hasHeritage) {
+            const pulseR = 26 + Math.sin(now / 240) * 3;
+            const cxAura = px + 12;
+            const cyAura = py + 12;
+            const auraGrad = this.ctx.createRadialGradient(cxAura, cyAura, 4, cxAura, cyAura, pulseR);
+            auraGrad.addColorStop(0, hasImmortal ? 'rgba(244, 63, 94, 0.28)' : 'rgba(56, 189, 248, 0.24)');
+            auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            this.ctx.fillStyle = auraGrad;
+            this.ctx.beginPath();
+            this.ctx.arc(cxAura, cyAura, pulseR, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
         }
 
         if (sprite) this.ctx.drawImage(sprite, drawX, drawY, drawW, drawH);

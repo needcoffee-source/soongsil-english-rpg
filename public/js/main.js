@@ -6582,7 +6582,9 @@ class MainApp {
       weapon: eq.weapon ? eq.weapon.item : null,
       helmet: eq.helmet ? eq.helmet.item : null,
       armor: eq.armor ? eq.armor.item : null,
-      accessory: eq.accessory ? eq.accessory.item : null
+      shoes: eq.shoes ? eq.shoes.item : null,
+      accessory: eq.accessory ? eq.accessory.item : null,
+      accessory2: eq.accessory2 ? eq.accessory2.item : null
     };
     this.playerData.gear = gear;
     if (this.engine && this.engine.player) this.engine.player.gear = gear;
