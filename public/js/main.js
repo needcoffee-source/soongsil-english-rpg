@@ -58,12 +58,12 @@ const ALL_GAME_ITEMS = {
   'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', count: 9999, meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', count: 9999, meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
-  'item_golem_weakness_scroll': { name: '📜 한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘 1:1 레이드 시 골렘 약화 (HP 2,000 ➔ 200, DEF 14 ➔ 5)' } },
+  'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘 1:1 레이드 시 골렘 약화 (HP 2,000 ➔ 200, DEF 14 ➔ 5)' } },
   'item_cafeteria_key': { name: '급식실 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '급식실 정문 출입용 황금 열쇠' } },
   'item_basketball_leather': { name: '농구공 가죽 조각', icon: '🏀', count: 9999, meta: { type: 'material', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' } },
   'item_futsal_leather': { name: '탄력있는 풋살공 가죽', icon: '⚽', count: 9999, meta: { type: 'material', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' } },
-  'item_history_essence': { name: '🏛️ 숭실 역사의 정수', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' } },
-  'item_unyielding_stone': { name: '💎 꺾이지 않는 사명석', icon: '💎', count: 9999, meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료' } },
+  'item_history_essence': { name: '숭실 역사의 정수', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' } },
+  'item_unyielding_stone': { name: '꺾이지 않는 사명석', icon: '💎', count: 9999, meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료' } },
   'item_nutrition_essence': { name: '정제된 영양의 정수', icon: '🍱', count: 9999, meta: { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' } },
   'item_stainless_shard': { name: '특수 강화 스텐 조각', icon: '✨', count: 9999, meta: { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료' } },
 
@@ -97,12 +97,12 @@ const ALL_GAME_ITEMS = {
   'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25 (Lv.5 이상)' } },
 
   // 5. Tier 4 Heritage Equipment
-  'equip_heritage_blade': { name: '⚔️ 1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35 (Lv.10 이상)' } },
-  'equip_heritage_helmet': { name: '👑 1897 숭실 헤리티지 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35 (Lv.10 이상)' } },
-  'equip_heritage_armor': { name: '🛡️ 1897 숭실 헤리티지 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35 (Lv.10 이상)' } },
-  'equip_bronze_shoes': { name: '🥉 청동 스파이크', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물' } },
-  'equip_heritage_boots': { name: '👑 1897 숭실 헤리티지 부츠', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발' } },
-  'equip_shoes_samdidas': { name: '👟 삼디다스 실내화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
+  'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35 (Lv.10 이상)' } },
+  'equip_heritage_helmet': { name: '1897 숭실 헤리티지 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35 (Lv.10 이상)' } },
+  'equip_heritage_armor': { name: '1897 숭실 헤리티지 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35 (Lv.10 이상)' } },
+  'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물' } },
+  'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발' } },
+  'equip_shoes_samdidas': { name: '삼디다스 실내화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
 
   // 6. Tier 5 Immortal Equipment (5티어 불멸세트 · 12레벨 락 · 숭실 역사관 신비한 제단 제작)
   'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35 (Lv.12 이상)' } },
@@ -117,7 +117,7 @@ const ALL_GAME_ITEMS = {
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
-  'item_perfect_exam': { name: '💯 백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
+  'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', count: 9999, meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
   'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 5, hp: 30 }, effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5 (Lv.10 이상)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', count: 1, meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
@@ -7102,6 +7102,8 @@ class MainApp {
 
         // Determine item stats & effect text badge
         let statBadgeHtml = '';
+        let compareHtml = '';
+        let statusPillHtml = equippedNow ? '<span class="inv-equipped-pill">E 장착중</span>' : '';
         const stats = item.stats || item.meta?.stats || catalogMeta.stats;
         const effect = catalogMeta.effect || item.effect || item.meta?.effect;
         const heal = catalogMeta.heal || item.heal || item.meta?.heal;
@@ -7115,6 +7117,60 @@ class MainApp {
           }
           const statText = parts.length > 0 ? parts.join(' · ') : (effect || '능력치 상승');
           statBadgeHtml = `<span class="inv-item-stat-badge">${statText}</span>`;
+
+          if (!equippedNow) {
+            const slot = item.slot || item.meta?.slot || catalogMeta.slot || 'weapon';
+            const eq = this.playerData.equipment || {};
+            let curEq = null;
+            if (slot === 'accessory') {
+              if (!eq.accessory || (this.playerData.isAccessory2Unlocked && !eq.accessory2)) {
+                curEq = null;
+              } else {
+                curEq = eq.accessory;
+              }
+            } else {
+              curEq = eq[slot] || null;
+            }
+            const curCatalogMeta = (curEq && window.ALL_GAME_ITEMS && window.ALL_GAME_ITEMS[curEq.item]?.meta) || {};
+            const curStats = (curEq && (curEq.stats || curEq.meta?.stats || curCatalogMeta.stats)) || {};
+            const itemAtk = Number(stats?.atk) || 0;
+            const itemDef = Number(stats?.def) || 0;
+            const itemHp = Number(stats?.hp) || 0;
+            const curAtk = Number(curStats.atk) || 0;
+            const curDef = Number(curStats.def) || 0;
+            const curHp = Number(curStats.hp) || 0;
+            const dAtk = itemAtk - curAtk;
+            const dDef = itemDef - curDef;
+            const dHp = itemHp - curHp;
+
+            const reqLevel = item.requiredLevel || item.meta?.requiredLevel || catalogMeta.requiredLevel || 0;
+            const isLevelLocked = !this.playerData.isTeacher && reqLevel > 0 && (this.playerData.level || 1) < reqLevel;
+            const isUpgrade = !isLevelLocked && (
+              (!curEq && (itemAtk + itemDef + itemHp) > 0) ||
+              (dAtk >= 0 && dDef >= 0 && dHp >= 0 && (dAtk + dDef + dHp) > 0) ||
+              ((dAtk * 3 + dDef * 3 + dHp) > 0 && (dAtk > 0 || dDef > 0 || dHp > 0))
+            );
+
+            const diffChips = [];
+            if (dAtk > 0) diffChips.push(`<span class="inv-stat-diff up">▲ ATK +${dAtk}</span>`);
+            else if (dAtk < 0) diffChips.push(`<span class="inv-stat-diff down">▼ ATK ${dAtk}</span>`);
+            if (dDef > 0) diffChips.push(`<span class="inv-stat-diff up">▲ DEF +${dDef}</span>`);
+            else if (dDef < 0) diffChips.push(`<span class="inv-stat-diff down">▼ DEF ${dDef}</span>`);
+            if (dHp > 0) diffChips.push(`<span class="inv-stat-diff up">▲ HP +${dHp}</span>`);
+            else if (dHp < 0) diffChips.push(`<span class="inv-stat-diff down">▼ HP ${dHp}</span>`);
+            if (diffChips.length === 0) {
+              diffChips.push('<span class="inv-stat-diff same">＝ 현재 장착과 동일</span>');
+            }
+
+            const targetLabel = curEq ? `vs ${this.escapeHtml(this.getCleanItemDisplayName(curEq))}` : '빈 슬롯';
+            compareHtml = `<div class="inv-stat-compare-row"><span class="inv-compare-label">${targetLabel}</span>${diffChips.join('')}</div>`;
+
+            if (isLevelLocked) {
+              statusPillHtml = `<span class="inv-locked-pill">🔒 Lv.${reqLevel}</span>`;
+            } else if (isUpgrade) {
+              statusPillHtml = `<span class="inv-upgrade-pill">${curEq ? '✨ 업그레이드' : '✨ 장착 가능'}</span>`;
+            }
+          }
         } else if (isPotion) {
           if (isTeleportScroll) {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#c084fc;">🌀 복도 및 운동장 구역으로 공간 이동</span>`;
@@ -7160,10 +7216,11 @@ class MainApp {
           </div>
           <div class="inv-item-details">
             <div class="inv-item-title-row">
-              <span class="inv-item-name">${item.name}</span>
-              ${equippedNow ? '<span class="inv-equipped-pill">E 장착중</span>' : ''}
+              <span class="inv-item-name">${this.escapeHtml(this.getCleanItemDisplayName(item))}</span>
+              ${statusPillHtml}
             </div>
             ${statBadgeHtml}
+            ${compareHtml}
           </div>
           <div class="inv-item-action-area"></div>
         `;
@@ -7268,6 +7325,31 @@ class MainApp {
     this.modalInventory.classList.remove('hidden');
   }
 
+  getCleanItemDisplayName(itemObj) {
+    const id = itemObj && itemObj.item;
+    if (id && ALL_GAME_ITEMS[id] && ALL_GAME_ITEMS[id].name) {
+      return ALL_GAME_ITEMS[id].name;
+    }
+    return String((itemObj && itemObj.name) || '')
+      .replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '')
+      .trim();
+  }
+
+  formatConciseEquipEffect(itemObj) {
+    const id = itemObj && itemObj.item;
+    const catalogMeta = (id && ALL_GAME_ITEMS[id] && ALL_GAME_ITEMS[id].meta) || {};
+    const stats = (itemObj && (itemObj.stats || (itemObj.meta && itemObj.meta.stats))) || catalogMeta.stats || {};
+    const slot = (itemObj && (itemObj.slot || (itemObj.meta && itemObj.meta.slot))) || catalogMeta.slot || '';
+    const parts = [];
+    if (stats.atk) parts.push(`⚔️ ATK +${stats.atk}`);
+    if (stats.def) parts.push(`🛡️ DEF +${stats.def}`);
+    if (stats.hp) parts.push(`❤️ HP +${stats.hp}`);
+    if (id === 'equip_vintage_armband') parts.push('✨ EXP +10%');
+    if (slot === 'shoes') parts.push('🏃 Shift 질주');
+    if (parts.length > 0) return parts.join(' · ');
+    return (itemObj && itemObj.effect) || catalogMeta.effect || '';
+  }
+
   openEquipmentModal() {
     this.recalcCombatStats();
     document.getElementById('equip-total-hp').innerText = `${this.playerData.hp} / ${this.playerData.maxHp}`;
@@ -7334,8 +7416,8 @@ class MainApp {
           <div class="equip-slot-body">
             <span class="equip-slot-icon">${equipped.icon}</span>
             <div class="equip-slot-info">
-              <span class="equip-slot-name">${equipped.name}</span>
-              <span class="equip-slot-effect">${equipped.effect || ''}</span>
+              <span class="equip-slot-name">${this.escapeHtml(this.getCleanItemDisplayName(equipped))}</span>
+              <span class="equip-slot-effect">${this.formatConciseEquipEffect(equipped)}</span>
             </div>
           </div>
         `;
@@ -11003,6 +11085,8 @@ class MainApp {
     const sheetsAutoPushChk = document.getElementById('admin-sheets-auto-push');
     const sheetsBadgeEl = document.getElementById('admin-sheets-status-badge');
     const sheetsLogEl = document.getElementById('admin-sheets-last-log');
+    const sheetsSetupDetailsEl = document.getElementById('admin-sheets-setup-details');
+    let sheetsDetailsInitialized = false;
 
     const applySheetsStatusUi = (cfg, codeGs) => {
       if (!cfg) return;
@@ -11013,6 +11097,10 @@ class MainApp {
       if (sheetsUrlEl) sheetsUrlEl.value = cfg.webAppUrl || '';
       if (sheetsLoginChk) sheetsLoginChk.checked = cfg.syncPinOnLogin !== false;
       if (sheetsAutoPushChk) sheetsAutoPushChk.checked = cfg.autoPushChanges !== false;
+      if (sheetsSetupDetailsEl && !sheetsDetailsInitialized) {
+        sheetsSetupDetailsEl.open = !cfg.isReady;
+        sheetsDetailsInitialized = true;
+      }
       if (sheetsBadgeEl) {
         if (cfg.isReady) {
           sheetsBadgeEl.innerText = '✅ 연동 설정됨';

@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=312">
+  <link rel="manifest" href="/manifest.json?v=315">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=312">
+  <link rel="stylesheet" href="css/style.css?v=315">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -2057,46 +2057,52 @@
 
           <!-- 2.6 구글 스프레드시트 계정 · 평문 PIN 양방향 연동 -->
           <div class="quiz-manage-box" style="margin-top:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-              <h4 style="margin:0; color:#4ade80;">📊 구글 스프레드시트 학생 계정 · 평문 PIN 연동 (Apps Script)</h4>
-              <span id="admin-sheets-status-badge" style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:rgba(100, 116, 139, 0.2); border:1px solid #64748b; color:#cbd5e1;">미연결 (URL 미설정)</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h4 style="margin:0; color:#4ade80;">📊 구글 시트 자동 백업·연동</h4>
+                <span id="admin-sheets-status-badge" style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:rgba(100, 116, 139, 0.2); border:1px solid #64748b; color:#cbd5e1;">미연결 (URL 미설정)</span>
+              </div>
+              <a href="https://docs.google.com/spreadsheets/d/1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4/edit" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none; font-size:11.5px; font-weight:800; padding:4px 10px; border-color:#38bdf8; color:#7dd3fc; display:inline-flex; align-items:center; gap:4px;">↗ 시트 열기</a>
             </div>
-            <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px; line-height:1.5;">
-              학생 계정(학번·이름·이메일·<b>평문 PIN</b>·레벨·골드)과 <b>전체 진행상태(<code>진행백업</code> 탭: 경험치·장비·인벤토리·퀘스트)</b>를 구글 스프레드시트에 자동 저장하여 서버 재시작 시에도 통째로 복원합니다.
-              <a href="https://docs.google.com/spreadsheets/d/1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4/edit" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:underline; margin-left:4px;">구글 시트 열기 ↗</a>
+            <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px; line-height:1.45;">
+              학생 계정·PIN·진행상태가 구글 시트에 자동 저장되며, 필요할 때 수동으로 즉시 동기화할 수 있습니다.
             </p>
-            <div class="input-row" style="margin-bottom:10px;">
-              <label style="flex:1; font-size:12px; color:#34d399;">🔗 Apps Script 웹 앱 URL (배포 후 받은 .../exec 주소)
-                <input type="url" id="admin-sheets-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; box-sizing:border-box; font-size:12.5px; font-family:monospace;">
-              </label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" id="btn-admin-sheets-push" class="btn-secondary" style="flex:1; min-width:150px; font-size:12px; font-weight:800; padding:8px 12px; border-color:#10b981; color:#6ee7b7; background:rgba(16, 185, 129, 0.12); white-space:nowrap;">⬆️ 시트로 백업 (내보내기)</button>
+              <button type="button" id="btn-admin-sheets-pull" class="btn-secondary" style="flex:1; min-width:150px; font-size:12px; font-weight:800; padding:8px 12px; border-color:#a855f7; color:#d8b4fe; background:rgba(168, 85, 247, 0.12); white-space:nowrap;">⬇️ 시트에서 불러오기</button>
             </div>
-            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:12px;">
-              <label style="flex-direction:row; align-items:center; gap:7px; cursor:pointer; font-size:12px; color:#e2e8f0; margin:0;">
-                <input type="checkbox" id="admin-sheets-sync-on-login" checked style="width:15px; height:15px; accent-color:#3b82f6; cursor:pointer;"> 로그인 시 시트 PIN 실시간 확인
-              </label>
-              <label style="flex-direction:row; align-items:center; gap:7px; cursor:pointer; font-size:12px; color:#e2e8f0; margin:0;">
-                <input type="checkbox" id="admin-sheets-auto-push" checked style="width:15px; height:15px; accent-color:#10b981; cursor:pointer;"> 가입·PIN·레벨 변경 시 시트 자동 반영
-              </label>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:nowrap; align-items:center; overflow-x:auto;">
-              <button type="button" id="btn-admin-sheets-save" class="btn-primary" style="flex:1; font-size:11.5px; padding:7px 8px; white-space:nowrap;">💾 설정 저장</button>
-              <button type="button" id="btn-admin-sheets-test" class="btn-secondary" style="flex:1; font-size:11.5px; padding:7px 8px; border-color:#38bdf8; color:#7dd3fc; white-space:nowrap;">🔌 연결 테스트</button>
-              <button type="button" id="btn-admin-sheets-copy-code" class="btn-secondary" style="flex:1; font-size:11.5px; padding:7px 8px; border-color:#f59e0b; color:#fcd34d; white-space:nowrap;">📋 코드 복사</button>
-              <button type="button" id="btn-admin-sheets-push" class="btn-secondary" style="flex:1; font-size:11.5px; padding:7px 8px; border-color:#10b981; color:#6ee7b7; white-space:nowrap;">⬆️ 시트로 내보내기</button>
-              <button type="button" id="btn-admin-sheets-pull" class="btn-secondary" style="flex:1; font-size:11.5px; padding:7px 8px; border-color:#a855f7; color:#d8b4fe; white-space:nowrap;">⬇️ 시트 PIN 가져오기</button>
-            </div>
-            <details style="margin-top:10px; background:rgba(15, 23, 42, 0.55); border:1px solid #334155; border-radius:8px; padding:8px 12px;">
-              <summary style="cursor:pointer; font-size:11.5px; font-weight:700; color:#94a3b8; user-select:none;">⚙️ 고급 시트 설정 (스프레드시트 ID · 시트 탭 · 보안키)</summary>
-              <div class="input-row" style="gap:8px; margin-top:10px; margin-bottom:2px;">
-                <label style="flex:1.4; font-size:11.5px; color:#93c5fd;">스프레드시트 ID
-                  <input type="text" id="admin-sheets-id-input" placeholder="1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4" style="font-size:11.5px; font-family:monospace;">
-                </label>
-                <label style="flex:0.7; font-size:11.5px; color:#93c5fd;">시트 탭 이름
-                  <input type="text" id="admin-sheets-tab-input" placeholder="학생계정" style="font-size:11.5px;">
-                </label>
-                <label style="flex:0.8; font-size:11.5px; color:#fde047;">보안키 (선택)
-                  <input type="text" id="admin-sheets-secret-input" placeholder="비워두거나 일치시킴" style="font-size:11.5px; font-family:monospace;">
-                </label>
+            <details id="admin-sheets-setup-details" style="margin-top:10px; background:rgba(15, 23, 42, 0.55); border:1px solid #334155; border-radius:8px; padding:8px 12px;">
+              <summary style="cursor:pointer; font-size:11.5px; font-weight:700; color:#94a3b8; user-select:none;">⚙️ 연동 설정 · 연결 테스트 · 코드 복사</summary>
+              <div style="margin-top:10px; space-y:8px;">
+                <div class="input-row" style="margin-bottom:8px;">
+                  <label style="flex:1; font-size:11.5px; color:#34d399;">🔗 Apps Script 웹 앱 URL (.../exec)
+                    <input type="url" id="admin-sheets-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; box-sizing:border-box; font-size:12px; font-family:monospace;">
+                  </label>
+                </div>
+                <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:10px;">
+                  <label style="flex-direction:row; align-items:center; gap:7px; cursor:pointer; font-size:11.5px; color:#e2e8f0; margin:0;">
+                    <input type="checkbox" id="admin-sheets-sync-on-login" checked style="width:15px; height:15px; accent-color:#3b82f6; cursor:pointer;"> 로그인 시 시트 PIN 실시간 확인
+                  </label>
+                  <label style="flex-direction:row; align-items:center; gap:7px; cursor:pointer; font-size:11.5px; color:#e2e8f0; margin:0;">
+                    <input type="checkbox" id="admin-sheets-auto-push" checked style="width:15px; height:15px; accent-color:#10b981; cursor:pointer;"> 가입·PIN·레벨 변경 시 시트 자동 반영
+                  </label>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                  <button type="button" id="btn-admin-sheets-save" class="btn-primary" style="flex:1; font-size:11.5px; padding:6px 10px; white-space:nowrap;">💾 설정 저장</button>
+                  <button type="button" id="btn-admin-sheets-test" class="btn-secondary" style="flex:1; font-size:11.5px; padding:6px 10px; border-color:#38bdf8; color:#7dd3fc; white-space:nowrap;">🔌 연결 테스트</button>
+                  <button type="button" id="btn-admin-sheets-copy-code" class="btn-secondary" style="flex:1; font-size:11.5px; padding:6px 10px; border-color:#f59e0b; color:#fcd34d; white-space:nowrap;">📋 코드 복사</button>
+                </div>
+                <div class="input-row" style="gap:8px; margin-bottom:2px; border-top:1px solid #334155; padding-top:8px;">
+                  <label style="flex:1.4; font-size:11.5px; color:#93c5fd;">스프레드시트 ID
+                    <input type="text" id="admin-sheets-id-input" placeholder="1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4" style="font-size:11.5px; font-family:monospace;">
+                  </label>
+                  <label style="flex:0.7; font-size:11.5px; color:#93c5fd;">시트 탭 이름
+                    <input type="text" id="admin-sheets-tab-input" placeholder="학생계정" style="font-size:11.5px;">
+                  </label>
+                  <label style="flex:0.8; font-size:11.5px; color:#fde047;">보안키 (선택)
+                    <input type="text" id="admin-sheets-secret-input" placeholder="비워두거나 일치시킴" style="font-size:11.5px; font-family:monospace;">
+                  </label>
+                </div>
               </div>
             </details>
             <div id="admin-sheets-last-log" style="margin-top:8px; font-size:11.5px; color:#94a3b8;"></div>
@@ -2965,24 +2971,24 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=312"></script>
-  <script src="js/dialog.js?v=312"></script>
+  <script src="js/audio.js?v=315"></script>
+  <script src="js/dialog.js?v=315"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=312"></script>
-  <script src="js/engine.js?v=312"></script>
-  <script src="js/quiz.js?v=312"></script>
-  <script src="js/crafting.js?v=312"></script>
-  <script src="js/network.js?v=312"></script>
-  <script src="js/acid_rain.js?v=312"></script>
-  <script src="js/brawl_ball.js?v=312"></script>
-  <script src="js/uphill_rush.js?v=312"></script>
-  <script src="js/codex_data.js?v=312"></script>
-  <script src="js/quests_data.js?v=312"></script>
-  <script src="js/campus_map.js?v=312"></script>
-  <script src="js/weather.js?v=312"></script>
-  <script src="js/battle_mechanics.js?v=312"></script>
-  <script src="js/main.js?v=312"></script>
+  <script src="js/world.js?v=315"></script>
+  <script src="js/engine.js?v=315"></script>
+  <script src="js/quiz.js?v=315"></script>
+  <script src="js/crafting.js?v=315"></script>
+  <script src="js/network.js?v=315"></script>
+  <script src="js/acid_rain.js?v=315"></script>
+  <script src="js/brawl_ball.js?v=315"></script>
+  <script src="js/uphill_rush.js?v=315"></script>
+  <script src="js/codex_data.js?v=315"></script>
+  <script src="js/quests_data.js?v=315"></script>
+  <script src="js/campus_map.js?v=315"></script>
+  <script src="js/weather.js?v=315"></script>
+  <script src="js/battle_mechanics.js?v=315"></script>
+  <script src="js/main.js?v=315"></script>
 
 </body>
 </html>
