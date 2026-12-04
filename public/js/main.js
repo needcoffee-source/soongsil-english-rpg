@@ -125,7 +125,8 @@ const ALL_GAME_ITEMS = {
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
   'item_yosunyu_usb': { name: '요션유의 알고리즘 USB', icon: '💾', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '정보 요션유 선생님의 파이썬 코딩과 알고리즘 강의 자료가 담긴 고속 USB' } },
   'item_career_guidebook': { name: '진로 적성 검사 안내서', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '진로 귐즨숑 선생님의 진로 적성 검사 안내서' } },
-  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치(EXP) +10% 증가 (매각 불가)' } }
+  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치(EXP) +10% 증가 (매각 불가)' } },
+  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '짝수 정각 비밀 보물상자에서 10% 확률로 획득하는 신비한 마력 조각 · 추후 비밀 교환소에서 특수 아이템 교환 예정' } }
 
 };
 
@@ -1675,6 +1676,8 @@ class MainApp {
         return;
       }
       this.openBossRaid(target.data);
+    } else if (target.type === 'treasure_chest') {
+      this.handleTreasureChestInteraction(target.data || target);
     } else if (target.type === 'leaderboard') {
       this.openLeaderboard();
     } else if (target.type === 'elevator') {
@@ -2820,7 +2823,7 @@ class MainApp {
     if (modal) modal.classList.add('hidden');
   }
 
-  openAdventureQuizModal({ title, question, options, answerPrefix, successFeedback, wrongFeedback, ttsText, ttsBadge, singleColumn, onSolved }) {
+  openAdventureQuizModal({ title, question, options, answerPrefix, answerExact, successFeedback, wrongFeedback, ttsText, ttsBadge, singleColumn, onSolved }) {
     const modal = document.getElementById('modal-career-clue');
     if (!modal) return;
     const titleEl = document.getElementById('career-clue-title');
@@ -2890,7 +2893,9 @@ class MainApp {
         btn.innerText = opt;
         btn.addEventListener('click', () => {
           if (solvedOnce) return;
-          const isCorrect = String(opt).startsWith(String(answerPrefix || ''));
+          const isCorrect = answerExact !== undefined
+            ? (String(opt).trim() === String(answerExact).trim())
+            : String(opt).startsWith(String(answerPrefix || ''));
           if (isCorrect) {
             solvedOnce = true;
             if (window.ListeningTTS) window.ListeningTTS.stop();
@@ -6433,6 +6438,35 @@ class MainApp {
       });
     }
 
+    const btnSpawnTreasure = document.getElementById('btn-gm-spawn-treasure');
+    if (btnSpawnTreasure) {
+      btnSpawnTreasure.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/admin/treasure/spawn', {
+            method: 'POST',
+            headers: this.getTeacherAuthHeaders()
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.success) {
+            this.showToast((data && data.error) || '보물상자 소환 실패', 'error');
+            return;
+          }
+          this.onTreasureChestUpdate(data);
+          this.showToast(`🎁 비밀 보물상자 소환 완료! (교사 확인 위치: ${data.spotLabel})`, 'success');
+        } catch (e) {
+          this.showToast('보물상자 소환 중 오류가 발생했습니다.', 'error');
+        }
+      });
+    }
+
+    // Fallback sync for active even-hour secret treasure chest
+    fetch('/api/treasure-status')
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.success) this.onTreasureChestUpdate(data);
+      })
+      .catch(() => {});
+
     const selectWarp = document.getElementById('select-gm-warp');
     if (selectWarp) {
       selectWarp.addEventListener('change', (e) => {
@@ -7071,6 +7105,9 @@ class MainApp {
             const healAmount = heal || 10;
             statBadgeHtml = `<span class="inv-item-stat-badge potion">🧪 체력 +${healAmount} 즉시 회복</span>`;
           }
+        } else if (item.item === 'item_soongsil_secret_gem') {
+          const gemDesc = effect || '신비한 마력 조각 · 추후 비밀 교환소에서 특수 아이템 교환 예정';
+          statBadgeHtml = `<span class="inv-item-stat-badge material" style="color:#f9a8d4;">✨ ${gemDesc}</span>`;
         } else if (isQuest) {
           const questDesc = effect || '퀘스트 진행 및 특수 인가 아이템';
           statBadgeHtml = `<span class="inv-item-stat-badge material" style="color:#fde047;">🔑 ${questDesc}</span>`;
@@ -12583,9 +12620,34 @@ class MainApp {
       </div>
     `);
 
+    const championBannerHtml = this.renderDailyChampionsBanner(payload && payload.dailyChampions);
+
     listEl.innerHTML = `
       <div class="lb-podium-grid">${podiumHtml}</div>
       <div class="lb-rest-grid">${restCards.join('')}</div>
+      ${championBannerHtml}
+    `;
+  }
+
+  renderDailyChampionsBanner(dailyChampions) {
+    const dc = dailyChampions || this.dailyChatChampions;
+    if (!dc) return '';
+    const srvName = dc.serverRank1 && dc.serverRank1.name ? this.escapeHtml(dc.serverRank1.name) : '공석';
+    const arName = dc.acidRainRank1 && dc.acidRainRank1.name ? this.escapeHtml(dc.acidRainRank1.name) : '공석';
+    const arScore = dc.acidRainRank1 && dc.acidRainRank1.bestScore ? ` (${Number(dc.acidRainRank1.bestScore).toLocaleString()}점)` : '';
+    const upName = dc.uphillRank1 && dc.uphillRank1.name ? this.escapeHtml(dc.uphillRank1.name) : '공석';
+    const cycleLabel = dc.cycleKey ? this.escapeHtml(dc.cycleKey) : '';
+
+    return `
+      <div style="margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.78); border: 1.5px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px;">
+        <span style="color: #cbd5e1; font-weight: 800;">💬 매일 08:30 말풍선 챔피언${cycleLabel ? ` (${cycleLabel})` : ''}</span>
+        <span style="display: inline-flex; flex-wrap: wrap; gap: 10px; color: #e2e8f0; font-weight: 700;">
+          <span>🔥 서버 1위(불꽃): <b style="color:#fb923c;">${srvName}</b></span>
+          <span>⚡ 산성비 1위(번개): <b style="color:#38bdf8;">${arName}${arScore}</b></span>
+          <span>🌈 등교 1위(무지개): <b style="color:#c084fc;">${upName}</b></span>
+          <span>👑 교사: <b style="color:#fbbf24;">골드 크라운</b></span>
+        </span>
+      </div>
     `;
   }
 
@@ -16010,29 +16072,237 @@ class MainApp {
     }
   }
 
-  onAcidRainScore(score) {
-    if (!this.playerData || !this.playerData.quests) return;
-    const quest = this.playerData.quests['quest_okchohan_social'];
-    if (!quest || quest.status !== 'in_progress') return;
+  onAcidRainScore(score, isFinal = false) {
+    if (!this.playerData) return;
+    const numericScore = Math.max(0, Math.floor(Number(score) || 0));
+    let dirty = false;
 
-    const prevScore = quest.acidRainScore || 0;
-    if (score > prevScore) {
-      quest.acidRainScore = score;
-      this.saveProgress();
-      this.updateQuestTracker();
+    if (!this.playerData.isTeacher && numericScore > (Number(this.playerData.acidRainBestScore) || 0)) {
+      this.playerData.acidRainBestScore = numericScore;
+      dirty = true;
+      if (isFinal) {
+        this.showToast(`⚡ [산성비 최고기록 갱신!] ${numericScore.toLocaleString()}점! (매일 08:30 1위에게 번개 말풍선!)`, 'success');
+      }
+    }
 
-      if (score >= 1000 && prevScore < 1000) {
-        if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
-          window.AudioManager.playFanfare();
-        }
-        this.showToast(`🎉 [옥촣한 선생님의 사회 과제] 산성비 타자 ${score.toLocaleString()}점 달성! (1,000점 돌파!)`, 'success');
+    const quest = this.playerData.quests && this.playerData.quests['quest_okchohan_social'];
+    if (quest && quest.status === 'in_progress') {
+      const prevScore = quest.acidRainScore || 0;
+      if (numericScore > prevScore) {
+        quest.acidRainScore = numericScore;
+        dirty = true;
+        this.updateQuestTracker();
 
-        if (quest.textbookCollected) {
-          setTimeout(() => {
-            this.showToast('🎉 [옥촣한 선생님의 사회 과제] 모든 목표 달성! 옥촣한 선생님께 돌아가 의뢰를 완료하세요!', 'success');
-          }, 600);
+        if (numericScore >= 1000 && prevScore < 1000) {
+          if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+            window.AudioManager.playFanfare();
+          }
+          this.showToast(`🎉 [옥촣한 선생님의 사회 과제] 산성비 타자 ${numericScore.toLocaleString()}점 달성! (1,000점 돌파!)`, 'success');
+
+          if (quest.textbookCollected) {
+            setTimeout(() => {
+              this.showToast('🎉 [옥촣한 선생님의 사회 과제] 모든 목표 달성! 옥촣한 선생님께 돌아가 의뢰를 완료하세요!', 'success');
+            }, 600);
+          }
         }
       }
+    }
+
+    if (dirty) {
+      this.saveProgress();
+    }
+  }
+
+  // =========================================================================
+  // 🎁 평일 짝수 정각(08~16시) 비밀 보물상자 (위치 비공개 · 10% 신비한 마력 조각)
+  // =========================================================================
+  onTreasureChestUpdate(state) {
+    if (this._treasureTimerInterval) {
+      clearInterval(this._treasureTimerInterval);
+      this._treasureTimerInterval = null;
+    }
+
+    const offsetMs = (state && typeof state.serverNow === 'number') ? (state.serverNow - Date.now()) : 0;
+    this._treasureClockOffsetMs = offsetMs;
+
+    if (!state || !state.active || !state.chestId) {
+      this.activeTreasureChest = null;
+      if (this.engine && typeof this.engine.setActiveTreasureChest === 'function') {
+        this.engine.setActiveTreasureChest(null);
+      }
+      const banner = document.getElementById('treasure-alert-banner');
+      if (banner) banner.classList.add('hidden');
+
+      if (state && state.expired && state.hourLabel) {
+        this.showToast(`⌛ [${state.hourLabel}] 비밀 보물상자 제한시간(15분)이 종료되어 사라졌습니다.`, 'info');
+      }
+      return;
+    }
+
+    const prevId = this.activeTreasureChest ? this.activeTreasureChest.chestId : null;
+    this.activeTreasureChest = state;
+    if (this.engine && typeof this.engine.setActiveTreasureChest === 'function') {
+      this.engine.setActiveTreasureChest(state);
+    }
+
+    const textEl = document.getElementById('treasure-alert-text');
+    if (textEl) {
+      const tag = state.hourLabel ? `[${state.hourLabel}] ` : '';
+      textEl.innerText = `${tag}비밀 보물상자 출현!`;
+    }
+
+    this.updateTreasureAlertBanner();
+    this._treasureTimerInterval = setInterval(() => this.updateTreasureAlertBanner(), 1000);
+
+    if (prevId !== state.chestId && (!this.modalLogin || this.modalLogin.classList.contains('hidden'))) {
+      if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+        window.AudioManager.playSelect();
+      }
+    }
+  }
+
+  updateTreasureAlertBanner() {
+    const banner = document.getElementById('treasure-alert-banner');
+    const timerEl = document.getElementById('treasure-alert-timer');
+    const tc = this.activeTreasureChest;
+    if (!tc || !tc.active) {
+      if (banner) banner.classList.add('hidden');
+      if (this._treasureTimerInterval) {
+        clearInterval(this._treasureTimerInterval);
+        this._treasureTimerInterval = null;
+      }
+      return;
+    }
+
+    const serverNow = Date.now() + (Number(this._treasureClockOffsetMs) || 0);
+    const remainMs = Math.max(0, (Number(tc.expiresAt) || 0) - serverNow);
+    if (remainMs <= 0) {
+      this.onTreasureChestUpdate({ active: false });
+      return;
+    }
+
+    if (banner) banner.classList.remove('hidden');
+    if (timerEl) {
+      const totalSec = Math.ceil(remainMs / 1000);
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      timerEl.innerText = `${mm}:${ss}`;
+    }
+  }
+
+  onTreasureChestClaimed(info) {
+    this.onTreasureChestUpdate({ active: false });
+    if (!info) return;
+    const mySid = String((this.playerData && this.playerData.studentId) || '').trim();
+    if (mySid && info.winnerStudentId && mySid === String(info.winnerStudentId)) {
+      return;
+    }
+    const gemNote = info.wonGem ? ` (💎 ${info.gemName || '신비한 마력 조각'} 획득!)` : '';
+    this.showToast(`🎉 [${info.winnerName || '학생'}] 님이 비밀 보물상자를 가장 먼저 찾았습니다!${gemNote}`, 'info');
+  }
+
+  handleTreasureChestInteraction(chest) {
+    if (!this.playerData || !this.playerData.studentId) return;
+    const tc = (chest && chest.chestId) ? chest : this.activeTreasureChest;
+    if (!tc || !tc.active) {
+      this.showToast('이미 사라진 보물상자입니다!', 'info');
+      return;
+    }
+
+    if (this.playerData.isTeacher) {
+      this.showGameDialog(
+        '👑 교사 확인',
+        `"비밀 보물상자(${tc.hourLabel || ''})가 정상 배치되어 있습니다!\n교사 계정은 비밀 보물상자를 소모하지 않습니다."`,
+        '🎁'
+      );
+      return;
+    }
+
+    let q = (this.quizManager && typeof this.quizManager.getRandomQuestion === 'function')
+      ? this.quizManager.getRandomQuestion(['1단원', '2단원', '3단원', '4단원', '5단원', '6단원'], { allowListening: false })
+      : null;
+    if (!q || !Array.isArray(q.options) || q.options.length === 0) {
+      q = {
+        question: '"harmonious"의 뜻으로 알맞은 것은?',
+        options: ['조화로운', '이기적인', '어색한', '시끄러운'],
+        answer: '조화로운'
+      };
+    }
+
+    const chestId = tc.chestId;
+    this.openAdventureQuizModal({
+      title: '🎁 비밀 보물상자 봉인 해제',
+      question: q.question,
+      options: q.options,
+      answerExact: q.answer,
+      singleColumn: false,
+      successFeedback: '🔓 봉인 해제 성공! 서버에서 보상을 확인하는 중...',
+      onSolved: () => this.claimTreasureChestFromServer(chestId)
+    });
+  }
+
+  async claimTreasureChestFromServer(chestId) {
+    if (this._treasureClaimBusy || !this.playerData || !this.playerData.studentId) return;
+    this._treasureClaimBusy = true;
+    const feedEl = document.getElementById('career-clue-feedback');
+    const feedTextEl = document.getElementById('career-clue-feedback-text');
+    try {
+      const res = await fetch('/api/treasure/claim', {
+        method: 'POST',
+        headers: this.getStudentAuthHeaders(),
+        body: JSON.stringify({
+          studentId: this.playerData.studentId,
+          chestId
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.success) {
+        const errMsg = (data && (data.error || data.message)) || '아쉽지만 다른 친구가 먼저 보물상자를 열었거나 시간이 종료되었습니다!';
+        this.onTreasureChestUpdate({ active: false });
+        if (feedEl && feedTextEl) {
+          feedEl.classList.remove('hidden');
+          feedEl.style.borderColor = '#f59e0b';
+          feedEl.style.background = '#fffbeb';
+          feedTextEl.innerHTML = this.escapeHtml(errMsg);
+        }
+        this.showToast(errMsg, 'warning');
+        return;
+      }
+
+      const authPayload = (data.progress && typeof data.progress === 'object') ? data.progress : data;
+      this.applyAuthoritativeServerState(authPayload);
+      this.updatePlayerNameDisplay();
+      if (typeof this.updateStatsUI === 'function') this.updateStatsUI();
+
+      if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+        window.AudioManager.playFanfare();
+      }
+      this.onTreasureChestUpdate({ active: false });
+
+      const rewardLine = `🪙 +${data.goldGained || 80}G · 🌟 +${data.expGained || 60} EXP`;
+      const shardIconHtml = (typeof window.renderItemIconHtml === 'function')
+        ? window.renderItemIconHtml('item_soongsil_secret_gem', '💎')
+        : '💎';
+      const gemHtml = data.wonGem
+        ? `<br><span style="color:#0284c7; font-weight:900;">${shardIconHtml} [10% 행운!] ${this.escapeHtml(data.gemName || '신비한 마력 조각')}을 획득했습니다!</span>`
+        : '';
+
+      if (feedEl && feedTextEl) {
+        feedEl.classList.remove('hidden');
+        feedEl.style.borderColor = '#22c55e';
+        feedEl.style.background = '#f0fdf4';
+        feedTextEl.innerHTML = `🎉 <b>비밀 보물상자 발견 완료!</b><br><span style="color:#15803d; font-weight:800;">${rewardLine}</span>${gemHtml}`;
+      }
+      this.showToast(
+        data.wonGem
+          ? `💎 대박! ${rewardLine} + 신비한 마력 조각 획득!`
+          : `🎁 보물상자 보상 획득! (${rewardLine})`,
+        'success'
+      );
+    } catch (err) {
+      this.showToast('보물상자 보상 수령 중 서버 통신 오류가 발생했습니다.', 'error');
+    } finally {
+      this._treasureClaimBusy = false;
     }
   }
 

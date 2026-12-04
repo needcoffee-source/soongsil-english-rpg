@@ -456,6 +456,10 @@ class UphillRushGame {
       : (myRank > 0 ? `<b style="color:#60a5fa;">${myRank}위</b> / ${totalCount}명` : (localBest ? `순위권 외 (총 ${totalCount}명)` : '아직 완주 기록 없음'));
 
     const myBestText = formatRec(personalTopRecs[0]);
+    const dc = serverData && serverData.dailyChampion;
+    const champLine = (dc && dc.name)
+      ? `🌈 오늘 무지개 말풍선 챔피언: <b style="color:#c084fc;">${esc(dc.name)}</b> (${formatRec(dc.bestMs)})`
+      : '🌈 매일 08:30 등교 1위에게 무지개 말풍선 자동 지급!';
 
     return `
       <div style="background: rgba(15, 23, 42, 0.88); border: 1.5px solid #334155; border-radius: 10px; padding: 10px 10px; margin: 8px 0 12px;">
@@ -468,6 +472,7 @@ class UphillRushGame {
           <span style="color: #e2e8f0;">📍 내 전교 순위: ${myRankText}</span>
           <span style="color: #cbd5e1;">내 최고 기록: <b style="color:#fef08a;">${myBestText}</b></span>
         </div>
+        <div style="margin-top: 6px; font-size: 11px; color: #cbd5e1; text-align: center;">${champLine}</div>
       </div>
     `;
   }

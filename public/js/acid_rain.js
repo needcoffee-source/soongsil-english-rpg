@@ -270,6 +270,43 @@ class AcidRainGame {
 
     this.resetStats();
     this.renderInitialScreen();
+    this.refreshAcidRainLeaderboard();
+  }
+
+  async refreshAcidRainLeaderboard() {
+    const banner = document.getElementById('ar-leaderboard-banner');
+    if (!banner) return;
+    try {
+      const mySid = (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.studentId) || '';
+      const res = await fetch(`/api/acid-rain-leaderboard?studentId=${encodeURIComponent(mySid)}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.success) return;
+
+      const esc = (str) => String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      const top3 = Array.isArray(data.list) ? data.list.slice(0, 3) : [];
+      const medals = ['🥇', '🥈', '🥉'];
+      const topHtml = top3.length > 0
+        ? top3.map((e, idx) => `${medals[idx] || (idx + 1)} <b>${esc(e.name)}</b> <span style="color:#38bdf8;">${(Number(e.bestScore) || 0).toLocaleString()}점</span>`).join(' · ')
+        : '아직 기록이 없습니다. 첫 번째 1위에 도전하세요!';
+
+      const champ = data.dailyChampion;
+      const champText = (champ && champ.name)
+        ? `⚡ 오늘 번개 말풍선 챔피언: <b style="color:#7dd3fc;">${esc(champ.name)}</b> (${(Number(champ.bestScore) || 0).toLocaleString()}점)`
+        : '⚡ 매일 08:30 랭킹 1위에게 번개 말풍선 지급!';
+
+      const myBest = Number(data.myBestScore) || (window.MainApp && window.MainApp.playerData && Number(window.MainApp.playerData.acidRainBestScore)) || 0;
+      const myRankStr = (data.myRank && data.myRank > 0) ? `${data.myRank}위` : '-';
+
+      banner.innerHTML = `
+        <div style="font-size: 11.5px; color: #e0f2fe; font-weight: 700; line-height: 1.5;">🏆 <b>산성비 TOP 3</b>: ${topHtml}</div>
+        <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">${champText} · 내 최고기록: <b style="color:#fde047;">${myBest.toLocaleString()}점</b> (${myRankStr})</div>
+      `;
+    } catch (_) {}
   }
 
   close() {
@@ -612,9 +649,10 @@ class AcidRainGame {
         });
       }
       if (typeof window.MainApp.onAcidRainScore === 'function') {
-        window.MainApp.onAcidRainScore(this.score);
+        window.MainApp.onAcidRainScore(this.score, true);
       }
     }
+    setTimeout(() => this.refreshAcidRainLeaderboard(), 450);
 
     // Show Game Over Overlay
     const overlayOver = document.getElementById('ar-overlay-gameover');

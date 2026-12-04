@@ -53,6 +53,9 @@ class GameEngine {
 
     // Easter Egg Visual Effects in Gym Plaza
     this.busHornEffectUntil = 0;
+
+    // Secret Hourly/Even-Hour Treasure Chest State (Server-Synced)
+    this.activeTreasureChest = null;
     this.electricZapEffectUntil = 0;
 
     // Other players in room
@@ -1952,6 +1955,20 @@ class GameEngine {
       }
     }
 
+    if (this.isTreasureChestInCurrentMap(this.activeTreasureChest)) {
+      const tc = this.activeTreasureChest;
+      const tcDist = Math.hypot(tc.x * 32 - this.player.x, tc.y * 32 - this.player.y);
+      if (tcDist < 76 && tcDist <= minDist) {
+        closest = {
+          type: 'treasure_chest',
+          data: tc,
+          name: '비밀 보물상자',
+          prompt: '🎁 비밀 보물상자 열기 (SPACE)'
+        };
+        minDist = tcDist;
+      }
+    }
+
     this.activeInteractable = closest;
     const promptEl = document.getElementById('interaction-prompt');
     const promptText = document.getElementById('prompt-text');
@@ -2414,6 +2431,18 @@ class GameEngine {
         }
       }
     }
+
+    if (this.isTreasureChestInCurrentMap(this.activeTreasureChest)) {
+      const tc = this.activeTreasureChest;
+      if (Math.hypot(tc.x * 32 - x, tc.y * 32 - y) < 44) {
+        return {
+          type: 'treasure_chest',
+          data: tc,
+          name: '비밀 보물상자',
+          prompt: '🎁 비밀 보물상자 열기 (SPACE)'
+        };
+      }
+    }
     return null;
   }
 
@@ -2510,6 +2539,9 @@ class GameEngine {
 
     // Render NPCs
     this.renderNPCs();
+
+    // Render Secret Treasure Chest if active on current floor/room
+    this.renderTreasureChest();
 
     // End deferral: characters and player nameplates render now
     this.deferWorldLabels = false;
@@ -8639,12 +8671,88 @@ class GameEngine {
 
     // Chat speech bubble if active
     if (p.chatBubble && Date.now() < p.chatBubbleExpires) {
-      this.renderChatBubble(px + 12, plateY - 16, p.chatBubble);
+      const bubbleStyle = p.chatBubbleStyle || (p.isTeacher ? 'crown' : 'default');
+      this.renderChatBubble(px + 12, plateY - 16, p.chatBubble, bubbleStyle, p.chatBubbleCreatedAt || 0);
     }
   }
 
   renderOtherPlayer(p) {
     this.renderPlayer(p, false);
+  }
+
+  setActiveTreasureChest(data) {
+    if (data && data.active && data.chestId && (!data.expiresAt || Date.now() < Number(data.expiresAt))) {
+      this.activeTreasureChest = data;
+    } else {
+      this.activeTreasureChest = null;
+    }
+  }
+
+  isTreasureChestInCurrentMap(chest) {
+    if (!chest || !chest.active || !this.player) return false;
+    if (chest.expiresAt && Date.now() >= Number(chest.expiresAt)) return false;
+    if (chest.room === 'hallway') {
+      return this.player.room === 'hallway' && Number(this.player.floor) === Number(chest.floor);
+    }
+    return this.player.room === chest.room;
+  }
+
+  renderTreasureChest() {
+    if (!this.isTreasureChestInCurrentMap(this.activeTreasureChest)) return;
+    const tc = this.activeTreasureChest;
+    const cx = Number(tc.x) * 32;
+    const cy = Number(tc.y) * 32;
+    const now = Date.now();
+
+    this.ctx.save();
+    // Pulsing golden floor aura
+    const pulse = 20 + Math.sin(now * 0.006) * 5;
+    const aura = this.ctx.createRadialGradient(cx, cy, 4, cx, cy, pulse + 10);
+    aura.addColorStop(0, 'rgba(251, 191, 36, 0.72)');
+    aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    this.ctx.fillStyle = aura;
+    this.ctx.beginPath();
+    this.ctx.arc(cx, cy, pulse + 10, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Floating sparkle particles
+    for (let i = 0; i < 4; i++) {
+      const ph = ((now * 0.002 + i * 0.25) % 1);
+      const sx = cx + Math.cos(now * 0.003 + i * 1.57) * 18;
+      const sy = cy + 6 - ph * 26;
+      this.ctx.globalAlpha = Math.max(0, 1 - ph);
+      this.ctx.fillStyle = '#fde047';
+      this.ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+    }
+    this.ctx.globalAlpha = 1;
+
+    // Pixel treasure chest body & gold lid
+    const bob = Math.sin(now * 0.005) * 1.5;
+    this.ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    this.ctx.beginPath();
+    this.ctx.ellipse(cx, cy + 12, 16, 5, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    this.ctx.fillStyle = '#92400e';
+    this.ctx.fillRect(cx - 14, cy - 6 + bob, 28, 16);
+    this.ctx.fillStyle = '#f59e0b';
+    this.ctx.fillRect(cx - 15, cy - 13 + bob, 30, 8);
+    this.ctx.strokeStyle = '#fef08a';
+    this.ctx.lineWidth = 2;
+    this.ctx.strokeRect(cx - 14, cy - 13 + bob, 28, 23);
+    this.ctx.fillStyle = '#fef08a';
+    this.ctx.fillRect(cx - 3, cy - 7 + bob, 6, 7);
+
+    // Overhead mini label
+    this.ctx.font = '800 11px "Pretendard", "Malgun Gothic", sans-serif';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    this.ctx.beginPath();
+    this.ctx.roundRect(cx - 42, cy - 34 + bob, 84, 16, 6);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#fde047';
+    this.ctx.fillText('🎁 비밀 보물상자', cx, cy - 22.5 + bob);
+    this.ctx.restore();
   }
 
   // ========================================================
@@ -10040,26 +10148,147 @@ class GameEngine {
     this.ctx.restore();
   }
 
-  renderChatBubble(x, y, text) {
+  renderChatBubble(x, y, text, style = 'default', createdAt = 0) {
+    const safeStyle = (style === 'crown' || style === 'flame' || style === 'lightning' || style === 'rainbow') ? style : 'default';
+    const prefix = safeStyle === 'flame' ? '🔥 ' : (safeStyle === 'lightning' ? '⚡ ' : (safeStyle === 'rainbow' ? '🌈 ' : ''));
+    const displayText = prefix + String(text || '');
+    const now = Date.now();
+    const elapsed = createdAt > 0 ? Math.max(0, now - createdAt) : 300;
+    const tPop = Math.min(1, elapsed / 220);
+    const scale = tPop < 1 ? (0.65 + Math.sin(tPop * Math.PI * 0.72) * 0.42) : 1;
+
     this.ctx.save();
     this.ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
-    const textWidth = this.ctx.measureText(text).width;
-    const bubbleWidth = textWidth + 20;
-    const bubbleHeight = 24;
+    const textWidth = this.ctx.measureText(displayText).width;
+    const bubbleWidth = Math.max(54, textWidth + 22);
+    const bubbleHeight = 26;
+    const rx = x - bubbleWidth / 2;
+    const ry = y - bubbleHeight;
 
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.strokeStyle = '#0f172a';
-    this.ctx.lineWidth = 2;
+    this.ctx.translate(x, y);
+    this.ctx.scale(scale, scale);
+    this.ctx.translate(-x, -y);
+
+    const themes = {
+      default:   { bg1: '#ffffff', bg2: '#f1f5f9', border: '#0f172a', text: '#0f172a', glow: 'rgba(15, 23, 42, 0.25)', blur: 4, lw: 2 },
+      flame:     { bg1: '#2b0b0b', bg2: '#450a0a', border: '#fb923c', text: '#fef3c7', glow: 'rgba(249, 115, 22, 0.75)', blur: 10, lw: 2.3 },
+      lightning: { bg1: '#0b1930', bg2: '#172554', border: '#38bdf8', text: '#e0f2fe', glow: 'rgba(56, 189, 248, 0.75)', blur: 10, lw: 2.3 },
+      rainbow:   { bg1: '#1e1b4b', bg2: '#312e81', border: 'rainbow', text: '#ffffff', glow: 'rgba(168, 85, 247, 0.72)', blur: 11, lw: 2.4 },
+      crown:     { bg1: '#0f172a', bg2: '#1e293b', border: '#fbbf24', text: '#fef08a', glow: 'rgba(251, 191, 36, 0.75)', blur: 11, lw: 2.4 }
+    };
+    const th = themes[safeStyle];
+
+    this.ctx.shadowColor = th.glow;
+    this.ctx.shadowBlur = th.blur;
+
+    const grad = this.ctx.createLinearGradient(rx, ry, rx, y);
+    grad.addColorStop(0, th.bg1);
+    grad.addColorStop(1, th.bg2);
+    this.ctx.fillStyle = grad;
 
     this.ctx.beginPath();
-    this.ctx.roundRect(x - bubbleWidth / 2, y - bubbleHeight, bubbleWidth, bubbleHeight, 8);
+    this.ctx.roundRect(rx, ry, bubbleWidth, bubbleHeight, 9);
     this.ctx.fill();
+
+    // Speech bubble pointer tail
+    this.ctx.beginPath();
+    this.ctx.moveTo(x - 5, y - 1);
+    this.ctx.lineTo(x, y + 5);
+    this.ctx.lineTo(x + 5, y - 1);
+    this.ctx.closePath();
+    this.ctx.fill();
+
+    this.ctx.shadowBlur = 0;
+    if (th.border === 'rainbow') {
+      const hue = (now * 0.12) % 360;
+      const rGrad = this.ctx.createLinearGradient(rx, ry, rx + bubbleWidth, y);
+      rGrad.addColorStop(0, `hsl(${hue}, 92%, 65%)`);
+      rGrad.addColorStop(0.5, `hsl(${(hue + 115) % 360}, 92%, 65%)`);
+      rGrad.addColorStop(1, `hsl(${(hue + 230) % 360}, 92%, 65%)`);
+      this.ctx.strokeStyle = rGrad;
+    } else {
+      this.ctx.strokeStyle = th.border;
+    }
+    this.ctx.lineWidth = th.lw;
+    this.ctx.beginPath();
+    this.ctx.roundRect(rx, ry, bubbleWidth, bubbleHeight, 9);
     this.ctx.stroke();
 
-    this.ctx.fillStyle = '#0f172a';
+    // Theme-specific accents & time-driven particles
+    if (safeStyle === 'crown') {
+      this.ctx.font = '13px sans-serif';
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'bottom';
+      const floatY = Math.sin(now * 0.006) * 1.5;
+      this.ctx.fillText('👑', x, ry - 1 + floatY);
+      this.ctx.fillStyle = '#fde047';
+      for (let i = 0; i < 4; i++) {
+        const ph = ((now * 0.0018 + i * 0.25) % 1);
+        const sx = rx + 10 + (bubbleWidth - 20) * ((i * 0.31 + 0.1) % 1);
+        const sy = ry + 3 - ph * 10;
+        const sr = 2.2 * (1 - ph);
+        this.ctx.globalAlpha = Math.max(0, 1 - ph);
+        this.ctx.beginPath();
+        this.ctx.moveTo(sx, sy - sr);
+        this.ctx.lineTo(sx + sr * 0.65, sy);
+        this.ctx.lineTo(sx, sy + sr);
+        this.ctx.lineTo(sx - sr * 0.65, sy);
+        this.ctx.closePath();
+        this.ctx.fill();
+      }
+      this.ctx.globalAlpha = 1;
+    } else if (safeStyle === 'flame') {
+      for (let i = 0; i < 5; i++) {
+        const ph = ((now * 0.0024 + i * 0.2) % 1);
+        const ex = rx + 8 + ((bubbleWidth - 16) * ((i * 0.23 + Math.sin(now * 0.004 + i) * 0.08 + 1) % 1));
+        const ey = ry + 6 - ph * 14;
+        this.ctx.globalAlpha = Math.max(0, 1 - ph);
+        this.ctx.fillStyle = ph < 0.45 ? '#fde047' : '#f97316';
+        this.ctx.beginPath();
+        this.ctx.arc(ex, ey, Math.max(0.5, 2.6 * (1 - ph * 0.6)), 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+      this.ctx.globalAlpha = 1;
+    } else if (safeStyle === 'lightning') {
+      if (Math.floor(now / 130) % 2 === 0) {
+        this.ctx.strokeStyle = '#bae6fd';
+        this.ctx.lineWidth = 1.6;
+        this.ctx.beginPath();
+        this.ctx.moveTo(rx + 4, ry - 4);
+        this.ctx.lineTo(rx + 10, ry + 1);
+        this.ctx.lineTo(rx + 6, ry + 6);
+        this.ctx.moveTo(rx + bubbleWidth - 4, ry - 3);
+        this.ctx.lineTo(rx + bubbleWidth - 10, ry + 2);
+        this.ctx.lineTo(rx + bubbleWidth - 6, ry + 7);
+        this.ctx.stroke();
+      }
+      for (let i = 0; i < 4; i++) {
+        const ph = ((now * 0.003 + i * 0.27) % 1);
+        const sx = rx + 8 + (bubbleWidth - 16) * ((i * 0.29 + 0.15) % 1);
+        const sy = ry + ((i % 2 === 0 ? -4 : bubbleHeight + 3) + (Math.sin(now * 0.02 + i) * 2));
+        this.ctx.globalAlpha = Math.max(0, 1 - ph);
+        this.ctx.fillStyle = '#7dd3fc';
+        this.ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+      }
+      this.ctx.globalAlpha = 1;
+    } else if (safeStyle === 'rainbow') {
+      for (let i = 0; i < 5; i++) {
+        const ph = ((now * 0.002 + i * 0.2) % 1);
+        const sx = rx + 8 + (bubbleWidth - 16) * ((i * 0.24 + 0.08) % 1);
+        const sy = ry + 4 - ph * 12;
+        this.ctx.globalAlpha = Math.max(0, 1 - ph);
+        this.ctx.fillStyle = `hsl(${((now * 0.18) + i * 72) % 360}, 95%, 72%)`;
+        const size = 2.8 * (1 - ph * 0.45);
+        this.ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
+      }
+      this.ctx.globalAlpha = 1;
+    }
+
+    this.ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
+    this.ctx.fillStyle = th.text;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
-    this.ctx.fillText(text, x, y - bubbleHeight / 2 + 0.5);
+    this.ctx.fillText(displayText, x, ry + bubbleHeight / 2 + 0.5);
     this.ctx.restore();
   }
 

@@ -414,6 +414,7 @@ const PLANT_FILE = path.join(DATA_DIR, 'plant_progress.json');
 const SERVER_STATE_FILE = path.join(DATA_DIR, 'server_state.json');
 const ROSTER_FILE = path.join(DATA_DIR, 'student_roster.json');
 const SHEETS_CONFIG_FILE = path.join(DATA_DIR, 'google_sheets_config.json');
+const DAILY_CHAMPIONS_FILE = path.join(DATA_DIR, 'daily_chat_champions.json');
 const DEFAULT_SPREADSHEET_ID = '1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4';
 
 let googleSheetsConfig = {
@@ -1544,11 +1545,17 @@ app.post('/api/save-progress', (req, res) => {
   let sanitizedInventory = cleanProgress.inventory !== undefined ? cleanProgress.inventory : existingRecord.inventory;
   if (!isTeacherRecord && Array.isArray(sanitizedInventory)) {
     sanitizedInventory = sanitizedInventory
-      .filter(it => it && typeof it.item === 'string' && ALL_GAME_ITEMS[it.item])
+      .filter(it => it && typeof it.item === 'string' && ALL_GAME_ITEMS[it.item] && (isTeacherHttp || it.item !== 'item_soongsil_secret_gem'))
       .map(it => ({
         ...it,
         count: Math.max(1, Math.min(9999, Math.floor(Number(it.count) || 1)))
       }));
+    if (!isTeacherHttp && Array.isArray(existingRecord.inventory)) {
+      const serverGem = existingRecord.inventory.find(it => it && it.item === 'item_soongsil_secret_gem' && Number(it.count) > 0);
+      if (serverGem) {
+        sanitizedInventory.push({ ...serverGem, name: ALL_GAME_ITEMS.item_soongsil_secret_gem.name, count: Math.max(1, Math.floor(Number(serverGem.count))) });
+      }
+    }
   }
 
   let mergedQuests = cleanProgress.quests !== undefined ? cleanProgress.quests : existingRecord.quests;
@@ -1565,6 +1572,18 @@ app.post('/api/save-progress', (req, res) => {
     ? (existingRecord.name || '학생')
     : (cleanProgress.name || existingRecord.name);
 
+  const prevQuestArScore = Number(existingRecord && existingRecord.quests && existingRecord.quests.quest_okchohan_social && existingRecord.quests.quest_okchohan_social.acidRainScore) || 0;
+  const nextQuestArScore = Number(mergedQuests && mergedQuests.quest_okchohan_social && mergedQuests.quest_okchohan_social.acidRainScore) || 0;
+  const nextAcidRainBestScore = Math.min(
+    100000,
+    Math.max(
+      Number(existingRecord.acidRainBestScore) || 0,
+      Math.floor(Number(cleanProgress.acidRainBestScore) || 0),
+      prevQuestArScore,
+      nextQuestArScore
+    )
+  );
+
   all[sid] = {
     ...existingRecord,
     ...cleanProgress,
@@ -1572,6 +1591,7 @@ app.post('/api/save-progress', (req, res) => {
     level: nextLevel,
     gold: nextGold,
     exp: nextExp,
+    acidRainBestScore: nextAcidRainBestScore,
     baseAtk: isTeacherRecord ? 9999 : 10,
     baseDef: isTeacherRecord ? 9999 : 2,
     ...(existingRecord.hasClearedFirstBoss && !isTeacherHttp ? { hasClearedFirstBoss: true } : {}),
@@ -2713,7 +2733,8 @@ const ALL_GAME_ITEMS = {
   'item_tiny_exp_potion': { name: '초소형 경험치 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치(EXP) +50 상승' } },
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
-  'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } }
+  'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
+  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '짝수 정각 비밀 보물상자에서 10% 확률로 획득하는 신비한 마력 조각 · 추후 비밀 교환소에서 특수 아이템 교환 예정' } }
 };
 
 function computeStudentCombatStats(record = {}) {
@@ -2825,7 +2846,8 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
   return {
     list: sorted.slice(0, 10),
     myRank,
-    totalCount: sorted.length
+    totalCount: sorted.length,
+    dailyChampions: typeof dailyChatChampions === 'object' ? dailyChatChampions : null
   };
 }
 
@@ -2878,13 +2900,440 @@ function buildUphillLeaderboardPayload(requesterStudentId = '') {
     list: entries.slice(0, 3),
     myRank: idx >= 0 ? idx + 1 : -1,
     myBestMs: idx >= 0 ? entries[idx].bestMs : null,
-    totalCount: entries.length
+    totalCount: entries.length,
+    dailyChampion: typeof dailyChatChampions === 'object' ? dailyChatChampions.uphillRank1 : null
   };
 }
 
 app.get('/api/uphill-leaderboard', (req, res) => {
   const sid = (req.query.studentId || '').trim();
   res.json({ success: true, ...buildUphillLeaderboardPayload(sid) });
+});
+
+// =========================================================================
+// 🌧️ 산성비 랭킹 & 매일 08:30 KST 말풍선 이펙트 자동 갱신 시스템
+// =========================================================================
+let dailyChatChampions = {
+  cycleKey: '',
+  updatedAt: 0,
+  serverRank1: null,
+  acidRainRank1: null,
+  uphillRank1: null
+};
+
+function getKstDailyCycleKey(nowMs = Date.now()) {
+  const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  const kst = new Date(nowMs + KST_OFFSET_MS);
+  const mins = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  // Daily snapshot resets at 08:30 KST (510 minutes after midnight)
+  const effective = mins < (8 * 60 + 30)
+    ? new Date(nowMs + KST_OFFSET_MS - 24 * 60 * 60 * 1000)
+    : kst;
+  const yyyy = effective.getUTCFullYear();
+  const mm = String(effective.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(effective.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function loadDailyChatChampions() {
+  try {
+    if (fs.existsSync(DAILY_CHAMPIONS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(DAILY_CHAMPIONS_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        const hasUphillSchema = Object.prototype.hasOwnProperty.call(parsed, 'uphillRank1');
+        dailyChatChampions = {
+          cycleKey: hasUphillSchema ? String(parsed.cycleKey || '') : '',
+          updatedAt: Number(parsed.updatedAt) || 0,
+          serverRank1: parsed.serverRank1 || null,
+          acidRainRank1: parsed.acidRainRank1 || null,
+          uphillRank1: parsed.uphillRank1 || null
+        };
+      }
+    }
+  } catch (e) {
+    console.warn('[DailyChampions] Load warning:', e && e.message ? e.message : e);
+  }
+}
+
+function saveDailyChatChampions() {
+  try {
+    const tmpPath = `${DAILY_CHAMPIONS_FILE}.tmp.${process.pid}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(dailyChatChampions, null, 2), 'utf8');
+    fs.renameSync(tmpPath, DAILY_CHAMPIONS_FILE);
+  } catch (e) {
+    console.error('[DailyChampions] Save error:', e && e.message ? e.message : e);
+  }
+}
+
+function buildAcidRainLeaderboardPayload(requesterStudentId = '') {
+  const savedAll = getStudentsProgress() || {};
+  const onlineSids = new Set();
+  for (const p of Object.values(players)) {
+    if (!p || p.isTeacher || p.studentId === '교사') continue;
+    const psid = String(p.studentId || '').trim();
+    if (psid) onlineSids.add(psid);
+  }
+
+  const entries = [];
+  for (const [sidKey, saved] of Object.entries(savedAll)) {
+    if (!saved || typeof saved !== 'object') continue;
+    const sid = String(saved.studentId || sidKey || '').trim();
+    if (!sid || sid === '교사' || saved.isTeacher || !saved.name) continue;
+
+    const questScore = Number(saved.quests && saved.quests.quest_okchohan_social && saved.quests.quest_okchohan_social.acidRainScore) || 0;
+    const bestScore = Math.max(Number(saved.acidRainBestScore) || 0, questScore);
+    if (bestScore <= 0) continue;
+
+    entries.push({
+      studentId: sid,
+      name: String(saved.name),
+      level: Math.max(1, Number(saved.level) || 1),
+      exp: Math.max(0, Number(saved.exp) || 0),
+      bestScore: Math.round(bestScore),
+      isOnline: onlineSids.has(sid)
+    });
+  }
+
+  entries.sort((a, b) => (b.bestScore - a.bestScore) || (b.level - a.level) || (b.exp - a.exp));
+
+  const reqSid = String(requesterStudentId || '').trim();
+  const idx = reqSid ? entries.findIndex((e) => e.studentId === reqSid) : -1;
+  return {
+    list: entries.slice(0, 10),
+    myRank: idx >= 0 ? idx + 1 : -1,
+    myBestScore: idx >= 0 ? entries[idx].bestScore : 0,
+    totalCount: entries.length,
+    dailyChampion: dailyChatChampions.acidRainRank1,
+    cycleKey: dailyChatChampions.cycleKey
+  };
+}
+
+function refreshDailyChatChampions(force = false) {
+  const currentCycle = getKstDailyCycleKey();
+  if (!force && dailyChatChampions.cycleKey === currentCycle) {
+    return { updated: false, snapshot: dailyChatChampions };
+  }
+
+  const srvLb = buildLeaderboardPayload('');
+  const topSrv = (srvLb && Array.isArray(srvLb.list) && srvLb.list[0]) ? srvLb.list[0] : null;
+  const arLb = buildAcidRainLeaderboardPayload('');
+  const topAr = (arLb && Array.isArray(arLb.list) && arLb.list[0]) ? arLb.list[0] : null;
+  const upLb = buildUphillLeaderboardPayload('');
+  const topUp = (upLb && Array.isArray(upLb.list) && upLb.list[0]) ? upLb.list[0] : null;
+
+  dailyChatChampions = {
+    cycleKey: currentCycle,
+    updatedAt: Date.now(),
+    serverRank1: topSrv ? {
+      studentId: topSrv.studentId,
+      name: topSrv.name,
+      level: topSrv.level,
+      power: (Number(topSrv.atk) || 0) + (Number(topSrv.def) || 0)
+    } : null,
+    acidRainRank1: topAr ? {
+      studentId: topAr.studentId,
+      name: topAr.name,
+      level: topAr.level,
+      bestScore: topAr.bestScore
+    } : null,
+    uphillRank1: topUp ? {
+      studentId: topUp.studentId,
+      name: topUp.name,
+      level: topUp.level,
+      bestMs: topUp.bestMs
+    } : null
+  };
+
+  saveDailyChatChampions();
+  if (io && typeof io.emit === 'function') {
+    io.emit('daily_champions_update', dailyChatChampions);
+  }
+  console.log(
+    `[DailyChampions] Snapshot (${currentCycle}) -> 🔥 서버1위: ${dailyChatChampions.serverRank1 ? dailyChatChampions.serverRank1.name : '없음'}, ⚡ 산성비1위: ${dailyChatChampions.acidRainRank1 ? dailyChatChampions.acidRainRank1.name : '없음'}, 🌈 등교1위: ${dailyChatChampions.uphillRank1 ? dailyChatChampions.uphillRank1.name : '없음'}`
+  );
+  return { updated: true, snapshot: dailyChatChampions };
+}
+
+function resolveChatBubbleEffect(player) {
+  if (!player) return 'default';
+  if (player.isTeacher || player.studentId === '교사') return 'crown';
+  const sid = String(player.studentId || '').trim();
+  if (sid && dailyChatChampions.serverRank1 && dailyChatChampions.serverRank1.studentId === sid) {
+    return 'flame';
+  }
+  if (sid && dailyChatChampions.acidRainRank1 && dailyChatChampions.acidRainRank1.studentId === sid) {
+    return 'lightning';
+  }
+  if (sid && dailyChatChampions.uphillRank1 && dailyChatChampions.uphillRank1.studentId === sid) {
+    return 'rainbow';
+  }
+  return 'default';
+}
+
+app.get('/api/acid-rain-leaderboard', (req, res) => {
+  const sid = (req.query.studentId || '').trim();
+  res.json({ success: true, ...buildAcidRainLeaderboardPayload(sid) });
+});
+
+app.get('/api/daily-champions', (req, res) => {
+  refreshDailyChatChampions(false);
+  res.json({ success: true, ...dailyChatChampions });
+});
+
+app.post('/api/admin/refresh-daily-champions', (req, res) => {
+  if (!isAuthorizedTeacherHttp(req)) {
+    return res.status(401).json({ success: false, error: '🔒 교사 권한이 필요합니다.' });
+  }
+  const result = refreshDailyChatChampions(true);
+  res.json({ success: true, ...result.snapshot });
+});
+
+// =========================================================================
+// 🎁 평일 짝수 정각(08~16시) 랜덤 비밀 보물상자 & 10% 비밀 보석 시스템
+// =========================================================================
+const TREASURE_DURATION_MS = 15 * 60 * 1000;
+const TREASURE_EVEN_HOURS = new Set([8, 10, 12, 14, 16]);
+const TREASURE_SPAWN_SPOTS = [
+  { id: 'f7_west',   floor: 7, room: 'hallway',          x: 6,  y: 11, label: '7층 복도 서쪽' },
+  { id: 'f7_mid',    floor: 7, room: 'hallway',          x: 28, y: 12, label: '7층 복도 중앙' },
+  { id: 'f7_east',   floor: 7, room: 'hallway',          x: 52, y: 11, label: '7층 복도 동쪽' },
+  { id: 'r701',      floor: 7, room: 'room_701',         x: 24, y: 15, label: '1학년 1반 교실' },
+  { id: 'r703',      floor: 7, room: 'room_703',         x: 6,  y: 15, label: '1학년 3반 컴퓨터실' },
+  { id: 'r704',      floor: 7, room: 'room_704',         x: 24, y: 15, label: '1학년 4반 도덕실' },
+  { id: 'f6_west',   floor: 6, room: 'hallway',          x: 15, y: 11, label: '6층 복도 서쪽' },
+  { id: 'f6_east',   floor: 6, room: 'hallway',          x: 52, y: 11, label: '6층 복도 동쪽' },
+  { id: 'staff_mid', floor: 6, room: 'room_staff_office',x: 52, y: 12, label: '6층 본관 교무실' },
+  { id: 'f5_mid',    floor: 5, room: 'hallway',          x: 34, y: 11, label: '5층 복도 중앙' },
+  { id: 'career',    floor: 5, room: 'room_career',      x: 48, y: 14, label: '5층 진로상담실' },
+  { id: 'f3_mid',    floor: 3, room: 'hallway',          x: 18, y: 10, label: '3층 복도' },
+  { id: 'health',    floor: 3, room: 'room_health',      x: 6,  y: 14, label: '3층 보건실' },
+  { id: 'wee',       floor: 3, room: 'room_wee',         x: 14, y: 14, label: '3층 Wee클래스' },
+  { id: 'lib_west',  floor: 2, room: 'hallway',          x: 6,  y: 13, label: '2층 도서관 서가' },
+  { id: 'lib_east',  floor: 2, room: 'hallway',          x: 14, y: 14, label: '2층 도서관 열람석' },
+  { id: 'pg_mid',    floor: 1, room: 'playground',       x: 30, y: 38, label: '숭실 야외 운동장' },
+  { id: 'pg_bball',  floor: 1, room: 'playground',       x: 72, y: 18, label: '야외 농구장 옆' },
+  { id: 'pg_futsal', floor: 1, room: 'playground',       x: 72, y: 40, label: '야외 풋살장 옆' }
+];
+
+let activeTreasureChest = null;
+let lastSpawnedTreasureCycleKey = '';
+let lastTreasureSpotId = '';
+
+function getTreasureScheduleSlot(nowMs = Date.now()) {
+  const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  const kst = new Date(nowMs + KST_OFFSET_MS);
+  const day = kst.getUTCDay(); // 0=Sun, 1..5=Mon..Fri, 6=Sat
+  const hour = kst.getUTCHours();
+  const minute = kst.getUTCMinutes();
+  const isWeekday = day >= 1 && day <= 5;
+  const isEvenHour = TREASURE_EVEN_HOURS.has(hour);
+  const inWindow = isWeekday && isEvenHour && minute < 15;
+  const yyyy = kst.getUTCFullYear();
+  const mm = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(kst.getUTCDate()).padStart(2, '0');
+  const hh = String(hour).padStart(2, '0');
+  const windowStartMs = Date.UTC(yyyy, kst.getUTCMonth(), kst.getUTCDate(), hour, 0, 0) - KST_OFFSET_MS;
+  return {
+    inWindow,
+    isWeekday,
+    hour,
+    minute,
+    cycleKey: `${yyyy}-${mm}-${dd}_${hh}`,
+    hourLabel: `${hh}:00`,
+    windowStartMs,
+    windowEndMs: windowStartMs + TREASURE_DURATION_MS
+  };
+}
+
+function getPublicTreasureState() {
+  const now = Date.now();
+  if (!activeTreasureChest || !activeTreasureChest.active || now >= activeTreasureChest.expiresAt) {
+    return { active: false, serverNow: now };
+  }
+  return {
+    active: true,
+    chestId: activeTreasureChest.chestId,
+    cycleKey: activeTreasureChest.cycleKey,
+    hourLabel: activeTreasureChest.hourLabel,
+    floor: activeTreasureChest.floor,
+    room: activeTreasureChest.room,
+    x: activeTreasureChest.x,
+    y: activeTreasureChest.y,
+    spawnedAt: activeTreasureChest.spawnedAt,
+    expiresAt: activeTreasureChest.expiresAt,
+    serverNow: now
+  };
+}
+
+function spawnTreasureChest({ cycleKey, hourLabel, expiresAt, manual = false } = {}) {
+  const pool = TREASURE_SPAWN_SPOTS.filter(s => s.id !== lastTreasureSpotId);
+  const pickList = pool.length > 0 ? pool : TREASURE_SPAWN_SPOTS;
+  const spot = pickList[Math.floor(Math.random() * pickList.length)];
+  const now = Date.now();
+  lastTreasureSpotId = spot.id;
+  if (cycleKey) lastSpawnedTreasureCycleKey = cycleKey;
+
+  activeTreasureChest = {
+    active: true,
+    chestId: 'tc_' + now + '_' + Math.random().toString(36).slice(2, 6),
+    cycleKey: cycleKey || ('manual_' + now),
+    hourLabel: hourLabel || new Date(now + 9 * 60 * 60 * 1000).toISOString().slice(11, 16),
+    spotId: spot.id,
+    floor: spot.floor,
+    room: spot.room,
+    x: spot.x,
+    y: spot.y,
+    label: spot.label,
+    spawnedAt: now,
+    expiresAt: expiresAt || (now + TREASURE_DURATION_MS)
+  };
+
+  if (io && typeof io.emit === 'function') {
+    io.emit('treasure_chest_update', getPublicTreasureState());
+    io.emit('chat_message', {
+      system: true,
+      message: `🎁 [비밀 보물상자 출현!] ${activeTreasureChest.hourLabel} 학교 어딘가에 보물상자가 나타났습니다! (제한시간 15분)`
+    });
+  }
+  console.log(`[TreasureChest] ${manual ? 'Manual ' : ''}Spawned (${activeTreasureChest.hourLabel}) at ${spot.label} (${spot.room} x=${spot.x}, y=${spot.y})`);
+  return activeTreasureChest;
+}
+
+function checkTreasureChestSchedule() {
+  const now = Date.now();
+  if (activeTreasureChest && activeTreasureChest.active && now >= activeTreasureChest.expiresAt) {
+    const expiredLabel = activeTreasureChest.hourLabel;
+    activeTreasureChest.active = false;
+    if (io && typeof io.emit === 'function') {
+      io.emit('treasure_chest_update', { active: false, expired: true, hourLabel: expiredLabel, serverNow: now });
+      io.emit('chat_message', {
+        system: true,
+        message: `⌛ [${expiredLabel} 비밀 보물상자 종료] 제한시간 15분이 지나 보물상자가 사라졌습니다.`
+      });
+    }
+    console.log(`[TreasureChest] Expired (${expiredLabel}) unclaimed.`);
+  }
+
+  const slot = getTreasureScheduleSlot(now);
+  if (slot.inWindow && lastSpawnedTreasureCycleKey !== slot.cycleKey) {
+    spawnTreasureChest({
+      cycleKey: slot.cycleKey,
+      hourLabel: slot.hourLabel,
+      expiresAt: slot.windowEndMs,
+      manual: false
+    });
+  }
+}
+
+app.get('/api/treasure-status', (req, res) => {
+  checkTreasureChestSchedule();
+  res.json({ success: true, ...getPublicTreasureState() });
+});
+
+app.post('/api/treasure/claim', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  if (auth.isTeacher) {
+    return res.json({
+      success: false,
+      teacherPreview: true,
+      message: '👑 교사 계정은 비밀 보물상자를 소모하지 않습니다.'
+    });
+  }
+
+  const now = Date.now();
+  const requestedId = String(body.chestId || '').trim();
+  if (!activeTreasureChest || !activeTreasureChest.active || !requestedId || activeTreasureChest.chestId !== requestedId || now >= activeTreasureChest.expiresAt) {
+    return res.status(409).json({
+      success: false,
+      error: '아쉽지만 다른 친구가 먼저 보물상자를 열었거나 제한시간(15분)이 종료되었습니다!'
+    });
+  }
+
+  const all = getStudentsProgress() || {};
+  const record = all[auth.studentId];
+  if (!record) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  // Strictly claim atomically so only 1 student wins nationwide
+  const claimedChest = activeTreasureChest;
+  activeTreasureChest.active = false;
+
+  const goldGained = 80;
+  const baseExp = 60;
+  record.gold = Math.min(9999999, (Number(record.gold) || 0) + goldGained);
+  const expGained = applyServerExpAndLevelUp(record, baseExp);
+  record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
+  const wonGem = Math.random() < 0.10;
+  if (wonGem) {
+    addServerInventoryItem(record.inventory, 'item_soongsil_secret_gem', '신비한 마력 조각', 1, '💎');
+  }
+  record.updatedAt = Date.now();
+
+  saveStudentsProgress(all);
+  scheduleSheetStudentSync(auth.studentId);
+
+  for (const activeStudent of Object.values(players)) {
+    if (activeStudent && activeStudent.studentId === auth.studentId) {
+      activeStudent.gold = record.gold;
+      activeStudent.level = record.level;
+      activeStudent.exp = record.exp;
+    }
+  }
+
+  const winnerName = String(record.name || '학생');
+  const gemNote = wonGem ? ' (💎 신비한 마력 조각 획득!)' : '';
+  if (io && typeof io.emit === 'function') {
+    io.emit('treasure_chest_claimed', {
+      chestId: claimedChest.chestId,
+      hourLabel: claimedChest.hourLabel,
+      winnerName,
+      winnerStudentId: auth.studentId,
+      wonGem,
+      gemName: '신비한 마력 조각'
+    });
+    io.emit('treasure_chest_update', { active: false, serverNow: Date.now() });
+    io.emit('chat_message', {
+      system: true,
+      message: `🎉 [비밀 보물상자 발견!] ${winnerName} 학생이 ${claimedChest.hourLabel} 보물상자를 가장 먼저 찾아냈습니다!${gemNote}`
+    });
+  }
+
+  console.log(`[TreasureChest] Claimed by ${winnerName}(${auth.studentId}) at ${claimedChest.label} | wonGem=${wonGem}`);
+  res.json({
+    success: true,
+    goldGained,
+    expGained,
+    wonGem,
+    gemName: '신비한 마력 조각',
+    progress: sanitizeStudentProgressForPublic(record)
+  });
+});
+
+app.post('/api/admin/treasure/spawn', (req, res) => {
+  if (!isAuthorizedTeacherHttp(req)) {
+    return res.status(401).json({ success: false, error: '🔒 교사 권한이 필요합니다.' });
+  }
+  const chest = spawnTreasureChest({ manual: true });
+  res.json({
+    success: true,
+    ...getPublicTreasureState(),
+    spotLabel: chest.label
+  });
+});
+
+app.post('/api/admin/treasure/clear', (req, res) => {
+  if (!isAuthorizedTeacherHttp(req)) {
+    return res.status(401).json({ success: false, error: '🔒 교사 권한이 필요합니다.' });
+  }
+  if (activeTreasureChest) activeTreasureChest.active = false;
+  if (io && typeof io.emit === 'function') {
+    io.emit('treasure_chest_update', { active: false, serverNow: Date.now() });
+  }
+  res.json({ success: true });
 });
 
 // =========================================================================
@@ -3848,6 +4297,7 @@ io.on('connection', (socket) => {
     socket.emit('boss_raid_state', bossRaidEvent);
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
     socket.emit('field_monsters_state', defeatedFieldMobs);
+    socket.emit('treasure_chest_update', getPublicTreasureState());
     socket.emit('brawl_queue_updated', {
       queue: brawlQueue.map(p => ({ socketId: p.socketId, name: p.name, studentId: p.studentId, avatar: p.avatar })),
       count: brawlQueue.length,
@@ -4016,6 +4466,7 @@ io.on('connection', (socket) => {
       floor: player.floor,
       room: player.room,
       isTeacher: player.isTeacher || false,
+      bubbleStyle: resolveChatBubbleEffect(player),
       text: cleanText,
       time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
     };
@@ -4893,11 +5344,28 @@ if (typeof idleAutoCloseTimer.unref === 'function') {
   idleAutoCloseTimer.unref();
 }
 
+const dailyChampionsTimer = setInterval(() => {
+  refreshDailyChatChampions(false);
+}, 30 * 1000);
+if (typeof dailyChampionsTimer.unref === 'function') {
+  dailyChampionsTimer.unref();
+}
+
+const treasureMonitorTimer = setInterval(() => {
+  checkTreasureChestSchedule();
+}, 10 * 1000);
+if (typeof treasureMonitorTimer.unref === 'function') {
+  treasureMonitorTimer.unref();
+}
+
 server.listen(PORT, () => {
   console.log(`===================================================`);
   console.log(`🏫 Soongsil Middle School English RPG Server Running!`);
   console.log(`👉 Access URL: http://localhost:${PORT}`);
   console.log(`===================================================`);
+  loadDailyChatChampions();
+  refreshDailyChatChampions(false);
+  checkTreasureChestSchedule();
   if (isGoogleSheetsReady()) {
     syncAllFromGoogleSheet({ quiet: true }).catch((err) => {
       console.warn('[Google Sheets Startup Sync Warning]', err && err.message ? err.message : err);

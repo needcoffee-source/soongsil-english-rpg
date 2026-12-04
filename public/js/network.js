@@ -219,13 +219,38 @@ class NetworkManager {
     this.socket.on('new_chat', (chatItem) => {
       this.renderChat(chatItem);
 
+      const style = chatItem.bubbleStyle || (chatItem.isTeacher ? 'crown' : 'default');
+      const now = Date.now();
       // Attach speech bubble over player
       if (chatItem.senderId === this.socket.id) {
         this.engine.player.chatBubble = chatItem.text;
-        this.engine.player.chatBubbleExpires = Date.now() + 4000;
+        this.engine.player.chatBubbleStyle = style;
+        this.engine.player.chatBubbleCreatedAt = now;
+        this.engine.player.chatBubbleExpires = now + 4500;
       } else if (this.engine.otherPlayers[chatItem.senderId]) {
-        this.engine.otherPlayers[chatItem.senderId].chatBubble = chatItem.text;
-        this.engine.otherPlayers[chatItem.senderId].chatBubbleExpires = Date.now() + 4000;
+        const op = this.engine.otherPlayers[chatItem.senderId];
+        op.chatBubble = chatItem.text;
+        op.chatBubbleStyle = style;
+        op.chatBubbleCreatedAt = now;
+        op.chatBubbleExpires = now + 4500;
+      }
+    });
+
+    this.socket.on('daily_champions_update', (snapshot) => {
+      if (snapshot && window.MainApp) {
+        window.MainApp.dailyChatChampions = snapshot;
+      }
+    });
+
+    this.socket.on('treasure_chest_update', (state) => {
+      if (window.MainApp && typeof window.MainApp.onTreasureChestUpdate === 'function') {
+        window.MainApp.onTreasureChestUpdate(state);
+      }
+    });
+
+    this.socket.on('treasure_chest_claimed', (info) => {
+      if (window.MainApp && typeof window.MainApp.onTreasureChestClaimed === 'function') {
+        window.MainApp.onTreasureChestClaimed(info);
       }
     });
 
@@ -646,15 +671,28 @@ class NetworkManager {
 
   renderChat(item) {
     const row = document.createElement('div');
-    row.className = 'chat-bubble-row';
+    const style = item.bubbleStyle || (item.isTeacher ? 'crown' : 'default');
+    row.className = 'chat-bubble-row' + (style && style !== 'default' ? ` chat-style-${style}` : '');
     row.id = item.id;
     const isTeacher = Boolean(item.isTeacher);
     const senderSpan = document.createElement('span');
     senderSpan.className = 'chat-sender';
-    if (isTeacher) {
-      senderSpan.style.color = '#f59e0b';
+    if (isTeacher || style === 'crown') {
+      senderSpan.style.color = '#fbbf24';
       senderSpan.style.fontWeight = 'bold';
-      senderSpan.textContent = `[교사 ${item.senderName || '갓준철'}]:`;
+      senderSpan.textContent = `👑 [교사 ${item.senderName || '갓준철'}]:`;
+    } else if (style === 'flame') {
+      senderSpan.style.color = '#fb923c';
+      senderSpan.style.fontWeight = 'bold';
+      senderSpan.textContent = `🔥 [${item.senderName || '학생'}]:`;
+    } else if (style === 'lightning') {
+      senderSpan.style.color = '#38bdf8';
+      senderSpan.style.fontWeight = 'bold';
+      senderSpan.textContent = `⚡ [${item.senderName || '학생'}]:`;
+    } else if (style === 'rainbow') {
+      senderSpan.style.color = '#c084fc';
+      senderSpan.style.fontWeight = 'bold';
+      senderSpan.textContent = `🌈 [${item.senderName || '학생'}]:`;
     } else {
       senderSpan.textContent = `[${item.senderName || '학생'}]:`;
     }
