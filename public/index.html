@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=310">
+  <link rel="manifest" href="/manifest.json?v=312">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=310">
+  <link rel="stylesheet" href="css/style.css?v=312">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -242,8 +242,6 @@
           </select>
           <button class="gm-btn teacher-admin-btn" id="btn-teacher">👩‍🏫 관제탑</button>
           <button class="gm-btn" id="btn-teacher-hud-server-toggle" style="background:#15803d; border-color:#4ade80; color:#fff;" title="서버 개방/차단 원클릭 스위치">🟢 서버 열림</button>
-          <a href="/api/admin/download-item-drops-excel" download="숭실중_영어RPG_아이템획득경로_드랍테이블.xlsx" class="gm-btn gm-excel-btn" id="btn-download-excel" title="전체 아이템 획득경로 및 드랍테이블 엑셀 다운로드">📥 드랍테이블</a>
-          <button class="gm-btn" id="btn-gm-spawn-treasure" style="background:#b45309; border-color:#fbbf24; color:#fef08a;" title="비밀 보물상자 15분 즉시 랜덤 소환">🎁 보물 소환</button>
         </div>
       </section>
 
@@ -453,9 +451,9 @@
   <div id="modal-inventory" class="modal-overlay hidden">
     <div class="modal-card inv-modal-card">
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <h3 style="margin:0;">🎒 가방</h3>
-          <button class="btn-switch-modal" id="btn-switch-to-equip" title="내 장비창 확인하기">🛡️ 장비창 보기</button>
+        <div class="modal-segmented-tabs" role="tablist" aria-label="가방 및 장비창 전환">
+          <span class="modal-seg-tab active" role="tab" aria-selected="true">🎒 가방 <kbd class="kbd-hint">I</kbd></span>
+          <button type="button" class="modal-seg-tab" id="btn-switch-to-equip" role="tab" aria-selected="false" title="장비창으로 전환 (E)">🛡️ 장비창 <kbd class="kbd-hint">E</kbd></button>
         </div>
         <button class="btn-modal-close" id="btn-close-inv-x">✕</button>
       </div>
@@ -481,9 +479,9 @@
   <div id="modal-equipment" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <h3 style="margin:0;">🛡️ 장비창</h3>
-          <button class="btn-switch-modal" id="btn-switch-to-inv" title="가방 열기">🎒 가방 보기</button>
+        <div class="modal-segmented-tabs" role="tablist" aria-label="가방 및 장비창 전환">
+          <button type="button" class="modal-seg-tab" id="btn-switch-to-inv" role="tab" aria-selected="false" title="가방으로 전환 (I)">🎒 가방 <kbd class="kbd-hint">I</kbd></button>
+          <span class="modal-seg-tab active" role="tab" aria-selected="true">🛡️ 장비창 <kbd class="kbd-hint">E</kbd></span>
         </div>
         <button class="btn-modal-close" id="btn-close-equip-x">✕</button>
       </div>
@@ -1747,12 +1745,7 @@
   <div id="modal-teacher" class="modal-overlay hidden">
     <div class="modal-card teacher-card">
       <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-          <h3 style="margin:0;">👩‍🏫 숭실 교사 실시간 관제탑 (Teacher Control Tower)</h3>
-          <a href="/api/admin/download-item-drops-excel" download="숭실중_영어RPG_아이템획득경로_드랍테이블.xlsx" style="text-decoration:none; font-size:12px; font-weight:800; padding:4px 12px; border-radius:6px; background:#15803d; color:#ffffff; border:1px solid #4ade80; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 4px rgba(0,0,0,0.3); transition:all 0.2s;" title="전체 아이템 획득경로, 필드/보스 드랍테이블, 제작 레시피 엑셀(.xlsx) 다운로드">
-            📥 엑셀 드랍테이블 다운로드 (.xlsx)
-          </a>
-        </div>
+        <h3 style="margin:0;">👩‍🏫 숭실 교사 실시간 관제탑 (Teacher Control Tower)</h3>
         <button class="btn-modal-close" id="btn-close-teacher-x">✕</button>
       </div>
       <div class="modal-body teacher-body">
@@ -1793,6 +1786,17 @@
             </div>
           </div>
           <div id="teacher-weather-btn-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+        <div id="teacher-ops-tools-bar" style="margin-bottom:10px; padding:10px 14px; background:rgba(15, 23, 42, 0.85); border:1.5px solid #334155; border-radius:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:12.5px; font-weight:800; color:#f8fafc;">🧰 이벤트 &amp; 데이터 운영 도구</span>
+            <span id="teacher-treasure-status-badge" style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(148, 163, 184, 0.15); border:1px solid #64748b; color:#cbd5e1;">🎁 보물상자 대기중 (평일 짝수 정각)</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button id="btn-gm-spawn-treasure" type="button" class="btn-secondary" style="font-size:11.5px; font-weight:800; padding:5px 11px; background:#b45309; border-color:#fbbf24; color:#fef08a; cursor:pointer;" title="비밀 보물상자 15분 즉시 랜덤 소환">🎁 보물 소환</button>
+            <button id="btn-gm-clear-treasure" type="button" class="btn-secondary" style="font-size:11.5px; font-weight:800; padding:5px 10px; border-color:#64748b; color:#cbd5e1; cursor:pointer;" title="현재 출현 중인 보물상자 즉시 회수">🧹 회수</button>
+            <a href="/api/admin/download-item-drops-excel" download="숭실중_영어RPG_아이템획득경로_드랍테이블.xlsx" id="btn-download-excel" class="btn-secondary" style="text-decoration:none; font-size:11.5px; font-weight:800; padding:5px 11px; background:#15803d; border-color:#4ade80; color:#ffffff; display:inline-flex; align-items:center; gap:4px; cursor:pointer;" title="전체 아이템 획득경로, 필드/보스 드랍테이블, 제작 레시피 엑셀(.xlsx) 다운로드">📥 드랍테이블 (.xlsx)</a>
+          </div>
         </div>
         <div class="teacher-tab-row">
           <button class="tab-btn active" data-tab="tab-boss-raid">👾 보스레이드</button>
@@ -2961,24 +2965,24 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=310"></script>
-  <script src="js/dialog.js?v=310"></script>
+  <script src="js/audio.js?v=312"></script>
+  <script src="js/dialog.js?v=312"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=310"></script>
-  <script src="js/engine.js?v=310"></script>
-  <script src="js/quiz.js?v=310"></script>
-  <script src="js/crafting.js?v=310"></script>
-  <script src="js/network.js?v=310"></script>
-  <script src="js/acid_rain.js?v=310"></script>
-  <script src="js/brawl_ball.js?v=310"></script>
-  <script src="js/uphill_rush.js?v=310"></script>
-  <script src="js/codex_data.js?v=310"></script>
-  <script src="js/quests_data.js?v=310"></script>
-  <script src="js/campus_map.js?v=310"></script>
-  <script src="js/weather.js?v=310"></script>
-  <script src="js/battle_mechanics.js?v=310"></script>
-  <script src="js/main.js?v=310"></script>
+  <script src="js/world.js?v=312"></script>
+  <script src="js/engine.js?v=312"></script>
+  <script src="js/quiz.js?v=312"></script>
+  <script src="js/crafting.js?v=312"></script>
+  <script src="js/network.js?v=312"></script>
+  <script src="js/acid_rain.js?v=312"></script>
+  <script src="js/brawl_ball.js?v=312"></script>
+  <script src="js/uphill_rush.js?v=312"></script>
+  <script src="js/codex_data.js?v=312"></script>
+  <script src="js/quests_data.js?v=312"></script>
+  <script src="js/campus_map.js?v=312"></script>
+  <script src="js/weather.js?v=312"></script>
+  <script src="js/battle_mechanics.js?v=312"></script>
+  <script src="js/main.js?v=312"></script>
 
 </body>
 </html>

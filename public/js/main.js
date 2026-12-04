@@ -6444,7 +6444,7 @@ class MainApp {
         try {
           const res = await fetch('/api/admin/treasure/spawn', {
             method: 'POST',
-            headers: this.getTeacherAuthHeaders()
+            headers: this.getAdminHeaders({ 'Content-Type': 'application/json' })
           });
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || !data.success) {
@@ -6452,9 +6452,38 @@ class MainApp {
             return;
           }
           this.onTreasureChestUpdate(data);
+          const tBadge = document.getElementById('teacher-treasure-status-badge');
+          if (tBadge) {
+            tBadge.dataset.chestId = data.chestId || '';
+            tBadge.innerText = `🎁 출현중 · 위치: ${data.spotLabel}`;
+            tBadge.style.background = 'rgba(245, 158, 11, 0.18)';
+            tBadge.style.borderColor = '#fbbf24';
+            tBadge.style.color = '#fef08a';
+          }
           this.showToast(`🎁 비밀 보물상자 소환 완료! (교사 확인 위치: ${data.spotLabel})`, 'success');
         } catch (e) {
           this.showToast('보물상자 소환 중 오류가 발생했습니다.', 'error');
+        }
+      });
+    }
+
+    const btnClearTreasure = document.getElementById('btn-gm-clear-treasure');
+    if (btnClearTreasure) {
+      btnClearTreasure.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/admin/treasure/clear', {
+            method: 'POST',
+            headers: this.getAdminHeaders({ 'Content-Type': 'application/json' })
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.success) {
+            this.showToast((data && data.error) || '보물상자 회수 실패', 'error');
+            return;
+          }
+          this.onTreasureChestUpdate({ active: false });
+          this.showToast('🧹 출현 중인 비밀 보물상자를 회수했습니다.', 'info');
+        } catch (e) {
+          this.showToast('보물상자 회수 중 오류가 발생했습니다.', 'error');
         }
       });
     }
@@ -16132,6 +16161,14 @@ class MainApp {
       }
       const banner = document.getElementById('treasure-alert-banner');
       if (banner) banner.classList.add('hidden');
+      const tBadge = document.getElementById('teacher-treasure-status-badge');
+      if (tBadge) {
+        delete tBadge.dataset.chestId;
+        tBadge.innerText = '🎁 보물상자 대기중 (평일 짝수 정각)';
+        tBadge.style.background = 'rgba(148, 163, 184, 0.15)';
+        tBadge.style.borderColor = '#64748b';
+        tBadge.style.color = '#cbd5e1';
+      }
 
       if (state && state.expired && state.hourLabel) {
         this.showToast(`⌛ [${state.hourLabel}] 비밀 보물상자 제한시간(15분)이 종료되어 사라졌습니다.`, 'info');
@@ -16149,6 +16186,14 @@ class MainApp {
     if (textEl) {
       const tag = state.hourLabel ? `[${state.hourLabel}] ` : '';
       textEl.innerText = `${tag}비밀 보물상자 출현!`;
+    }
+    const tBadge = document.getElementById('teacher-treasure-status-badge');
+    if (tBadge && tBadge.dataset.chestId !== state.chestId) {
+      tBadge.dataset.chestId = state.chestId;
+      tBadge.innerText = `🎁 보물상자 출현중 (${state.hourLabel || '진행중'})`;
+      tBadge.style.background = 'rgba(245, 158, 11, 0.18)';
+      tBadge.style.borderColor = '#fbbf24';
+      tBadge.style.color = '#fef08a';
     }
 
     this.updateTreasureAlertBanner();
