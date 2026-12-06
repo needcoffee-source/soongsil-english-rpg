@@ -4352,6 +4352,19 @@ io.on('connection', (socket) => {
     socket.to(currentRoom).emit('player_gear_updated', { id: socket.id, gear: player.gear });
   });
 
+  // Level-up celebration visual sync (레벨업 황금 빛기둥 연출 같은 방 브로드캐스트)
+  socket.on('player_level_up', (payload = {}) => {
+    const player = players[socket.id];
+    if (!player) return;
+    const now = Date.now();
+    if (socket.lastLevelUpFxAt && (now - socket.lastLevelUpFxAt) < 800) return;
+    socket.lastLevelUpFxAt = now;
+    const safeLevel = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(payload && payload.level) || player.level || 1)));
+    player.level = Math.max(Number(player.level) || 1, safeLevel);
+    const currentRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
+    socket.to(currentRoom).emit('player_level_up_effect', { id: socket.id, level: safeLevel });
+  });
+
   // Plant Watering System (100, 1000, 3000 Milestone Growth)
   socket.on('water_plant', () => {
     const player = players[socket.id];

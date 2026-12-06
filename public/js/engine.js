@@ -8556,6 +8556,131 @@ class GameEngine {
     return out;
   }
 
+  triggerLevelUpEffect(playerObj, level) {
+    if (!playerObj) return;
+    const cols = ['#fef08a', '#fbbf24', '#ffffff', '#fde047'];
+    const particles = [];
+    for (let i = 0; i < 34; i++) {
+      particles.push({
+        dx: (Math.random() - 0.5) * 46,
+        dy0: 6 + Math.random() * 20,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -1.1 - Math.random() * 2.0,
+        size: Math.random() < 0.4 ? 3.5 : 2.5,
+        color: cols[i % cols.length],
+        delay: Math.random() * 260,
+        life: 900 + Math.random() * 750,
+        star: i % 3 === 0
+      });
+    }
+    playerObj._levelUpFx = {
+      startAt: Date.now(),
+      duration: 1900,
+      level: Math.max(1, Math.floor(Number(level) || 1)),
+      particles
+    };
+  }
+
+  renderLevelUpEffectBack(ctx, px, py, fx, now) {
+    const elapsed = now - fx.startAt;
+    if (elapsed < 0 || elapsed >= fx.duration) return;
+    const t = elapsed / fx.duration;
+    const fade = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+    const cx = px + 12;
+    const footY = py + 29;
+
+    ctx.save();
+    // 1. Expanding ground golden shockwave ring
+    if (t < 0.65) {
+      const rt = t / 0.65;
+      ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - rt) * 0.9})`;
+      ctx.lineWidth = Math.max(0.8, 3 - rt * 2);
+      ctx.beginPath();
+      ctx.ellipse(cx, footY, 14 + rt * 50, 5 + rt * 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 2. Floor golden rune glow
+    const gFloor = ctx.createRadialGradient(cx, footY, 4, cx, footY, 42);
+    gFloor.addColorStop(0, `rgba(254, 240, 138, ${0.75 * fade})`);
+    gFloor.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = gFloor;
+    ctx.beginPath();
+    ctx.ellipse(cx, footY, 42, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Vertical golden light pillar rising toward top of screen
+    const beamH = 220;
+    const beamW = (t < 0.18 ? (t / 0.18) : 1) * 48 * (0.88 + Math.sin(now / 70) * 0.12);
+    const gBeam = ctx.createLinearGradient(cx - beamW / 2, 0, cx + beamW / 2, 0);
+    gBeam.addColorStop(0, 'rgba(251, 191, 36, 0)');
+    gBeam.addColorStop(0.28, `rgba(253, 224, 71, ${0.42 * fade})`);
+    gBeam.addColorStop(0.5, `rgba(255, 255, 255, ${0.72 * fade})`);
+    gBeam.addColorStop(0.72, `rgba(253, 224, 71, ${0.42 * fade})`);
+    gBeam.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = gBeam;
+    ctx.fillRect(cx - beamW / 2, footY - beamH, beamW, beamH + 2);
+    ctx.restore();
+  }
+
+  renderLevelUpEffectFront(ctx, px, py, fx, now) {
+    const elapsed = now - fx.startAt;
+    if (elapsed < 0 || elapsed >= fx.duration) return;
+    const t = elapsed / fx.duration;
+    const fade = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+    const cx = px + 12;
+    const footY = py + 29;
+
+    ctx.save();
+    // Rising golden stardust & star sparkles
+    for (let i = 0; i < fx.particles.length; i++) {
+      const ptObj = fx.particles[i];
+      const pe = elapsed - ptObj.delay;
+      if (pe < 0 || pe > ptObj.life) continue;
+      const pr = pe / ptObj.life;
+      const alpha = pr < 0.2 ? (pr / 0.2) : Math.max(0, 1 - (pr - 0.2) / 0.8);
+      const step = pe / 16;
+      const sx = cx + ptObj.dx + ptObj.vx * step;
+      const sy = footY - ptObj.dy0 + ptObj.vy * step;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ptObj.color;
+      if (ptObj.star) {
+        const r = ptObj.size;
+        ctx.fillRect(sx - r, sy - 0.8, r * 2, 1.6);
+        ctx.fillRect(sx - 0.8, sy - r, 1.6, r * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx - 0.8, sy - 0.8, 1.6, 1.6);
+      } else {
+        ctx.fillRect(sx - ptObj.size / 2, sy - ptObj.size / 2, ptObj.size, ptObj.size);
+      }
+    }
+
+    // Floating celebration badge above character
+    const rise = Math.min(1, t / 0.22) * 10;
+    const bannerY = py - 54 - rise;
+    const label = `✨ LEVEL UP! Lv.${fx.level}`;
+    ctx.globalAlpha = fade;
+    ctx.font = '900 12px sans-serif';
+    const tw = ctx.measureText(label).width + 20;
+    const bx = cx - tw / 2;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(bx, bannerY, tw, 22, 999);
+    } else {
+      ctx.rect(bx, bannerY, tw, 22);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, bannerY + 11.5);
+    ctx.restore();
+  }
+
   // Draw Pokemon Gold/Silver style trainer sprite with visible gear
   renderPlayer(p, isLocal = false) {
     const px = p.x;
@@ -8658,6 +8783,15 @@ class GameEngine {
         this.ctx.ellipse(px + 12, py + 29, 15, 5, 0, 0, Math.PI * 2);
         this.ctx.fill();
 
+        let lvlFx = p._levelUpFx;
+        if (lvlFx && (now - lvlFx.startAt) >= lvlFx.duration) {
+          p._levelUpFx = null;
+          lvlFx = null;
+        }
+        if (lvlFx) {
+          this.renderLevelUpEffectBack(this.ctx, px, py, lvlFx, now);
+        }
+
         // === 👩‍🏫 선생님 전용 황금빛 반짝이 아우라 이펙트 (뒷쪽에서 은은하게 발광) ===
         if (isTeacher) {
           this.renderTeacherGoldenAura(px, py, now);
@@ -8678,7 +8812,9 @@ class GameEngine {
           }
         }
 
-        if (sprite) this.ctx.drawImage(sprite, drawX, drawY, drawW, drawH);
+        const lvlT = lvlFx ? (now - lvlFx.startAt) / lvlFx.duration : 1;
+        const lvlHopY = (lvlFx && lvlT < 0.36) ? -Math.sin((lvlT / 0.36) * Math.PI) * 8 : 0;
+        if (sprite) this.ctx.drawImage(sprite, drawX, drawY + lvlHopY, drawW, drawH);
 
         // === 🐤 나태신 워터파크 구역: 학생 캐릭터 오리튜브 자동 장착 & 물보라 이펙트 ===
         if (this.player && this.player.room === 'playground' && !isFallen) {
@@ -8743,6 +8879,9 @@ class GameEngine {
               this.ctx.restore();
             }
           }
+        }
+        if (lvlFx) {
+          this.renderLevelUpEffectFront(this.ctx, px, py, lvlFx, now);
         }
       }
     } catch (sprErr) {

@@ -11575,6 +11575,16 @@ class MainApp {
   }
 
   showLevelUpBanner(level) {
+    if (this.engine && this.engine.player && typeof this.engine.triggerLevelUpEffect === 'function') {
+      this.engine.triggerLevelUpEffect(this.engine.player, level);
+    }
+    const sock = this.networkManager && this.networkManager.socket;
+    if (sock && sock.connected) {
+      sock.emit('player_level_up', {
+        level: Number(level) || (this.playerData && this.playerData.level) || 1
+      });
+    }
+
     const banner = document.getElementById('level-up-banner');
     const title = document.getElementById('level-up-title');
     if (!banner) return;

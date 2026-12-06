@@ -207,6 +207,16 @@ class NetworkManager {
       if (p) p.equippedTitle = equippedTitle;
     });
 
+    // 다른 학생이 레벨업하면 황금 빛기둥 연출 표시
+    this.socket.on('player_level_up_effect', ({ id, level }) => {
+      const p = this.engine.otherPlayers[id];
+      if (!p) return;
+      if (typeof level === 'number' && level > 0) p.level = level;
+      if (typeof this.engine.triggerLevelUpEffect === 'function') {
+        this.engine.triggerLevelUpEffect(p, level || p.level || 1);
+      }
+    });
+
     this.socket.on('player_left', (socketId) => {
       const p = this.engine.otherPlayers[socketId];
       if (p) {
