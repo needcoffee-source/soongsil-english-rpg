@@ -34,6 +34,35 @@ const SESSION_HMAC_SECRET = crypto.createHash('sha256')
   .update(String(process.env.AUTH_SECRET || EPHEMERAL_FALLBACK_SECRET) + ':soongsil-session-v1')
   .digest();
 const IDLE_AUTO_CLOSE_MS = Math.max(1000, Number(process.env.IDLE_AUTO_CLOSE_MS) || (20 * 60 * 1000));
+const IS_CLOUD_RUNTIME = !!(
+  process.env.RENDER ||
+  process.env.RENDER_SERVICE_ID ||
+  process.env.RAILWAY_ENVIRONMENT ||
+  process.env.FLY_APP_NAME ||
+  process.env.KOYEB_APP_NAME ||
+  process.env.HEROKU_APP_NAME ||
+  process.env.VERCEL ||
+  process.env.NODE_ENV === 'production'
+);
+const LOCAL_TEACHER_ONLY = (process.env.LOCAL_TEACHER_ONLY === 'true') ||
+  (process.env.LOCAL_TEACHER_ONLY !== 'false' && !IS_CLOUD_RUNTIME && (process.platform === 'win32' || process.platform === 'darwin'));
+const LOCAL_TEACHER_ONLY_MSG = '🔒 로컬 테스트 서버는 교사 전용 모드입니다. 학생 접속 및 학생 정보 접근이 차단되어 있습니다.';
+
+function rejectIfLocalTeacherOnly(req, res, customMsg) {
+  if (!LOCAL_TEACHER_ONLY) return false;
+  res.status(403).json({
+    success: false,
+    serverClosed: true,
+    localTeacherOnly: true,
+    error: customMsg || LOCAL_TEACHER_ONLY_MSG
+  });
+  return true;
+}
+
+function disallowOnLocalTeacherOnly(req, res, next) {
+  if (rejectIfLocalTeacherOnly(req, res)) return;
+  return next();
+}
 const CANONICAL_EQUIP_SLOTS = ['weapon', 'helmet', 'armor', 'shoes', 'accessory', 'accessory2'];
 const FORBIDDEN_STUDENT_ID_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'tostring', 'valueof', 'hasownproperty']);
 let suppressAutoSheetHydrate = false;
@@ -316,6 +345,89 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.text({ type: ['text/plain', 'text/*'], limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// 🔒 Local Teacher-Only Privacy Lockdown Middleware (completely inactive in production/cloud)
+const LOCAL_BLOCKED_STUDENT_OR_SHEETS_PATHS = new Set([
+  '/api/auth/student-login',
+  '/api/auth/emergency-student',
+  '/api/admin/export-progress',
+  '/api/admin/restore-progress',
+  '/api/admin/rename-student-id',
+  '/api/admin/reset-student-pin',
+  '/api/admin/roster',
+  '/api/admin/roster-clear',
+  '/api/admin/sheets/config',
+  '/api/admin/sheets/test',
+  '/api/admin/sheets/push-all',
+  '/api/admin/sheets/sync-from-sheet',
+  '/api/admin/delete-students-by-grade',
+  '/api/admin/clear-all-students-progress',
+  '/api/admin/delete-student-progress'
+]);
+
+app.use((req, res, next) => {
+  if (!LOCAL_TEACHER_ONLY) return next();
+  const p = req.path;
+
+  if (p === '/api/auth-config' && req.method === 'GET') {
+    return res.json({
+      allowedDomain: ALLOWED_EMAIL_DOMAIN,
+      allowEmergencyStudentLogin: false,
+      requireRosterWhitelist: false,
+      localTeacherOnly: true
+    });
+  }
+  if (p === '/api/uphill-leaderboard' && req.method === 'GET') {
+    return res.json({
+      success: true,
+      localTeacherOnly: true,
+      list: [],
+      myRank: -1,
+      myBestMs: null,
+      totalCount: 0,
+      dailyChampion: null
+    });
+  }
+  if (p === '/api/admin/server-gate' && req.method === 'POST') {
+    if (!isAuthorizedTeacherHttp(req)) return res.status(401).json({ success: false, error: '🔒 교사 인증이 필요합니다.' });
+    return rejectIfLocalTeacherOnly(req, res, '🔒 로컬 서버는 교사 전용 모드로 고정되어 있어 학생 입장을 열 수 없습니다.');
+  }
+  if (req.method === 'GET' && (p === '/api/admin/roster' || p === '/api/admin/all-students-progress' || p === '/api/admin/sheets/config')) {
+    if (!isAuthorizedTeacherHttp(req)) return res.status(401).json({ success: false, error: '🔒 교사 인증이 필요합니다.' });
+    if (p === '/api/admin/roster') {
+      return res.json({ success: true, localTeacherOnly: true, count: 0, requireRosterWhitelist: false, students: [] });
+    }
+    if (p === '/api/admin/all-students-progress') {
+      return res.json({ success: true, localTeacherOnly: true, students: {} });
+    }
+    return res.json({
+      success: true,
+      localTeacherOnly: true,
+      config: {
+        isReady: false,
+        webAppUrl: '',
+        spreadsheetId: '',
+        sheetName: '학생계정',
+        syncSecret: '',
+        syncPinOnLogin: false,
+        autoPushChanges: false,
+        lastSyncMessage: '🔒 로컬 교사 전용 모드에서는 구글 시트 연동이 비활성화됩니다.'
+      },
+      codeGs: ''
+    });
+  }
+  if (p === '/api/load-progress' || p === '/api/save-progress') {
+    const parsedBody = (p === '/api/save-progress') ? parseJsonBody(req.body) : null;
+    const reqSid = String((req.query && req.query.studentId) || (parsedBody && parsedBody.studentId) || '').trim();
+    if (!isAuthorizedTeacherHttp(req) || reqSid !== '교사') {
+      return rejectIfLocalTeacherOnly(req, res);
+    }
+  }
+  if (LOCAL_BLOCKED_STUDENT_OR_SHEETS_PATHS.has(p)) {
+    return rejectIfLocalTeacherOnly(req, res);
+  }
+  return next();
+});
+
 // Data files
 const DATA_DIR = path.join(__dirname, 'data');
 const g1Questions = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'questions_grade1.json'), 'utf8'));
@@ -452,6 +564,7 @@ function saveGoogleSheetsConfig() {
 }
 
 function isGoogleSheetsReady() {
+  if (LOCAL_TEACHER_ONLY) return false;
   return !!(googleSheetsConfig.webAppUrl && /^https?:\/\//i.test(String(googleSheetsConfig.webAppUrl).trim()));
 }
 
@@ -790,8 +903,21 @@ function saveStudentRoster(rosterMap) {
 }
 
 function getPublicServerGatePayload() {
+  if (LOCAL_TEACHER_ONLY) {
+    return {
+      isOpen: false,
+      localTeacherOnly: true,
+      closedMessage: LOCAL_TEACHER_ONLY_MSG,
+      allowEmergencyStudentLogin: false,
+      requireRosterWhitelist: false,
+      allowedEmailDomain: ALLOWED_EMAIL_DOMAIN,
+      updatedAt: serverGateState.updatedAt,
+      updatedBy: serverGateState.updatedBy
+    };
+  }
   return {
     isOpen: serverGateState.isOpen,
+    localTeacherOnly: false,
     closedMessage: serverGateState.closedMessage,
     allowEmergencyStudentLogin: !!serverGateState.allowEmergencyStudentLogin,
     requireRosterWhitelist: !!serverGateState.requireRosterWhitelist,
@@ -901,6 +1027,10 @@ let studentsProgressCache = null;
 let saveProgressTimer = null;
 
 function getStudentsProgress() {
+  if (LOCAL_TEACHER_ONLY) {
+    if (!studentsProgressCache) studentsProgressCache = {};
+    return studentsProgressCache;
+  }
   if (!studentsProgressCache) {
     try {
       if (fs.existsSync(PROGRESS_FILE)) {
@@ -927,6 +1057,7 @@ function writeProgressFileAtomicSync(dataObj) {
 
 function saveStudentsProgress(allData, immediate = false) {
   studentsProgressCache = allData;
+  if (LOCAL_TEACHER_ONLY) return;
   if (immediate) {
     progressWriteSeq++;
     if (saveProgressTimer) {
@@ -2721,7 +2852,7 @@ const ALL_GAME_ITEMS = {
   'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35 (Lv.12 이상)' } },
   'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 35 }, effect: '5티어 투구 · 방어력 +25, 체력 +35 (Lv.12 이상)' } },
   'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 35 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 4티어 동일 질주 (Lv.15 이상)' } },
+  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +15% (Lv.15 이상)' } },
   'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 20, def: 5, hp: 30 }, effect: '공격력 +20, 방어력 +5, 체력 +30 (Lv.15 이상)' } },
   'equip_elevator_pass': { name: '엘리베이터 작동권', icon: '🪪', meta: { type: 'quest', isQuestItem: true, effect: '🛗 중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
@@ -2936,6 +3067,10 @@ function getKstDailyCycleKey(nowMs = Date.now()) {
 }
 
 function loadDailyChatChampions() {
+  if (LOCAL_TEACHER_ONLY) {
+    dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null };
+    return;
+  }
   try {
     if (fs.existsSync(DAILY_CHAMPIONS_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(DAILY_CHAMPIONS_FILE, 'utf8'));
@@ -2956,6 +3091,7 @@ function loadDailyChatChampions() {
 }
 
 function saveDailyChatChampions() {
+  if (LOCAL_TEACHER_ONLY) return;
   try {
     const tmpPath = `${DAILY_CHAMPIONS_FILE}.tmp.${process.pid}`;
     fs.writeFileSync(tmpPath, JSON.stringify(dailyChatChampions, null, 2), 'utf8');
@@ -3009,6 +3145,10 @@ function buildAcidRainLeaderboardPayload(requesterStudentId = '') {
 }
 
 function refreshDailyChatChampions(force = false) {
+  if (LOCAL_TEACHER_ONLY) {
+    dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null };
+    return { updated: false, snapshot: dailyChatChampions };
+  }
   const currentCycle = getKstDailyCycleKey();
   if (!force && dailyChatChampions.cycleKey === currentCycle) {
     return { updated: false, snapshot: dailyChatChampions };
@@ -4176,6 +4316,15 @@ io.on('connection', (socket) => {
       socket.leave('teachers');
     }
 
+    if (LOCAL_TEACHER_ONLY && !isVerifiedTeacher) {
+      socket.emit('server_entry_rejected', {
+        reason: 'local_teacher_only',
+        message: LOCAL_TEACHER_ONLY_MSG
+      });
+      setTimeout(() => { try { socket.disconnect(true); } catch (_) {} }, 150);
+      return;
+    }
+
     // 🔒 Teacher Gate Enforcement: If server is closed and not a verified teacher, reject entry
     if (!serverGateState.isOpen && !isVerifiedTeacher) {
       socket.emit('server_entry_rejected', {
@@ -4586,6 +4735,10 @@ io.on('connection', (socket) => {
     const payload = asPlainObject(rawPayload);
     if (!isAuthorizedTeacherSocket(socket, payload)) {
       socket.emit('teacher_action_alert', { message: '⚠️ 교사 권한이 없어 서버 상태를 변경할 수 없습니다. (새로고침 후 재로그인 필요)' });
+      return;
+    }
+    if (LOCAL_TEACHER_ONLY) {
+      socket.emit('teacher_action_alert', { message: '🔒 로컬 테스트 서버는 교사 전용 모드로 고정되어 학생 입장을 열 수 없습니다.' });
       return;
     }
     const { isOpen, message } = payload;
@@ -5371,10 +5524,14 @@ if (typeof treasureMonitorTimer.unref === 'function') {
   treasureMonitorTimer.unref();
 }
 
-server.listen(PORT, () => {
+const listenHost = LOCAL_TEACHER_ONLY ? '127.0.0.1' : undefined;
+const onListening = () => {
   console.log(`===================================================`);
   console.log(`🏫 Soongsil Middle School English RPG Server Running!`);
   console.log(`👉 Access URL: http://localhost:${PORT}`);
+  if (LOCAL_TEACHER_ONLY) {
+    console.log(`🔒 [LOCAL TEACHER-ONLY MODE] 학생 접속·학생 정보·구글 시트 연동 완전 차단 (127.0.0.1 전용)`);
+  }
   console.log(`===================================================`);
   loadDailyChatChampions();
   refreshDailyChatChampions(false);
@@ -5384,4 +5541,9 @@ server.listen(PORT, () => {
       console.warn('[Google Sheets Startup Sync Warning]', err && err.message ? err.message : err);
     });
   }
-});
+};
+if (listenHost) {
+  server.listen(PORT, listenHost, onListening);
+} else {
+  server.listen(PORT, onListening);
+}

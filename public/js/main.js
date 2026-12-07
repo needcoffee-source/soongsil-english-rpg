@@ -108,7 +108,7 @@ const ALL_GAME_ITEMS = {
   'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35 (Lv.12 이상)' } },
   'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 35 }, effect: '5티어 투구 · 방어력 +25, 체력 +35 (Lv.12 이상)' } },
   'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 35 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 4티어 동일 질주 (Lv.15 이상)' } },
+  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +15% (Lv.15 이상)' } },
   'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 20, def: 5, hp: 30 }, effect: '공격력 +20, 방어력 +5, 체력 +30 (Lv.15 이상)' } },
   'item_golden_laurel': { name: '황금 월계수 잎', icon: '🏵️', count: 9999, meta: { type: 'material', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' } },
 
@@ -5271,7 +5271,7 @@ class MainApp {
       `🌟 +500 EXP (경험치 획득)\n` +
       `👟 [3티어 신발] 🥉 청동 스파이크 획득!\n` +
       `   • 능력치: 공격력 +5, 방어력 +5, 체력 +10\n` +
-      `   • 특수 효과: 고속 질주(속도 4.75, +25%) 활성화!\n` +
+      `   • 특수 효과: 질주(+10%) 활성화!\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`
     );
     this.showToast('🎉 [보물함 개방!] 500 G, 500 EXP, 3티어 청동 스파이크를 획득했습니다!', 'success');
@@ -7347,7 +7347,17 @@ class MainApp {
     if (stats.def) parts.push(`🛡️ DEF +${stats.def}`);
     if (stats.hp) parts.push(`❤️ HP +${stats.hp}`);
     if (id === 'equip_vintage_armband') parts.push('✨ EXP +10%');
-    if (slot === 'shoes') parts.push('🏃 Shift 질주');
+    if (slot === 'shoes') {
+      const dashPctMap = {
+        equip_shoes_samdidas: 5,
+        equip_leather_shoes: 7,
+        equip_bronze_shoes: 10,
+        equip_heritage_boots: 12,
+        equip_immortal_shoes: 15
+      };
+      const pct = dashPctMap[id] || 5;
+      parts.push(`🏃 질주 +${pct}%`);
+    }
     if (parts.length > 0) return parts.join(' · ');
     return (itemObj && itemObj.effect) || catalogMeta.effect || '';
   }
@@ -15088,6 +15098,29 @@ class MainApp {
         badge.style.borderColor = '#ef4444';
       }
       if (alertBox) alertBox.classList.add('hidden');
+    } else if (this.isLocalTeacherOnly) {
+      if (box) {
+        box.style.borderColor = '#f59e0b';
+        box.style.background = 'rgba(245, 158, 11, 0.12)';
+      }
+      if (dot) {
+        dot.style.background = '#f59e0b';
+        dot.style.boxShadow = '0 0 8px #f59e0b';
+      }
+      if (title) {
+        title.innerText = '🔒 로컬 테스트 서버 (교사 전용)';
+        title.style.color = '#fbbf24';
+      }
+      if (badge) {
+        badge.innerText = '학생 차단 🔒';
+        badge.style.color = '#fbbf24';
+        badge.style.background = 'rgba(245, 158, 11, 0.2)';
+        badge.style.borderColor = '#f59e0b';
+      }
+      if (alertBox) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerText = '🔒 로컬 서버는 교사 전용 모드입니다. (학생 로그인·학생 정보·구글 시트 연동 차단)';
+      }
     } else if (!this.isServerOpen) {
       if (box) {
         box.style.borderColor = '#ef4444';
@@ -15135,7 +15168,24 @@ class MainApp {
     const teacherBtn = document.getElementById('btn-teacher-toggle-server');
     const hudBtn = document.getElementById('btn-teacher-hud-server-toggle');
 
-    if (this.isServerOpen) {
+    if (this.isLocalTeacherOnly) {
+      if (teacherBadge) {
+        teacherBadge.innerText = '🔒 로컬 교사 전용 (학생 차단 고정)';
+        teacherBadge.style.background = 'rgba(245, 158, 11, 0.2)';
+        teacherBadge.style.borderColor = '#f59e0b';
+        teacherBadge.style.color = '#fbbf24';
+      }
+      if (teacherBtn) {
+        teacherBtn.innerText = '🔒 로컬 학생 차단됨';
+        teacherBtn.style.background = '#334155';
+        teacherBtn.style.borderColor = '#64748b';
+      }
+      if (hudBtn) {
+        hudBtn.innerText = '🔒 교사전용';
+        hudBtn.style.background = '#92400e';
+        hudBtn.style.borderColor = '#fbbf24';
+      }
+    } else if (this.isServerOpen) {
       if (teacherBadge) {
         teacherBadge.innerText = '🟢 서버 정상 개방 중';
         teacherBadge.style.background = 'rgba(34, 197, 94, 0.2)';
@@ -15174,6 +15224,7 @@ class MainApp {
 
   onServerStateSync(data) {
     if (!data) return;
+    if (typeof data.localTeacherOnly === 'boolean') this.isLocalTeacherOnly = data.localTeacherOnly;
     this.isServerOpen = !!data.isOpen;
     if (data.closedMessage) this.serverClosedMessage = data.closedMessage;
     this.updateServerGateUI();
@@ -15182,6 +15233,7 @@ class MainApp {
 
   onServerStateChanged(data) {
     if (!data) return;
+    if (typeof data.localTeacherOnly === 'boolean') this.isLocalTeacherOnly = data.localTeacherOnly;
     this.isServerOpen = !!data.isOpen;
     if (data.closedMessage) this.serverClosedMessage = data.closedMessage;
     this.updateServerGateUI();

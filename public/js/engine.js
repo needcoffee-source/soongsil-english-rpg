@@ -90,6 +90,10 @@ class GameEngine {
 
     // Teacher Exclusive Dash Particle System (질주 ✨ 황금빛 별가루 이펙트)
     this.teacherDashParticles = [];
+    // Tier 1~5 Shoe Dash Trail & Tier 5 Exclusive Afterimage System
+    this.shoeDashParticles = [];
+    this.shoeDashGhosts = [];
+    this.ghostSpriteCache = new Map();
 
     // 🐲😈🐕💀🦥 Soccer Boss FX State (1: 강림 착지 연출, 2: 상시 아우라, 3: 레이드 돌입 연출)
     this.dragonFx = {
@@ -259,19 +263,21 @@ class GameEngine {
       return;
     }
     this.player.isDashing = isDashing;
-    // 신발 종류 확인: 1티어 실내화(3.68), 2티어 가죽 운동화(3.84), 3티어 청동 스파이크(4.0), 4티어 헤리티지 부츠(4.0)
+    // 신발 티어별 Shift 질주 배율: 1티어 +5%, 2티어 +7%, 3티어 +10%, 4티어 +12%, 5티어 +15%
     const equippedShoes = window.MainApp && window.MainApp.playerData && window.MainApp.playerData.equipment && window.MainApp.playerData.equipment.shoes;
-    let dashSpeed = 3.68; // 기본 1티어 실내화 (+15% 속도)
+    let dashMult = 1.05;
     if (equippedShoes) {
-      if (equippedShoes.item === 'equip_immortal_shoes' || equippedShoes.item === 'equip_heritage_boots') {
-        dashSpeed = 4.0; // 4티어 헤리티지 부츠 & 5티어 불멸의 에어 농구화 (+25% 고속 질주)
+      if (equippedShoes.item === 'equip_immortal_shoes') {
+        dashMult = 1.15;
+      } else if (equippedShoes.item === 'equip_heritage_boots') {
+        dashMult = 1.12;
       } else if (equippedShoes.item === 'equip_bronze_shoes') {
-        dashSpeed = 4.0; // 3티어 청동 스파이크 (+25% 고속 질주)
+        dashMult = 1.10;
       } else if (equippedShoes.item === 'equip_leather_shoes') {
-        dashSpeed = 3.84; // 2티어 가죽 운동화 (+20% 질주)
+        dashMult = 1.07;
       }
     }
-    this.player.speed = isDashing ? dashSpeed : baseWalkSpeed;
+    this.player.speed = isDashing ? +(baseWalkSpeed * dashMult).toFixed(3) : baseWalkSpeed;
   }
 
   // ========================================================
@@ -302,6 +308,8 @@ class GameEngine {
         }
         // 방/층 이동 시 이전 구역의 잔상 파티클 및 플로팅 텍스트 초기화
         this.teacherDashParticles = [];
+        this.shoeDashParticles = [];
+        this.shoeDashGhosts = [];
         this.floatingTexts = [];
         if (this.dragonFx) {
           this.dragonFx.landingReady = true;
@@ -452,6 +460,8 @@ class GameEngine {
 
     // Update Teacher Exclusive Golden Stardust Dash Effect (교사 전용 질주 황금빛 별가루 이펙트)
     this.updateTeacherDashParticles();
+    // Update Student Shoe Tier 1~5 Dash Trails & Tier 5 Afterimages
+    this.updateShoeDashEffects();
 
     // Update Ancient Bronze Dragon FX (1: 강림 착지 연출, 2: 상시 아우라, 3: 레이드 돌입 브레스)
     this.updateDragonEffects();
@@ -2553,6 +2563,8 @@ class GameEngine {
 
     // Render Teacher Exclusive Golden Stardust Dash Particles (교사 전용 질주 황금빛 별가루)
     this.renderTeacherDashParticles();
+    // Render Shoe Tier 1~5 Dash Trails & Tier 5 Afterimages
+    this.renderShoeDashEffects();
 
     // Render Local Player
     this.renderPlayer(this.player, true);
@@ -8814,7 +8826,12 @@ class GameEngine {
 
         const lvlT = lvlFx ? (now - lvlFx.startAt) / lvlFx.duration : 1;
         const lvlHopY = (lvlFx && lvlT < 0.36) ? -Math.sin((lvlT / 0.36) * Math.PI) * 8 : 0;
-        if (sprite) this.ctx.drawImage(sprite, drawX, drawY + lvlHopY, drawW, drawH);
+        if (sprite) {
+          p._lastSprite = sprite;
+          p._lastDrawW = drawW;
+          p._lastDrawH = drawH;
+          this.ctx.drawImage(sprite, drawX, drawY + lvlHopY, drawW, drawH);
+        }
 
         // === 🐤 나태신 워터파크 구역: 학생 캐릭터 오리튜브 자동 장착 & 물보라 이펙트 ===
         if (this.player && this.player.room === 'playground' && !isFallen) {
@@ -9167,6 +9184,264 @@ class GameEngine {
       ctx.fill();
 
       ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ========================================================
+  // 👟 신발 티어별 Shift 질주 트레일 & 5티어 전용 잔상 시스템
+  // (1티어: 흰 먼지, 2티어: 바람선, 3티어: 청동 스파크, 4티어: 푸른 바람선+별(잔상 없음), 5티어: 홍련·황금 잔상+불꽃)
+  // ========================================================
+  getTintedGhostSprite(srcSprite, tintColor) {
+    if (!srcSprite) return null;
+    if (!this.ghostSpriteCache) this.ghostSpriteCache = new Map();
+    let perTint = this.ghostSpriteCache.get(tintColor);
+    if (!perTint) {
+      if (this.ghostSpriteCache.size > 12) this.ghostSpriteCache.clear();
+      perTint = new WeakMap();
+      this.ghostSpriteCache.set(tintColor, perTint);
+    }
+    const hit = perTint.get(srcSprite);
+    if (hit) return hit;
+
+    const c = document.createElement('canvas');
+    c.width = srcSprite.width;
+    c.height = srcSprite.height;
+    const g = c.getContext('2d');
+    g.drawImage(srcSprite, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = tintColor;
+    g.fillRect(0, 0, c.width, c.height);
+    perTint.set(srcSprite, c);
+    return c;
+  }
+
+  getShoeTierForRunner(runner) {
+    if (!runner) return null;
+    const eqShoes = (runner === this.player && window.MainApp && window.MainApp.playerData && window.MainApp.playerData.equipment && window.MainApp.playerData.equipment.shoes)
+      ? window.MainApp.playerData.equipment.shoes.item
+      : null;
+    const shoeId = (runner.gear && runner.gear.shoes) || eqShoes || '';
+    if (shoeId.includes('immortal')) return 'immortal';
+    if (shoeId.includes('heritage')) return 'heritage';
+    if (shoeId.includes('bronze')) return 'bronze';
+    if (shoeId.includes('leather')) return 'leather';
+    if (shoeId.includes('samdidas') || runner.hasRunningShoes) return 'samdidas';
+    return null;
+  }
+
+  updateShoeDashEffects() {
+    if (!this.shoeDashParticles) this.shoeDashParticles = [];
+    if (!this.shoeDashGhosts) this.shoeDashGhosts = [];
+
+    const curLocKey = `${this.player ? this.player.floor : 7}_${this.player ? this.player.room : 'hallway'}`;
+    if (this._lastShoeFxLocKey !== curLocKey) {
+      this._lastShoeFxLocKey = curLocKey;
+      this.shoeDashParticles = [];
+      this.shoeDashGhosts = [];
+    }
+
+    const now = Date.now();
+    const runners = [];
+    if (this.player && !this.player.isTeacher && this.player.isDashing && this.player.isMoving && !this.player.isFallen) {
+      runners.push(this.player);
+    }
+    for (const id in this.otherPlayers) {
+      const op = this.otherPlayers[id];
+      if (op && !op.isTeacher && op.isDashing && !op.isFallen && (now - (op.lastMoveAt || 0) < 180)) {
+        runners.push(op);
+      }
+    }
+
+    for (let i = 0; i < runners.length; i++) {
+      const rn = runners[i];
+      const tier = this.getShoeTierForRunner(rn);
+      if (!tier) continue;
+
+      let oppX = 0;
+      let oppY = 0;
+      if (rn.direction === 'left') oppX = 1;
+      else if (rn.direction === 'right') oppX = -1;
+      if (rn.direction === 'up') oppY = 1;
+      else if (rn.direction === 'down') oppY = -1;
+
+      const footX = rn.x + 12 + oppX * 4;
+      const footY = rn.y + 27;
+
+      // Tier 5 (불멸의 에어 농구화) EXCLUSIVE Silhouette Afterimage (Tier 4 has NO afterimage)
+      if (tier === 'immortal' && rn._lastSprite && (!rn._lastGhostAt || (now - rn._lastGhostAt) >= 60)) {
+        rn._lastGhostAt = now;
+        rn._ghostFlip = ((rn._ghostFlip || 0) + 1) % 2;
+        const tint = rn._ghostFlip === 0 ? 'rgba(244, 63, 94, 0.78)' : 'rgba(251, 191, 36, 0.78)';
+        const tinted = this.getTintedGhostSprite(rn._lastSprite, tint);
+        if (tinted) {
+          const drawW = rn._lastDrawW || 48;
+          const drawH = rn._lastDrawH || 64;
+          this.shoeDashGhosts.push({
+            sprite: tinted,
+            x: Math.round(rn.x + 12 - drawW / 2),
+            y: Math.round(rn.y + 29 - 54),
+            w: drawW,
+            h: drawH,
+            life: 16,
+            maxLife: 16
+          });
+        }
+      }
+
+      if (rn._lastShoeFxAt && (now - rn._lastShoeFxAt) < 46) continue;
+      rn._lastShoeFxAt = now;
+
+      if (tier === 'samdidas') {
+        this.shoeDashParticles.push({
+          kind: 'puff',
+          x: footX + (Math.random() - 0.5) * 8,
+          y: footY + (Math.random() - 0.5) * 4,
+          vx: oppX * (0.45 + Math.random() * 0.4) + (Math.random() - 0.5) * 0.35,
+          vy: oppY * 0.35 - 0.25 - Math.random() * 0.3,
+          size: 3.5 + Math.random() * 2.0,
+          color: 'rgba(241, 245, 249, 0.85)',
+          life: 18,
+          maxLife: 18
+        });
+      } else if (tier === 'leather') {
+        const horiz = (oppX !== 0);
+        this.shoeDashParticles.push({
+          kind: 'streak',
+          x: footX + (Math.random() - 0.5) * 10,
+          y: rn.y + 10 + Math.random() * 18,
+          vx: oppX * 1.15 + (Math.random() - 0.5) * 0.2,
+          vy: oppY * 1.15 + (Math.random() - 0.5) * 0.2,
+          dx: horiz ? (oppX * -12) : 0,
+          dy: horiz ? 0 : (oppY * -12),
+          size: 2,
+          color: Math.random() < 0.5 ? '#67e8f9' : '#e2e8f0',
+          life: 14,
+          maxLife: 14
+        });
+      } else if (tier === 'bronze') {
+        for (let k = 0; k < 2; k++) {
+          this.shoeDashParticles.push({
+            kind: 'spark',
+            x: footX + (Math.random() - 0.5) * 8,
+            y: footY + (Math.random() - 0.5) * 4,
+            vx: oppX * (0.9 + Math.random() * 0.9) + (Math.random() - 0.5) * 0.9,
+            vy: oppY * (0.6 + Math.random() * 0.6) - 0.4 - Math.random() * 0.9,
+            size: k === 0 ? 3.2 : 2.4,
+            color: k === 0 ? '#fbbf24' : '#fef08a',
+            life: 16,
+            maxLife: 16
+          });
+        }
+      } else if (tier === 'heritage') {
+        // 4티어: 잔상 대신 상쾌한 로열블루/스카이블루 바람선 + 4각 별빛
+        const horiz = (oppX !== 0);
+        this.shoeDashParticles.push({
+          kind: 'streak',
+          x: rn.x + 12 + (Math.random() - 0.5) * 14,
+          y: rn.y + 6 + Math.random() * 20,
+          vx: oppX * 1.45,
+          vy: oppY * 1.45,
+          dx: horiz ? (oppX * -16) : 0,
+          dy: horiz ? 0 : (oppY * -16),
+          size: 2.2,
+          color: Math.random() < 0.55 ? '#38bdf8' : '#93c5fd',
+          life: 15,
+          maxLife: 15
+        });
+        this.shoeDashParticles.push({
+          kind: 'star',
+          x: footX + (Math.random() - 0.5) * 12,
+          y: footY - 4 + (Math.random() - 0.5) * 8,
+          vx: oppX * 0.6 + (Math.random() - 0.5) * 0.5,
+          vy: -0.35 - Math.random() * 0.45,
+          size: 3.2,
+          color: Math.random() < 0.5 ? '#67e8f9' : '#ffffff',
+          life: 16,
+          maxLife: 16
+        });
+      } else if (tier === 'immortal') {
+        const fCols = ['#f43f5e', '#fbbf24', '#fef08a'];
+        for (let k = 0; k < 2; k++) {
+          this.shoeDashParticles.push({
+            kind: 'flame',
+            x: footX + (Math.random() - 0.5) * 12,
+            y: footY - Math.random() * 10,
+            vx: oppX * (0.7 + Math.random() * 0.7) + (Math.random() - 0.5) * 0.6,
+            vy: -0.55 - Math.random() * 0.9,
+            size: k === 0 ? 3.8 : 2.8,
+            color: fCols[Math.floor(Math.random() * fCols.length)],
+            life: 20,
+            maxLife: 20
+          });
+        }
+      }
+    }
+
+    for (let i = this.shoeDashGhosts.length - 1; i >= 0; i--) {
+      const gh = this.shoeDashGhosts[i];
+      gh.life--;
+      if (gh.life <= 0) this.shoeDashGhosts.splice(i, 1);
+    }
+    if (this.shoeDashGhosts.length > 24) {
+      this.shoeDashGhosts.splice(0, this.shoeDashGhosts.length - 24);
+    }
+
+    for (let i = this.shoeDashParticles.length - 1; i >= 0; i--) {
+      const p = this.shoeDashParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life--;
+      if (p.life <= 0) this.shoeDashParticles.splice(i, 1);
+    }
+    if (this.shoeDashParticles.length > 140) {
+      this.shoeDashParticles.splice(0, this.shoeDashParticles.length - 140);
+    }
+  }
+
+  renderShoeDashEffects() {
+    const ctx = this.ctx;
+    if (this.shoeDashGhosts && this.shoeDashGhosts.length > 0) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      for (let i = 0; i < this.shoeDashGhosts.length; i++) {
+        const gh = this.shoeDashGhosts[i];
+        ctx.globalAlpha = Math.max(0, (gh.life / gh.maxLife) * 0.5);
+        ctx.drawImage(gh.sprite, gh.x, gh.y, gh.w, gh.h);
+      }
+      ctx.restore();
+    }
+
+    if (!this.shoeDashParticles || this.shoeDashParticles.length === 0) return;
+    ctx.save();
+    for (let i = 0; i < this.shoeDashParticles.length; i++) {
+      const p = this.shoeDashParticles[i];
+      const pr = 1 - (p.life / p.maxLife);
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      if (p.kind === 'puff') {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.7 + pr * 0.6), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'streak') {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.size;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.dx, p.y + p.dy);
+        ctx.stroke();
+      } else if (p.kind === 'star') {
+        const r = p.size;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - r, p.y - 0.8, r * 2, 1.6);
+        ctx.fillRect(p.x - 0.8, p.y - r, 1.6, r * 2);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
     }
     ctx.restore();
   }
