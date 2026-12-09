@@ -12,7 +12,7 @@
       chance: '40%',
       en: "It's sunny and bright!",
       ko: '햇살이 맑고 화창해요!',
-      summary: '일상 기본 상태 (히든 효과 없음)',
+      summary: '평온한 날씨',
       badgeBg: 'rgba(251, 191, 36, 0.16)',
       badgeBorder: '#fbbf24',
       badgeColor: '#fef08a',
@@ -27,7 +27,7 @@
       chance: '9%',
       en: 'Yellow petals are flying in the wind!',
       ko: '노란 개나리 꽃잎이 바람에 흩날려요!',
-      summary: '1-1반 채집 & 몬스터 처치 시 추가 재료 +1개 (35% 확률)',
+      summary: '1-1반 채집 & 몬스터 처치 시 일정 확률로 추가 재료 +1개',
       badgeBg: 'rgba(250, 204, 21, 0.22)',
       badgeBorder: '#facc15',
       badgeColor: '#fef08a',
@@ -42,7 +42,7 @@
       chance: '9%',
       en: "It's raining! Look for shiny puddles!",
       ko: '비가 와요! 반짝이는 웅덩이를 찾아보세요!',
-      summary: '운동장 후보 5곳 중 랜덤 2곳에 💧 빗물 웅덩이 출현 (최대 2회 보물)',
+      summary: '운동장 곳곳에 반짝이는 💧 빗물 웅덩이 출현',
       badgeBg: 'rgba(56, 189, 248, 0.20)',
       badgeBorder: '#38bdf8',
       badgeColor: '#bae6fd',
@@ -72,7 +72,7 @@
       chance: '9%',
       en: 'Thunder and lightning! High risk, high power!',
       ko: '천둥 번개가 쳐요! 위험하지만 공격력이 폭발해요!',
-      summary: '전투 공격력(ATK) +50% · 오답 반격 피해 +100% (2배 하이리스크!)',
+      summary: '전투 공격력 +50% · 오답 반격 피해 2배 증가',
       badgeBg: 'rgba(168, 85, 247, 0.24)',
       badgeBorder: '#c084fc',
       badgeColor: '#f3e8ff',
@@ -87,7 +87,7 @@
       chance: '9%',
       en: 'The sky is turning orange and gold!',
       ko: '하늘이 주황빛과 황금빛으로 물들어요!',
-      summary: '전투 방어력(DEF) +40% · 오답 반격 피해 -20% 감소 · EXP +15%',
+      summary: '전투 방어력 +40% · 오답 반격 피해 -20% 감소 · 경험치 +15%',
       badgeBg: 'rgba(251, 146, 60, 0.24)',
       badgeBorder: '#fb923c',
       badgeColor: '#ffedd5',
@@ -102,7 +102,7 @@
       chance: '7%',
       en: "It's snowing on campus!",
       ko: '교정에 포근한 첫눈이 내리고 있어요!',
-      summary: '모든 퀴즈·배틀 골드(G) +30% · 이동속도 +10%',
+      summary: '모든 퀴즈·배틀 골드 +30% · 이동속도 +10%',
       badgeBg: 'rgba(125, 211, 252, 0.24)',
       badgeBorder: '#7dd3fc',
       badgeColor: '#e0f2fe',
@@ -117,7 +117,7 @@
       chance: '4%',
       en: 'Look up! A double rainbow is in the sky!',
       ko: '위를 보세요! 하늘에 쌍무지개가 떴어요!',
-      summary: 'EXP +30% · 골드 +30% · 정답 시 30% 확률 물약 드랍 · 추가 재료 +1개 (50%)',
+      summary: '경험치 +30% · 골드 +30% · 정답 시 일정 확률로 물약·추가 재료 획득',
       badgeBg: 'linear-gradient(135deg, rgba(244,114,182,0.28), rgba(56,189,248,0.28))',
       badgeBorder: '#f472b6',
       badgeColor: '#fdf2f8',
@@ -462,7 +462,7 @@
         <div style="margin-top:8px; font-size:13px; font-weight:800; color:#86efac;">✨ 현재 효과: ${escapeHtml(meta.summary)}</div>
         ${puddleExtra}
       </div>
-      <div style="font-size:12px; font-weight:800; color:#cbd5e1; margin-bottom:6px;">📋 전체 캠퍼스 날씨 도감 (20분마다 랜덤 변경 · 연출은 야외 표시 / 효과는 전구역 적용)</div>
+      <div style="font-size:12px; font-weight:800; color:#cbd5e1; margin-bottom:6px;">📋 전체 캠퍼스 날씨 도감 (20분마다 자연스럽게 변화)</div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:7px; padding-right:2px;">
         ${cardsHtml}
       </div>

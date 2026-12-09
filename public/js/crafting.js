@@ -82,15 +82,15 @@ class CraftingManager {
     const headerTitle = this.modal.querySelector('.modal-header h3');
     if (headerTitle) {
       if (category === 'equipment') {
-        headerTitle.innerHTML = '🔨 숭실 장비 제작대 (Equipment Crafting)';
+        headerTitle.innerHTML = '🔨 숭실 장비 제작대';
       } else if (category === 'heritage' || category === 'history_altar') {
         headerTitle.innerHTML = '🏛️ 숭실 역사관 신비한 제단';
       } else if (category === 'potion') {
-        headerTitle.innerHTML = '🧪 숭실 소비품 제작대 (Consumable Crafting Station)';
+        headerTitle.innerHTML = '🧪 숭실 소비품 제작대';
       } else if (category === 'accessory') {
-        headerTitle.innerHTML = '💍 교화·교목 장신구 세공대 (Accessory Crafting)';
+        headerTitle.innerHTML = '💍 교화·교목 장신구 세공대';
       } else {
-        headerTitle.innerHTML = '🔨 숭실 제작대 (Sentence Crafting)';
+        headerTitle.innerHTML = '🔨 숭실 제작대';
       }
     }
 
@@ -485,7 +485,7 @@ class CraftingManager {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data || !data.success) {
         if (window.AudioManager) window.AudioManager.playWrong();
-        alert((data && data.error) || '서버 제작 검증에 실패했습니다.');
+        alert((data && data.error) || '제작을 완료할 수 없습니다. 잠시 후 다시 시도해 주세요.');
         return;
       }
       window.MainApp.applyAuthoritativeServerState(data);
@@ -498,7 +498,7 @@ class CraftingManager {
       }
       this.close();
     } catch (err) {
-      alert('서버 통신 오류로 제작을 완료하지 못했습니다.');
+      alert('잠시 연결이 불안정해 제작을 완료하지 못했습니다. 다시 시도해 주세요.');
     } finally {
       this._craftBusy = false;
       if (this.btnCheckCraft) this.btnCheckCraft.disabled = false;

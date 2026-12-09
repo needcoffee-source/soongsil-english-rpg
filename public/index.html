@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>숭실중학교 영어 RPG (Soongsil World) v127</title>
+  <title>숭실중학교 영어 RPG</title>
 
   <!-- Tablet & Mobile PWA Standalone Meta Tags (주소창/탭 숨김) -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=319">
+  <link rel="manifest" href="/manifest.json?v=325">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=319">
+  <link rel="stylesheet" href="css/style.css?v=325">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -30,15 +30,15 @@
       <div id="canvas-header-bar">
         <span class="school-tag">🏫 숭실중학교</span>
         <span id="hud-location" class="location-tag">1학년 복도</span>
-        <span id="current-floor-tag" class="floor-pill">시즌 1 (v2.0)</span>
+        <span id="current-floor-tag" class="floor-pill">7층</span>
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
-          <button id="btn-campus-weather" class="btn-top-quick weather-pill" title="캠퍼스 실시간 날씨 및 히든 보너스">☀️ 맑음 20:00</button>
+          <button id="btn-campus-weather" class="btn-top-quick weather-pill" title="캠퍼스 실시간 날씨 및 특별 효과">☀️ 맑음 20:00</button>
           <button id="btn-open-campus-map" class="btn-top-quick" title="숭실 캠퍼스 지도 (M)">🗺️ 지도 <kbd class="kbd-hint">M</kbd></button>
           <button id="btn-open-roadmap" class="btn-top-quick" title="진행 매뉴얼 (G)">🧭 매뉴얼 <kbd class="kbd-hint">G</kbd></button>
           <button id="btn-open-codex" class="btn-top-quick" title="숭실백과사전 (K)">📖 숭실백과사전 <kbd class="kbd-hint">K</kbd></button>
           <button id="btn-toggle-sound" class="btn-sound-toggle" data-kbd="V" title="8비트 소리 켜기/끄기 (V)">🔊</button>
           <button id="btn-toggle-gamepad" class="btn-sound-toggle" title="가상 게임패드 (조이스틱/버튼) 켜기/끄기">🎮</button>
-          <button id="btn-toggle-fullscreen" class="btn-sound-toggle" data-kbd="F" title="전체화면 토글 (F)">⛶</button>
+          <button id="btn-toggle-fullscreen" class="btn-sound-toggle" data-kbd="F" title="전체화면 전환 (F)">⛶</button>
         </div>
       </div>
 
@@ -155,14 +155,14 @@
         </div>
         <!-- HP Bar -->
         <div class="exp-bar-wrap">
-          <div class="exp-label"><span style="color:#f87171;">❤️ HP (체력)</span> <span id="side-hp-text">100 / 100</span></div>
+          <div class="exp-label"><span style="color:#f87171;">❤️ 체력</span> <span id="side-hp-text">100 / 100</span></div>
           <div class="exp-track">
             <div id="side-hp-fill" class="hp-fill" style="width: 100%;"></div>
           </div>
         </div>
         <!-- EXP Bar -->
         <div class="exp-bar-wrap">
-          <div class="exp-label"><span>🌟 EXP (경험치)</span> <span id="side-exp-text">0 / 100</span></div>
+          <div class="exp-label"><span>🌟 경험치</span> <span id="side-exp-text">0 / 100</span></div>
           <div class="exp-track">
             <div id="side-exp-fill" class="exp-fill" style="width: 0%;"></div>
           </div>
@@ -186,7 +186,7 @@
               <span id="btn-b-cooldown-sec" class="btn-cooldown-sec">5.0s</span>
             </div>
             <span class="btn-letter">SHIFT</span>
-            <span class="btn-sub">🔒 달리기 (잠김)</span>
+            <span class="btn-sub">🔒 달리기</span>
           </button>
         </div>
       </section>
@@ -275,7 +275,7 @@
   <div id="modal-login" class="modal-overlay">
     <div class="modal-card login-card">
       <div class="modal-header">
-        <h2>🏫 숭실중학교 영어 RPG <span style="font-size:12px; background:#0284c7; color:#fff; padding:3px 9px; border-radius:12px; vertical-align:middle; font-weight:700;">시즌 1 (v2.0)</span></h2>
+        <h2>🏫 숭실중학교 영어 RPG</h2>
       </div>
       <div class="modal-body">
         <!-- Teacher Notice Banner (교사 로그인 모드 시 표시) -->
@@ -418,7 +418,7 @@
   <div id="modal-crafting" class="modal-overlay hidden">
     <div class="modal-card crafting-card">
       <div class="modal-header">
-        <h3>🔨 숭실 제작대 (Sentence Crafting)</h3>
+        <h3>🔨 숭실 제작대</h3>
         <button class="btn-modal-close" id="btn-close-craft-x">✕</button>
       </div>
       <div class="modal-body crafting-body">
@@ -441,7 +441,7 @@
         </div>
       </div>
       <div class="modal-footer" style="display:flex; justify-content:flex-end; align-items:center; gap:10px;">
-        <button id="btn-check-craft-bulk" class="btn-primary hidden" style="background: linear-gradient(135deg, #059669, #10b981); border: 2px solid #6ee7b7; font-weight: 900; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);">⚡ 5개 일괄 제작! (5x)</button>
+        <button id="btn-check-craft-bulk" class="btn-primary hidden" style="background: linear-gradient(135deg, #059669, #10b981); border: 2px solid #6ee7b7; font-weight: 900; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);">⚡ 5개 일괄 제작</button>
         <button id="btn-check-craft" class="btn-primary">제작 완성하기! ✨</button>
       </div>
     </div>
@@ -745,7 +745,7 @@
             단서가 부족해도 직접 6자리 영단어를 유추하여 입력할 수 있습니다:
           </p>
           <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-            <input type="text" id="input-career-password" placeholder="6자리 영단어 (예: DREAMS)" maxlength="10" style="width: 220px; max-width: 100%; text-transform: uppercase; font-weight: 800; font-size: 14px; text-align: center; padding: 8px; border: 2px solid #94a3b8; border-radius: 6px;">
+            <input type="text" id="input-career-password" placeholder="6자리 영단어를 입력하세요" maxlength="10" style="width: 220px; max-width: 100%; text-transform: uppercase; font-weight: 800; font-size: 14px; text-align: center; padding: 8px; border: 2px solid #94a3b8; border-radius: 6px;">
             <button id="btn-submit-career-password" class="btn-primary" style="font-size: 13px; font-weight: 800; padding: 8px 16px; background: #0284c7; border-color: #0369a1;">확인</button>
           </div>
         </div>
@@ -771,7 +771,7 @@
         </div>
 
         <p style="font-size: 11px; color: #94a3b8; margin: 6px 0 0;">
-          💡 장착한 직업과 패시브 스킬은 캐릭터 상태창(HUD)에 표시되며, 사냥·채집·퀴즈 등 학교 전역에서 상시 발동합니다.
+          💡 장착한 직업과 패시브 스킬은 내 상태창에 표시되며, 사냥·채집·퀴즈 등 학교 전역에서 상시 발동합니다.
         </p>
       </div>
     </div>
@@ -888,10 +888,10 @@
         <!-- Mode Selection Tabs (둘러보기 vs 방명록 남기기) -->
         <div style="display: flex; gap: 8px; margin-bottom: 14px;">
           <button id="btn-tab-juncheol-inspect" style="flex: 1; padding: 10px 0; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer; border: 2px solid #f59e0b; background: linear-gradient(135deg, #b45309, #d97706); color: #fff; transition: all 0.2s;">
-            🔍 [5] 책상 둘러보기
+            🔍 책상 둘러보기
           </button>
           <button id="btn-tab-juncheol-guestbook" style="flex: 1; padding: 10px 0; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer; border: 2px solid #475569; background: #1e293b; color: #94a3b8; transition: all 0.2s;">
-            📝 [4] 방명록 쪽지 남기기
+            📝 방명록 쪽지 남기기
           </button>
         </div>
 
@@ -1090,7 +1090,7 @@
         <div class="campus-map-legend">
           <span class="campus-legend-item"><span class="campus-dot-player"></span><span>내 위치</span></span>
           <span class="campus-legend-item"><span class="campus-dot-quest">!</span><span>퀘스트</span></span>
-          <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>입구 포털</span></span>
+          <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>출입구</span></span>
           <button id="btn-close-teleport-modal" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;">✕</button>
         </div>
       </div>
@@ -1105,7 +1105,7 @@
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 26px;">🏪</span>
           <div>
-            <h3 style="margin:0; font-size:18px; color:#fef08a;">숭실 매점 (Canteen Store)</h3>
+            <h3 style="margin:0; font-size:18px; color:#fef08a;">숭실 매점</h3>
             <span style="font-size: 11.5px; color:#94a3b8;">완성품 소비품 즉시 구매 및 불필요한 장비/재료 매각을 이용하세요!</span>
           </div>
         </div>
@@ -1115,10 +1115,10 @@
         <!-- Store Mode Navigation (BUY / SELL) -->
         <div style="display:flex; gap:10px; margin-bottom: 12px; border-bottom: 1.5px solid #334155; padding-bottom: 10px;">
           <button id="btn-store-mode-buy" class="inv-tab-btn active" data-mode="buy" style="font-size: 13.5px; padding: 9px 12px; font-weight: 800;">
-            🛍️ 물품 구매 (BUY)
+            🛍️ 물품 구매
           </button>
           <button id="btn-store-mode-sell" class="inv-tab-btn" data-mode="sell" style="font-size: 13.5px; padding: 9px 12px; font-weight: 800;">
-            💰 아이템 매각 (SELL)
+            💰 아이템 매각
           </button>
         </div>
 
@@ -1153,7 +1153,7 @@
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 26px;">🏅</span>
           <div>
-            <h3 style="margin:0; font-size:18px; color:#7dd3fc;">호칭 교환소 (Title Exchange)</h3>
+            <h3 style="margin:0; font-size:18px; color:#7dd3fc;">호칭 교환소</h3>
             <span style="font-size: 11.5px; color:#94a3b8;">열정으로 획득한 명예로운 호칭을 이름 위에 착용하세요!</span>
           </div>
         </div>
@@ -1276,7 +1276,7 @@
     <div class="modal-card quiz-card boss-raid-card">
       <div class="modal-header boss-raid-header">
         <div>
-          <span class="quiz-unit-badge" style="background:#dc2626; color:#fff;">⚔️ 1학년 2반 시즌 1 (v2.0) 보스 레이드</span>
+          <span class="quiz-unit-badge" style="background:#dc2626; color:#fff;">⚔️ 1학년 2반 보스 레이드</span>
           <h3 id="boss-raid-title">👾 망각의 고목 골렘 (Lv.10)</h3>
         </div>
         <button class="btn-modal-close" id="btn-close-boss-x">✕</button>
@@ -1284,7 +1284,7 @@
       <div class="modal-body">
         <!-- Golem Weakness Scroll Alert Banner (전투창 상단 점등 알림) -->
         <div id="raid-weakness-alert-banner" class="raid-weakness-alert-banner hidden" style="display:none; background: linear-gradient(135deg, rgba(22, 101, 52, 0.95), rgba(21, 128, 61, 0.95)); border: 2px solid #eab308; box-shadow: 0 0 16px rgba(234, 179, 8, 0.45); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-weight: 800; font-size: 13.5px; color: #fef08a; text-align: center; animation: pulseGimmick 1.5s infinite alternate;">
-          ✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)
+          ✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!
         </div>
         <!-- Boss HP Bar -->
         <div class="boss-status-box">
@@ -1440,7 +1440,7 @@
           <span style="font-size:26px;">🌧️</span>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <h3 style="color:#38bdf8; font-size:18px; margin:0; font-weight:900;">영어 단어 산성비 방어전 (Acid Rain)</h3>
+              <h3 style="color:#38bdf8; font-size:18px; margin:0; font-weight:900;">영어 단어 산성비 방어전</h3>
               <span class="quiz-unit-badge" style="background:#0284c7; color:#fff; font-size:11px; padding:2px 8px;">1학년 3반 컴퓨터실</span>
             </div>
             <span style="font-size:12px; color:#94a3b8;">하늘에서 떨어지는 단어가 바닥에 닿기 전에 정확히 타이핑하세요!</span>
@@ -1500,14 +1500,14 @@
           </div>
 
           <button id="btn-ar-start" class="btn-primary" style="padding: 12px 36px; font-size: 16px; font-weight: 900; background: linear-gradient(135deg, #0284c7, #38bdf8); box-shadow: 0 4px 16px rgba(56, 189, 248, 0.4); border-radius: 8px; cursor: pointer;">
-            🚀 방어전 시작하기 (Start)
+            🚀 방어전 시작하기
           </button>
         </div>
 
         <!-- Game Over / Result Overlay -->
         <div id="ar-overlay-gameover" class="hidden" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.94); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 20px; text-align: center;">
           <div id="ar-result-icon" style="font-size: 44px;">💥</div>
-          <h2 id="ar-result-title" style="color: #f87171; margin: 0; font-size: 24px;">방어 실패 (Game Over)</h2>
+          <h2 id="ar-result-title" style="color: #f87171; margin: 0; font-size: 24px;">방어 실패</h2>
           <div style="background: rgba(15, 23, 42, 0.8); border: 1.5px solid #334155; border-radius: 10px; padding: 14px 24px; min-width: 280px; text-align: left; font-size: 14px; line-height: 1.8;">
             <div>🏆 <b>최종 점수:</b> <span id="ar-res-score" style="color:#fde047; font-weight:800;">0</span> 점</div>
             <div>⌨️ <b>타자 단어 수:</b> <span id="ar-res-words" style="color:#38bdf8; font-weight:800;">0</span> 개</div>
@@ -1543,7 +1543,7 @@
           <span style="font-size:28px;">⚽</span>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <h3 style="color:#fde047; font-size:18px; margin:0; font-weight:900;">3대3 브롤볼 매칭 (Brawl Ball)</h3>
+              <h3 style="color:#fde047; font-size:18px; margin:0; font-weight:900;">3대3 브롤볼 매칭</h3>
             </div>
             <span style="font-size:12px; color:#94a3b8;">남북방향 3:3 실시간 미니 축구전 (태클 & 슛 & 2골 선승제)</span>
           </div>
@@ -2220,7 +2220,7 @@
   <div id="modal-campus-weather" class="modal-overlay hidden" style="z-index: 142;">
     <div class="modal-card" style="max-width: 560px; width: 95%; background: #0f172a; border: 2.5px solid #38bdf8; border-radius: 14px; overflow: hidden;">
       <div class="modal-header" style="background: linear-gradient(135deg, #0f172a, #1e293b); border-bottom: 1.5px solid #334155;">
-        <h3 style="margin:0; font-size:16px; color:#f8fafc;">🌦️ 캠퍼스 실시간 날씨 & 히든 보너스</h3>
+        <h3 style="margin:0; font-size:16px; color:#f8fafc;">🌦️ 캠퍼스 실시간 날씨 & 특별 효과</h3>
         <button class="btn-modal-close" id="btn-close-weather-x">✕</button>
       </div>
       <div class="modal-body" id="weather-modal-body" style="padding: 14px 16px;"></div>
@@ -2239,7 +2239,7 @@
         <div class="campus-map-legend">
           <span class="campus-legend-item"><span class="campus-dot-player"></span><span>내 위치</span></span>
           <span class="campus-legend-item"><span class="campus-dot-quest">!</span><span>미완료 퀘스트</span></span>
-          <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>입구 포털</span></span>
+          <span class="campus-legend-item"><span class="campus-dot-portal"></span><span>출입구</span></span>
           <button id="btn-close-campus-map" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; margin-left: 6px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;">✕</button>
         </div>
       </div>
@@ -2295,7 +2295,7 @@
           <!-- Stage 1 -->
           <div id="roadmap-card-1" class="roadmap-card" style="display: block; background: #ffffff; border: 2.5px solid #0284c7; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(2, 132, 199, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #0369a1;">🚩 STEP 1. 1학년 1반 (기초 파밍 &amp; 1티어 나무 제작)</span>
+              <span style="font-size: 14px; font-weight: 900; color: #0369a1;">🚩 STEP 1. 1학년 1반 (기초 채집 &amp; 1티어 나무 제작)</span>
               <span style="font-size: 11px; font-weight: 800; background: #e0f2fe; color: #0284c7; padding: 3px 8px; border-radius: 6px;">권장: Lv.1~3</span>
             </div>
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
@@ -2349,10 +2349,10 @@
           <div id="roadmap-card-5" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #6366f1; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(99, 102, 241, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <span style="font-size: 14px; font-weight: 900; color: #4338ca;">🚩 STEP 5. 숭실역사관</span>
-              <span style="font-size: 11px; font-weight: 800; background: #e0e7ff; color: #6366f1; padding: 3px 8px; border-radius: 6px;">권장: Lv.8~10 (Lv.8+ 입장)</span>
+              <span style="font-size: 11px; font-weight: 800; background: #e0e7ff; color: #6366f1; padding: 3px 8px; border-radius: 6px;">권장: Lv.8~10</span>
             </div>
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: <code>숭실역사관</code> 입장 (Lv.8 이상 입장)</li>
+              <li><b>위치</b>: <code>숭실역사관</code></li>
               <li><b>목표</b>: 역사관 몬스터 사냥</li>
               <li><b>제작</b>: 역사관 중앙 신비한 제단에서 4티어 <b>1897 숭실 장비</b> 제작</li>
               <li><b>핵심 팁</b>: 역사관 내 4개의 전시관의 히든퀘스트를 찾아보세요.</li>
@@ -2363,13 +2363,13 @@
           <div id="roadmap-card-6" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #dc2626; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(220, 38, 38, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <span style="font-size: 14px; font-weight: 900; color: #b91c1c;">🚩 STEP 6. 급식실</span>
-              <span style="font-size: 11px; font-weight: 800; background: #fee2e2; color: #dc2626; padding: 3px 8px; border-radius: 6px;">권장: Lv.10~12 (Lv.10+ 입장)</span>
+              <span style="font-size: 11px; font-weight: 800; background: #fee2e2; color: #dc2626; padding: 3px 8px; border-radius: 6px;">권장: Lv.10~12</span>
             </div>
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: <code>급식실</code> 입장 (Lv.10 이상 + 급식실 열쇠 필요)</li>
+              <li><b>위치</b>: <code>급식실</code> 입장 (급식실 열쇠 필요)</li>
               <li><b>목표</b>: 급식실 몬스터 사냥 및 급식실 퀘스트 수행</li>
-              <li><b>장비</b>: 5티어 <b>불멸의 열정 장비</b> 제작 및 착용 가능 (Lv.12 이상 · 급식실 재료 + 목재/허브)</li>
-              <li><b>핵심 팁</b>: 6층 교무실 소회의실 비밀 보관함에서 급식실 열쇠를 찾을 수 있습니다.</li>
+              <li><b>장비</b>: 급식실 재료로 <b>불멸의 열정 장비</b> 제작 및 착용 가능</li>
+              <li><b>핵심 팁</b>: 6층 교무실 어딘가에서 급식실 열쇠의 단서를 찾아보세요.</li>
             </ul>
           </div>
 
@@ -2380,10 +2380,10 @@
               <span style="font-size: 11px; font-weight: 800; background: #e0f2fe; color: #0284c7; padding: 3px 8px; border-radius: 6px;">권장: Lv.12~15+</span>
             </div>
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>입장 조건</b>: 6층 교무실 20번 자리에서 <code>🔑 2학년 체육관 열쇠</code> 습득 후 입장 (Lv.12+)</li>
-              <li><b>연계 퀘스트</b>: 강연 무대 <code>리졍놤(2학년 체육)</code> 열쇠 전달 &amp; 코트 토벌(Lv.12~13) ➔ 공·체육복 창고 <code>죠스동(3학년 체육)</code> 체육 용구 회수 &amp; 정돈(Lv.14)</li>
-              <li><b>몬스터 &amp; 전리품</b>: 실내 농구장 Lv.15 몬스터 5종(8단원 퀴즈) 토벌 시 <code>🏵️ 황금 월계수 잎</code>, <code>🧪 초소형 경험치 물약</code>, 5티어 <code>👟 불멸의 에어 농구화</code> 드랍</li>
-              <li><b>장신구 세공</b>: <code>황금 월계수 잎 12개 + 1,000G</code>로 Lv.15 <b>[🏅 승리의 월계관 메달]</b> 제작!</li>
+              <li><b>위치</b>: <code>숭실 체육관</code> (체육관 열쇠 필요)</li>
+              <li><b>목표</b>: 실내 농구장 몬스터 토벌 및 체육선생님 의뢰 수행</li>
+              <li><b>보상</b>: 체육관 전리품으로 최고급 신발 및 <b>승리의 월계관 메달</b> 획득</li>
+              <li><b>핵심 팁</b>: 6층 교무실에서 체육선생님의 흔적을 찾아 열쇠를 챙겨오세요.</li>
             </ul>
           </div>
         </div>
@@ -2432,8 +2432,8 @@
             <div class="roadmap-shortcut-card">
               <h4>🖥️ 화면 · 소리</h4>
               <ul class="roadmap-shortcut-list">
-                <li><span>전체화면 토글</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">F</kbd></span></li>
-                <li><span>음소거 토글</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">V</kbd></span></li>
+                <li><span>전체화면 전환</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">F</kbd></span></li>
+                <li><span>음소거 전환</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">V</kbd></span></li>
                 <li><span>열린 창 닫기/취소</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">ESC</kbd></span></li>
               </ul>
               <div style="margin-top: 8px; font-size: 11px; color: #64748b; line-height: 1.45;">
@@ -2470,7 +2470,7 @@
           <span style="font-size: 22px;">📖</span>
           <div>
             <h3 style="margin:0; font-size: 16px; font-weight: 800; color: #fef3c7;">숭실백과사전</h3>
-            <span style="font-size: 11px; color: #fde68a;">숭실 RPG 내 모든 장비·재료·소비품의 스탯 및 공식 제작 정보</span>
+            <span style="font-size: 11px; color: #fde68a;">숭실 RPG 내 모든 장비·재료·소비품의 능력치 및 공식 제작 정보</span>
           </div>
         </div>
         <button class="btn-modal-close" id="btn-close-codex-x">✕</button>
@@ -2492,12 +2492,12 @@
 
         <!-- Filter Tabs (무기·방어구 / 신발 / 장신구 분리형 탭 - 한 줄 정렬) -->
         <div id="codex-tab-container" style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; min-height: 36px; flex-shrink: 0;">
-          <button class="codex-tab-btn active" data-tab="all">전체 (All)</button>
+          <button class="codex-tab-btn active" data-tab="all">전체</button>
           <button class="codex-tab-btn" data-tab="weapon_armor">⚔️🛡️ 무기·방어구</button>
           <button class="codex-tab-btn" data-tab="shoes">👟 신발</button>
           <button class="codex-tab-btn" data-tab="accessory">💍 장신구</button>
-          <button class="codex-tab-btn" data-tab="material">🪵 재료 (Materials)</button>
-          <button class="codex-tab-btn" data-tab="consumable">🧪 소비품 (Consumables)</button>
+          <button class="codex-tab-btn" data-tab="material">🪵 재료</button>
+          <button class="codex-tab-btn" data-tab="consumable">🧪 소비품</button>
         </div>
 
         <!-- Item Cards Grid -->
@@ -2821,13 +2821,13 @@
         </div>
 
         <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.6; word-break: keep-all; margin-bottom: 10px;">
-          교감선생님이 학교의 3대 덕목(지혜, 품성, 체력)을 행동으로 증명한 학생에게 <b>[💍 장신구 2 슬롯 해금 특별 인가]</b>를 수여합니다.
+          교감선생님이 학교의 3대 덕목(지혜, 품성, 체력)을 행동으로 증명한 학생에게 <b>[💍 장신구 2번째 칸 개방 특별 인가]</b>를 수여합니다.
           <br><span style="font-size: 11.5px; color: #94a3b8;">(※ 1차 타임캡슐 퀘스트 완료 후 각 장소를 방문하여 3대 덕목을 증명해야 합니다.)</span>
         </div>
 
         <!-- 2차 최종 보상 요약 -->
         <div style="background: rgba(30, 41, 59, 0.6); border: 1px solid #6d28d9; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; display: flex; justify-content: space-around; font-size: 12.5px; font-weight: 700;">
-          <span style="color: #c4b5fd;">🔓 [💍 장신구 2 슬롯 영구 해금]</span>
+          <span style="color: #c4b5fd;">🔓 [💍 장신구 2번째 칸 영구 개방]</span>
           <span style="color: #a78bfa;">🌟 +300 EXP</span>
         </div>
 
@@ -2837,7 +2837,7 @@
             🎉 지·덕·체 모범 학생 인증 완료!
           </div>
           <div style="font-size: 13px; color: #f8fafc; line-height: 1.5;">
-            <b>💍 장신구 2 슬롯이 영구 해금되었습니다!</b><br>
+            <b>💍 장신구 2번째 칸이 영구 개방되었습니다!</b><br>
             <span style="font-size: 11.5px; color: #94a3b8;">(인벤토리 [I] 창에서 두 개의 장신구를 자유롭게 동시 착용할 수 있습니다.)</span>
           </div>
         </div>
@@ -2971,24 +2971,24 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=319"></script>
-  <script src="js/dialog.js?v=319"></script>
+  <script src="js/audio.js?v=325"></script>
+  <script src="js/dialog.js?v=325"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=319"></script>
-  <script src="js/engine.js?v=319"></script>
-  <script src="js/quiz.js?v=319"></script>
-  <script src="js/crafting.js?v=319"></script>
-  <script src="js/network.js?v=319"></script>
-  <script src="js/acid_rain.js?v=319"></script>
-  <script src="js/brawl_ball.js?v=319"></script>
-  <script src="js/uphill_rush.js?v=319"></script>
-  <script src="js/codex_data.js?v=319"></script>
-  <script src="js/quests_data.js?v=319"></script>
-  <script src="js/campus_map.js?v=319"></script>
-  <script src="js/weather.js?v=319"></script>
-  <script src="js/battle_mechanics.js?v=319"></script>
-  <script src="js/main.js?v=319"></script>
+  <script src="js/world.js?v=325"></script>
+  <script src="js/engine.js?v=325"></script>
+  <script src="js/quiz.js?v=325"></script>
+  <script src="js/crafting.js?v=325"></script>
+  <script src="js/network.js?v=325"></script>
+  <script src="js/acid_rain.js?v=325"></script>
+  <script src="js/brawl_ball.js?v=325"></script>
+  <script src="js/uphill_rush.js?v=325"></script>
+  <script src="js/codex_data.js?v=325"></script>
+  <script src="js/quests_data.js?v=325"></script>
+  <script src="js/campus_map.js?v=325"></script>
+  <script src="js/weather.js?v=325"></script>
+  <script src="js/battle_mechanics.js?v=325"></script>
+  <script src="js/main.js?v=325"></script>
 
 </body>
 </html>

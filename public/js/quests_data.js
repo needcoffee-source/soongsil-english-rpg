@@ -12,7 +12,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '6층 교무실',
     progressHint: '1-1 교실 교탁과 6층 탕비실 안쪽을 조사하세요.',
     teacherAvatar: '👨‍🏫',
-    category: '⭐ 입문 퀘스트 (Introductory Quest)',
+    category: '⭐ 입문 퀘스트',
     title: '[3학년 영어] Joshua 선생님의 특별 지령: 흩어진 단어장',
     story: `Hello, student! 나는 3학년 영어를 가르치고 있는 Joshua 선생님이란다. 👨‍🏫
 
@@ -64,7 +64,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '6층 교무실',
     progressHint: '1-3 컴퓨터실 산성비 1,000점 & 교무실 인쇄실 교재를 찾으세요.',
     teacherAvatar: '👨‍🏫',
-    category: '🏛️ 사회 탐구 퀘스트 (Social Studies Quest)',
+    category: '🏛️ 사회 탐구 퀘스트',
     title: '[사회] 옥촣한 선생님의 특별 과제: 숭실 사회 탐구',
     cleanupItem: 'item_okchohan_textbook',
     story: `반갑다! 숭실중학교에서 사회를 가르치는 옥촣한 선생님이란다. 👨‍🏫
@@ -118,7 +118,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '6층 교무실',
     progressHint: '노란 개나리 꽃잎 3송이 & 운동장 스탠드 파란 벤치의 스케치북을 찾으세요.',
     teacherAvatar: '🎨',
-    category: '🎨 숭실 예술 프로젝트 (Fine Arts Quest)',
+    category: '🎨 숭실 예술 프로젝트',
     title: '[미술] 김진믜 선생님의 예술 프로젝트: 숭실의 색채',
     cleanupItem: 'item_kimmijin_sketchbook',
     story: `반갑다! 숭실중학교에서 미술을 가르치는 김진믜 선생님이란다. 🎨
@@ -176,7 +176,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '6층 교무실',
     progressHint: '1-3 컴퓨터실 메인 서버 점검 & 1-2 교실 구석의 USB를 찾으세요.',
     teacherAvatar: '💻',
-    category: '💻 숭실 정보·알고리즘 프로젝트 (Informatics Quest)',
+    category: '💻 숭실 정보·알고리즘 프로젝트',
     title: '[정보] 요션유 선생님의 알고리즘 과제: 디지털 숭실',
     cleanupItem: 'item_yosunyu_usb',
     story: `반갑다! 숭실중학교에서 정보를 가르치는 요션유 선생님이란다. 💻
@@ -231,7 +231,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '6층 교무실',
     progressHint: '5층 진로상담실 안내서를 챙겨 6층 복도 동쪽 창가의 고민 학생에게 전달하세요.',
     teacherAvatar: '🌟',
-    category: '🌟 숭실 진로·적성 멘토링 프로젝트 (Career Quest)',
+    category: '🌟 숭실 진로·적성 멘토링 프로젝트',
     title: '[진로] 귐즨숑 선생님의 진로 격려: 빛나는 재능의 씨앗',
     cleanupItem: 'item_career_guidebook',
     story: `안녕! 숭실의 미래를 밝혀줄 친구구나. 여기까지 찾아와 주어 고맙단다.
@@ -279,7 +279,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '2층 도서관',
     progressHint: '운동장 스탠드·6층 교무실·숭실역사관에서 분실도서 3권을 회수하세요.',
     teacherAvatar: '👩‍🏫',
-    category: '📚 도서관 특별 의뢰 (Library Quest)',
+    category: '📚 도서관 특별 의뢰',
     title: '[도서관] 사서 선생님의 긴급 의뢰: 흩어진 3권의 도서 회수',
     story: `안녕, 학생! 2층 도서관에 온 것을 환영한단다. 📚
 
@@ -340,8 +340,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '2층 도서관',
     progressHint: '도서관 역사·사회 서가(단서 1) → 숭실역사관(단서 2 🎧) → 운동장 타임캡슐 앞(단서 3) 조사 후 사서 선생님께 주인공을 지목하세요.',
     teacherAvatar: '💌',
-    category: '💌 미스터리 사건 B (Lv.8+)',
-    title: '[미스터리 B] 도서관 자정의 암호 편지',
+    category: '💌 도서관 미스터리 의뢰',
+    title: '도서관 자정의 암호 편지',
     story: `어머, 학생! 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 남기고 갔어요! 💌
 
 보낸 사람 이름이 지워져 있는데, 후배들을 위한 비밀 선물을 숨겨두었다고 적혀 있네요!
@@ -360,7 +360,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     completeStory: `어머나! 편지의 주인공이 오래전 숭실을 졸업한 [🎓 졸업생 선배]였다니 정말 감동이에요! 💖
 공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 다녀가셨군요!
 
-따뜻한 진실을 밝혀준 명탐정 학생에게 4티어 유산 제작 재료와 보상을 선물할게요!`,
+따뜻한 진실을 밝혀준 명탐정 학생에게 귀한 유산 제작 재료와 보상을 선물할게요!`,
     doneStory: `졸업생 선배가 남긴 따뜻한 응원 편지는 도서관 명예의 서가에 소중히 간직해 두었답니다! 💌✨`,
     objectives: [
       {
@@ -447,7 +447,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     completeStory: `와! 정말 대단해요, 학생! 🎉
 
 학생들이 자리에 조용히 앉아 친구들과 배려하며 맛있게 식사하고 있어요!
-우리 숭실 급식실의 평화와 질서를 되찾아 준 훌륭한 학생에게, 영양교사가 특별히 준비한 최고급 5티어 제작 재료와 보상을 선물할게요!`,
+우리 숭실 급식실의 평화와 질서를 되찾아 준 훌륭한 학생에게, 영양교사가 특별히 준비한 최고급 장비 제작 재료와 보상을 선물할게요!`,
     doneStory: `학생 덕분에 우리 숭실 급식실이 전교에서 가장 질서 있고 모범적인 식당이 되었답니다! 👍`,
     objectives: [
       {
@@ -475,8 +475,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '학생 급식실',
     progressHint: '급식 배부대(단서 1) → 운동장 매점 앞(단서 2 🎧) → 7층 복도(단서 3) 조사 후 급식지도 선생님께 범인을 지목하세요.',
     teacherAvatar: '🕵️',
-    category: '🔍 미스터리 사건 A (Lv.10+)',
-    title: '[미스터리 A] 사라진 오늘의 특식 메뉴표',
+    category: '🔍 급식실 미스터리 의뢰',
+    title: '사라진 오늘의 특식 메뉴표',
     story: `큰일이에요, 학생! 점심시간 직전인데 '오늘의 특식(수제 돈까스) 메뉴표'가 통째로 사라졌어요! 😱
 
 누군가 특식 냄새를 맡고 메뉴표를 물고 달아난 것 같아요!
@@ -534,9 +534,9 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '3층 보건실',
     progressHint: '보건실 캐비닛·2층 도서관 자연과학 서가·향긋한 허브 5개를 모으세요.',
     teacherAvatar: '🩺',
-    category: '🩺 장편 모험 제1막 (Lv.11)',
-    title: '[장편 1막] 보건실 긴급 처방: 사라진 활력의 비약',
-    story: `어서 오렴, Lv.11 이상의 든든한 숭실 탐험가여! 🩺✨
+    category: '🩺 3층 특별 모험',
+    title: '보건실 긴급 처방: 사라진 활력의 비약',
+    story: `어서 오렴, 든든하게 성장한 숭실 탐험가여! 🩺✨
 
 사실 최근 수행평가와 시험 시즌이 겹치며 교내 학생들 사이에 원인 모를 '무기력 졸음 바이러스' 징후가 번지고 있단다.
 임시 처방이 아니라 몸과 마음의 활력을 되살릴 특제 비약을 만들어야 하는데, 3가지 핵심 준비물이 학교 곳곳에 흩어져 있어!
@@ -558,7 +558,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
 덕분에 신체 활력 비약의 기본 토대가 완성되었단다!
 하지만... 진짜 원인은 단순한 피로가 아니라 시험 압박에 지친 학생들의 '마음' 속에 있는 것 같아.
 
-복도 맞은편 🕊️ [3층 Wee클래스 전문상담 선생님]께 가서 이 진단서를 전하고 [장편 2막] 모험을 이어가 주렴!`,
+복도 맞은편 🕊️ [3층 Wee클래스 전문상담 선생님]께 가서 이 진단서를 전하고 이어지는 모험을 함께해 주렴!`,
     doneStory: `네가 찾아낸 조제법 덕분에 학생들의 건강 수치가 쑥쑥 올라가고 있단다! 🩺
 언제든 체력이 떨어지면 보건실 회복 침대에서 100% 쉬어가렴!`,
     objectives: [
@@ -602,8 +602,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '3층 Wee클래스',
     progressHint: 'Wee클래스 우체통·체육관 창고·체육관 방송실 콘솔을 차례로 확인하세요.',
     teacherAvatar: '🕊️',
-    category: '🕊️ 장편 모험 제2막 (Lv.12)',
-    title: '[장편 2막] Wee클래스의 비밀 쪽지와 체육관의 신호',
+    category: '🕊️ 3층 특별 모험',
+    title: 'Wee클래스의 비밀 쪽지와 체육관의 신호',
     story: `보건 선생님 소개로 왔구나! 정말 반갑단다. 🕊️💖
 
 보건실에서 물리적 피로를 막아주었지만, 오늘 아침 Wee클래스 익명 우체통에서 마음이 꺾여버린 친구의 찢어진 비밀 편지 조각을 발견했어.
@@ -624,7 +624,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     completeStory: `해냈구나! 체육관 창고 깊숙한 곳의 잃어버린 꿈과, 방송실의 희망 주파수까지 모두 복구했어! 🎉🕊️
 
 이제 마지막 피날레 단계만 남았단다.
-보건 선생님의 신체 활력 비약과 우리 Wee클래스의 희망 스피치를 전교생에게 울려 퍼지게 할 [장편 완결 3막] 준비가 되었니?`,
+보건 선생님의 신체 활력 비약과 우리 Wee클래스의 희망 스피치를 전교생에게 울려 퍼지게 할 마지막 여정을 시작할 준비가 되었니?`,
     doneStory: `자네가 되살려 놓은 체육관 방송실의 주파수에서 지금도 잔잔한 희망의 음률이 흐르고 있단다! 🎛️✨`,
     objectives: [
       {
@@ -663,17 +663,17 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '3층 Wee클래스',
     progressHint: '3층 보건 선생님 인증 → 체육관 강연 무대 스피치 → Wee클래스 허브차 다과 순으로 진행하세요.',
     teacherAvatar: '💖',
-    category: '💖 장편 모험 완결 3막 (Lv.12)',
-    title: '[장편 완결 3막] 희망의 종소리: 몸과 마음의 공명',
-    story: `드디어 장편 모험의 대단원, 제3막 피날레(Lv.12 이상)란다! 💖🌟
+    category: '💖 3층 특별 모험 완결',
+    title: '희망의 종소리: 몸과 마음의 공명',
+    story: `드디어 보건실과 Wee클래스가 함께하는 대모험의 마지막 여정이란다! 💖🌟
 
 보건 선생님의 활력 비약과 우리가 복구한 체육관 방송 시스템을 하나로 연결해, 학교 전체에 희망의 종소리를 울려 퍼지게 할 시간이야!
 
-1. 🩺 3층 보건실 [보건 선생님]께 1·2막 결과를 보고하고 [합동 치유 비약 결정] 인증받기
+1. 🩺 3층 보건실 [보건 선생님]께 그동안의 결과를 보고하고 [합동 치유 비약 결정] 인증받기
 2. 🎤 체육관 [강연 무대] 단상에 올라 전교생에게 희망의 영어 스피치 선포하기
 3. 🫖 3층 Wee클래스 [따뜻한 캐모마일 허브차 테이블]에서 평온의 다과 의식 마치기
 
-모두 마치고 돌아오면 5티어 최고급 장비 제작에 쓰이는 [✨ 특수 강화 스텐 조각 x2]와 [🍱 정제된 영양의 정수 x4], 그리고 경험치·골드 보상을 수여하마!`,
+모두 마치고 돌아오면 최고급 불멸 장비 제작에 쓰이는 [✨ 특수 강화 스텐 조각 x2]와 [🍱 정제된 영양의 정수 x4], 그리고 경험치·골드 보상을 수여하마!`,
     inProgressStory: `희망의 종소리 대작전이 한창 진행 중이란다! 💖
 
 1. 🩺 3층 보건실 [보건 선생님]과 대화해 합동 치유 인증받기
@@ -686,7 +686,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
 체육관 강연 무대에서 울려 퍼진 너의 희망 스피치가 숭실중학교 온 교정과 학생들의 마음에 따뜻하게 스며들었단다!
 몸의 건강(보건실)과 마음의 평온(Wee클래스)이 완벽하게 공명하는 순간이야!
 
-약속대로 5티어 제작 핵심 재료 [✨ 특수 강화 스텐 조각 x2], [🍱 정제된 영양의 정수 x4], 그리고 골드·경험치를 선물하마!`,
+약속대로 최고급 장비 제작 핵심 재료 [✨ 특수 강화 스텐 조각 x2], [🍱 정제된 영양의 정수 x4], 그리고 골드·경험치를 선물하마!`,
     doneStory: `너 덕분에 숭실중학교 온 교정에 따뜻한 희망의 울림이 이어지고 있단다!
 언제든 지치거나 따뜻한 차가 생각날 때면 보건실과 Wee클래스에 편히 놀러 오렴! 💖`,
     objectives: [
@@ -712,14 +712,14 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     rewards: [
       { type: 'exp', amount: 300, label: '🌟 300 EXP (경험치)' },
       { type: 'gold', amount: 200, label: '🪙 200 G (골드)' },
-      { type: 'item', itemKey: 'item_stainless_shard', itemName: '특수 강화 스텐 조각', count: 2, icon: '✨', meta: { type: 'material', effect: '5티어 불멸의 열정 장비 제작 핵심 재료' }, label: '✨ 특수 강화 스텐 조각 x2 (5티어 재료)' },
-      { type: 'item', itemKey: 'item_nutrition_essence', itemName: '정제된 영양의 정수', count: 4, icon: '🍱', meta: { type: 'material', effect: '5티어 최고급 장비 제작 필수 재료' }, label: '🍱 정제된 영양의 정수 x4 (5티어 재료)' }
+      { type: 'item', itemKey: 'item_stainless_shard', itemName: '특수 강화 스텐 조각', count: 2, icon: '✨', meta: { type: 'material', effect: '5티어 불멸의 열정 장비 제작 핵심 재료' }, label: '✨ 특수 강화 스텐 조각 x2' },
+      { type: 'item', itemKey: 'item_nutrition_essence', itemName: '정제된 영양의 정수', count: 4, icon: '🍱', meta: { type: 'material', effect: '5티어 최고급 장비 제작 필수 재료' }, label: '🍱 정제된 영양의 정수 x4' }
     ]
   },
   'quest_pe_errand': {
     id: 'quest_pe_errand',
     teacherId: 'npc_teacher_pe_grade2',
-    teacherName: '리졍놤(2학년 체육)',
+    teacherName: '리졍놤 선생님',
     teacherRole: '2학년 체육',
     teacherAvatar: '👨‍🏫',
     teacherSeat: '체육관 무대',
@@ -727,8 +727,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '6층 교무실 20번 자리에서 🔑 [2학년 체육관 열쇠]를 찾아 체육관 무대로 전해드리세요.',
     minLevel: 12,
     cleanupItem: 'item_gym_key',
-    title: '🔑 체육선생님의 심부름 (Gym Key Delivery)',
-    story: '교무실 20번 자리(2학년 체육선생님 자리)에 선생님이 깜빡하고 두고 가신 체육관 열쇠를 발견했다!\n이 열쇠로 체육관 문을 열고 들어가, 체육관 안쪽 강연 무대 위에 계신 리졍놤(2학년 체육) 선생님께 직접 열쇠를 전해드리자!',
+    title: '🔑 체육선생님의 심부름',
+    story: '교무실 20번 자리(2학년 체육선생님 자리)에 선생님이 깜빡하고 두고 가신 체육관 열쇠를 발견했다!\n이 열쇠로 체육관 문을 열고 들어가, 체육관 안쪽 강연 무대 위에 계신 리졍놤 선생님께 직접 열쇠를 전해드리자!',
     inProgressStory: '아직 [🔑 2학년 체육관 열쇠]를 찾지 못했더구나! 6층 교무실 20번 자리에서 열쇠를 챙겨 체육관 안쪽 강연 무대로 가져오렴!',
     completeStory: '오오! 교무실 20번 자리에 두고 온 열쇠를 챙겨와 주었구나! 정말 고맙다!\n약속한 심부름 보상으로 [🪙 100 G]와 [🧪 초소형 경험치 물약 3개]를 주마!',
     doneStory: '네가 열쇠를 전해준 덕분에 체육관 문을 열 수 있었단다. 고맙다!',
@@ -748,7 +748,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   'quest_pe_court_clear': {
     id: 'quest_pe_court_clear',
     teacherId: 'npc_teacher_pe_grade2',
-    teacherName: '리졍놤(2학년 체육)',
+    teacherName: '리졍놤 선생님',
     teacherRole: '2학년 체육',
     teacherAvatar: '👨‍🏫',
     teacherSeat: '체육관 무대',
@@ -777,7 +777,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   'quest_jawsdong_cleanup': {
     id: 'quest_jawsdong_cleanup',
     teacherId: 'npc_teacher_pe_grade3',
-    teacherName: '죠스동(3학년 체육)',
+    teacherName: '죠스동 선생님',
     teacherRole: '3학년 체육',
     teacherAvatar: '👨‍🏫',
     teacherSeat: '체육관 창고',

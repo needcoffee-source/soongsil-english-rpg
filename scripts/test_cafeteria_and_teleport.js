@@ -228,7 +228,7 @@ app.playerData.equipment.weapon = { item: 'equip_heritage_blade' };
 
 check = app.is1897HeritageSetEquipped(true);
 assert.strictEqual(check.isComplete, true, '1897 3-piece blade set (without boots) should be complete');
-assert.strictEqual(check.weaponName, '1897 숭실 헤리티지 블레이드');
+assert.strictEqual(check.weaponName, '1897 숭실 헤리티지 소드');
 
 // Interact with safe with 1897 3-piece blade set
 app.handleCafeteriaKeySafeInteraction();

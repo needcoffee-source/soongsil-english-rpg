@@ -481,7 +481,7 @@ class GameEngine {
       return WORLD_DATA.PLAYGROUND_WIDTH || 90;
     }
     if (this.player && this.player.room === 'playground_gym') {
-      return WORLD_DATA.GYM_PLAZA_WIDTH || 56;
+      return WORLD_DATA.GYM_PLAZA_WIDTH || 76;
     }
     if (this.player && this.player.room === 'hallway') {
       if (this.player.floor === 2) {
@@ -528,7 +528,7 @@ class GameEngine {
       return WORLD_DATA.PLAYGROUND_HEIGHT || 54;
     }
     if (this.player && this.player.room === 'playground_gym') {
-      return WORLD_DATA.GYM_PLAZA_HEIGHT || 36;
+      return WORLD_DATA.GYM_PLAZA_HEIGHT || 50;
     }
     if (this.player && this.player.room === 'room_staff_office') {
       return WORLD_DATA.STAFF_OFFICE_HEIGHT || 26;
@@ -619,32 +619,57 @@ class GameEngine {
     }
 
     if (this.player.room === 'playground_gym') {
-      // East gate opening to playground (tileX >= curMapWidth - 3, tileY between 28 and 32) is passable
-      const curW = curMapWidth;
-      if (tileX >= curW - 3 && tileY >= 28 && tileY <= 32) return false;
+      const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
       // Outer boundaries
       if (tileX < 1 || tileX >= curMapWidth) return true;
       if (tileY < 1 || tileY >= curMapHeight - 1) return true;
+
+      // Upper Hilltop Expansion Zone (ty 1..13): 100주년 기념관 분기점 · 등산로 · 숭실고 앞길 · 별관 · 4층 연결통로
+      if (tileY < yOff) {
+        if (tileX >= 49) {
+          if (tileX >= 72) return true; // Locked 숭실중 4층 doorway & right end
+          if (tileX >= 69 && tileY >= 2 && tileY <= 10) return false; // Walkable NE connector up to 4F Lock
+          if (tileX >= 53 && tileY <= 6) return true; // East brick campus annex building
+          if (tileX >= 49 && tileX <= 52 && tileY <= 6) return true; // Widened 숭실고 east wing
+          if (tileY < 7 || tileY > 10) return true; // South glass overlook railing (ty >= 11)
+          return false;
+        }
+        if (tileX <= 2 && tileY >= 9 && tileY <= 13) return true; // Enlarged traffic island & -45° SW 3층 bollards
+        if (tileX <= 2 && tileY >= 6 && tileY <= 8) return true; // Straight 100주년 기념관 bollards
+        if (tileX <= 1) return true;
+        if (tileX >= 9 && tileY >= 11) return true; // South scenic overlook railing & cliff
+        if (tileX <= 4 && tileY <= 5) return true; // Compact left granite retaining wall
+        if (tileX >= 5 && tileX <= 10 && tileY <= 5) return true; // 등산로 (준비 중)
+        if (tileX >= 11 && tileX <= 48 && tileY <= 6) return true; // Widened 숭실고 (Lock)
+        return false;
+      }
+
+      // Lower Playable Gym & Parking Plaza Zone (ty 14..49, localY = ty - 14)
+      const localY = tileY - yOff;
+      // East gate opening to playground (tx 53..56, localY 28..32) is passable
+      if (tileX >= 53 && tileX <= 56 && localY >= 28 && localY <= 32) return false;
+      // Right boundary of lower gym plaza (separating playable plaza from east lower playground vista)
+      if (tileX >= 56) return true;
       // Left Hillside retaining wall (tx <= 1)
       if (tileX <= 1) return true;
-      // Gym Building North Wall (tx >= 9, ty <= 10)
-      // Entrance portico is passable between EV Charger & School Bus at tx 45..48, ty >= 9
-      if (tileX >= 9 && tileY <= 10) {
-        if (tileX >= 45 && tileX <= 48 && tileY >= 9) return false;
+      // Gym Building North Wall (tx >= 9, localY <= 10)
+      // Entrance portico is passable between EV Charger & School Bus at tx 45..48, localY >= 9
+      if (tileX >= 9 && localY <= 10) {
+        if (tileX >= 45 && tileX <= 48 && localY >= 9) return false;
         return true;
       }
       // Granite Columns flanking the entrance
-      if ((tileX === 42 || tileX === 51) && (tileY === 9 || tileY === 10)) {
+      if ((tileX === 42 || tileX === 51) && (localY === 9 || localY === 10)) {
         return true;
       }
-      // Vertical School Bus pushed tight against the right wall (tx: 52..54, ty: 13..19)
-      if (tileX >= 52 && tileX <= 54 && tileY >= 13 && tileY <= 19) return true;
-      // Parking bays cars (tx: 11..40, ty: 13..18)
-      if (tileX >= 11 && tileX <= 40 && tileY >= 13 && tileY <= 18) return true;
-      // Main gate barrier post at start of uphill road (tx: 7..8, ty: 31..33)
-      if ((tileX === 7 || tileX === 8) && tileY >= 31 && tileY <= 33) return true;
-      // Guard teacher beside main gate (tx: 10, ty: 33)
-      if (tileX === 10 && tileY === 33) return true;
+      // Vertical School Bus pushed tight against the right wall (tx: 52..54, localY: 13..19)
+      if (tileX >= 52 && tileX <= 54 && localY >= 13 && localY <= 19) return true;
+      // Parking bays cars (tx: 11..40, localY: 13..18)
+      if (tileX >= 11 && tileX <= 40 && localY >= 13 && localY <= 18) return true;
+      // Main gate barrier post at start of uphill road (tx: 7..8, localY: 31..33)
+      if ((tileX === 7 || tileX === 8) && localY >= 31 && localY <= 33) return true;
+      // Guard teacher beside main gate (tx: 10, localY: 33)
+      if (tileX === 10 && localY === 33) return true;
       return false;
     }
     if (this.player.room === 'hallway') {
@@ -890,15 +915,16 @@ class GameEngine {
         }
 
         // 0.3s fade warp to Gym Plaza
+        const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
         this.triggerFadeWarp(() => {
-          this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, 30 * 32);
+          this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, (30 + gymYOff) * 32);
         });
         return;
       }
     } else if (this.player.room === 'playground_gym') {
-      const curW = this.getMapWidth();
-      // Stepping on east exit gate leading back to soccer field (tx >= curW - 3, ty around 30)
-      if (tileX >= curW - 3 && Math.abs(tileY - 30) <= 2) {
+      const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
+      // Stepping on east exit gate leading back to soccer field (tx 53..56, ty around 30 + yOff)
+      if (tileX >= 53 && tileX <= 56 && Math.abs(tileY - (30 + gymYOff)) <= 2) {
         this.triggerFadeWarp(() => {
           this.warpToRoom('playground', '숭실 운동장', 4 * 32, 48 * 32);
         });
@@ -948,7 +974,7 @@ class GameEngine {
       const r = f5 && f5.rooms ? f5.rooms.find(rm => rm.id === 'room_career') : null;
       const rx = r ? r.doorX * 32 : 13 * 32;
       const ry = r ? (r.doorY + 2) * 32 : 7 * 32;
-      this.warpToRoom('hallway', f5 ? f5.name : '5층 복도 (진로 & 선배 구역)', rx, ry);
+      this.warpToRoom('hallway', f5 ? f5.name : '5층 복도', rx, ry);
       return;
     }
     if (this.player.room === 'room_cafeteria') {
@@ -956,7 +982,8 @@ class GameEngine {
       return;
     }
     if (this.player.room === 'room_gym') {
-      this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 46.5 * 32, 12 * 32);
+      const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
+      this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 46.5 * 32, (12 + gymYOff) * 32);
       return;
     }
     if (this.player.room === 'room_history') {
@@ -965,7 +992,7 @@ class GameEngine {
       return;
     }
     if (this.player.room === 'room_secret_history') {
-      this.warpToRoom('room_history', '🏛️ 숭실역사관 (History Hall)', 2 * 32, 10 * 32);
+      this.warpToRoom('room_history', '🏛️ 숭실역사관', 2 * 32, 10 * 32);
       return;
     }
     if (this.player.room === 'room_staff_office') {
@@ -982,14 +1009,14 @@ class GameEngine {
       }
       const rx = r ? (r.doorX + 1) * 32 : 13 * 32;
       const ry = r ? (r.doorY + 2) * 32 : 7 * 32;
-      this.warpToRoom('hallway', f6 ? f6.name : '6층 복도 (교무실 & 2학년 구역)', rx, ry);
+      this.warpToRoom('hallway', f6 ? f6.name : '6층 복도', rx, ry);
       return;
     }
     const floorData = WORLD_DATA.floors[this.player.floor] || WORLD_DATA.floors[7];
     const currentRoomInfo = floorData && floorData.rooms ? floorData.rooms.find(r => r.id === this.player.room) : null;
     const returnX = currentRoomInfo ? currentRoomInfo.doorX * 32 : 15 * 32;
     const returnY = currentRoomInfo ? (currentRoomInfo.doorY + 2) * 32 : 10 * 32;
-    this.warpToRoom('hallway', floorData ? floorData.name : '7층 복도 (1학년 구역)', returnX, returnY);
+    this.warpToRoom('hallway', floorData ? floorData.name : '7층 복도', returnX, returnY);
   }
 
   warpToRoom(roomId, roomName, x, y) {
@@ -1088,10 +1115,11 @@ class GameEngine {
         this.player.x = 74 * 32; // 인조잔디 풋살장 센터
         this.player.y = 40 * 32;
       } else if (room === 'playground_gym') {
+        const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
         this.player.room = 'playground_gym';
         this.player.roomName = '🏛️ 숭실 체육관 & 주차장';
         this.player.x = 50 * 32;
-        this.player.y = 30 * 32;
+        this.player.y = (30 + gymYOff) * 32;
       } else if (room === 'playground') {
         this.player.room = 'playground';
         this.player.roomName = '숭실 운동장';
@@ -1102,11 +1130,11 @@ class GameEngine {
         if (this.player.floor === 2) {
           this.player.x = 16 * 32;
           this.player.y = 5 * 32;
-          this.player.roomName = WORLD_DATA.floors[2] ? WORLD_DATA.floors[2].name : '2층 도서관 (독립 전용층)';
+          this.player.roomName = WORLD_DATA.floors[2] ? WORLD_DATA.floors[2].name : '2층 도서관';
         } else if (this.player.floor === 3) {
           this.player.x = 25 * 32;
           this.player.y = 6 * 32;
-          this.player.roomName = WORLD_DATA.floors[3] ? WORLD_DATA.floors[3].name : '3층 복도 (보건실 & Wee클래스)';
+          this.player.roomName = WORLD_DATA.floors[3] ? WORLD_DATA.floors[3].name : '3층 복도';
         } else {
           this.player.x = 15 * 32;
           this.player.y = 10 * 32;
@@ -1117,13 +1145,13 @@ class GameEngine {
         this.player.room = 'room_health';
         this.player.x = 10 * 32;
         this.player.y = 15 * 32;
-        this.player.roomName = '🏥 보건실 (Health Care)';
+        this.player.roomName = '🏥 보건실';
       } else if (room === 'room_wee') {
         this.player.floor = 3;
         this.player.room = 'room_wee';
         this.player.x = 10 * 32;
         this.player.y = 15 * 32;
-        this.player.roomName = '🕊️ Wee클래스 (상담실)';
+        this.player.roomName = '🕊️ Wee클래스';
       } else if (room === 'room_career') {
         this.player.floor = 5;
         this.player.room = 'room_career';
@@ -1159,7 +1187,7 @@ class GameEngine {
         this.player.room = 'room_secret_history';
         this.player.x = 8 * 32;
         this.player.y = 14 * 32;
-        this.player.roomName = '🗝️ 역사관 비밀의 방 (Secret Archive)';
+        this.player.roomName = '🗝️ 숭실 비밀의 서고';
       } else {
         this.player.room = room || 'room_701';
         this.player.x = 15 * 32;
@@ -1208,13 +1236,13 @@ class GameEngine {
               : null;
             let prompt = `대화하기 (${npc.name})`;
             if (qStatus === 'locked') {
-              prompt = `🔒 의뢰 잠김 (레벨 부족) (SPACE)`;
+              prompt = `🔒 의뢰 잠김 · 레벨 부족`;
             } else if (qStatus === 'available') {
-              prompt = `📜 퀘스트 수락 (SPACE) [ ! ]`;
+              prompt = `📜 퀘스트 수락 [ ! ]`;
             } else if (qStatus === 'in_progress') {
-              prompt = `📋 퀘스트 진행 확인 (SPACE) [ ? ]`;
+              prompt = `📋 퀘스트 진행 확인 [ ? ]`;
             } else if (qStatus === 'completed') {
-              prompt = `🎉 퀘스트 완료 & 보상 수령 (SPACE) [ ? ]`;
+              prompt = `🎉 퀘스트 완료 & 보상 수령 [ ? ]`;
             }
             const interactRadius = (npc.questId ? 75 : 64);
             if (dist < interactRadius && dist < minDist) {
@@ -1247,7 +1275,7 @@ class GameEngine {
                   type: obj.type,
                   data: obj,
                   name: (this.player && this.player.isTeacher) ? `${goal.name} (${prog})` : goal.name,
-                  prompt: '물 주기 (SPACE) 💧'
+                  prompt: '물 주기 💧'
                 };
               } else {
                 closest = { type: obj.type, data: obj, name: obj.name, prompt: obj.prompt };
@@ -1304,7 +1332,26 @@ class GameEngine {
       }
     } else if (this.player.room === 'playground_gym') {
       const gymData = WORLD_DATA.playground_gym;
+      const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
       if (gymData) {
+        // 0. Upper Hilltop Locked Entrances (5 spots — clean SPACE prompt, zero floating map labels!)
+        if (Array.isArray(gymData.hilltopLocks)) {
+          for (const lockSpot of gymData.hilltopLocks) {
+            const lDist = Math.hypot(lockSpot.x * 32 - this.player.x, lockSpot.y * 32 - this.player.y);
+            if (lDist < 76 && lDist < minDist) {
+              closest = {
+                type: 'hilltop_lock',
+                id: lockSpot.id,
+                icon: lockSpot.icon || '🔒',
+                name: lockSpot.name,
+                prompt: lockSpot.prompt,
+                dialogTitle: lockSpot.dialogTitle,
+                dialogBody: lockSpot.dialogBody
+              };
+              minDist = lDist;
+            }
+          }
+        }
         // 1. Exit gate back to playground
         if (gymData.exitGate) {
           const egDist = Math.hypot(gymData.exitGate.x * 32 - this.player.x, gymData.exitGate.y * 32 - this.player.y);
@@ -1332,7 +1379,7 @@ class GameEngine {
         // 3. School bus (이스터에그: 평상시 안내 프롬프트 숨김 처리 - 버스 외곽 거리 계산)
         if (gymData.schoolBus) {
           const sbDx = Math.max(0, Math.abs(this.player.x - 53.3 * 32) - 1.3 * 32);
-          const sbDy = Math.max(0, Math.abs(this.player.y - 15.75 * 32) - 2.75 * 32);
+          const sbDy = Math.max(0, Math.abs(this.player.y - (15.75 + yOff) * 32) - 2.75 * 32);
           const sbDist = Math.hypot(sbDx, sbDy);
           if (sbDist < 48 && sbDist < minDist) {
             closest = {
@@ -1347,7 +1394,7 @@ class GameEngine {
         // 4. EV charger (이스터에그: 평상시 안내 프롬프트 숨김 처리 - 충전 베이 6 외곽 거리 계산)
         if (gymData.evCharger) {
           const evDx = Math.max(0, Math.abs(this.player.x - 38.8 * 32) - 1.8 * 32);
-          const evDy = Math.max(0, Math.abs(this.player.y - 15.5 * 32) - 2.8 * 32);
+          const evDy = Math.max(0, Math.abs(this.player.y - (15.5 + yOff) * 32) - 2.8 * 32);
           const evDist = Math.hypot(evDx, evDy);
           if (evDist < 48 && evDist < minDist) {
             closest = {
@@ -1365,7 +1412,7 @@ class GameEngine {
           let closestCarDist = 99999;
           for (const cx of carBayXs) {
             const carDx = Math.max(0, Math.abs(this.player.x - cx * 32) - 1.3 * 32);
-            const carDy = Math.max(0, Math.abs(this.player.y - 16.0 * 32) - 2.5 * 32);
+            const carDy = Math.max(0, Math.abs(this.player.y - (16.0 + yOff) * 32) - 2.5 * 32);
             const cDist = Math.hypot(carDx, carDy);
             if (cDist < closestCarDist) closestCarDist = cDist;
           }
@@ -1386,7 +1433,7 @@ class GameEngine {
             closest = {
               type: 'gym_pe_teacher',
               name: gymData.peTeacher.name || '👨‍🏫 숭실고 체육선생님',
-              prompt: gymData.peTeacher.prompt || '체력 단련 도전하기 (SPACE)'
+              prompt: gymData.peTeacher.prompt || '체력 단련 도전하기'
             };
             minDist = peDist;
           }
@@ -1398,7 +1445,7 @@ class GameEngine {
             closest = {
               type: 'gym_guard_teacher',
               name: gymData.guardTeacher.name || '👮 배움터 지킴이 선생님',
-              prompt: gymData.guardTeacher.prompt || '언덕길 오르기 (SPACE)'
+              prompt: gymData.guardTeacher.prompt || '언덕길 오르기'
             };
             minDist = gDist;
           }
@@ -1411,7 +1458,7 @@ class GameEngine {
               type: 'quest_lost_gym_ball',
               data: gymData.lostGymBall,
               name: gymData.lostGymBall.name || '🏀 분실된 수업용 농구공',
-              prompt: gymData.lostGymBall.prompt || '분실된 수업용 농구공 회수하기 (SPACE)'
+              prompt: gymData.lostGymBall.prompt || '분실된 수업용 농구공 회수하기'
             };
             minDist = lbDist;
           }
@@ -1446,7 +1493,7 @@ class GameEngine {
               type: 'gym_gate',
               data: pg.gymGate,
               name: pg.gymGate.name || '🚗 숭실 체육관 & 주차장 진입 게이트',
-              prompt: canEnterGymPlaza ? '체육관 & 주차장 진입 (SPACE)' : '체육관 & 주차장 게이트 (Lv.10+ 입장)'
+              prompt: canEnterGymPlaza ? '체육관 & 주차장 진입' : '체육관 & 주차장 게이트'
             };
             minDist = gDist;
           }
@@ -1461,7 +1508,7 @@ class GameEngine {
               type: 'history_hall',
               data: pg.historyHall,
               name: pg.historyHall.name || '🏛️ 숭실역사관',
-              prompt: canEnterHistory ? '🏛️ 숭실역사관 입장 (SPACE)' : '🏛️ 숭실역사관 (Lv.8+ 입장)'
+              prompt: canEnterHistory ? '🏛️ 숭실역사관 입장' : '🏛️ 숭실역사관'
             };
             minDist = hDist;
           }
@@ -1505,7 +1552,7 @@ class GameEngine {
                 type: 'quest_kimmijin_book',
                 data: pg.sketchbook,
                 name: pg.sketchbook.name || '🎨 김진믜의 풍경화 스케치북',
-                prompt: pg.sketchbook.prompt || '스케치북 회수하기 (SPACE)'
+                prompt: pg.sketchbook.prompt || '스케치북 회수하기'
               };
               minDist = sbDist;
             }
@@ -1519,7 +1566,7 @@ class GameEngine {
               type: 'time_capsule',
               data: pg.timeCapsule,
               name: pg.timeCapsule.name || '🕰️ [2004년] 선배들의 비밀 타임캡슐',
-              prompt: pg.timeCapsule.prompt || '타임캡슐 조사 (SPACE)'
+              prompt: pg.timeCapsule.prompt || '타임캡슐 조사'
             };
             minDist = tcDist;
           }
@@ -1533,7 +1580,7 @@ class GameEngine {
                 type: 'capsule_clue',
                 data: clue,
                 name: clue.name || ('📜 [단서 ' + i + '] 스탠드 쪽지'),
-                prompt: clue.prompt || '단서 쪽지 읽기 (SPACE)'
+                prompt: clue.prompt || '단서 쪽지 읽기'
               };
               minDist = clDist;
             }
@@ -1548,7 +1595,7 @@ class GameEngine {
                 type: 'quest_library_book_pg',
                 data: pg.libraryBook,
                 name: pg.libraryBook.name || '📘 [대출도서] 운동장 스탠드에 떨어진 소설책',
-                prompt: pg.libraryBook.prompt || '소설책 회수하기 (SPACE)'
+                prompt: pg.libraryBook.prompt || '소설책 회수하기'
               };
               minDist = lbDist;
             }
@@ -1563,7 +1610,7 @@ class GameEngine {
                 type: 'mystery_menu_clue2',
                 data: pg.mysteryMenuClue2,
                 name: pg.mysteryMenuClue2.name || '🎧 [단서 2] 매점 앞 목격자의 음성 메모',
-                prompt: pg.mysteryMenuClue2.prompt || '목격자 음성 단서 듣기 (SPACE)'
+                prompt: pg.mysteryMenuClue2.prompt || '목격자 음성 단서 듣기'
               };
               minDist = mcDist;
             }
@@ -1578,7 +1625,7 @@ class GameEngine {
                 type: 'mystery_letter_clue3',
                 data: pg.mysteryLetterClue3,
                 name: pg.mysteryLetterClue3.name || '✉️ [단서 3] 스탠드 타임캡슐 앞 편지 조각',
-                prompt: pg.mysteryLetterClue3.prompt || '편지 마지막 조각 조사하기 (SPACE)'
+                prompt: pg.mysteryLetterClue3.prompt || '편지 마지막 조각 조사하기'
               };
               minDist = lcDist;
             }
@@ -1594,7 +1641,7 @@ class GameEngine {
                 type: 'weather_puddle',
                 data: puddle,
                 name: '💧 반짝이는 빗물 웅덩이',
-                prompt: '웅덩이 조사하기 (SPACE)'
+                prompt: '웅덩이 조사하기'
               };
               minDist = pDist;
             }
@@ -1609,7 +1656,7 @@ class GameEngine {
           x: 18,
           y: 35,
           name: window.BOSS_CONFIG.name,
-          prompt: '보스 레이드 (SPACE)'
+          prompt: '보스 레이드'
         } : pg.boss);
         if (soccerBossObj) {
           const bDist = Math.hypot(soccerBossObj.x * 32 - this.player.x, (soccerBossObj.y + 0.5) * 32 - this.player.y);
@@ -1682,13 +1729,13 @@ class GameEngine {
             : null;
           let prompt = `대화하기 (${npc.name})`;
           if (qStatus === 'locked') {
-            prompt = `🔒 의뢰 잠김 (레벨 부족) (SPACE)`;
+            prompt = `🔒 의뢰 잠김 · 레벨 부족`;
           } else if (qStatus === 'available') {
-            prompt = `📜 퀘스트 수락 (SPACE) [ ! ]`;
+            prompt = `📜 퀘스트 수락 [ ! ]`;
           } else if (qStatus === 'in_progress') {
-            prompt = `📋 퀘스트 진행 확인 (SPACE) [ ? ]`;
+            prompt = `📋 퀘스트 진행 확인 [ ? ]`;
           } else if (qStatus === 'completed') {
-            prompt = `🎉 퀘스트 완료 & 보상 수령 (SPACE) [ ? ]`;
+            prompt = `🎉 퀘스트 완료 & 보상 수령 [ ? ]`;
           }
           const interactRadius = (npc.questId ? 75 : 64);
           if (nDist < interactRadius && nDist < minDist) {
@@ -1738,7 +1785,7 @@ class GameEngine {
               type: 'moral_desk',
               data: { ...d, seatIndex: i + 1 },
               name: `🪑 학생 의자 (${i + 1}번석)`,
-              prompt: '도덕 퀴즈 풀기 (SPACE)'
+              prompt: '도덕 퀴즈 풀기'
             };
             minDist = dist;
           }
@@ -1849,10 +1896,10 @@ class GameEngine {
           const dist = Math.hypot((item.x + 0.5) * 32 - this.player.x, (item.y + 0.5) * 32 - this.player.y);
           const maxDist = (item.type === 'cafeteria_key_safe' || item.type === 'quest_library_book_of' || item.type === 'quest_gym_key') ? 80 : 64;
           if (dist < maxDist && dist < minDist) {
-            let promptText = item.prompt || '조사하기 (SPACE)';
+            let promptText = item.prompt || '조사하기';
             if (item.type === 'door_secret_history') {
               const isUnlocked = !!(window.MainApp && window.MainApp.playerData && window.MainApp.playerData.secretHistoryRoomUnlocked);
-              promptText = isUnlocked ? '비밀의 방 들어가기 (SPACE)' : '비밀의 방 결계 봉인 해제 (SPACE)';
+              promptText = isUnlocked ? '비밀의 방 들어가기' : '비밀의 방 결계 봉인 해제';
             }
             closest = {
               type: item.type,
@@ -1871,7 +1918,7 @@ class GameEngine {
             type: 'drum_kit',
             data: cr.drumKit,
             name: cr.drumKit.name || '🥁 숭실 드럼 세트',
-            prompt: cr.drumKit.prompt || '드럼 연주하기 (SPACE)'
+            prompt: cr.drumKit.prompt || '드럼 연주하기'
           };
           minDist = drumDist;
         }
@@ -1916,7 +1963,7 @@ class GameEngine {
         if (isRaidActive) {
           const bossDist = Math.hypot(cr.boss.x * 32 - this.player.x, cr.boss.y * 32 - this.player.y);
           if (bossDist < 96 && bossDist < minDist) {
-            const bossPrompt = isGolemSolo ? '1:1 가죽 골렘 레이드 도전 (SPACE)' : (cr.boss.prompt || '보스 레이드');
+            const bossPrompt = isGolemSolo ? '1:1 가죽 골렘 레이드 도전' : (cr.boss.prompt || '보스 레이드');
             const bossObj = {
               ...cr.boss,
               name: (window.BOSS_CONFIG && window.BOSS_CONFIG.active && window.BOSS_CONFIG.name.includes('골렘'))
@@ -1948,16 +1995,16 @@ class GameEngine {
       // Exit Door Proximity
       const exitDist = Math.hypot(cr.exitDoor.x * 32 - this.player.x, cr.exitDoor.y * 32 - this.player.y);
       if (exitDist < 48 && exitDist < minDist) {
-        let exitPrompt = '복도로 나가기 (SPACE)';
+        let exitPrompt = '복도로 나가기';
         let exitName = '복도 출구';
         if (this.player.room === 'room_cafeteria' || this.player.room === 'room_history') {
-          exitPrompt = '운동장으로 나가기 (SPACE)';
+          exitPrompt = '운동장으로 나가기';
           exitName = '운동장 출구';
         } else if (this.player.room === 'room_gym') {
-          exitPrompt = '체육관 광장으로 나가기 (SPACE)';
+          exitPrompt = '체육관 광장으로 나가기';
           exitName = '체육관 광장 출구';
         } else if (this.player.room === 'room_secret_history') {
-          exitPrompt = '숭실역사관으로 나가기 (SPACE)';
+          exitPrompt = '숭실역사관으로 나가기';
           exitName = '숭실역사관 출구';
         }
         closest = { type: 'exit', name: exitName, prompt: exitPrompt };
@@ -1973,7 +2020,7 @@ class GameEngine {
           type: 'treasure_chest',
           data: tc,
           name: '비밀 보물상자',
-          prompt: '🎁 비밀 보물상자 열기 (SPACE)'
+          prompt: '🎁 비밀 보물상자 열기'
         };
         minDist = tcDist;
       }
@@ -2078,7 +2125,7 @@ class GameEngine {
                   type: 'quest_kimmijin_book',
                   data: pg.sketchbook,
                   name: pg.sketchbook.name || '🎨 김진믜의 풍경화 스케치북',
-                  prompt: pg.sketchbook.prompt || '스케치북 회수하기 (SPACE)'
+                  prompt: pg.sketchbook.prompt || '스케치북 회수하기'
                 };
               }
             }
@@ -2094,7 +2141,7 @@ class GameEngine {
                 type: 'time_capsule',
                 data: pg.timeCapsule,
                 name: pg.timeCapsule.name || '🕰️ [2004년] 선배들의 비밀 타임캡슐',
-                prompt: pg.timeCapsule.prompt || '타임캡슐 조사 (SPACE)'
+                prompt: pg.timeCapsule.prompt || '타임캡슐 조사'
               };
             }
           }
@@ -2111,7 +2158,7 @@ class GameEngine {
                   type: 'capsule_clue',
                   data: clue,
                   name: clue.name || ('📜 [단서 ' + i + '] 스탠드 쪽지'),
-                  prompt: clue.prompt || '단서 쪽지 읽기 (SPACE)'
+                  prompt: clue.prompt || '단서 쪽지 읽기'
                 };
               }
             }
@@ -2128,7 +2175,7 @@ class GameEngine {
                   type: 'quest_library_book_pg',
                   data: pg.libraryBook,
                   name: pg.libraryBook.name || '📘 [대출도서] 운동장 스탠드에 떨어진 소설책',
-                  prompt: pg.libraryBook.prompt || '소설책 회수하기 (SPACE)'
+                  prompt: pg.libraryBook.prompt || '소설책 회수하기'
                 };
               }
             }
@@ -2145,7 +2192,7 @@ class GameEngine {
                   type: 'mystery_menu_clue2',
                   data: pg.mysteryMenuClue2,
                   name: pg.mysteryMenuClue2.name || '🎧 [단서 2] 매점 앞 목격자의 음성 메모',
-                  prompt: pg.mysteryMenuClue2.prompt || '목격자 음성 단서 듣기 (SPACE)'
+                  prompt: pg.mysteryMenuClue2.prompt || '목격자 음성 단서 듣기'
                 };
               }
             }
@@ -2162,7 +2209,7 @@ class GameEngine {
                   type: 'mystery_letter_clue3',
                   data: pg.mysteryLetterClue3,
                   name: pg.mysteryLetterClue3.name || '✉️ [단서 3] 스탠드 타임캡슐 앞 편지 조각',
-                  prompt: pg.mysteryLetterClue3.prompt || '편지 마지막 조각 조사하기 (SPACE)'
+                  prompt: pg.mysteryLetterClue3.prompt || '편지 마지막 조각 조사하기'
                 };
               }
             }
@@ -2180,7 +2227,7 @@ class GameEngine {
                   type: 'weather_puddle',
                   data: puddle,
                   name: '💧 반짝이는 빗물 웅덩이',
-                  prompt: '웅덩이 조사하기 (SPACE)'
+                  prompt: '웅덩이 조사하기'
                 };
               }
             }
@@ -2194,7 +2241,7 @@ class GameEngine {
           x: 18,
           y: 35,
           name: window.BOSS_CONFIG.name,
-          prompt: '보스 레이드 (SPACE)'
+          prompt: '보스 레이드'
         } : pg.boss);
         if (soccerBossObj && Math.hypot(soccerBossObj.x * 32 - x, (soccerBossObj.y + 0.5) * 32 - y) < 96) {
           return { type: 'boss_raid', data: soccerBossObj, name: soccerBossObj.name, prompt: soccerBossObj.prompt || '보스 레이드' };
@@ -2218,7 +2265,26 @@ class GameEngine {
       }
     } else if (this.player.room === 'playground_gym') {
       const gymData = WORLD_DATA.playground_gym;
+      const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
       if (gymData) {
+        if (Array.isArray(gymData.hilltopLocks)) {
+          for (const lockSpot of gymData.hilltopLocks) {
+            if (Math.hypot(lockSpot.x * 32 - x, lockSpot.y * 32 - y) < 64) {
+              const pDist = Math.hypot(this.player.x - lockSpot.x * 32, this.player.y - lockSpot.y * 32);
+              if (pDist < 140) {
+                return {
+                  type: 'hilltop_lock',
+                  id: lockSpot.id,
+                  icon: lockSpot.icon || '🔒',
+                  name: lockSpot.name,
+                  prompt: lockSpot.prompt,
+                  dialogTitle: lockSpot.dialogTitle,
+                  dialogBody: lockSpot.dialogBody
+                };
+              }
+            }
+          }
+        }
         if (gymData.exitGate && Math.hypot(gymData.exitGate.x * 32 - x, gymData.exitGate.y * 32 - y) < 56) {
           return { type: 'gym_exit_gate', name: gymData.exitGate.name, prompt: gymData.exitGate.prompt };
         }
@@ -2230,14 +2296,14 @@ class GameEngine {
             return { type: 'quest_lost_gym_ball', data: gymData.lostGymBall, name: gymData.lostGymBall.name, prompt: gymData.lostGymBall.prompt };
           }
         }
-        if (gymData.schoolBus && Math.abs(x - 53.3 * 32) < 2.5 * 32 && Math.abs(y - 15.75 * 32) < 3.5 * 32) {
-          const distToPlayer = Math.hypot(this.player.x - 53.3 * 32, this.player.y - 15.75 * 32);
+        if (gymData.schoolBus && Math.abs(x - 53.3 * 32) < 2.5 * 32 && Math.abs(y - (15.75 + yOff) * 32) < 3.5 * 32) {
+          const distToPlayer = Math.hypot(this.player.x - 53.3 * 32, this.player.y - (15.75 + yOff) * 32);
           if (distToPlayer < 140) {
             return { type: 'gym_school_bus', name: gymData.schoolBus.name, prompt: '', hiddenPrompt: true };
           }
         }
-        if (gymData.evCharger && Math.abs(x - 38.8 * 32) < 2.5 * 32 && Math.abs(y - 15.5 * 32) < 3.5 * 32) {
-          const distToPlayer = Math.hypot(this.player.x - 38.8 * 32, this.player.y - 15.5 * 32);
+        if (gymData.evCharger && Math.abs(x - 38.8 * 32) < 2.5 * 32 && Math.abs(y - (15.5 + yOff) * 32) < 3.5 * 32) {
+          const distToPlayer = Math.hypot(this.player.x - 38.8 * 32, this.player.y - (15.5 + yOff) * 32);
           if (distToPlayer < 140) {
             return { type: 'gym_ev_charger', name: gymData.evCharger.name, prompt: '', hiddenPrompt: true };
           }
@@ -2254,9 +2320,9 @@ class GameEngine {
           let minPlayerDist = 99999;
           for (const cx of carBayXs) {
             const tapDx = Math.max(0, Math.abs(x - cx * 32) - 1.3 * 32);
-            const tapDy = Math.max(0, Math.abs(y - 16.0 * 32) - 2.5 * 32);
+            const tapDy = Math.max(0, Math.abs(y - (16.0 + yOff) * 32) - 2.5 * 32);
             const pDx = Math.max(0, Math.abs(this.player.x - cx * 32) - 1.3 * 32);
-            const pDy = Math.max(0, Math.abs(this.player.y - 16.0 * 32) - 2.5 * 32);
+            const pDy = Math.max(0, Math.abs(this.player.y - (16.0 + yOff) * 32) - 2.5 * 32);
             minTapDist = Math.min(minTapDist, Math.hypot(tapDx, tapDy));
             minPlayerDist = Math.min(minPlayerDist, Math.hypot(pDx, pDy));
           }
@@ -2406,7 +2472,7 @@ class GameEngine {
         const isGolemSolo = (this.player.room === 'room_702');
         const isRaidActive = isGolemSolo || !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active);
         if (isRaidActive && Math.hypot(cr.boss.x * 32 - x, cr.boss.y * 32 - y) < 76) {
-          const bossPrompt = isGolemSolo ? '1:1 가죽 골렘 레이드 도전 (SPACE)' : (cr.boss.prompt || '보스 레이드');
+          const bossPrompt = isGolemSolo ? '1:1 가죽 골렘 레이드 도전' : (cr.boss.prompt || '보스 레이드');
           const bossObj = {
             ...cr.boss,
             name: (window.BOSS_CONFIG && window.BOSS_CONFIG.active && window.BOSS_CONFIG.name.includes('골렘'))
@@ -2449,7 +2515,7 @@ class GameEngine {
           type: 'treasure_chest',
           data: tc,
           name: '비밀 보물상자',
-          prompt: '🎁 비밀 보물상자 열기 (SPACE)'
+          prompt: '🎁 비밀 보물상자 열기'
         };
       }
     }
@@ -2664,7 +2730,12 @@ class GameEngine {
   drawSharpLabel(cx, cy, text, options = {}) {
     if (this.deferWorldLabels) {
       if (!this.deferredWorldLabels) this.deferredWorldLabels = [];
-      this.deferredWorldLabels.push({ cx, cy, text, options });
+      this.deferredWorldLabels.push({
+        cx: cx + (this._deferredLabelOffsetX || 0),
+        cy: cy + (this._deferredLabelOffsetY || 0),
+        text,
+        options
+      });
       return;
     }
     this._renderSharpLabelDirect(cx, cy, text, options);
@@ -6526,25 +6597,25 @@ class GameEngine {
       ledText: '[ 6F ]',
       ledColor: '#c084fc',
       name: '중앙 엘리베이터 (6층)',
-      prompt: '엘리베이터 층 선택 (SPACE)'
+      prompt: '엘리베이터 층 선택'
     } : (currentFloor === 5) ? {
       state: 'ready',
       ledText: '[ 5F ]',
       ledColor: '#38bdf8',
       name: '중앙 엘리베이터 (5층)',
-      prompt: '엘리베이터 층 선택 (SPACE)'
+      prompt: '엘리베이터 층 선택'
     } : (currentFloor === 3) ? {
       state: 'ready',
       ledText: '[ 3F ]',
       ledColor: '#34d399',
       name: '중앙 엘리베이터 (3층)',
-      prompt: '엘리베이터 층 선택 (SPACE)'
+      prompt: '엘리베이터 층 선택'
     } : (isHallway ? this.getElevatorStatus() : {
       state: 'ready',
       ledText: '[ 1F ▲ ]',
       ledColor: '#10b981',
       name: '중앙 엘리베이터',
-      prompt: '엘리베이터 층 선택 (SPACE)'
+      prompt: '엘리베이터 층 선택'
     });
 
     // Floor shadow
@@ -6992,13 +7063,13 @@ class GameEngine {
       this.ctx.lineWidth = 1.5;
       this.ctx.strokeRect(ex - 42, ey + 4, 116, 24);
 
-      let exitText = '🚪 ▼ 복도로 나가기 (EXIT)';
+      let exitText = '🚪 ▼ 복도로 나가기';
       if (this.player.room === 'room_cafeteria' || this.player.room === 'room_history') {
-        exitText = '🚪 ▼ 운동장으로 나가기 (EXIT)';
+        exitText = '🚪 ▼ 운동장으로 나가기';
       } else if (this.player.room === 'room_gym') {
-        exitText = '🚪 ▼ 체육관 광장으로 (EXIT)';
+        exitText = '🚪 ▼ 체육관 광장으로';
       } else if (this.player.room === 'room_secret_history') {
-        exitText = '🚪 ▼ 숭실역사관 (EXIT)';
+        exitText = '🚪 ▼ 숭실역사관';
       }
       this.drawSharpLabel(ex + 16, ey + 16, exitText, {
         bgColor: '#7f1d1d',
@@ -7181,7 +7252,7 @@ class GameEngine {
     this.drawHighResGoalPost(pitchX, midY - 60, true);
 
     // Soccer Field West Label
-    this.drawSharpLabel(pitchX + penW, midY + 54, '⚽ 숭실 천연잔디 축구장 (서쪽)', {
+    this.drawSharpLabel(pitchX + penW, midY + 54, '⚽ 숭실 천연잔디 축구장', {
       bgColor: 'rgba(21, 128, 61, 0.94)',
       borderColor: '#86efac',
       textColor: '#ffffff',
@@ -7209,7 +7280,7 @@ class GameEngine {
       x: 18,
       y: 35,
       name: window.BOSS_CONFIG.name,
-      prompt: '청동 드래곤 레이드 (SPACE)'
+      prompt: '청동 드래곤 레이드'
     } : (pg && pg.boss));
     if (soccerBossObj) {
       const bx = (soccerBossObj.x || 18) * 32 + 16;
@@ -10288,7 +10359,7 @@ class GameEngine {
         ctx.fillStyle = '#fecaca';
         ctx.font = '900 11px monospace';
         ctx.textAlign = 'right';
-        ctx.fillText('🚨 [OMR OPTICAL SCANNER: GRADE_FINAL_OBLIVION_MODE]', this.width - 24, scanY - 8);
+        ctx.fillText('🚨 [OMR 정밀 채점 스캔 가동!]', this.width - 24, scanY - 8);
       }
       ctx.restore();
     }
@@ -10970,7 +11041,7 @@ class GameEngine {
       });
 
       // 나태 워터파크 네온 알림 배지
-      this.drawSharpLabel(bx, by - 96, '🏖️ [나태 워터파크 풀장] 전교생 오리튜브 자동 장착 ON', {
+      this.drawSharpLabel(bx, by - 96, '🏖️ [나태 워터파크] 오리튜브 탑승 구역!', {
         bgColor: 'rgba(8, 51, 68, 0.94)',
         borderColor: '#67e8f9',
         textColor: '#fef08a',
@@ -17958,13 +18029,17 @@ class GameEngine {
   }
 
   // ========================================================
-  // 🏛️ 숭실 7층 종합 체육관 & 지상 주차장 광장 렌더러 (설계도 완전 반영)
+  // 🏛️ 숭실 7층 종합 체육관 & 지상 주차장 광장 + 언덕 위 숭실고 앞길 확장 렌더러
   // ========================================================
   renderGymPlaza() {
     const mapW = this.getMapWidth();
     const mapH = this.getMapHeight();
+    const yOffTiles = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
+    const yOffPx = yOffTiles * 32;
+    const lowerW = 56;
+    const lowerH = Math.max(36, mapH - yOffTiles);
 
-    // 1. Dark Aggregate Asphalt Pavement Base (주차장 아스팔트 베이스)
+    // 1. Dark Aggregate Asphalt Pavement Base (전체 베이스)
     this.ctx.fillStyle = '#1e293b';
     this.ctx.fillRect(0, 0, mapW * 32, mapH * 32);
 
@@ -17977,50 +18052,38 @@ class GameEngine {
       }
     }
 
-    // 2. West Edge (tx: 0..8): 언덕길 (Uphill Hillside Road & Retaining Wall)
-    this.drawHighResHillsideRoad(mapH);
+    // 2. East Lower Bird's-Eye Playground Vista (tx: 56..76, ty: 14..50, 남쪽 난간 아래로만 조망!)
+    this.drawHilltopEastPlaygroundVista(mapW, mapH, yOffTiles);
 
-    // 3. North Area (tx: 9..55, ty: 0..11): 7-Story Gymnasium Building Facade
-    this.drawHighResGymBuildingFacade(mapW);
+    // 3. Lower Playable Gym & Parking Plaza (tx: 8.5..56, ty: 14..50)
+    //    Translate by yOffPx and offset deferred world labels identically so every existing asset aligns pixel-perfectly!
+    this.ctx.save();
+    this.ctx.translate(0, yOffPx);
+    this._deferredLabelOffsetY = yOffPx;
 
-    // 4. Upper-Middle Area (ty: 12..19): [교직원 주차 구역] 6구역
+    // 3-A. North Area of Lower Plaza (tx: 9..55, local ty: 0..11): 7-Story Gymnasium Building Facade
+    this.drawHighResGymBuildingFacade(lowerW);
+
+    // 3-B. Upper-Middle Area (local ty: 12..19): [교직원 주차 구역] 6구역
     this.drawSixParkingBays();
 
-    // 5. Far Right (tx: 52..54.6, ty: 13..19): 🚌 숭실 25인승 노란색 스쿨버스 |(오른쪽 벽에 바짝 붙임)
+    // 3-C. Far Right (tx: 52..54.6, local ty: 13..19): 🚌 숭실 25인승 노란색 스쿨버스
     this.drawVerticalSchoolBus(52 * 32, 13 * 32);
 
-    // 5-B. 🏃 숭실고 체육선생님 (주차장 1분 체력장: tx: 44, ty: 15)
-    this.drawHighResPETeacher(44 * 32, 15 * 32);
+    // 3-D. Middle Promenade (local ty: 20..25): 보도블록 보행로
+    this.drawPromenadeAndLandscaping(lowerW);
 
-    // 6. Middle Promenade (ty: 20..25): 보도블록 보행로 (보라색 화단, 황동 가로등, 볼라드 & 소나무 가로수 🌲)
-    this.drawPromenadeAndLandscaping(mapW);
+    // 3-E. Bottom Driving Aisles (local ty: 26..35): 아스팔트 주행 차로
+    this.drawDrivingAisles(lowerW, lowerH);
 
-    // 7. Bottom Driving Aisles (ty: 26..35): 아스팔트 주행 차로 & 방향 화살표
-    this.drawDrivingAisles(mapW, mapH);
-
-    // 8. Main Gate Barrier is rendered at the start of Uphill Road (tx: 0..8, ty: 31..33)
-    // 8-B. 👮 배움터 지킴이 선생님 (숭실중학교 정문 오른쪽: tx: 10, ty: 33)
-    this.drawHighResGuardTeacher(10 * 32, 33 * 32);
-
-    // 8-C. 🏀 분실된 수업용 농구공 (tx: 48, ty: 24)
-    const gymData = WORLD_DATA.playground_gym;
-    if (gymData && gymData.lostGymBall && (!window.MainApp || typeof window.MainApp.isQuestGymBallCollected !== 'function' || !window.MainApp.isQuestGymBallCollected())) {
-      this.drawLostGymBall(gymData.lostGymBall.x * 32, gymData.lostGymBall.y * 32);
-    }
-
-    // 9. East Exit Gate to Soccer Field (tx: 50..55, ty: 28..32)
+    // 3-F. East Exit Gate to Soccer Field (tx: 51..55, local ty: 28..32)
     const exitX = 51 * 32;
     const exitY = 28 * 32;
-    const exitW = 5 * 32;
     const exitH = 4.5 * 32;
-
-    // Crosswalk Zebra Stripes
     for (let i = 0; i < 5; i++) {
       this.ctx.fillStyle = '#ffffff';
       this.ctx.fillRect(exitX + i * 26 + 10, exitY + 8, 14, exitH - 16);
     }
-
-    // Direction Signpost to Soccer Field
     this.drawSharpLabel(exitX + 64, exitY - 14, '[운동장 ➡️]', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
       borderColor: '#22c55e',
@@ -18030,51 +18093,662 @@ class GameEngine {
       paddingX: 12,
       height: 22
     });
+
+    this._deferredLabelOffsetY = 0;
+    this.ctx.restore();
+
+    // 4. Lower Plaza NPCs & Quest Items (world coordinates)
+    const gymData = WORLD_DATA.playground_gym;
+    if (gymData && gymData.peTeacher) {
+      this.drawHighResPETeacher(gymData.peTeacher.x * 32, gymData.peTeacher.y * 32);
+    }
+    if (gymData && gymData.guardTeacher) {
+      this.drawHighResGuardTeacher(gymData.guardTeacher.x * 32, gymData.guardTeacher.y * 32);
+    }
+    if (gymData && gymData.lostGymBall && (!window.MainApp || typeof window.MainApp.isQuestGymBallCollected !== 'function' || !window.MainApp.isQuestGymBallCollected())) {
+      this.drawLostGymBall(gymData.lostGymBall.x * 32, gymData.lostGymBall.y * 32);
+    }
+
+    // 5. West Edge (tx: 0..8.5, ty: 9.4..50): 언덕길 (Free unbroken uphill road up into Hilltop!)
+    this.drawHighResHillsideRoad(mapH, yOffTiles);
+
+    // 6. Upper Hilltop Campus Expansion (tx: 0..76, ty: 0..14 — Approved v15, ZERO callouts & ZERO hilltop floating labels!)
+    this.renderHilltopExtension(mapW, mapH, yOffTiles);
+  }
+
+  // Sleek architectural granite bollard row (화강암 볼라드) for locked hilltop paths
+  drawHilltopGraniteBollardBar(x1, y1, x2, y2, count = 3, bandColor = '#fb7185') {
+    const ctx = this.ctx;
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0.5 : i / (count - 1);
+      const cx = x1 + (x2 - x1) * t;
+      const cy = y1 + (y2 - y1) * t;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+      ctx.beginPath(); ctx.ellipse(cx + 1, cy + 2.5, 6.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(cx - 5, cy - 1.5, 10, 4, 1.5); ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.roundRect(cx - 4.2, cy - 12.5, 8.4, 12.5, 2); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx - 3.6, cy - 11.5, 2.4, 10.5);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx + 1.8, cy - 11.5, 2.0, 10.5);
+      ctx.fillStyle = bandColor;
+      ctx.fillRect(cx - 4.2, cy - 9.2, 8.4, 2.2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.roundRect(cx - 4.6, cy - 14.0, 9.2, 3.2, 1.6); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawHilltopPadlock(x, y, color = '#facc15', scale = 1) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, -4, 4.4, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(-6.5, -2, 13, 10, 2.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(0, 2.5, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // East Playground Vista (tx: 56..76, ty: 14..50)
+  // 실제 숭실 운동장(playground)과 1:1 동일 축척으로 이어 그림 (오른쪽은 화면 밖으로 자연스럽게 잘림)
+  // 정렬 기준: 체육관 광장 동쪽 출구 (54, 44) ↔ 운동장 서쪽 게이트 도착점 (4, 48)  →  gymX = pgX + 52, gymY = pgY - 4
+  drawHilltopEastPlaygroundVista(mapW, mapH, yOffTiles) {
+    const ctx = this.ctx;
+    const TILE = 32;
+    const px = 56 * TILE;
+    const pw = (mapW - 56) * TILE;
+    const py = yOffTiles * TILE;
+    const ph = (mapH - yOffTiles) * TILE;
+    if (pw <= 0 || ph <= 0) return;
+
+    const PG_DX = 52;
+    const PG_DY = -4;
+    const gx = (pgX) => (pgX + PG_DX) * TILE;
+    const gy = (pgY) => (pgY + PG_DY) * TILE;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px, py, pw, ph);
+    ctx.clip();
+
+    // 1. Sandy clay playground ground (운동장 마사토 흙바닥 — 실제 운동장과 동일 색감)
+    ctx.fillStyle = '#dfd5c5';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = 'rgba(120, 113, 108, 0.2)';
+    for (let tx = 56; tx < mapW; tx += 3) {
+      for (let ty = yOffTiles; ty < mapH; ty += 3) {
+        ctx.fillRect(tx * TILE + 10, ty * TILE + 8, 2, 2);
+        ctx.fillRect(tx * TILE + 22, ty * TILE + 20, 1.5, 1.5);
+      }
+    }
+
+    // 2. Tartan red running track (pg x 4..58, y 19..51 → gym x 56..110, y 15..47)
+    const trackX = gx(4), trackY = gy(19), trackW = 54 * TILE, trackH = 32 * TILE;
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath(); ctx.roundRect(trackX, trackY, trackW, trackH, 48); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 2;
+    for (let lane = 0; lane < 3; lane++) {
+      const inset = lane * 18 + 6;
+      ctx.beginPath();
+      ctx.roundRect(trackX + inset, trackY + inset, trackW - inset * 2, trackH - inset * 2, 42 - lane * 6);
+      ctx.stroke();
+    }
+
+    // 3. Natural grass pitch (pg x 7..55, y 22..48 → gym x 59..107, y 18..44)
+    const pitchX = gx(7), pitchY = gy(22), pitchW = 48 * TILE, pitchH = 26 * TILE;
+    for (let sx = 0; sx < 48; sx += 4) {
+      ctx.fillStyle = (sx / 4) % 2 === 0 ? '#15803d' : '#16a34a';
+      ctx.fillRect(pitchX + sx * TILE, pitchY, 4 * TILE, pitchH);
+    }
+
+    // 4. Field markings (West half visible: touchline, penalty box, goal area, spot & arc, corners)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(pitchX, pitchY, pitchW, pitchH);
+    const midX = pitchX + pitchW / 2;
+    const midY = pitchY + pitchH / 2;
+    ctx.beginPath(); ctx.moveTo(midX, pitchY); ctx.lineTo(midX, pitchY + pitchH); ctx.stroke();
+    ctx.beginPath(); ctx.arc(midX, midY, 100, 0, Math.PI * 2); ctx.stroke();
+
+    const penW = 8 * TILE, penH = 12 * TILE;
+    ctx.strokeRect(pitchX, midY - penH / 2, penW, penH);
+    const gAreaW = 3.5 * TILE, gAreaH = 6 * TILE;
+    ctx.strokeRect(pitchX, midY - gAreaH / 2, gAreaW, gAreaH);
+
+    const lSpotX = pitchX + 5.5 * TILE;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(lSpotX, midY, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lSpotX, midY, 50, -0.9, 0.9); ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(pitchX, pitchY, 14, 0, Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pitchX, pitchY + pitchH, 14, -Math.PI / 2, 0); ctx.stroke();
+    if (typeof this.drawCornerFlag === 'function') {
+      this.drawCornerFlag(pitchX - 2, pitchY - 2);
+      this.drawCornerFlag(pitchX - 2, pitchY + pitchH + 2);
+    }
+    if (typeof this.drawHighResGoalPost === 'function') {
+      this.drawHighResGoalPost(pitchX, midY - 60, true);
+    }
+
+    // 5. Retaining cliff drop shadow at the top edge (언덕 옹벽 그림자)
+    const dropShadow = ctx.createLinearGradient(0, py, 0, py + 1.6 * TILE);
+    dropShadow.addColorStop(0, 'rgba(2, 6, 23, 0.6)');
+    dropShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = dropShadow;
+    ctx.fillRect(px, py, pw, 1.6 * TILE);
+
+    ctx.restore();
+
+    // 6. Low boundary curb between playable Gym Plaza (tx < 56) and the playground view,
+    //    with a clean gap at the east exit gate rows (ty 42..47) so the crossing reads naturally
+    ctx.save();
+    const gapTop = (yOffTiles + 28) * TILE;
+    const gapBottom = (yOffTiles + 33) * TILE;
+    const segments = [[py, gapTop], [gapBottom, mapH * TILE]];
+    for (const [y0, y1] of segments) {
+      if (y1 <= y0) continue;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px, y0, 5, y1 - y0);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(px, y0, 2, y1 - y0);
+    }
+    ctx.restore();
   }
 
   // ========================================================
-  // [언덕길 & 정문 차단기] 서쪽 급경사 언덕길 & 옹벽 (tx: 0..8, ty: 0..35)
+  // 🏔️ 언덕 위 확장 구역 렌더러 (승인된 v15 디자인 · 설계 포인트/이름표 배지 없음)
   // ========================================================
-  drawHighResHillsideRoad(mapH) {
+  renderHilltopExtension(mapW, mapH, yOffTiles) {
+    const ctx = this.ctx;
+    const TILE = 32;
+    const roadW = 8.5 * TILE;
+    const wId = window.CampusWeather && window.CampusWeather.currentWeatherId;
+    const winLit = (wId === 'sunset' || wId === 'meteor' || wId === 'aurora' || wId === 'thunder');
+
+    ctx.save();
+
+    // 1. Steep Retaining Cliff Wall separating elevated hilltop road (ty <= 11.25) from lower Gym & Playground (ty >= 14)
+    const cliffY = 11.4 * TILE;
+    const cliffH = (yOffTiles - 11.4) * TILE;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(roadW, cliffY, mapW * TILE - roadW, cliffH);
+    for (let cx = 9.0 * TILE; cx < mapW * TILE; cx += 3.2 * TILE) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx, cliffY + 2, 1.9 * TILE, cliffH - 4);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(cx + 1.9 * TILE, cliffY, 0.35 * TILE, cliffH);
+    }
+    const cliffShadow = ctx.createLinearGradient(0, yOffTiles * TILE, 0, (yOffTiles + 1.4) * TILE);
+    cliffShadow.addColorStop(0, 'rgba(2, 6, 23, 0.65)');
+    cliffShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = cliffShadow;
+    ctx.fillRect(roadW, yOffTiles * TILE, (56 - 8.5) * TILE, 1.4 * TILE);
+
+    // 2. North Terrace Apron & East Annex Building + NE Connector Pocket (tx 48.5..76, ty 0..6.45)
+    ctx.fillStyle = '#3b485b';
+    ctx.fillRect(48.5 * TILE, 0, mapW * TILE - 48.5 * TILE, 6.45 * TILE);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(68.8 * TILE, 1.4 * TILE, 3.0 * TILE, 5.05 * TILE);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+    ctx.lineWidth = 1;
+    for (let py = 2.0 * TILE; py < 6.4 * TILE; py += TILE) {
+      ctx.beginPath(); ctx.moveTo(68.8 * TILE, py); ctx.lineTo(71.8 * TILE, py); ctx.stroke();
+    }
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(68.8 * TILE, 0, 7.2 * TILE, 1.4 * TILE);
+
+    // Distinct Warm Crimson-Brown Brick Campus Annex (tx 53.0..68.8, ty 0.25..6.4)
+    const bX = 53.0 * TILE, bY = 0.25 * TILE, bW = 15.8 * TILE, bH = 6.15 * TILE;
+    ctx.fillStyle = '#5c2b29';
+    ctx.fillRect(bX, bY, bW, bH);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(bX, bY, bW, 1.05 * TILE);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(bX, bY + 1.05 * TILE, bW, 4);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(bX, bY + bH - 0.55 * TILE, bW, 0.55 * TILE);
+    ctx.fillStyle = '#94a3b8';
+    for (let px = bX; px <= bX + bW - 8; px += 3.8 * TILE) {
+      ctx.fillRect(px, bY + 1.15 * TILE, 8, bH - 1.7 * TILE);
+    }
+    for (let wx = bX + 0.85 * TILE; wx < bX + bW - 1.2 * TILE; wx += 1.9 * TILE) {
+      ctx.fillStyle = winLit ? 'rgba(253, 224, 71, 0.62)' : '#93c5fd';
+      ctx.beginPath();
+      ctx.roundRect(wx, bY + 1.65 * TILE, 1.15 * TILE, 1.55 * TILE, [8, 8, 2, 2]);
+      ctx.fill();
+      ctx.fillRect(wx, bY + 3.65 * TILE, 1.15 * TILE, 1.45 * TILE);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(wx, bY + 3.65 * TILE, 1.15 * TILE, 1.45 * TILE);
+    }
+    ctx.font = '900 10.5px "Pretendard", sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+    ctx.textAlign = 'center';
+    ctx.fillText('SOONGSIL CAMPUS ANNEX · 별관 건물', bX + bW / 2, bY + 0.68 * TILE);
+
+    // 3. Extended "숭실고 앞길" Campus Road & Scenic Sidewalk (ONE unified seamless road tx 0..71.8!)
+    const roadPanelGrad = ctx.createLinearGradient(0, 0, 0, 11.4 * TILE);
+    roadPanelGrad.addColorStop(0, '#3b485b');
+    roadPanelGrad.addColorStop(0.6, '#4b5a6e');
+    roadPanelGrad.addColorStop(1, '#3f4d61');
+    ctx.fillStyle = roadPanelGrad;
+    ctx.fillRect(roadW, 0, 40.5 * TILE, 11.4 * TILE);
+
+    // Unbroken Dark Slate Asphalt Roadway (tx 0..71.8, ty 6.4..9.4, ZERO yellow dashes!)
+    const fullRoadSpan = 71.8 * TILE;
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 6.4 * TILE, fullRoadSpan, 3.0 * TILE);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+    for (let ax = 1; ax < 71; ax += 2) {
+      ctx.fillRect(ax * TILE + 8, 7.0 * TILE, 1.5, 1.5);
+      ctx.fillRect(ax * TILE + 20, 8.4 * TILE, 1.5, 1.5);
+    }
+
+    // Scenic Stone Sidewalk along the South Glass Railing (tx 8.2..71.8, ty 9.4..11.25)
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(8.2 * TILE, 9.4 * TILE, 63.6 * TILE, 1.85 * TILE);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+    ctx.lineWidth = 1;
+    for (let gx = 9 * TILE; gx < 71.8 * TILE; gx += TILE) {
+      ctx.beginPath(); ctx.moveTo(gx, 9.4 * TILE); ctx.lineTo(gx, 11.25 * TILE); ctx.stroke();
+    }
+
+    // 4. Compact Top-Left Granite Retaining Wall & Inlaid Stone Plaque (tx 0..4.8, ty 0..6.4)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, 4.8 * TILE, 6.4 * TILE);
+    ctx.fillStyle = '#293548';
+    for (let my = 0.6 * TILE; my < 5.8 * TILE; my += 1.05 * TILE) {
+      for (let mx = 0.3 * TILE; mx < 4.3 * TILE; mx += 2.0 * TILE) {
+        ctx.fillRect(mx + (((my / TILE) % 2 > 1) ? 8 : 0), my, 1.75 * TILE, 0.82 * TILE);
+      }
+    }
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 0, 4.8 * TILE, 0.55 * TILE);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, 5.95 * TILE, 4.8 * TILE, 0.45 * TILE);
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(0.45 * TILE, 2.35 * TILE, 3.9 * TILE, 2.0 * TILE, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '900 9.5px "Pretendard", sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'center';
+    ctx.fillText('MEMORIAL HALL WAY', 2.4 * TILE, 3.1 * TILE);
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText('⬅️ 100주년 기념관', 2.4 * TILE, 3.85 * TILE);
+
+    // 5. [v15 UPPER-LEFT] 100주년 기념관 가는 길 (Flush dark-granite threshold + west fade + 3 granite bollards)
+    ctx.fillStyle = '#3b485b';
+    ctx.fillRect(1.82 * TILE, 6.45 * TILE, 0.36 * TILE, 2.9 * TILE);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(1.82 * TILE, 6.45 * TILE, 0.36 * TILE, 2.9 * TILE);
+    for (let jy = 7.2 * TILE; jy < 9.1 * TILE; jy += 0.75 * TILE) {
+      ctx.beginPath();
+      ctx.moveTo(1.82 * TILE, jy);
+      ctx.lineTo(2.18 * TILE, jy);
+      ctx.stroke();
+    }
+    const westFadeUpper = ctx.createLinearGradient(0, 0, 1.65 * TILE, 0);
+    westFadeUpper.addColorStop(0, 'rgba(2, 6, 23, 0.82)');
+    westFadeUpper.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = westFadeUpper;
+    ctx.fillRect(0, 6.4 * TILE, 1.65 * TILE, 3.0 * TILE);
+    this.drawHilltopGraniteBollardBar(2.0 * TILE, 6.95 * TILE, 2.0 * TILE, 8.85 * TILE, 3, '#fb7185');
+
+    // 6. [v15 BOTTOM-LEFT] Enlarged Granite Traffic-Island Triangle + Slightly Separated -45° SW 3층 가는 길
+    ctx.save();
+    const swRampGrad = ctx.createLinearGradient(2.42 * TILE, 10.78 * TILE, 0.1 * TILE, 13.1 * TILE);
+    swRampGrad.addColorStop(0, '#2e3b4e');
+    swRampGrad.addColorStop(1, '#090e1a');
+    ctx.fillStyle = swRampGrad;
+    ctx.beginPath();
+    ctx.moveTo(2.02 * TILE, 10.38 * TILE);
+    ctx.lineTo(2.82 * TILE, 11.18 * TILE);
+    ctx.lineTo(0.60 * TILE, 13.40 * TILE);
+    ctx.lineTo(0, 13.40 * TILE);
+    ctx.lineTo(0, 12.40 * TILE);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2 faint recessed transverse stone expansion seams inside the ramp
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1.2;
+    [[1.68, 11.52], [1.06, 12.14]].forEach(([sx, sy]) => {
+      ctx.beginPath();
+      ctx.moveTo((sx - 0.38) * TILE, (sy - 0.38) * TILE);
+      ctx.lineTo((sx + 0.38) * TILE, (sy + 0.38) * TILE);
+      ctx.stroke();
+    });
+
+    // Grounded lower stone cheek block curving smoothly into the western retaining wall (ty = 13.32)
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(2.80 * TILE, 11.16 * TILE);
+    ctx.quadraticCurveTo(2.92 * TILE, 11.25 * TILE, 2.84 * TILE, 11.37 * TILE);
+    ctx.lineTo(0.68 * TILE, 13.53 * TILE);
+    ctx.quadraticCurveTo(0.625 * TILE, 13.63 * TILE, 0.625 * TILE, 13.90 * TILE);
+    ctx.lineTo(0, 13.90 * TILE);
+    ctx.lineTo(0, 13.34 * TILE);
+    ctx.lineTo(0.58 * TILE, 13.34 * TILE);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(2.80 * TILE, 11.16 * TILE);
+    ctx.lineTo(0.64 * TILE, 13.32 * TILE);
+    ctx.quadraticCurveTo(0.59 * TILE, 13.40 * TILE, 0.59 * TILE, 13.86 * TILE);
+    ctx.stroke();
+
+    // Drop shadow of enlarged granite traffic-island triangle
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
+    ctx.beginPath();
+    ctx.moveTo(2, 9.4 * TILE + 3);
+    ctx.lineTo(2.02 * TILE + 2, 9.4 * TILE + 3);
+    ctx.quadraticCurveTo(2.18 * TILE + 2, 9.4 * TILE + 3, 2.18 * TILE + 2, 9.56 * TILE + 3);
+    ctx.lineTo(2.18 * TILE + 2, 10.02 * TILE + 3);
+    ctx.quadraticCurveTo(2.18 * TILE + 2, 10.22 * TILE + 3, 2.02 * TILE + 2, 10.38 * TILE + 3);
+    ctx.lineTo(2, 12.40 * TILE + 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Enlarged solid rounded granite traffic-island triangle
+    ctx.fillStyle = '#293548';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 9.4 * TILE);
+    ctx.lineTo(2.02 * TILE, 9.4 * TILE);
+    ctx.quadraticCurveTo(2.18 * TILE, 9.4 * TILE, 2.18 * TILE, 9.56 * TILE);
+    ctx.lineTo(2.18 * TILE, 10.02 * TILE);
+    ctx.quadraticCurveTo(2.18 * TILE, 10.22 * TILE, 2.02 * TILE, 10.38 * TILE);
+    ctx.lineTo(0, 12.40 * TILE);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inset dark-slate bevel + subtle traffic-island stone paver grid
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0.16 * TILE, 9.60 * TILE);
+    ctx.lineTo(1.96 * TILE, 9.60 * TILE);
+    ctx.lineTo(1.96 * TILE, 10.14 * TILE);
+    ctx.lineTo(0.16 * TILE, 11.94 * TILE);
+    ctx.closePath();
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1;
+    for (let px = 0.72 * TILE; px < 2.0 * TILE; px += 0.62 * TILE) {
+      ctx.beginPath(); ctx.moveTo(px, 9.55 * TILE); ctx.lineTo(px, 12.0 * TILE); ctx.stroke();
+    }
+    for (let py = 10.18 * TILE; py < 12.0 * TILE; py += 0.62 * TILE) {
+      ctx.beginPath(); ctx.moveTo(0.1 * TILE, py); ctx.lineTo(2.05 * TILE, py); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Flush diagonal stone paver threshold + 2 granite bollards across -45° SW mouth
+    ctx.fillStyle = '#3b485b';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(2.04 * TILE - 3.5, 10.52 * TILE + 3.5);
+    ctx.lineTo(2.04 * TILE + 3.5, 10.52 * TILE - 3.5);
+    ctx.lineTo(2.74 * TILE + 3.5, 11.22 * TILE - 3.5);
+    ctx.lineTo(2.74 * TILE - 3.5, 11.22 * TILE + 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    this.drawHilltopGraniteBollardBar(2.14 * TILE, 10.62 * TILE, 2.64 * TILE, 11.12 * TILE, 2, '#fb7185');
+    ctx.restore();
+
+    // 7. [OPTION 3] 🥾 등산로 (tx 4.8..10.6, ty 0..6.4)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(4.8 * TILE, 0, 5.8 * TILE, 6.4 * TILE);
+    ctx.fillStyle = '#293548';
+    for (let my = 0.6 * TILE; my < 5.8 * TILE; my += 1.05 * TILE) {
+      ctx.fillRect(5.0 * TILE, my, 1.35 * TILE, 0.82 * TILE);
+      ctx.fillRect(9.05 * TILE, my, 1.35 * TILE, 0.82 * TILE);
+    }
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(4.8 * TILE, 0, 1.75 * TILE, 0.55 * TILE);
+    ctx.fillRect(8.85 * TILE, 0, 1.75 * TILE, 0.55 * TILE);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(4.8 * TILE, 5.95 * TILE, 1.75 * TILE, 0.45 * TILE);
+    ctx.fillRect(8.85 * TILE, 5.95 * TILE, 1.75 * TILE, 0.45 * TILE);
+
+    const trailSlotGrad = ctx.createLinearGradient(0, 6.4 * TILE, 0, 0);
+    trailSlotGrad.addColorStop(0, '#273244');
+    trailSlotGrad.addColorStop(0.65, '#192231');
+    trailSlotGrad.addColorStop(1, '#0b111c');
+    ctx.fillStyle = trailSlotGrad;
+    ctx.fillRect(6.55 * TILE, 0, 2.3 * TILE, 6.4 * TILE);
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(6.48 * TILE, 0, 4, 6.4 * TILE);
+    ctx.fillRect(8.85 * TILE, 0, 4, 6.4 * TILE);
+
+    [
+      [7.45, 4.95, 13, 8, -0.15],
+      [8.05, 3.85, 12, 7.5, 0.2],
+      [7.35, 2.7, 11.5, 7, -0.1],
+      [7.9, 1.55, 10.5, 6.5, 0.15]
+    ].forEach(([sx, sy, rw, rh, rot]) => {
+      ctx.save();
+      ctx.translate(sx * TILE, sy * TILE);
+      ctx.rotate(rot);
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.ellipse(0, 1, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.ellipse(0, 0, rw - 1.5, rh - 1.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // Small compact wooden trail signpost beside left stone wall
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(5.6 * TILE, 5.15 * TILE, 4, 16);
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath(); ctx.roundRect(5.2 * TILE, 4.75 * TILE, 0.9 * TILE, 11, 2); ctx.fill();
+    ctx.font = 'bold 7.5px "Pretendard", sans-serif';
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'center';
+    ctx.fillText('⛰️산', 5.65 * TILE, 4.98 * TILE);
+
+    [6.82 * TILE, 8.58 * TILE].forEach(bx => {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(bx, 6.08 * TILE, 6.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.roundRect(bx - 4.5, 5.62 * TILE, 9, 14, 2); ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.roundRect(bx - 5, 5.58 * TILE, 10, 4, 2); ctx.fill();
+    });
+    this.drawHilltopGraniteBollardBar(7.7 * TILE, 6.05 * TILE, 7.7 * TILE, 6.05 * TILE, 1, '#f59e0b');
+
+    // 8. Extra-Wide 42-Tile 🏫 숭실고 Main Building (tx 10.8..52.8, ty 0.25..6.4)
+    const hX = 10.8 * TILE, hY = 0.25 * TILE, hW = 42.0 * TILE, hH = 6.15 * TILE;
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(hX, hY, hW, hH);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(hX, hY, hW, 1.15 * TILE);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(hX, hY + 1.15 * TILE, hW, 4);
+    ctx.font = '900 11.5px "Pretendard", sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+    ctx.textAlign = 'center';
+    ctx.fillText('SOONGSIL HIGH SCHOOL · 숭실고등학교', hX + hW / 2, hY + 0.72 * TILE);
+
+    for (let wx = hX + 0.9 * TILE; wx < hX + hW - 1.5 * TILE; wx += 2.1 * TILE) {
+      if (wx > hX + 17.4 * TILE && wx < hX + 23.8 * TILE) continue;
+      ctx.fillStyle = winLit ? 'rgba(253, 224, 71, 0.65)' : '#7dd3fc';
+      ctx.fillRect(wx, hY + 1.7 * TILE, 1.45 * TILE, 1.5 * TILE);
+      ctx.fillRect(wx, hY + 3.7 * TILE, 1.45 * TILE, 1.5 * TILE);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(wx, hY + 1.7 * TILE, 1.45 * TILE, 1.5 * TILE);
+      ctx.strokeRect(wx, hY + 3.7 * TILE, 1.45 * TILE, 1.5 * TILE);
+    }
+
+    // Grand Centered 4-Column Portico at tx = 31.8
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(hX + 18.0 * TILE, hY + 1.5 * TILE, 6.0 * TILE, 4.9 * TILE);
+    ctx.fillStyle = '#cbd5e1';
+    [18.3, 19.5, 22.3, 23.5].forEach(cx => {
+      ctx.fillRect(hX + cx * TILE, hY + 1.8 * TILE, 10, 4.3 * TILE);
+    });
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(hX + 19.2 * TILE, hY + 6.15 * TILE, 3.6 * TILE, 0.65 * TILE);
+    ctx.fillStyle = winLit ? 'rgba(251, 191, 36, 0.4)' : '#0369a1';
+    ctx.fillRect(hX + 19.8 * TILE, hY + 3.7 * TILE, 2.4 * TILE, 2.35 * TILE);
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hX + 19.8 * TILE, hY + 3.7 * TILE, 2.4 * TILE, 2.35 * TILE);
+    this.drawHilltopPadlock(hX + 21.0 * TILE, hY + 4.9 * TILE, '#f87171', 1.0);
+
+    // 9. Continuous South Scenic Glass Overlook Railing (tx 8.5..71.8, ty 10.75..11.25)
+    const railSpan = 71.8 * TILE - roadW;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(roadW, 11.15 * TILE, railSpan, 6);
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+    ctx.fillRect(roadW, 10.75 * TILE, railSpan, 14);
+    ctx.fillStyle = '#f8fafc';
+    for (let px = roadW + 12; px < 71.8 * TILE; px += 44) {
+      ctx.fillRect(px, 10.7 * TILE, 4, 16);
+    }
+
+    // 10. NE Connector Floor Arrow & Upper-Right 숭실중 4층 연결통로 (tx 71.8..76, ty 1.4..6.4)
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(69.5 * TILE, 3.7 * TILE);
+    ctx.lineTo(70.5 * TILE, 3.7 * TILE);
+    ctx.lineTo(70.5 * TILE, 3.35 * TILE);
+    ctx.lineTo(71.4 * TILE, 4.0 * TILE);
+    ctx.lineTo(70.5 * TILE, 4.65 * TILE);
+    ctx.lineTo(70.5 * TILE, 4.3 * TILE);
+    ctx.lineTo(69.5 * TILE, 4.3 * TILE);
+    ctx.closePath();
+    ctx.fill();
+
+    const destX = 71.8 * TILE;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(destX, 1.4 * TILE, 4.2 * TILE, 5.0 * TILE);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(destX, 1.4 * TILE, 4.2 * TILE, 0.85 * TILE);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(destX, 1.4 * TILE, 4.2 * TILE, 5.0 * TILE);
+    ctx.fillStyle = winLit ? 'rgba(56, 189, 248, 0.45)' : '#0284c7';
+    ctx.fillRect(destX + 0.2 * TILE, 2.5 * TILE, 1.0 * TILE, 3.1 * TILE);
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(destX + 0.2 * TILE, 2.5 * TILE, 1.0 * TILE, 3.1 * TILE);
+    this.drawHilltopPadlock(destX + 0.7 * TILE, 4.05 * TILE, '#38bdf8', 1.05);
+
+    // Closed lower-right road end railing (tx 71.65, ty 6.4..11.25 — reserved for future bench path)
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(71.65 * TILE, 6.4 * TILE, 6, 4.85 * TILE);
+    ctx.fillStyle = '#f8fafc';
+    for (let py = 6.6 * TILE; py <= 11.0 * TILE; py += 28) {
+      ctx.fillRect(71.62 * TILE, py, 8, 5);
+    }
+
+    // 11. Scenic Benches & Campus Street Lamps along the continuous sidewalk
+    [14.5 * TILE, 26.0 * TILE, 39.5 * TILE, 55.5 * TILE, 64.5 * TILE].forEach(bx => {
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(bx, 10.2 * TILE, 2.0 * TILE, 10);
+    });
+    const lamps = [
+      [10.2 * TILE, 10.6 * TILE],
+      [20.2 * TILE, 10.6 * TILE],
+      [33.5 * TILE, 10.6 * TILE],
+      [47.8 * TILE, 10.6 * TILE],
+      [59.0 * TILE, 10.6 * TILE],
+      [69.5 * TILE, 10.6 * TILE]
+    ];
+    lamps.forEach(([lx, ly]) => {
+      if (winLit) {
+        const rad = ctx.createRadialGradient(lx, ly - 14, 4, lx, ly - 14, 72);
+        rad.addColorStop(0, 'rgba(253, 224, 71, 0.36)');
+        rad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = rad;
+        ctx.beginPath(); ctx.arc(lx, ly - 14, 72, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(lx - 2, ly - 22, 4, 22);
+      ctx.fillStyle = winLit ? '#fde047' : '#fef08a';
+      ctx.beginPath(); ctx.arc(lx, ly - 24, 4.2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
+  // ========================================================
+  // [언덕길 & 정문 차단기] 서쪽 급경사 언덕길 & 옹벽 (tx: 0..8.5, ty: 9.4..50)
+  // ========================================================
+  drawHighResHillsideRoad(mapH, yOffTiles = 14) {
     const ctx = this.ctx;
     ctx.save();
 
-    const roadW = 8.5 * 32;
-    const roadH = mapH * 32;
+    const TILE = 32;
+    const roadW = 8.5 * TILE;
+    const roadTopY = 9.4 * TILE;
+    const roadH = mapH * TILE;
+    const wallStartY = 13.32 * TILE;
+    const yellowStartY = 12.6 * TILE;
+    const shoulderStartY = yOffTiles * TILE;
+    const eastCurbStartY = 11.4 * TILE;
 
-    // 1. Asphalt Road Surface with uphill gradient shading
-    const grad = ctx.createLinearGradient(0, roadH, 0, 0);
+    // 1. Asphalt Road Surface with uphill gradient shading (ty 9.4..50 seamlessly meeting hilltop!)
+    const grad = ctx.createLinearGradient(0, roadH, 0, roadTopY);
     grad.addColorStop(0, '#0f172a');
     grad.addColorStop(0.5, '#1e293b');
+    grad.addColorStop(0.85, '#334155');
     grad.addColorStop(1, '#334155');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, roadW, roadH);
+    ctx.fillRect(0, roadTopY, roadW, roadH - roadTopY);
 
-    // 2. Concrete Retaining Wall along West edge (x: 0..20)
+    // 2. Concrete Retaining Wall along West edge starting cleanly below -45° SW 3층 ramp (ty 13.32..50)
     ctx.fillStyle = '#475569';
-    ctx.fillRect(0, 0, 20, roadH);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(18, 0, 2, roadH);
-    // Expansion joints every 48px
+    ctx.fillRect(0, wallStartY, 20, roadH - wallStartY);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(18, wallStartY, 2, roadH - wallStartY);
     ctx.fillStyle = '#1e293b';
-    for (let y = 0; y < roadH; y += 48) {
+    for (let y = Math.ceil(wallStartY / 48) * 48; y < roadH; y += 48) {
       ctx.fillRect(0, y, 20, 2);
     }
 
-    // 3. Double Solid Yellow Center Dividing Line
+    // 3. Double Solid Yellow Center Dividing Line (starts cleanly below the SW 3층 corner)
     ctx.fillStyle = '#eab308';
-    ctx.fillRect(roadW / 2 - 4, 0, 3, roadH);
-    ctx.fillRect(roadW / 2 + 1, 0, 3, roadH);
+    ctx.fillRect(roadW / 2 - 4, yellowStartY, 3, roadH - yellowStartY);
+    ctx.fillRect(roadW / 2 + 1, yellowStartY, 3, roadH - yellowStartY);
 
-    // 4. White Road Shoulder lines
+    // 4. White Road Shoulder lines (along main hillside below ty 14)
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(24, 0, 3, roadH);
-    ctx.fillRect(roadW - 16, 0, 3, roadH);
+    ctx.fillRect(24, shoulderStartY, 3, roadH - shoulderStartY);
+    ctx.fillRect(roadW - 16, shoulderStartY, 3, roadH - shoulderStartY);
 
-    // 5. Clean Uphill Road Chevron Lines (바닥 텍스트 글씨 완전 삭제)
+    // 5. Clean Uphill Road Chevron Lines
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
     ctx.lineWidth = 2;
-    for (let y = 140; y < roadH - 180; y += 220) {
+    for (let y = shoulderStartY + 64; y < roadH - 180; y += 220) {
       ctx.beginPath();
       ctx.moveTo(roadW * 0.3, y + 10);
       ctx.lineTo(roadW * 0.3, y);
@@ -18084,11 +18758,10 @@ class GameEngine {
       ctx.stroke();
     }
 
-    // 6. East Guardrail & Curb separating Hillside from Parking/Plaza
+    // 6. East Guardrail & Curb separating Hillside from Lower Gym/Parking Plaza (starts cleanly at cliff ty 11.4)
     ctx.fillStyle = '#64748b';
-    ctx.fillRect(roadW - 10, 0, 10, roadH);
-    // Yellow/Black diagonal hazard stripes on curb
-    for (let y = 0; y < roadH; y += 32) {
+    ctx.fillRect(roadW - 10, eastCurbStartY, 10, roadH - eastCurbStartY);
+    for (let y = eastCurbStartY; y < roadH; y += 32) {
       ctx.fillStyle = '#eab308';
       ctx.fillRect(roadW - 10, y, 10, 16);
       ctx.fillStyle = '#0f172a';
@@ -18097,7 +18770,7 @@ class GameEngine {
 
     // Steel guardrail posts
     ctx.fillStyle = '#cbd5e1';
-    for (let y = 16; y < roadH - 140; y += 48) {
+    for (let y = eastCurbStartY + 16; y < roadH - 140; y += 48) {
       ctx.fillRect(roadW - 6, y, 4, 18);
     }
 
@@ -20048,7 +20721,7 @@ class GameEngine {
     ctx.fillRect(sx + 41, sy + 2, 6, 8);
 
     // 조리실 명판
-    this.drawSharpLabel(6 * 32, 3.5 * 32, '🍳 조리실 (Kitchen)', {
+    this.drawSharpLabel(6 * 32, 3.5 * 32, '🍳 조리실', {
       bgColor: '#7f1d1d',
       borderColor: '#fca5a5',
       textColor: '#ffffff',
@@ -20134,7 +20807,7 @@ class GameEngine {
     ctx.strokeRect(sx, sy - 8, sw, 8);
 
     // 배부대 명판
-    this.drawSharpLabel(sx + sw / 2, sy - 18, '🍱 급식 배부대 (Serving Line)', {
+    this.drawSharpLabel(sx + sw / 2, sy - 18, '🍱 급식 배부대', {
       bgColor: '#0369a1',
       borderColor: '#38bdf8',
       textColor: '#ffffff',
@@ -20278,7 +20951,7 @@ class GameEngine {
     });
 
     // 학생 식당 안내 명판 (중앙 상단)
-    this.drawSharpLabel(21 * 32, 4.2 * 32, '🍽️ 학생 급식좌석 (Dining Hall)', {
+    this.drawSharpLabel(21 * 32, 4.2 * 32, '🍽️ 학생 급식좌석', {
       bgColor: '#1e3a8a',
       borderColor: '#60a5fa',
       textColor: '#ffffff',

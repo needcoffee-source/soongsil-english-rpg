@@ -23,8 +23,9 @@ const WORLD_DATA = {
   STAFF_OFFICE_HEIGHT: 26, // 상단 부속실(소회의실·탕비실·인쇄실·교1~3·상담실) + 중앙 통로 + 하단 교4~25 6분단 수용
   PLAYGROUND_WIDTH: 90, // 복도 면적의 2배가 넘는 대형 숭실 야외 운동장 (90 x 54 타일)
   PLAYGROUND_HEIGHT: 54,
-  GYM_PLAZA_WIDTH: 56, // 숭실 7층 체육관 & 주차장 광장 (56 x 36 타일)
-  GYM_PLAZA_HEIGHT: 36, // 농구장 아래 동일 규격(26x20타일) 인조잔디 풋살장 수용 확장
+  GYM_PLAZA_WIDTH: 76, // 언덕 위 숭실고 앞길 + 동쪽 전망 도로 + 하단 체육관·주차장 광장 (76 x 50 타일)
+  GYM_PLAZA_HEIGHT: 50, // 상단 14타일 언덕 확장 + 하단 36타일 체육관 & 주차장
+  GYM_PLAZA_Y_OFFSET: 14, // 하단 체육관 광장 시작 Y 타일 오프셋
   CAFETERIA_WIDTH: 42, // 학생 급식실 대형 식음 공간 (42 x 24 타일)
   CAFETERIA_HEIGHT: 24,
   GYM_WIDTH: 44, // 숭실 체육관 실내 공간 (농구코트 + 좌측 절반 강연무대 + 상하 창고, 44 x 26 타일)
@@ -34,21 +35,21 @@ const WORLD_DATA = {
   floors: {
     // 2층: 숭실 도서관 (독립 전용층: 20 x 20 타일)
     2: {
-      name: "2층 도서관 (독립 전용층)",
+      name: "2층 도서관",
       rooms: [],
       elevator: { x: 16, y: 3 },
       interactive: [
-        { id: "wisdom_book", type: "wisdom_book", x: 10, y: 8, name: "📖 오늘의 지혜 명언 독서대", prompt: "지혜의 명언 읽기 (SPACE)" },
-        { id: "library_reading_desk", type: "library_reading_desk", x: 10, y: 11, name: "🪑 중앙 독서 열람석", prompt: "자리에 앉아 독서하기 (SPACE)" },
-        { id: "library_pc", type: "library_pc", x: 8, y: 17, name: "🖥️ 도서 검색기", prompt: "도서 및 자료 검색하기 (SPACE)" },
-        { id: "bookshelf_lit", type: "bookshelf_lit", x: 3, y: 4, name: "📚 [문학·철학 서가] 윤동주 시집 & 고전문학", prompt: "서가 둘러보기 (SPACE)" },
-        { id: "bookshelf_sci", type: "bookshelf_sci", x: 8, y: 4, name: "🔬 [자연과학·연금 서가] 졍경슉 비전서 & 실험일지", prompt: "서가 둘러보기 (SPACE)" },
-        { id: "bookshelf_eng", type: "bookshelf_eng", x: 2, y: 9, name: "🇬🇧 [외국어·어학 서가] Joshua 영단어 비법전서", prompt: "서가 둘러보기 (SPACE)" },
-        { id: "bookshelf_his", type: "bookshelf_his", x: 5, y: 9, name: "📜 [역사·사회 서가] 1897 숭실 독립사 & 인문고전", prompt: "서가 둘러보기 (SPACE)" },
-        { id: "bookshelf_art", type: "bookshelf_art", x: 3, y: 14, name: "🎨 [예술·체육 서가] 명화 도록 & 스포츠 교본", prompt: "서가 둘러보기 (SPACE)" },
-        { id: "bookshelf_mag", type: "bookshelf_mag", x: 17, y: 10, name: "📰 [정기간행물 서가] 최신 과학 잡지 & 시사 교지", prompt: "잡지 읽기 (SPACE)" },
-        { id: "bookshelf_comic", type: "bookshelf_comic", x: 17, y: 14, name: "💬 [교양만화 서가] 세계 역사 & 과학 그래픽노블", prompt: "만화책 넘겨보기 (SPACE)" },
-        { id: "library_dibut", type: "library_dibut", x: 4, y: 17, name: "📱 도서관 스마트 디벗 단말기 (디지털 학습존)", prompt: "디벗 단말기 확인 (SPACE)" }
+        { id: "wisdom_book", type: "wisdom_book", x: 10, y: 8, name: "📖 오늘의 지혜 명언 독서대", prompt: "지혜의 명언 읽기" },
+        { id: "library_reading_desk", type: "library_reading_desk", x: 10, y: 11, name: "🪑 중앙 독서 열람석", prompt: "자리에 앉아 독서하기" },
+        { id: "library_pc", type: "library_pc", x: 8, y: 17, name: "🖥️ 도서 검색기", prompt: "도서 및 자료 검색하기" },
+        { id: "bookshelf_lit", type: "bookshelf_lit", x: 3, y: 4, name: "📚 [문학·철학 서가] 윤동주 시집 & 고전문학", prompt: "서가 둘러보기" },
+        { id: "bookshelf_sci", type: "bookshelf_sci", x: 8, y: 4, name: "🔬 [자연과학·연금 서가] 졍경슉 비전서 & 실험일지", prompt: "서가 둘러보기" },
+        { id: "bookshelf_eng", type: "bookshelf_eng", x: 2, y: 9, name: "🇬🇧 [외국어·어학 서가] Joshua 영단어 비법전서", prompt: "서가 둘러보기" },
+        { id: "bookshelf_his", type: "bookshelf_his", x: 5, y: 9, name: "📜 [역사·사회 서가] 1897 숭실 독립사 & 인문고전", prompt: "서가 둘러보기" },
+        { id: "bookshelf_art", type: "bookshelf_art", x: 3, y: 14, name: "🎨 [예술·체육 서가] 명화 도록 & 스포츠 교본", prompt: "서가 둘러보기" },
+        { id: "bookshelf_mag", type: "bookshelf_mag", x: 17, y: 10, name: "📰 [정기간행물 서가] 최신 과학 잡지 & 시사 교지", prompt: "잡지 읽기" },
+        { id: "bookshelf_comic", type: "bookshelf_comic", x: 17, y: 14, name: "💬 [교양만화 서가] 세계 역사 & 과학 그래픽노블", prompt: "만화책 넘겨보기" },
+        { id: "library_dibut", type: "library_dibut", x: 4, y: 17, name: "📱 도서관 스마트 디벗 단말기 (디지털 학습존)", prompt: "디벗 단말기 확인" }
       ],
       npcs: [
         {
@@ -66,7 +67,7 @@ const WORLD_DATA = {
 
     // 3층: 보건실 & Wee클래스 (가로형 복도, 기존 60타일의 절반인 30타일로 최적화)
     3: {
-      name: "3층 복도 (보건실 & Wee클래스)",
+      name: "3층 복도",
       rooms: [
         { id: "room_health", name: "🏥 보건실", doorX: 8, doorY: 5, targetX: 10, targetY: 15, locked: false },
         { id: "room_wee", name: "🕊️ Wee클래스", doorX: 16, doorY: 5, targetX: 10, targetY: 15, locked: false }
@@ -74,50 +75,50 @@ const WORLD_DATA = {
       elevator: { x: 25, y: 3 },
       interactive: [
         { id: "water_purifier_hallway_3", type: "water_purifier", x: 21, y: 12, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
-        { id: "note_developer_uphill", type: "dev_note_4", x: 2, y: 13, name: "📜 떨어진 개발자노트 (제4편)", prompt: "개발자노트 4편 읽기 (SPACE)" }
+        { id: "note_developer_uphill", type: "dev_note_4", x: 2, y: 13, name: "📜 떨어진 개발자노트 (제4편)", prompt: "개발자노트 4편 읽기" }
       ],
       npcs: []
     },
 
     // 5층: 테스트 구역 (교실 제외한 순수 복도 공간)
     5: {
-      name: "5층 복도 (진로 & 선배 구역)",
+      name: "5층 복도",
       rooms: [
         { id: "room_career", name: "🌟 진로상담실", doorX: 13, doorY: 5, targetX: 30, targetY: 13, locked: false },
-        { id: "room_501", name: "2학년 1반", doorX: 25, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 1반 자율학습 시간입니다. (현재 준비 중 🚧)" },
-        { id: "room_502", name: "2학년 2반", doorX: 32, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 2반 수업 시간입니다. (현재 준비 중 🚧)" },
-        { id: "room_503", name: "2학년 3반", doorX: 39, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 3반 수업 시간입니다. (현재 준비 중 🚧)" },
-        { id: "room_505", name: "3학년 5반", doorX: 46, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "3학년 5반 선배들의 심화 입시 수업 중입니다. (현재 준비 중 🚧)" },
-        { id: "room_506", name: "3학년 6반", doorX: 51, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "3학년 6반 선배들의 심화 입시 수업 중입니다. (현재 준비 중 🚧)" }
+        { id: "room_501", name: "2학년 1반", doorX: 25, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 1반 자율학습 시간입니다." },
+        { id: "room_502", name: "2학년 2반", doorX: 32, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 2반 수업 시간입니다." },
+        { id: "room_503", name: "2학년 3반", doorX: 39, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 3반 수업 시간입니다." },
+        { id: "room_505", name: "3학년 5반", doorX: 46, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "3학년 5반 선배들의 심화 입시 수업 중입니다." },
+        { id: "room_506", name: "3학년 6반", doorX: 51, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "3학년 6반 선배들의 심화 입시 수업 중입니다." }
       ],
       elevator: { x: 56, y: 3 },
       interactive: [
         { id: "board_leaderboard_5", type: "leaderboard", x: 3, y: 6, name: "랭킹보드", prompt: "랭킹보드 확인" },
-        { id: "mirror_hallway_5", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크 (SPACE)" },
+        { id: "mirror_hallway_5", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크" },
         { id: "water_purifier_hallway_5", type: "water_purifier", x: 43, y: 17, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
-        { id: "board_club_5", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인 (SPACE)" },
-        { id: "plant_hallway_5_1", type: "plant_zone", subType: "monstera", x: 35, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 (SPACE) 💧" },
-        { id: "plant_hallway_5_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 (SPACE) 💧" }
+        { id: "board_club_5", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인" },
+        { id: "plant_hallway_5_1", type: "plant_zone", subType: "monstera", x: 35, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
+        { id: "plant_hallway_5_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" }
       ],
       npcs: []
     },
 
     // 6층: 교무실 및 2학년 구역
     6: {
-      name: "6층 복도 (교무실 & 2학년 구역)",
+      name: "6층 복도",
       rooms: [
         { id: "room_staff_office", doorId: "west", name: "🏛️ 교무실", plaqueName: "🏛️ 교무실 (앞문)", doorX: 9, doorY: 5, targetX: 6, targetY: 12, locked: false },
         { id: "room_staff_office", doorId: "east", name: "🏛️ 교무실", plaqueName: "🏛️ 교무실 (뒷문)", doorX: 20, doorY: 5, targetX: 99, targetY: 12, locked: false },
-        { id: "room_204", name: "2학년 4반", doorX: 30, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 4반 수업 시간입니다. (현재 준비 중 🚧)" },
-        { id: "room_205", name: "2학년 5반", doorX: 38, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 5반 수업 시간입니다. (현재 준비 중 🚧)" },
-        { id: "room_206", name: "2학년 6반", doorX: 46, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 6반 수업 시간입니다. (현재 준비 중 🚧)" }
+        { id: "room_204", name: "2학년 4반", doorX: 30, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 4반 수업 시간입니다." },
+        { id: "room_205", name: "2학년 5반", doorX: 38, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 5반 수업 시간입니다." },
+        { id: "room_206", name: "2학년 6반", doorX: 46, doorY: 5, targetX: 15, targetY: 14, locked: true, lockMessage: "지금은 2학년 6반 수업 시간입니다." }
       ],
       elevator: { x: 56, y: 3 },
       interactive: [
         { id: "board_leaderboard_6", type: "leaderboard", x: 3, y: 6, name: "랭킹보드", prompt: "랭킹보드 확인" },
         { id: "dibut_repair_box_6", type: "dibut_repair_box", x: 8, y: 16, name: "📱 디벗 수리함", noInteract: true },
-        { id: "recycle_bin_6", type: "recycle_bin", x: 14, y: 16, name: "♻️ 분리수거함", prompt: "분리수거 퀴즈 풀기 (SPACE)" },
-        { id: "mirror_hallway_6", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크 (SPACE)" },
+        { id: "recycle_bin_6", type: "recycle_bin", x: 14, y: 16, name: "♻️ 분리수거함", prompt: "분리수거 퀴즈 풀기" },
+        { id: "mirror_hallway_6", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크" },
         { id: "water_purifier_hallway_6", type: "water_purifier", x: 43, y: 17, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" }
       ],
       npcs: [
@@ -133,7 +134,7 @@ const WORLD_DATA = {
     },
 
     7: {
-      name: "7층 복도 (1학년 구역)",
+      name: "7층 복도",
       rooms: [
         { id: "room_701", name: "1학년 1반", doorX: 10, doorY: 5, targetX: 15, targetY: 14 },
         { id: "room_702", name: "1학년 2반", doorX: 20, doorY: 5, targetX: 15, targetY: 14 },
@@ -145,16 +146,16 @@ const WORLD_DATA = {
       elevator: { x: 56, y: 3 },
       interactive: [
         { id: "board_leaderboard", type: "leaderboard", x: 3, y: 6, name: "랭킹보드", prompt: "랭킹보드 확인" },
-        { id: "mirror_hallway", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크 (SPACE)" },
+        { id: "mirror_hallway", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크" },
         { id: "craft_equip_7", type: "craft", category: "equipment", x: 9, y: 14, name: "장비 제작대", prompt: "장비 제작하기" },
         { id: "craft_potion_7", type: "craft", category: "potion", x: 21, y: 14, name: "소비품 제작대", prompt: "소비품(포션·주문서) 제작하기" },
         { id: "craft_accessory_7", type: "craft", category: "accessory", x: 35, y: 14, name: "장신구 세공대", prompt: "장신구 세공하기" },
-        { id: "board_club", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인 (SPACE)" },
-        { id: "plant_hallway_1", type: "plant_zone", subType: "monstera", x: 33, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 (SPACE) 💧" },
-        { id: "plant_hallway_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 (SPACE) 💧" },
+        { id: "board_club", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인" },
+        { id: "plant_hallway_1", type: "plant_zone", subType: "monstera", x: 33, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
+        { id: "plant_hallway_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
         { id: "water_purifier_hallway", type: "water_purifier", x: 43, y: 17, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
-        { id: "note_developer_hallway", type: "dev_note", x: 50, y: 17, name: "📜 떨어진 개발자노트 (제1편)", prompt: "개발자노트 읽기 (SPACE)" },
-        { id: "mystery_menu_clue3", type: "mystery_menu_clue3", x: 25, y: 11, name: "📜 [단서 3] 떨어진 특식 메뉴표 귀퉁이", prompt: "메뉴표 귀퉁이 조사하기 (SPACE)" }
+        { id: "note_developer_hallway", type: "dev_note", x: 50, y: 17, name: "📜 떨어진 개발자노트 (제1편)", prompt: "개발자노트 읽기" },
+        { id: "mystery_menu_clue3", type: "mystery_menu_clue3", x: 25, y: 11, name: "📜 [단서 3] 떨어진 특식 메뉴표 귀퉁이", prompt: "메뉴표 귀퉁이 조사하기" }
       ],
       npcs: [
         {
@@ -163,7 +164,7 @@ const WORLD_DATA = {
           x: 14,
           y: 9,
           avatar: "graduate",
-          dialogue: "안녕! 숭실중 1학년 영어 RPG(시즌1)에 온 후배들을 환영해! 🎓\n선배로서 모험을 위한 핵심 가이드를 알려줄게!\n\n📝 [1단계: 퀴즈 풀기 & 재료 모으기]\n• [1학년 1반] 교실로 들어가서 책상 앞에서 SPACE를 눌러봐.\n• 1~4단원 영어 문제를 풀면 단단한 목재, 허브, 개나리 꽃잎과 골드를 얻을 수 있어!\n• (주의: 오답을 고르면 1~2 HP의 패널티를 입으니 문제를 신중히 읽어봐!)\n\n🔨 [2단계: 장비 & 포션 제작]\n• [1학년 복도] 아래쪽의 '장비 제작대'와 '소비품 제작대'를 찾아가 봐.\n• 영어 문장 퍼즐을 맞추고 재료와 골드로 무기, 방어구, 물약을 직접 만들 수 있어!\n\n🎒 [꿀팁 1: 장비 착용법]\n• 제작한 무기나 방어구는 우측 [가방(🎒)]에서 직접 터치해 '착용'해야 공격력(ATK)과 방어력(DEF), 체력(HP)이 올라가!\n\n❤️ [꿀팁 2: 체력 회복 & 부활]\n• 다쳤을 땐 언제든 [가방(🎒)]을 열어 빨간/주홍 물약을 마실 수 있어!\n• 복도나 1반 교실에서 안전하게 쉬면 3초마다 1 HP씩 서서히 자연 회복돼!\n• 친구가 쓰러지면 [부활 주문서]를 사용해서 50% 체력으로 살려줄 수도 있어!\n\n✨ [선배의 조언]\n모든 장비 준비가 완료되면 1학년 2반 앞의 한강우 선생님에게 찾아가 봐!"
+          dialogue: "안녕! 숭실중학교 영어 RPG에 온 후배들을 환영해! 🎓\n선배로서 모험을 위한 핵심 가이드를 알려줄게!\n\n📝 [1단계: 퀴즈 풀기 & 재료 모으기]\n• [1학년 1반] 교실로 들어가서 책상 앞에서 SPACE를 눌러봐.\n• 영어 문제를 풀면 단단한 목재, 허브, 개나리 꽃잎과 골드를 얻을 수 있어!\n• (주의: 오답을 고르면 1~2 HP의 패널티를 입으니 문제를 신중히 읽어봐!)\n\n🔨 [2단계: 장비 & 포션 제작]\n• [1학년 복도] 아래쪽의 '장비 제작대'와 '소비품 제작대'를 찾아가 봐.\n• 영어 문장 퍼즐을 맞추고 재료와 골드로 무기, 방어구, 물약을 직접 만들 수 있어!\n\n🎒 [꿀팁 1: 장비 착용법]\n• 제작한 무기나 방어구는 우측 [가방(🎒)]에서 직접 터치해 '착용'해야 공격력과 방어력, 체력이 올라가!\n\n❤️ [꿀팁 2: 체력 회복 & 부활]\n• 다쳤을 땐 언제든 [가방(🎒)]을 열어 빨간/주홍 물약을 마실 수 있어!\n• 복도나 1반 교실에서 안전하게 쉬면 3초마다 1 HP씩 서서히 자연 회복돼!\n• 친구가 쓰러지면 [부활 주문서]를 사용해서 50% 체력으로 살려줄 수도 있어!\n\n✨ [선배의 조언]\n모든 장비 준비가 완료되면 1학년 2반 앞의 한강우 선생님에게 찾아가 봐!"
         },
         {
           id: "npc_teacher_kangwoo",
@@ -171,7 +172,7 @@ const WORLD_DATA = {
           x: 22,
           y: 5,
           avatar: "teacher",
-          dialogue: "안녕! 1학년 2반 담임 한강우 선생님이란다. 👨‍🏫\n\n🪵 [1-2반 가죽 골렘 1:1 레이드 상시 개방]\n이 2반 문으로 들어가면 1차 관문 수호 거수 '가죽 골렘'이 기다리고 있단다!\n\n⚔️ [선생님의 공략 비책 전수 기믹]\n가죽 골렘의 두터운 외피를 연화시키고 싶다면, 1-1반 화단과 나무에서 재료를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나에게 말을 걸어보렴. 골렘을 대폭 약화시켜주는(HP 200 · 방어력 5) 특별한 비책을 전수해 주마!\n\n🐲 [청동 드래곤 출현지]\n참고로 2차 보스인 '고대 청동 드래곤'은 지상 운동장 넓은 천연잔디 축구장으로 이동하여 학생들의 도전을 기다리고 있단다!"
+          dialogue: "안녕! 1학년 2반 담임 한강우 선생님이란다. 👨‍🏫\n\n🪵 [1-2반 가죽 골렘 1:1 레이드 상시 개방]\n이 2반 문으로 들어가면 1차 관문 수호 거수 '가죽 골렘'이 기다리고 있단다!\n\n⚔️ [선생님의 골렘 연화 비책]\n가죽 골렘의 두터운 외피를 연화시키고 싶다면, 1-1반 화단과 나무에서 재료를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나에게 말을 걸어보렴. 골렘의 갑옷을 크게 약화시켜주는 특별한 비책을 전수해 주마!\n\n🐲 [청동 드래곤 출현지]\n참고로 2차 보스인 '고대 청동 드래곤'은 지상 운동장 넓은 천연잔디 축구장으로 이동하여 학생들의 도전을 기다리고 있단다!"
         },
         {
           id: "npc_teacher_sangdae",
@@ -192,8 +193,8 @@ const WORLD_DATA = {
     blackboard: {
       x: 30,
       y: 2,
-      name: "🌟 진로 비전 보드 (Vision Board)",
-      prompt: "비전 보드 확인 (SPACE)"
+      name: "🌟 진로 비전 보드",
+      prompt: "비전 보드 확인"
     },
     teacherDesk: null,
     gatherSpots: [],
@@ -201,38 +202,38 @@ const WORLD_DATA = {
     npcs: [],
     interactive: [
       // === 좌측: 진로 방탈출 6대 단서 & 2대 페이크 단서 ===
-      { id: "career_clue_1", type: "career_clue", clueIndex: 1, letter: "D", x: 6, y: 6, name: "🏥 적성검사 PC (의료/생명)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_2", type: "career_clue", clueIndex: 2, letter: "R", x: 14, y: 6, name: "🔬 과학 연구대 (학술/탐구)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_5", type: "career_clue", clueIndex: 5, letter: "M", x: 22, y: 6, name: "🤝 멘토링 데스크 (교육/리더십)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_3", type: "career_clue", clueIndex: 3, letter: "E", x: 6, y: 10, name: "💻 공학 작업대 (IT/기술)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_4", type: "career_clue", clueIndex: 4, letter: "A", x: 14, y: 10, name: "🎨 예술 이젤 (문화/창작)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_6", type: "career_clue", clueIndex: 6, letter: "S", x: 22, y: 10, name: "🔭 우주 탐구관 (자연/천문)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_7", type: "career_clue", clueIndex: 7, isDecoy: true, letter: "P", x: 10, y: 14, name: "💼 골동품 서류가방 (미지의 단서)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_clue_8", type: "career_clue", clueIndex: 8, isDecoy: true, letter: "K", x: 18, y: 14, name: "🎙️ 방송 마이크 부스 (미디어/음향)", prompt: "단서 조사 (SPACE)" },
-      { id: "career_exit_keypad", type: "career_exit_keypad", x: 30, y: 6, name: "🔐 진로실 탈출 도어락", prompt: "탈출 도어락 조작 (SPACE)" },
-      { id: "note_developer_career", type: "dev_note_2", x: 4, y: 16, name: "📜 떨어진 개발자노트 (제2편)", prompt: "개발자노트 2편 읽기 (SPACE)" },
+      { id: "career_clue_1", type: "career_clue", clueIndex: 1, letter: "D", x: 6, y: 6, name: "🏥 적성검사 PC (의료/생명)", prompt: "단서 조사" },
+      { id: "career_clue_2", type: "career_clue", clueIndex: 2, letter: "R", x: 14, y: 6, name: "🔬 과학 연구대 (학술/탐구)", prompt: "단서 조사" },
+      { id: "career_clue_5", type: "career_clue", clueIndex: 5, letter: "M", x: 22, y: 6, name: "🤝 멘토링 데스크 (교육/리더십)", prompt: "단서 조사" },
+      { id: "career_clue_3", type: "career_clue", clueIndex: 3, letter: "E", x: 6, y: 10, name: "💻 공학 작업대 (IT/기술)", prompt: "단서 조사" },
+      { id: "career_clue_4", type: "career_clue", clueIndex: 4, letter: "A", x: 14, y: 10, name: "🎨 예술 이젤 (문화/창작)", prompt: "단서 조사" },
+      { id: "career_clue_6", type: "career_clue", clueIndex: 6, letter: "S", x: 22, y: 10, name: "🔭 우주 탐구관 (자연/천문)", prompt: "단서 조사" },
+      { id: "career_clue_7", type: "career_clue", clueIndex: 7, isDecoy: true, letter: "P", x: 10, y: 14, name: "💼 골동품 서류가방 (미지의 단서)", prompt: "단서 조사" },
+      { id: "career_clue_8", type: "career_clue", clueIndex: 8, isDecoy: true, letter: "K", x: 18, y: 14, name: "🎙️ 방송 마이크 부스 (미디어/음향)", prompt: "단서 조사" },
+      { id: "career_exit_keypad", type: "career_exit_keypad", x: 30, y: 6, name: "🔐 진로실 탈출 도어락", prompt: "탈출 도어락 조작" },
+      { id: "note_developer_career", type: "dev_note_2", x: 4, y: 16, name: "📜 떨어진 개발자노트 (제2편)", prompt: "개발자노트 2편 읽기" },
       // === 우측: 1:1 상담실 1 & 1:1 상담실 2 전용 상담석 (가로 14타일 중심: x: 50) ===
-      { id: "desk_career_counsel_1", type: "desk_career_counsel_1", x: 50, y: 6, name: "💬 [1:1 상담실 1] 진로 심층 상담석", prompt: "1:1 심층 상담석 살펴보기 (SPACE)" },
-      { id: "quest_career_guidebook", type: "quest_career_book", x: 55, y: 5, name: "📘 진로 적성 검사 안내서", prompt: "진로 적성 검사 안내서 회수하기 (SPACE)" },
-      { id: "desk_career_counsel_2", type: "desk_career_counsel_2", x: 50, y: 13, name: "💬 [1:1 상담실 2] 학습·진학 코칭석", prompt: "1:1 코칭 상담석 살펴보기 (SPACE)" }
+      { id: "desk_career_counsel_1", type: "desk_career_counsel_1", x: 50, y: 6, name: "💬 [1:1 상담실 1] 진로 심층 상담석", prompt: "1:1 심층 상담석 살펴보기" },
+      { id: "quest_career_guidebook", type: "quest_career_book", x: 55, y: 5, name: "📘 진로 적성 검사 안내서", prompt: "진로 적성 검사 안내서 회수하기" },
+      { id: "desk_career_counsel_2", type: "desk_career_counsel_2", x: 50, y: 13, name: "💬 [1:1 상담실 2] 학습·진학 코칭석", prompt: "1:1 코칭 상담석 살펴보기" }
     ]
   },
 
   // 🏥 보건실 (Health Care Room - 30 x 20)
   classroom_health: {
-    name: "🏥 보건실 (Health Care)",
+    name: "🏥 보건실",
     exitDoor: { x: 10, y: 17 },
     blackboard: {
       x: 10,
       y: 2,
       name: "🏥 숭실 건강 증진 게시판",
-      prompt: "보건 게시판 확인 (SPACE)"
+      prompt: "보건 게시판 확인"
     },
     teacherDesk: {
       x: 6,
       y: 6,
       name: "🩺 보건 선생님 진료석",
-      prompt: "건강 상담 및 진료 (SPACE)"
+      prompt: "건강 상담 및 진료"
     },
     gatherSpots: [],
     desks: [],
@@ -249,29 +250,29 @@ const WORLD_DATA = {
       }
     ],
     interactive: [
-      { id: "health_bed_1", type: "health_bed", bedIndex: 1, x: 15, y: 6, name: "🛏️ 보건실 회복 침대 1번", prompt: "침대에 누워 휴식하기 (HP 100% 회복) (SPACE)" },
-      { id: "health_bed_2", type: "health_bed", bedIndex: 2, x: 15, y: 11, name: "🛏️ 보건실 회복 침대 2번", prompt: "침대에 누워 휴식하기 (HP 100% 회복) (SPACE)" },
-      { id: "health_cabinet", type: "health_cabinet", x: 10, y: 4, name: "💊 응급 구급약 & 약초 캐비닛", prompt: "구급약품 살펴보기 (SPACE)" },
-      { id: "health_scale", type: "health_scale", x: 3, y: 6, name: "⚖️ 자동 신장·체중 측정기", prompt: "신체 검사 측정하기 (SPACE)" },
-      { id: "health_eye_chart", type: "health_eye_chart", x: 3, y: 11, name: "👁️ 한미 시력 검사표", prompt: "시력 검사하기 (SPACE)" }
+      { id: "health_bed_1", type: "health_bed", bedIndex: 1, x: 15, y: 6, name: "🛏️ 보건실 회복 침대 1번", prompt: "침대에 누워 휴식하기 · 체력 회복" },
+      { id: "health_bed_2", type: "health_bed", bedIndex: 2, x: 15, y: 11, name: "🛏️ 보건실 회복 침대 2번", prompt: "침대에 누워 휴식하기 · 체력 회복" },
+      { id: "health_cabinet", type: "health_cabinet", x: 10, y: 4, name: "💊 응급 구급약 & 약초 캐비닛", prompt: "구급약품 살펴보기" },
+      { id: "health_scale", type: "health_scale", x: 3, y: 6, name: "⚖️ 자동 신장·체중 측정기", prompt: "신체 검사 측정하기" },
+      { id: "health_eye_chart", type: "health_eye_chart", x: 3, y: 11, name: "👁️ 한미 시력 검사표", prompt: "시력 검사하기" }
     ]
   },
 
   // 🕊️ Wee클래스 (Student Counseling & Healing Room - 도서관 규격 20 x 20 독립공간)
   classroom_wee: {
-    name: "🕊️ Wee클래스 (상담실)",
+    name: "🕊️ Wee클래스",
     exitDoor: { x: 10, y: 17 },
     blackboard: {
       x: 10,
       y: 2,
       name: "🕊️ Wee클래스 따뜻한 마음 나눔터",
-      prompt: "마음 나눔 보드 확인 (SPACE)"
+      prompt: "마음 나눔 보드 확인"
     },
     teacherDesk: {
       x: 6,
       y: 6,
       name: "💬 전문상담 선생님 상담석",
-      prompt: "마음 고민 상담하기 (SPACE)"
+      prompt: "마음 고민 상담하기"
     },
     gatherSpots: [],
     desks: [],
@@ -288,31 +289,31 @@ const WORLD_DATA = {
       }
     ],
     interactive: [
-      { id: "wee_cushion_lounge", type: "wee_cushion_lounge", x: 15, y: 6, name: "🧸 토닥토닥 힐링 쿠션 & 빈백 라운지", prompt: "폭신한 쿠션에 기대어 쉬기 (SPACE)" },
-      { id: "wee_tea_table", type: "wee_tea_table", x: 15, y: 11, name: "🫖 따뜻한 캐모마일 허브차 테이블", prompt: "따뜻한 차 마시기 (SPACE)" },
-      { id: "wee_mailbox", type: "wee_mailbox", x: 3, y: 6, name: "📬 익명 고민 & 따뜻한 응원 우체통", prompt: "마음 우체통 열어보기 (SPACE)" },
-      { id: "wee_emotion_board", type: "wee_emotion_board", x: 3, y: 11, name: "🌈 오늘 나의 감정 날씨판", prompt: "오늘의 마음 날씨 체크 (SPACE)" }
+      { id: "wee_cushion_lounge", type: "wee_cushion_lounge", x: 15, y: 6, name: "🧸 토닥토닥 힐링 쿠션 & 빈백 라운지", prompt: "폭신한 쿠션에 기대어 쉬기" },
+      { id: "wee_tea_table", type: "wee_tea_table", x: 15, y: 11, name: "🫖 따뜻한 캐모마일 허브차 테이블", prompt: "따뜻한 차 마시기" },
+      { id: "wee_mailbox", type: "wee_mailbox", x: 3, y: 6, name: "📬 익명 고민 & 따뜻한 응원 우체통", prompt: "마음 우체통 열어보기" },
+      { id: "wee_emotion_board", type: "wee_emotion_board", x: 3, y: 11, name: "🌈 오늘 나의 감정 날씨판", prompt: "오늘의 마음 날씨 체크" }
     ]
   },
 
   // 🏛️ 숭실역사관 (Soongsil History Museum - 1-1반 크기: 30 x 20)
   classroom_history: {
-    name: "🏛️ 숭실역사관 (History Hall)",
-    exitDoor: { x: 15, y: 17, name: "🚪 운동장 출구", prompt: "운동장으로 나가기 (SPACE)" },
+    name: "🏛️ 숭실역사관",
+    exitDoor: { x: 15, y: 17, name: "🚪 운동장 출구", prompt: "운동장으로 나가기" },
     blackboard: null,
     teacherDesk: null,
     gatherSpots: [],
     desks: [],
     npcs: [],
     interactive: [
-      { id: "door_secret_history", type: "door_secret_history", x: 1, y: 10, name: "", prompt: "비밀의 방 들어가기 (SPACE)" },
-      { id: "hist_vitrine_1", type: "history_vitrine", vitrineIndex: 1, x: 6, y: 7, name: "🏛️ [제1전시관] 1897 평양 창립관", prompt: "전시관 관람 (SPACE)" },
-      { id: "hist_vitrine_2", type: "history_vitrine", vitrineIndex: 2, x: 6, y: 13, name: "🕊️ [제2전시관] 1938 민족신앙 수호관", prompt: "전시관 관람 (SPACE)" },
-      { id: "hist_vitrine_3", type: "history_vitrine", vitrineIndex: 3, x: 24, y: 7, name: "🌱 [제3전시관] 1954 서울 재건관", prompt: "전시관 관람 (SPACE)" },
-      { id: "hist_vitrine_4", type: "history_vitrine", vitrineIndex: 4, x: 24, y: 13, name: "🌟 [제4전시관] 숭실의 위인관", prompt: "전시관 관람 (SPACE)" },
-      { id: "hist_craft_altar", type: "history_altar", x: 15, y: 4, name: "✨ 숭실 역사관 신비한 제단", prompt: "헤리티지 · 5티어 불멸 세트 제작 (SPACE)" },
-      { id: "quest_library_book_history", type: "quest_library_book_hi", x: 10, y: 5, name: "📕 [대출도서] 숭실역사관에 놓인 고문서 도록", prompt: "고문서 도록 회수하기 (SPACE)" },
-      { id: "mystery_letter_clue2", type: "mystery_letter_clue2", x: 15, y: 10, name: "🎧 [단서 2] 역사관 전시실 음성 기록", prompt: "목격자 음성 단서 듣기 (SPACE)" }
+      { id: "door_secret_history", type: "door_secret_history", x: 1, y: 10, name: "", prompt: "비밀의 방 들어가기" },
+      { id: "hist_vitrine_1", type: "history_vitrine", vitrineIndex: 1, x: 6, y: 7, name: "🏛️ [제1전시관] 1897 평양 창립관", prompt: "전시관 관람" },
+      { id: "hist_vitrine_2", type: "history_vitrine", vitrineIndex: 2, x: 6, y: 13, name: "🕊️ [제2전시관] 1938 민족신앙 수호관", prompt: "전시관 관람" },
+      { id: "hist_vitrine_3", type: "history_vitrine", vitrineIndex: 3, x: 24, y: 7, name: "🌱 [제3전시관] 1954 서울 재건관", prompt: "전시관 관람" },
+      { id: "hist_vitrine_4", type: "history_vitrine", vitrineIndex: 4, x: 24, y: 13, name: "🌟 [제4전시관] 숭실의 위인관", prompt: "전시관 관람" },
+      { id: "hist_craft_altar", type: "history_altar", x: 15, y: 4, name: "✨ 숭실 역사관 신비한 제단", prompt: "헤리티지 · 5티어 불멸 세트 제작" },
+      { id: "quest_library_book_history", type: "quest_library_book_hi", x: 10, y: 5, name: "📕 [대출도서] 숭실역사관에 놓인 고문서 도록", prompt: "고문서 도록 회수하기" },
+      { id: "mystery_letter_clue2", type: "mystery_letter_clue2", x: 15, y: 10, name: "🎧 [단서 2] 역사관 전시실 음성 기록", prompt: "목격자 음성 단서 듣기" }
     ],
     historyMonsters: [
       {
@@ -396,8 +397,8 @@ const WORLD_DATA = {
 
   // 🗝️ 숭실역사관 서쪽 비밀의 방 (이스터에그 - 역사관 절반 사이즈: 16 x 20)
   classroom_secret_history: {
-    name: "🗝️ 숭실 비밀의 서고 (Secret Archive)",
-    exitDoor: { x: 8, y: 17, name: "🚪 숭실역사관 출구", prompt: "숭실역사관으로 나가기 (SPACE)" },
+    name: "🗝️ 숭실 비밀의 서고",
+    exitDoor: { x: 8, y: 17, name: "🚪 숭실역사관 출구", prompt: "숭실역사관으로 나가기" },
     blackboard: null,
     teacherDesk: null,
     gatherSpots: [],
@@ -410,7 +411,7 @@ const WORLD_DATA = {
         x: 8,
         y: 5,
         name: "✨ 숭실 고대 비전의 보물함",
-        prompt: "비밀 보물함 열기 (SPACE)"
+        prompt: "비밀 보물함 열기"
       },
       {
         id: "bookshelf_secret_1",
@@ -419,7 +420,7 @@ const WORLD_DATA = {
         x: 3,
         y: 6,
         name: "📚 숭실 독립운동 비화록 (평양편)",
-        prompt: "고문서 읽기 (SPACE)"
+        prompt: "고문서 읽기"
       },
       {
         id: "bookshelf_secret_2",
@@ -428,7 +429,7 @@ const WORLD_DATA = {
         x: 12,
         y: 6,
         name: "📚 숭실 127년 비전 사명록 (서울편)",
-        prompt: "고문서 읽기 (SPACE)"
+        prompt: "고문서 읽기"
       }
     ]
   },
@@ -516,18 +517,18 @@ const WORLD_DATA = {
       }
     ],
     interactive: [
-      { id: "safe_cafeteria_key", type: "cafeteria_key_safe", x: 17, y: 6, name: "🗝️ 소회의실 비밀 보관함 (급식실 열쇠)", prompt: "문서 보관함 조사하기 (SPACE)" },
-      { id: "note_developer_staff_office", type: "dev_note_3", x: 8, y: 3, name: "📜 떨어진 개발자노트 (제3편)", prompt: "개발자노트 3편 읽기 (SPACE)" },
-      { id: "quest_joshua_memo", type: "quest_memo", x: 51, y: 4, name: "📝 Joshua의 영단어 메모", prompt: "단어 메모 회수하기 (SPACE)" },
-      { id: "quest_okchohan_textbook", type: "quest_okchohan_book", x: 42, y: 8, name: "📘 옥촣한의 사회 탐구 교재", prompt: "사회 교재 회수하기 (SPACE)" },
-      { id: "desk_developer_juncheol", type: "desk_juncheol", x: 91, y: 15, name: "👑 갓준철의 연구 책상", prompt: "갓준철 선생님 책상 (SPACE)" },
-      { id: "desk_teacher_sangdae", type: "desk_sangdae", x: 90, y: 19.5, name: "📐 이상대 선생님 연구석", prompt: "수학 연구석 살펴보기 (SPACE)" },
-      { id: "desk_teacher_hangangwoo", type: "desk_hangangwoo", x: 88, y: 19.5, name: "📖 한강우 선생님 연구석", prompt: "국어 연구석 살펴보기 (SPACE)" },
-      { id: "desk_teacher_kyungsuk", type: "desk_kyungsuk", x: 75, y: 17.5, name: "🧪 졍경슉 선생님 연구석", prompt: "과학 연구석 살펴보기 (SPACE)" },
-      { id: "desk_teacher_hunihuni", type: "desk_hunihuni", x: 88, y: 17.5, name: "🥁 후니후니 선생님 연구석", prompt: "도덕 연구석 살펴보기 (SPACE)" },
-      { id: "desk_teacher_oyesook", type: "desk_oyesook", x: 91, y: 17.5, name: "🧵 오예슉 선생님 연구석", prompt: "가정 연구석 살펴보기 (SPACE)" },
-      { id: "quest_library_book_office", type: "quest_library_book_of", x: 76, y: 15.5, name: "📗 [대출도서] 교무실 연구석에 놓인 과학 잡지", prompt: "과학 잡지 회수하기 (SPACE)" },
-      { id: "quest_staff_gym_key", type: "quest_gym_key", x: 73, y: 15.5, name: "🔑 2학년 체육관 열쇠", prompt: "2학년 체육관 열쇠 챙기기 (SPACE)" }
+      { id: "safe_cafeteria_key", type: "cafeteria_key_safe", x: 17, y: 6, name: "🗝️ 소회의실 비밀 보관함", prompt: "문서 보관함 조사하기" },
+      { id: "note_developer_staff_office", type: "dev_note_3", x: 8, y: 3, name: "📜 떨어진 개발자노트 (제3편)", prompt: "개발자노트 3편 읽기" },
+      { id: "quest_joshua_memo", type: "quest_memo", x: 51, y: 4, name: "📝 Joshua의 영단어 메모", prompt: "단어 메모 회수하기" },
+      { id: "quest_okchohan_textbook", type: "quest_okchohan_book", x: 42, y: 8, name: "📘 옥촣한의 사회 탐구 교재", prompt: "사회 교재 회수하기" },
+      { id: "desk_developer_juncheol", type: "desk_juncheol", x: 91, y: 15, name: "👑 갓준철의 연구 책상", prompt: "갓준철 선생님 책상" },
+      { id: "desk_teacher_sangdae", type: "desk_sangdae", x: 90, y: 19.5, name: "📐 이상대 선생님 연구석", prompt: "수학 연구석 살펴보기" },
+      { id: "desk_teacher_hangangwoo", type: "desk_hangangwoo", x: 88, y: 19.5, name: "📖 한강우 선생님 연구석", prompt: "국어 연구석 살펴보기" },
+      { id: "desk_teacher_kyungsuk", type: "desk_kyungsuk", x: 75, y: 17.5, name: "🧪 졍경슉 선생님 연구석", prompt: "과학 연구석 살펴보기" },
+      { id: "desk_teacher_hunihuni", type: "desk_hunihuni", x: 88, y: 17.5, name: "🥁 후니후니 선생님 연구석", prompt: "도덕 연구석 살펴보기" },
+      { id: "desk_teacher_oyesook", type: "desk_oyesook", x: 91, y: 17.5, name: "🧵 오예슉 선생님 연구석", prompt: "가정 연구석 살펴보기" },
+      { id: "quest_library_book_office", type: "quest_library_book_of", x: 76, y: 15.5, name: "📗 [대출도서] 교무실 연구석에 놓인 과학 잡지", prompt: "과학 잡지 회수하기" },
+      { id: "quest_staff_gym_key", type: "quest_gym_key", x: 73, y: 15.5, name: "🔑 2학년 체육관 열쇠", prompt: "2학년 체육관 열쇠 챙기기" }
     ],
     // 1 ~ 33번 좌석 정의 (교사 NPC 배치용 - 좌측 1번부터 우측 33번까지 순차 정리)
     seats: [
@@ -575,24 +576,24 @@ const WORLD_DATA = {
 
   // 🍱 학생 급식실 (Cafeteria - 42 x 24 타일 대형 식당 공간)
   classroom_cafeteria: {
-    name: "🍱 학생 급식실 (Cafeteria)",
+    name: "🍱 학생 급식실",
     width: 42,
     height: 24,
-    exitDoor: { x: 24, y: 22, name: "🚪 운동장 출구", prompt: "운동장으로 나가기 (SPACE)" },
+    exitDoor: { x: 24, y: 22, name: "🚪 운동장 출구", prompt: "운동장으로 나가기" },
     blackboard: null,
     teacherDesk: null,
     gatherSpots: [],
     desks: [],
     npcs: [
       { id: "npc_cafeteria_teacher", name: "급식지도 선생님", avatar: "teacher", role: "영양 및 급식지도", x: 14, y: 19.3, questId: "quest_cafeteria_order" },
-      { id: "npc_demanding_student", name: "반찬 더 달라는 학생", avatar: "student", icon: "🍖", x: 6, y: 18, prompt: "대화하기 (SPACE)" },
-      { id: "npc_noisy_student", name: "식탁에서 떠드는 학생", avatar: "student", icon: "🗣️", x: 28, y: 6, prompt: "대화하기 (SPACE)" },
-      { id: "npc_eating_student_1", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 13.1, y: 5.1, noNameplate: true, shirtColor: "#0f766e", prompt: "대화하기 (SPACE)" },
-      { id: "npc_eating_student_2", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 15.7, y: 7.9, noNameplate: true, shirtColor: "#0369a1", prompt: "대화하기 (SPACE)" },
-      { id: "npc_eating_student_3", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 13.1, y: 10.7, noNameplate: true, shirtColor: "#6d28d9", prompt: "대화하기 (SPACE)" },
-      { id: "npc_eating_student_4", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 21.7, y: 6.5, noNameplate: true, shirtColor: "#b45309", prompt: "대화하기 (SPACE)" },
-      { id: "npc_eating_student_5", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 19.1, y: 9.3, noNameplate: true, shirtColor: "#be123c", prompt: "대화하기 (SPACE)" },
-      { id: "npc_eating_student_6", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 25.1, y: 10.7, noNameplate: true, shirtColor: "#15803d", prompt: "대화하기 (SPACE)" }
+      { id: "npc_demanding_student", name: "반찬 더 달라는 학생", avatar: "student", icon: "🍖", x: 6, y: 18, prompt: "대화하기" },
+      { id: "npc_noisy_student", name: "식탁에서 떠드는 학생", avatar: "student", icon: "🗣️", x: 28, y: 6, prompt: "대화하기" },
+      { id: "npc_eating_student_1", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 13.1, y: 5.1, noNameplate: true, shirtColor: "#0f766e", prompt: "대화하기" },
+      { id: "npc_eating_student_2", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 15.7, y: 7.9, noNameplate: true, shirtColor: "#0369a1", prompt: "대화하기" },
+      { id: "npc_eating_student_3", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 13.1, y: 10.7, noNameplate: true, shirtColor: "#6d28d9", prompt: "대화하기" },
+      { id: "npc_eating_student_4", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 21.7, y: 6.5, noNameplate: true, shirtColor: "#b45309", prompt: "대화하기" },
+      { id: "npc_eating_student_5", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 19.1, y: 9.3, noNameplate: true, shirtColor: "#be123c", prompt: "대화하기" },
+      { id: "npc_eating_student_6", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 25.1, y: 10.7, noNameplate: true, shirtColor: "#15803d", prompt: "대화하기" }
     ],
     cafeteriaMonsters: [
       {
@@ -758,24 +759,24 @@ const WORLD_DATA = {
       }
     ],
     interactive: [
-      { id: "cafeteria_serving_counter", type: "cafeteria_serving", x: 6, y: 17, name: "🍱 급식 배부대", prompt: "급식 배부대 둘러보기 (SPACE)" },
-      { id: "cafeteria_kitchen_door", type: "cafeteria_kitchen", x: 6, y: 8, name: "🍳 조리실", prompt: "조리실 둘러보기 (SPACE)" },
-      { id: "cafeteria_teacher_desk", type: "cafeteria_teacher_desk", x: 14, y: 19, name: "📋 급식 지도석", prompt: "급식 지도석 살펴보기 (SPACE)" },
-      { id: "cafeteria_student_tables", type: "cafeteria_student_table", x: 20, y: 10, name: "🍽️ 학생 식당 좌석", prompt: "식탁 둘러보기 (SPACE)" },
-      { id: "cafeteria_teacher_dining", type: "cafeteria_teacher_room", x: 35, y: 8, name: "📋 교사 급식실", prompt: "교사 급식실 둘러보기 (SPACE)" },
-      { id: "cafeteria_tray_return", type: "cafeteria_tray_return", x: 35, y: 17, name: "🥣 퇴식구 & 잔반 버리는 곳", prompt: "퇴식구 둘러보기 (SPACE)" }
+      { id: "cafeteria_serving_counter", type: "cafeteria_serving", x: 6, y: 17, name: "🍱 급식 배부대", prompt: "급식 배부대 둘러보기" },
+      { id: "cafeteria_kitchen_door", type: "cafeteria_kitchen", x: 6, y: 8, name: "🍳 조리실", prompt: "조리실 둘러보기" },
+      { id: "cafeteria_teacher_desk", type: "cafeteria_teacher_desk", x: 14, y: 19, name: "📋 급식 지도석", prompt: "급식 지도석 살펴보기" },
+      { id: "cafeteria_student_tables", type: "cafeteria_student_table", x: 20, y: 10, name: "🍽️ 학생 식당 좌석", prompt: "식탁 둘러보기" },
+      { id: "cafeteria_teacher_dining", type: "cafeteria_teacher_room", x: 35, y: 8, name: "📋 교사 급식실", prompt: "교사 급식실 둘러보기" },
+      { id: "cafeteria_tray_return", type: "cafeteria_tray_return", x: 35, y: 17, name: "🥣 퇴식구 & 잔반 버리는 곳", prompt: "퇴식구 둘러보기" }
     ]
   },
   classroom_gym: {
-    name: "🏛️ 숭실 체육관 (실내)",
-    exitDoor: { x: 29, y: 24, name: "🚪 체육관 광장 출구", prompt: "체육관 광장으로 나가기 (SPACE)" },
+    name: "🏛️ 숭실 체육관",
+    exitDoor: { x: 29, y: 24, name: "🚪 체육관 광장 출구", prompt: "체육관 광장으로 나가기" },
     blackboard: null,
     teacherDesk: null,
     gatherSpots: [],
     desks: [],
     npcs: [
-      { id: "npc_teacher_pe_grade2", name: "리졍놤(2학년 체육)", avatar: "teacher", role: "2학년 체육", x: 8, y: 12, questId: "quest_pe_errand", prompt: "대화하기 (SPACE)" },
-      { id: "npc_teacher_pe_grade3", name: "죠스동(3학년 체육)", avatar: "teacher", role: "3학년 체육", x: 10, y: 19.5, questId: "quest_jawsdong_cleanup", prompt: "대화하기 (SPACE)", dialogue: "체육관 공·체육복 창고에 온 걸 환영한다! 3학년 체육을 담당하는 죠스동 선생님이다! 🏀🏐" }
+      { id: "npc_teacher_pe_grade2", name: "리졍놤 선생님", avatar: "teacher", role: "2학년 체육", x: 8, y: 12, questId: "quest_pe_errand", prompt: "대화하기" },
+      { id: "npc_teacher_pe_grade3", name: "죠스동 선생님", avatar: "teacher", role: "3학년 체육", x: 10, y: 19.5, questId: "quest_jawsdong_cleanup", prompt: "대화하기", dialogue: "체육관 공·체육복 창고에 온 걸 환영한다! 3학년 체육을 담당하는 죠스동 선생님이다! 🏀🏐" }
     ],
     gymMonsters: [
       {
@@ -890,11 +891,11 @@ const WORLD_DATA = {
       }
     ],
     interactive: [
-      { id: "gym_stage_podium", type: "gym_stage_podium", x: 11, y: 13, name: "🎤 강연 무대", prompt: "강연 무대 살펴보기 (SPACE)" },
-      { id: "gym_broadcast_storage", type: "gym_broadcast_storage", x: 6, y: 6, name: "🎛️ 체육관 방송실", prompt: "체육관 방송실 살펴보기 (SPACE)" },
-      { id: "gym_equipment_storage", type: "gym_equipment_storage", x: 6, y: 20, name: "📦 창고", prompt: "창고 선반 정돈·살펴보기 (SPACE)" },
-      { id: "quest_gym_team_vests", type: "quest_gym_team_vests", x: 29, y: 4.5, name: "🦺 땀에 젖은 팀 조끼 다발", prompt: "팀 조끼 다발 회수하기 (SPACE)" },
-      { id: "note_developer_gym", type: "dev_note_5", x: 41.5, y: 3.5, name: "📜 떨어진 개발자노트 (제5편)", prompt: "개발자노트 5편 읽기 (SPACE)" }
+      { id: "gym_stage_podium", type: "gym_stage_podium", x: 11, y: 13, name: "🎤 강연 무대", prompt: "강연 무대 살펴보기" },
+      { id: "gym_broadcast_storage", type: "gym_broadcast_storage", x: 6, y: 6, name: "🎛️ 체육관 방송실", prompt: "체육관 방송실 살펴보기" },
+      { id: "gym_equipment_storage", type: "gym_equipment_storage", x: 6, y: 20, name: "📦 창고", prompt: "창고 선반 정돈·살펴보기" },
+      { id: "quest_gym_team_vests", type: "quest_gym_team_vests", x: 29, y: 4.5, name: "🦺 땀에 젖은 팀 조끼 다발", prompt: "팀 조끼 다발 회수하기" },
+      { id: "note_developer_gym", type: "dev_note_5", x: 41.5, y: 3.5, name: "📜 떨어진 개발자노트 (제5편)", prompt: "개발자노트 5편 읽기" }
     ]
   },
   classroom_204: { name: "2학년 4반", exitDoor: { x: 15, y: 17 }, blackboard: { x: 15, y: 2, name: "칠판", prompt: "" }, teacherDesk: null, gatherSpots: [], desks: [], npcs: [], interactive: [] },
@@ -990,7 +991,7 @@ const WORLD_DATA = {
       y: 8,
       name: "🪵 가죽 골렘",
       title: "1-2반 1:1 솔로 레이드 수호 거수",
-      prompt: "1:1 가죽 골렘 레이드 도전 (SPACE)",
+      prompt: "1:1 가죽 골렘 레이드 도전",
       level: 10,
       maxHp: 2000,
       atk: 35,
@@ -998,7 +999,7 @@ const WORLD_DATA = {
     },
     desks: [],
     interactive: [
-      { id: "quest_yosunyu_usb", type: "quest_yosunyu_usb", x: 2, y: 4, name: "💾 요션유의 알고리즘 USB", prompt: "알고리즘 USB 회수하기 (SPACE)" }
+      { id: "quest_yosunyu_usb", type: "quest_yosunyu_usb", x: 2, y: 4, name: "💾 요션유의 알고리즘 USB", prompt: "알고리즘 USB 회수하기" }
     ]
   },
 
@@ -1010,7 +1011,7 @@ const WORLD_DATA = {
       x: 15,
       y: 2,
       name: "1학년 3반 전광판",
-      prompt: "컴퓨터실 규칙 및 학급 알림 확인 (SPACE)"
+      prompt: "컴퓨터실 규칙 및 학급 알림 확인"
     },
     acidRain: {
       id: "acid_rain_terminal",
@@ -1018,13 +1019,13 @@ const WORLD_DATA = {
       x: 15,
       y: 5,
       name: "🖥️ 산성비 타자 컴퓨터",
-      prompt: "산성비 게임 시작 (SPACE)"
+      prompt: "산성비 게임 시작"
     },
     teacherDesk: {
       x: 8,
       y: 4,
       name: "선생님 메인 서버",
-      prompt: "서버 확인 (SPACE)"
+      prompt: "서버 확인"
     },
     desks: [
       { x: 11, y: 9 }, { x: 19, y: 9 },
@@ -1038,8 +1039,8 @@ const WORLD_DATA = {
         x: 11,
         y: 5,
         avatar: "teacher",
-        prompt: "대화하기 (SPACE)",
-        dialogue: "안녕! 1학년 3반 담임이자 가정을 가르치는 오예슉 선생님이란다. 👩‍🏫\n\n이곳은 우리 반 교실 겸 하늘에서 떨어지는 영어 단어를 타이핑으로 막아내는 [산성비 영어 타자 방어전] 훈련장이란다!\n\n단어를 빠르고 정확하게 타이핑하면 타자 속도도 빨라지고 1학년 영어 교과서 핵심 어휘도 쏙쏙 외워진단다!\n\n초급(1~4단원), 중급(5~6단원), 고급(전범위) 난이도가 준비되어 있으니 자유롭게 자리에 앉아 산성비 게임을 시작해보렴!\n\n✨ [오예슉 선생님의 특별 보너스]\n산성비 게임에서 고득점을 돌파하면 귀한 선물을 준단다! 오늘도 밥 든든하게 챙겨 먹고 힘내렴! 🍱💖"
+        prompt: "대화하기",
+        dialogue: "안녕! 1학년 3반 담임이자 가정을 가르치는 오예슉 선생님이란다. 👩‍🏫\n\n이곳은 우리 반 교실 겸 하늘에서 떨어지는 영어 단어를 타이핑으로 막아내는 [산성비 영어 타자 방어전] 훈련장이란다!\n\n단어를 빠르고 정확하게 타이핑하면 타자 속도도 빨라지고 1학년 영어 교과서 핵심 어휘도 쏙쏙 외워진단다!\n\n초급, 중급, 고급 난이도가 준비되어 있으니 자유롭게 자리에 앉아 산성비 게임을 시작해보렴!\n\n✨ [오예슉 선생님의 특별 보너스]\n산성비 게임에서 고득점을 돌파하면 귀한 선물을 준단다! 오늘도 밥 든든하게 챙겨 먹고 힘내렴! 🍱💖"
       }
     ]
   },
@@ -1051,14 +1052,14 @@ const WORLD_DATA = {
     blackboard: {
       x: 15,
       y: 2,
-      name: "도덕 명언 칠판 (Words of Wisdom)",
-      prompt: "도덕 명언 확인 (SPACE)"
+      name: "도덕 명언 칠판",
+      prompt: "도덕 명언 확인"
     },
     drumKit: {
       x: 19,
       y: 5,
       name: "🥁 숭실 락앤롤 드럼 세트",
-      prompt: "드럼 연주하기 (SPACE)"
+      prompt: "드럼 연주하기"
     },
     desks: [
       { x: 9, y: 10, seatIndex: 1 },
@@ -1090,11 +1091,11 @@ const WORLD_DATA = {
     },
     desks: [],
     interactive: [
-      { id: "alch_cauldron", type: "alchemy_cauldron", x: 15, y: 7, name: "⚗️ 끓어오르는 연금술 가마솥", prompt: "골드로 재료 연성하기 (SPACE)" },
-      { id: "alch_shelf", type: "alchemy_shelf", x: 7, y: 4, name: "🧪 신비한 비전 시약 선반", prompt: "시약 관찰하기 (SPACE)" },
-      { id: "alch_tome", type: "alchemy_tome", x: 23, y: 4, name: "📚 졍경슉 선생님의 연금술 비전서", prompt: "비전서 읽기 (SPACE)" },
-      { id: "alch_workbench_left", type: "alchemy_workbench", x: 6, y: 11, name: "🔬 정밀 과학 증류 실험대", prompt: "실험대 살펴보기 (SPACE)" },
-      { id: "alch_workbench_right", type: "alchemy_workbench", x: 24, y: 11, name: "✨ 마법 룬 촉매 반응대", prompt: "반응대 살펴보기 (SPACE)" }
+      { id: "alch_cauldron", type: "alchemy_cauldron", x: 15, y: 7, name: "⚗️ 끓어오르는 연금술 가마솥", prompt: "골드로 재료 연성하기" },
+      { id: "alch_shelf", type: "alchemy_shelf", x: 7, y: 4, name: "🧪 신비한 비전 시약 선반", prompt: "시약 관찰하기" },
+      { id: "alch_tome", type: "alchemy_tome", x: 23, y: 4, name: "📚 졍경슉 선생님의 연금술 비전서", prompt: "비전서 읽기" },
+      { id: "alch_workbench_left", type: "alchemy_workbench", x: 6, y: 11, name: "🔬 정밀 과학 증류 실험대", prompt: "실험대 살펴보기" },
+      { id: "alch_workbench_right", type: "alchemy_workbench", x: 24, y: 11, name: "✨ 마법 룬 촉매 반응대", prompt: "반응대 살펴보기" }
     ],
     npcs: [
       {
@@ -1103,7 +1104,7 @@ const WORLD_DATA = {
         x: 19,
         y: 7,
         avatar: "teacher",
-        prompt: "연금술 재료 연성하기 (SPACE)",
+        prompt: "연금술 재료 연성하기",
         dialogue: "어머, 안녕! 1학년 5반 담임이자 신비한 연금술을 연구하는 졍경슉 선생님이란다! ⚗️✨\n\n모험 중에 목재, 허브, 개나리 꽃잎이 부족하면 언제든 선생님의 연금술 솥에서 골드로 연성해 가렴!"
       }
     ]
@@ -1140,16 +1141,17 @@ const WORLD_DATA = {
   },
 
   // 숭실 야외 종합 체육공간 (축구장, 농구장, 신규 인조잔디 풋살장, 관람석 스탠드)
-    // 🏛️ 숭실 7층 종합 체육관 & 지상 주차장 광장 (56 x 36 타일)
+    // 🏛️ 숭실 7층 종합 체육관 & 지상 주차장 광장 + 언덕 위 숭실고 앞길 확장 (76 x 50 타일)
   playground_gym: {
     name: "숭실 체육관 & 주차장",
-    width: 56,
-    height: 36,
+    width: 76,
+    height: 50,
+    yOffset: 14,
     exitGate: {
       id: "gym_exit_gate",
       type: "gym_exit_gate",
       x: 53,
-      y: 30,
+      y: 44,
       name: "[운동장 ➡️]",
       prompt: "운동장으로 나가기"
     },
@@ -1157,15 +1159,15 @@ const WORLD_DATA = {
       id: "gym_entrance",
       type: "gym_entrance",
       x: 46.5,
-      y: 10,
+      y: 24,
       name: "🏛️ 숭실 체육관 메인 로비",
-      prompt: "🏛️ 체육관 입장 (SPACE)"
+      prompt: "🏛️ 체육관 입장"
     },
     teacherCar: {
       id: "gym_teacher_car",
       type: "gym_teacher_car",
       x: 13,
-      y: 16,
+      y: 30,
       name: "🚗 교직원 럭셔리 세단",
       prompt: ""
     },
@@ -1173,7 +1175,7 @@ const WORLD_DATA = {
       id: "gym_school_bus",
       type: "gym_school_bus",
       x: 53.2,
-      y: 16,
+      y: 30,
       name: "🚌 숭실 축구부 버스",
       prompt: ""
     },
@@ -1181,7 +1183,7 @@ const WORLD_DATA = {
       id: "gym_ev_charger",
       type: "gym_ev_charger",
       x: 38,
-      y: 16,
+      y: 30,
       name: "⚡ 전기차 급속 충전소",
       prompt: ""
     },
@@ -1189,28 +1191,80 @@ const WORLD_DATA = {
       id: "gym_pe_teacher",
       type: "gym_pe_teacher",
       x: 44,
-      y: 15,
+      y: 29,
       name: "👨‍🏫 숭실고 체육선생님",
-      prompt: "체력 단련 도전하기 (SPACE)"
+      prompt: "체력 단련 도전하기"
     },
     guardTeacher: {
       id: "gym_guard_teacher",
       type: "gym_guard_teacher",
       x: 10,
-      y: 33,
+      y: 47,
       name: "👮 배움터 지킴이 선생님",
       role: "숭실 정문 지킴이",
       avatar: "teacher",
-      prompt: "언덕길 오르기 (SPACE)"
+      prompt: "언덕길 오르기"
     },
     lostGymBall: {
       id: "quest_lost_gym_ball",
       type: "quest_lost_gym_ball",
       x: 54.8,
-      y: 16,
+      y: 30,
       name: "🏀 분실된 수업용 농구공",
-      prompt: "분실된 수업용 농구공 회수하기 (SPACE)"
-    }
+      prompt: "분실된 수업용 농구공 회수하기"
+    },
+    hilltopLocks: [
+      {
+        id: "hilltop_memorial_path",
+        x: 2.0,
+        y: 7.9,
+        icon: "🔒",
+        name: "100주년 기념관 가는 길",
+        prompt: "100주년 기념관 가는 길 확인",
+        dialogTitle: "🔒 100주년 기념관 가는 길",
+        dialogBody: "숭실고 앞길과 일직선으로 이어지는 100주년 기념관 방면 진입로입니다.\n현재 화강암 볼라드로 출입이 통제되어 있습니다."
+      },
+      {
+        id: "hilltop_memorial_3f_path",
+        x: 2.38,
+        y: 10.87,
+        icon: "🔒",
+        name: "100주년 기념관 3층 가는 길",
+        prompt: "100주년 기념관 3층 가는 길 확인",
+        dialogTitle: "🔒 100주년 기념관 3층 가는 길",
+        dialogBody: "서쪽 도로 모퉁이에서 남서쪽(-45도)으로 이어지는 100주년 기념관 3층 연결로입니다.\n현재 화강암 볼라드로 이동이 제한되어 있습니다."
+      },
+      {
+        id: "hilltop_hiking_trail",
+        x: 7.7,
+        y: 6.1,
+        icon: "🥾",
+        name: "등산로",
+        prompt: "등산로 입구 확인",
+        dialogTitle: "🥾 숭실 뒷산 등산로",
+        dialogBody: "화강암 옹벽 사이로 자연석 디딤돌이 이어지는 뒷산 오솔길 입구입니다.\n현재 화강암 돌기둥으로 출입이 통제되어 있습니다."
+      },
+      {
+        id: "hilltop_highschool_lock",
+        x: 31.8,
+        y: 6.8,
+        icon: "🏫",
+        name: "숭실고 본관",
+        prompt: "숭실고 출입구 확인",
+        dialogTitle: "🔒 숭실고등학교 본관",
+        dialogBody: "언덕 위 숭실고 앞길을 따라 넓게 자리한 숭실고등학교 본관입니다.\n현재 수업 및 자율학습 중이라 출입이 잠겨 있습니다."
+      },
+      {
+        id: "hilltop_middle_4f_lock",
+        x: 71.8,
+        y: 4.0,
+        icon: "🔒",
+        name: "숭실중 4층 연결통로",
+        prompt: "숭실중 4층 연결통로 확인",
+        dialogTitle: "🔒 숭실중 4층 연결통로",
+        dialogBody: "동쪽 전망 도로 끝 위층에 자리한 숭실중학교 4층 연결 통로입니다.\n현재 출입이 제한되어 있습니다."
+      }
+    ]
   },
   playground: {
     name: "숭실 운동장",
@@ -1223,7 +1277,7 @@ const WORLD_DATA = {
       y: 35,
       name: "🐲 고대 청동 드래곤",
       title: "숭실 운동장 천연잔디 축구장 수호룡",
-      prompt: "청동 드래곤 레이드 (SPACE)",
+      prompt: "청동 드래곤 레이드",
       level: 15,
       maxHp: 5000,
       atk: 60,
@@ -1237,7 +1291,7 @@ const WORLD_DATA = {
       x: 87,
       y: 52,
       name: "🏛️ 숭실역사관",
-      prompt: "🏛️ 숭실역사관 (Lv.8+ · SPACE)"
+      prompt: "🏛️ 숭실역사관"
     },
     gymGate: {
       id: "gym_gate",
@@ -1269,7 +1323,7 @@ const WORLD_DATA = {
       x: 43,
       y: 19,
       name: "⚽ 브롤볼 코치",
-      prompt: "3v3 브롤볼 참가 신청 (SPACE)",
+      prompt: "3v3 브롤볼 참가 신청",
       dialogue: "안녕! 이곳은 숭실 3v3 브롤볼 전용 하프코트란다! ⚽🔥\n\n공을 몰고 상대 골대에 슛을 꽂아 넣거나, B키로 시원한 슬라이딩 태클을 날려 공을 빼앗아보렴!\n\n6명이 모이면 3명씩 블루/레드팀으로 랜덤 배정되어 2골 선승제 경기가 시작된단다!"
     },
     lostBox: {
@@ -1284,7 +1338,7 @@ const WORLD_DATA = {
       x: 16,
       y: 7,
       name: "🎨 김진믜의 풍경화 스케치북",
-      prompt: "스케치북 회수하기 (SPACE)"
+      prompt: "스케치북 회수하기"
     },
     libraryBook: {
       id: "quest_library_book_playground",
@@ -1292,7 +1346,7 @@ const WORLD_DATA = {
       x: 38,
       y: 7,
       name: "📘 [대출도서] 운동장 스탠드에 떨어진 소설책",
-      prompt: "소설책 회수하기 (SPACE)"
+      prompt: "소설책 회수하기"
     },
     mysteryMenuClue2: {
       id: "mystery_menu_clue2",
@@ -1300,7 +1354,7 @@ const WORLD_DATA = {
       x: 74,
       y: 6,
       name: "🎧 [단서 2] 매점 앞 목격자의 음성 메모",
-      prompt: "목격자 음성 단서 듣기 (SPACE)"
+      prompt: "목격자 음성 단서 듣기"
     },
     mysteryLetterClue3: {
       id: "mystery_letter_clue3",
@@ -1308,7 +1362,7 @@ const WORLD_DATA = {
       x: 29,
       y: 8,
       name: "✉️ [단서 3] 스탠드 타임캡슐 앞 편지 조각",
-      prompt: "편지 마지막 조각 조사하기 (SPACE)"
+      prompt: "편지 마지막 조각 조사하기"
     },
     timeCapsule: {
       id: "time_capsule_bleachers",
@@ -1316,7 +1370,7 @@ const WORLD_DATA = {
       x: 27,
       y: 7,
       name: "🕰️ [2004년] 선배들의 비밀 타임캡슐",
-      prompt: "타임캡슐 조사 (SPACE)"
+      prompt: "타임캡슐 조사"
     },
     capsuleClue1: {
       id: "capsule_clue_1",
@@ -1325,7 +1379,7 @@ const WORLD_DATA = {
       x: 10,
       y: 9,
       name: "📜 [단서 1] 찢어진 스탠드 쪽지",
-      prompt: "단서 쪽지 읽기 (SPACE)"
+      prompt: "단서 쪽지 읽기"
     },
     capsuleClue2: {
       id: "capsule_clue_2",
@@ -1334,7 +1388,7 @@ const WORLD_DATA = {
       x: 21,
       y: 9,
       name: "📜 [단서 2] 빛바랜 응원 일기",
-      prompt: "단서 쪽지 읽기 (SPACE)"
+      prompt: "단서 쪽지 읽기"
     },
     capsuleClue3: {
       id: "capsule_clue_3",
@@ -1343,7 +1397,7 @@ const WORLD_DATA = {
       x: 33,
       y: 9,
       name: "📜 [단서 3] 낡은 졸업 사진 쪽지",
-      prompt: "단서 쪽지 읽기 (SPACE)"
+      prompt: "단서 쪽지 읽기"
     },
     capsuleClue4: {
       id: "capsule_clue_4",
@@ -1352,7 +1406,7 @@ const WORLD_DATA = {
       x: 44,
       y: 9,
       name: "📜 [단서 4] 약속의 맹세 쪽지",
-      prompt: "단서 쪽지 읽기 (SPACE)"
+      prompt: "단서 쪽지 읽기"
     },
     basketballMonsters: [
       {

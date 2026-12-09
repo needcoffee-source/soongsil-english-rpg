@@ -3,12 +3,12 @@
 // =========================================================================
 (function () {
   const ZONES = {
-    gym:    { id: 'gym',    kind: 'building', minLv: 12, x: 14,  y: 48,  w: 82,  h: 218, rx: 8,  label: '체육관',     shortName: '체육관',     icon: '🏟️', sub: 'Lv.12+ 🔑',   accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.17)',  info: '체육관',                    route: '운동장 서남쪽 게이트(🚪) → 광장 → 정문' },
-    soccer: { id: 'soccer', kind: 'field',    minLv: 1,  x: 114, y: 46,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',  shortName: '⚽ 축구장',  sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장 (운동장)',           route: '운동장 서쪽 구역' },
-    bb:     { id: 'bb',     kind: 'field',    minLv: 1,  x: 256, y: 46,  w: 126, h: 102, rx: 8,  label: '🏀 농구장',  shortName: '🏀 농구장',  sub: 'Lv.3~6',      accent: '#f97316', tint: 'rgba(249, 115, 22, 0.19)',  info: '농구장 (운동장)',            route: '운동장 동북쪽 코트' },
-    ft:     { id: 'ft',     kind: 'field',    minLv: 1,  x: 256, y: 158, w: 126, h: 102, rx: 8,  label: '⚽ 풋살장',  shortName: '⚽ 풋살장',  sub: 'Lv.5~7',      accent: '#10b981', tint: 'rgba(16, 185, 129, 0.17)',  info: '풋살장 (운동장)',            route: '운동장 동남쪽 구장' },
-    caf:    { id: 'caf',    kind: 'annex',    minLv: 10, x: 398, y: 46,  w: 74,  h: 32,  rx: 6,  label: '🍱 급식실',  shortName: '🍱 급식실',  sub: 'Lv.10+ 🔑',   accent: '#eab308', tint: 'rgba(234, 179, 8, 0.18)',   info: '학생 급식실 (Lv.10+ 🔑)',    route: '농구장 우측 상단 입구(🚪)' },
-    hist:   { id: 'hist',   kind: 'annex',    minLv: 8,  x: 398, y: 228, w: 74,  h: 32,  rx: 6,  label: '🏛️ 역사관',  shortName: '🏛️ 역사관',  sub: 'Lv.8+',       accent: '#6366f1', tint: 'rgba(99, 102, 241, 0.20)',  info: '숭실역사관 (Lv.8+)',         route: '풋살장 우측 하단 포털(🚪)' },
+    gym:    { id: 'gym',    kind: 'building', minLv: 12, x: 14,  y: 48,  w: 82,  h: 218, rx: 8,  label: '체육관',     shortName: '체육관',     icon: '🏟️', sub: 'Lv.12+ 🔑',   accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.17)',  info: '체육관',                    route: '운동장 서남쪽 게이트 → 광장 → 정문' },
+    soccer: { id: 'soccer', kind: 'field',    minLv: 1,  x: 114, y: 46,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',  shortName: '⚽ 축구장',  sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장',                    route: '운동장 서쪽 구역' },
+    bb:     { id: 'bb',     kind: 'field',    minLv: 1,  x: 256, y: 46,  w: 126, h: 102, rx: 8,  label: '🏀 농구장',  shortName: '🏀 농구장',  sub: 'Lv.3~6',      accent: '#f97316', tint: 'rgba(249, 115, 22, 0.19)',  info: '농구장',                    route: '운동장 동북쪽 코트' },
+    ft:     { id: 'ft',     kind: 'field',    minLv: 1,  x: 256, y: 158, w: 126, h: 102, rx: 8,  label: '⚽ 풋살장',  shortName: '⚽ 풋살장',  sub: 'Lv.5~7',      accent: '#10b981', tint: 'rgba(16, 185, 129, 0.17)',  info: '풋살장',                    route: '운동장 동남쪽 구장' },
+    caf:    { id: 'caf',    kind: 'annex',    minLv: 10, x: 398, y: 46,  w: 74,  h: 32,  rx: 6,  label: '🍱 급식실',  shortName: '🍱 급식실',  sub: 'Lv.10+ 🔑',   accent: '#eab308', tint: 'rgba(234, 179, 8, 0.18)',   info: '학생 급식실',               route: '농구장 우측 상단 입구' },
+    hist:   { id: 'hist',   kind: 'annex',    minLv: 8,  x: 398, y: 228, w: 74,  h: 32,  rx: 6,  label: '🏛️ 역사관',  shortName: '🏛️ 역사관',  sub: 'Lv.8+',       accent: '#6366f1', tint: 'rgba(99, 102, 241, 0.20)',  info: '숭실역사관',                route: '풋살장 우측 하단 입구' },
 
     f7:     { id: 'f7',     kind: 'floor',    minLv: 1,  x: 562, y: 44,  w: 178, h: 39,  rx: 6, badge: '7F', label: '📘 1학년',     shortName: '🏫 7층 복도', elevY: 63,  accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.14)',  info: '7층 1학년 구역',             route: '🛗 엘베 7F / 귀환 주문서' },
     f6:     { id: 'f6',     kind: 'floor',    minLv: 1,  x: 562, y: 89,  w: 178, h: 39,  rx: 6, badge: '6F', label: '🏛️ 교무실',    shortName: '🏛️ 6층 복도', elevY: 108, accent: '#fbbf24', tint: 'rgba(251, 191, 36, 0.14)',  info: '6층 교무실',                 route: '🛗 엘베 6F → 교무실' },
@@ -557,7 +557,7 @@
             </button>
           `;
         } else {
-          footerRightHtml = `<span class="campus-teleport-blocked-hint">🚶 직접 이동 구역 (운동장 입구 포털 이용)</span>`;
+          footerRightHtml = `<span class="campus-teleport-blocked-hint">🚶 직접 이동 구역 (운동장 출입구 이용)</span>`;
         }
       } else {
         footerRightHtml = `<span class="campus-route-text">경로: <b>${escapeHtml(sel.route)}</b></span>`;

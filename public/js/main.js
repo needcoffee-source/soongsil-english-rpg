@@ -73,8 +73,8 @@ const ALL_GAME_ITEMS = {
   'item_clear_potion': { name: '맑은 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 대량 즉시 회복' } },
   'item_elixir': { name: '엘릭서', icon: '⚗️', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '체력 +80 초대량 즉시 회복' } },
   'item_green_potion': { name: '초록 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
-  'item_courage_potion': { name: '용기의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' } },
-  'item_protection_potion': { name: '수호의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력(DEF) +3 증가' } },
+  'item_courage_potion': { name: '용기의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력 +5 증가' } },
+  'item_protection_potion': { name: '수호의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력 +3 증가' } },
   'item_revive_scroll': { name: '부활 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' } },
   'item_return_scroll': { name: '귀환 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' } },
   'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' } },
@@ -83,50 +83,50 @@ const ALL_GAME_ITEMS = {
   'equip_wood_sword': { name: '나무검', icon: '🗡️', count: 9999, meta: { type: 'equipment', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' } },
   'equip_wood_helmet': { name: '나무투구', icon: '🪖', count: 9999, meta: { type: 'equipment', slot: 'helmet', stats: { atk: 0, def: 8, hp: 25 }, effect: '방어력 +8, 체력 +25' } },
   'equip_wood_armor': { name: '나무갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', stats: { atk: 0, def: 12, hp: 15 }, effect: '방어력 +12, 체력 +15' } },
-  'equip_leather_sword': { name: '가죽손잡이 세이버', icon: '🗡️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 3, stats: { atk: 22, def: 0, hp: 0 }, effect: '공격력 +22 (Lv.3 이상)' } },
-  'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28 (Lv.3 이상)' } },
-  'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20 (Lv.3 이상)' } },
+  'equip_leather_sword': { name: '가죽손잡이 세이버', icon: '🗡️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 3, stats: { atk: 22, def: 0, hp: 0 }, effect: '공격력 +22' } },
+  'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28' } },
+  'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20' } },
   'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', count: 9999, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발' } },
   'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', count: 9999, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20' } },
-  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.5 이상)' } },
+  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30' } },
   'equip_elevator_pass': { name: '엘리베이터 작동권', icon: '🪪', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '🛗 중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)' } },
 
   // 4. Bronze Equipment (Boss Rare Drops)
-  'equip_bronze_sword': { name: '청동검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 5, stats: { atk: 30, def: 0, hp: 0 }, effect: '공격력 +30 (Lv.5 이상)' } },
-  'equip_bronze_helmet': { name: '청동투구', icon: '🪖', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 5, stats: { atk: 0, def: 14, hp: 35 }, effect: '방어력 +14, 체력 +35 (Lv.5 이상)' } },
-  'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25 (Lv.5 이상)' } },
+  'equip_bronze_sword': { name: '청동검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 5, stats: { atk: 30, def: 0, hp: 0 }, effect: '공격력 +30' } },
+  'equip_bronze_helmet': { name: '청동투구', icon: '🪖', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 5, stats: { atk: 0, def: 14, hp: 35 }, effect: '방어력 +14, 체력 +35' } },
+  'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25' } },
 
   // 5. Tier 4 Heritage Equipment
-  'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35 (Lv.10 이상)' } },
-  'equip_heritage_helmet': { name: '1897 숭실 헤리티지 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35 (Lv.10 이상)' } },
-  'equip_heritage_armor': { name: '1897 숭실 헤리티지 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35 (Lv.10 이상)' } },
+  'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35' } },
+  'equip_heritage_helmet': { name: '1897 숭실 헤리티지 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35' } },
+  'equip_heritage_armor': { name: '1897 숭실 헤리티지 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35' } },
   'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물' } },
   'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발' } },
   'equip_shoes_samdidas': { name: '삼디다스 실내화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
 
   // 6. Tier 5 Immortal Equipment (5티어 불멸세트 · 12레벨 락 · 숭실 역사관 신비한 제단 제작)
-  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 35 }, effect: '5티어 투구 · 방어력 +25, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 35 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +15% (Lv.15 이상)' } },
-  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 20, def: 5, hp: 30 }, effect: '공격력 +20, 방어력 +5, 체력 +30 (Lv.15 이상)' } },
+  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35' } },
+  'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 35 }, effect: '5티어 투구 · 방어력 +25, 체력 +35' } },
+  'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 35 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +35' } },
+  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15' } },
+  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 20, def: 5, hp: 30 }, effect: '공격력 +20, 방어력 +5, 체력 +30' } },
   'item_golden_laurel': { name: '황금 월계수 잎', icon: '🏵️', count: 9999, meta: { type: 'material', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' } },
 
   // 7. Legendary Season Boss Artifacts & Rewards & New Potions
-  'item_tiny_exp_potion': { name: '초소형 경험치 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치(EXP) +50 상승' } },
+  'item_tiny_exp_potion': { name: '초소형 경험치 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치 +50 상승' } },
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
-  'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
-  'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
+  'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
+  'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', count: 9999, meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
-  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 5, hp: 30 }, effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5 (Lv.10 이상)' } },
+  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 5, hp: 30 }, effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', count: 1, meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
   'item_okchohan_textbook': { name: '옥촣한의 사회 탐구 교재', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재' } },
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
   'item_yosunyu_usb': { name: '요션유의 알고리즘 USB', icon: '💾', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '정보 요션유 선생님의 파이썬 코딩과 알고리즘 강의 자료가 담긴 고속 USB' } },
   'item_career_guidebook': { name: '진로 적성 검사 안내서', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '진로 귐즨숑 선생님의 진로 적성 검사 안내서' } },
-  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치(EXP) +10% 증가 (매각 불가)' } },
-  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '짝수 정각 비밀 보물상자에서 10% 확률로 획득하는 신비한 마력 조각 · 추후 비밀 교환소에서 특수 아이템 교환 예정' } }
+  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치 +10% 증가 (매각 불가)' } },
+  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } }
 
 };
 
@@ -304,7 +304,7 @@ const JOB_PASSIVE_DEFINITIONS = [
     title: '⚡ 질주의 러너',
     icon: '🏃‍♂️',
     skillName: '쾌속 질주 (Swift Sprint)',
-    effect: '기본 걷기 속도 +10% 상시 증가 & 질주(Shift) 쿨타임 단축 (5초 → 3.5초)',
+    effect: '기본 걷기 속도 +10% 상시 증가 & 질주(Shift) 대기 시간 단축 (5초 → 3.5초)',
     desc: '지치지 않는 체력과 빠른 스피드로 숭실을 누비는 육상 스타!',
     stats: { speedBonus: 0.10, dashCooldownMs: 3500 }
   },
@@ -975,7 +975,7 @@ class MainApp {
       const now = Date.now();
       if (!isTeacher && now < this.dashState.cooldownEndTime) {
         const remainingSec = ((this.dashState.cooldownEndTime - now) / 1000).toFixed(1);
-        this.showToast(`⏳ [숨고르기] 달리기 쿨타임 중입니다... (${remainingSec}초)`, 'warning');
+        this.showToast(`⏳ [숨고르기] 달리기 재사용 대기 중입니다... (${remainingSec}초)`, 'warning');
         return;
       }
 
@@ -1309,7 +1309,9 @@ class MainApp {
 
     this.engine.onLocationChangeCallback = (loc) => {
       this.hudLocation.innerText = loc.roomName;
-      this.floorTag.innerText = (loc.floor === 5) ? '5층 (테스트)' : '시즌 1 (v2.0)';
+      this.floorTag.innerText = (loc.room === 'playground' || loc.room === 'playground_gym')
+        ? '야외 캠퍼스'
+        : (loc.floor ? `${loc.floor}층` : '숭실 캠퍼스');
       this.networkManager.changeLocation(loc);
     };
 
@@ -1575,7 +1577,7 @@ class MainApp {
         const qErrand = this.playerData && this.playerData.quests && this.playerData.quests['quest_pe_errand'];
         if (!qErrand) {
           this.showGameDialog(
-            '👨‍🏫 리졍놤(2학년 체육)',
+            '👨‍🏫 리졍놤 선생님',
             '반갑다! 체육관 안쪽 강연 무대 위를 관리하고 있는 2학년 체육선생님이란다.\n\n혹시 교무실 자리에 두고 온 체육관 열쇠를 발견하면 꼭 챙겨서 가져와주렴',
             '👨‍🏫'
           );
@@ -1690,39 +1692,46 @@ class MainApp {
       const playerLv = Number(this.playerData && this.playerData.level) || 1;
       if (playerLv < 8 && !this.playerData.isTeacher) {
         this.showGameDialog(
-          '숭실역사관 입장 제한 (Lv.8+)',
+          '숭실역사관 입장 제한',
           `"🏛️ 숭실역사관은 Lv.8 이상부터 입장할 수 있습니다!\n\n• 현재 레벨: Lv.${playerLv}\n• 필요 레벨: Lv.8 이상\n\n교내 교실·농구장·풋살장에서 성장해 Lv.8을 달성한 뒤 다시 찾아와 주세요!"`,
           '🔒'
         );
         return;
       }
       this.engine.triggerFadeWarp(() => {
-        this.engine.warpToRoom('room_history', '🏛️ 숭실역사관 (History Hall)', 15 * 32, 13 * 32);
+        this.engine.warpToRoom('room_history', '🏛️ 숭실역사관', 15 * 32, 13 * 32);
       });
     } else if (target.type === 'gym_gate') {
       const playerLv = Number(this.playerData && this.playerData.level) || 1;
       if (playerLv < 10 && !this.playerData.isTeacher) {
         this.showGameDialog(
-          '숭실 체육관 구역 입장 제한 (Lv.10+)',
+          '숭실 체육관 구역 입장 제한',
           `"🏛️ 숭실 체육관 및 주차장 구역은 Lv.10 이상부터 입장할 수 있습니다!\n(Lv.10: 야외 배움터 지킴이 · 업힐러쉬 가능 / Lv.12+: 체육관 실내 농구장)\n\n• 현재 레벨: Lv.${playerLv}\n• 필요 레벨: Lv.10 이상"`,
           '🔒'
         );
         return;
       }
       this.engine.triggerFadeWarp(() => {
-        this.engine.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, 30 * 32);
+        const gymYOff = (typeof WORLD_DATA !== 'undefined' && WORLD_DATA.GYM_PLAZA_Y_OFFSET) || 14;
+        this.engine.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, (30 + gymYOff) * 32);
       });
     } else if (target.type === 'gym_exit_gate') {
       this.engine.triggerFadeWarp(() => {
         this.engine.warpToRoom('playground', '숭실 운동장', 4 * 32, 48 * 32);
       });
+    } else if (target.type === 'hilltop_lock') {
+      this.showGameDialog(
+        target.dialogTitle || target.name || '🔒 출입 통제',
+        target.dialogBody || '현재 출입이 통제되어 있습니다.',
+        target.icon || '🔒'
+      );
     } else if (target.type === 'gym_entrance') {
       const playerLv = Number(this.playerData && this.playerData.level) || 1;
       const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
       if (playerLv < 12 && !isTeacher) {
         this.showGameDialog(
-          '입장 레벨 제한 (Lv.12+)',
-          `"🏛️ 숭실 체육관 실내는 8단원 (Give Your Hand, Give Your Heart) 심화 구역입니다!\n\n입장 조건: Lv.12 이상 & 체육관 열쇠 보유 (현재 Lv.${playerLv})\n먼저 12레벨을 달성하고 교무실 20번 자리에서 체육관 열쇠를 찾아오세요!"`,
+          '체육관 입장 제한',
+          `"🏛️ 숭실 체육관 실내는 상급 모험가 심화 구역입니다!\n\n입장 조건: Lv.12 이상 & 체육관 열쇠 보유 (현재 Lv.${playerLv})\n먼저 12레벨을 달성하고 교무실 20번 자리에서 체육관 열쇠를 찾아오세요!"`,
           '🔒'
         );
         return;
@@ -1742,7 +1751,7 @@ class MainApp {
         this.showToast('🔑 2학년 체육관 열쇠로 체육관 문을 열었습니다! 무대 위의 선생님께 열쇠를 전해드리세요.', 'success');
       }
       this.engine.triggerFadeWarp(() => {
-        this.engine.warpToRoom('room_gym', '🏛️ 숭실 체육관 (실내)', 29 * 32, 22 * 32);
+        this.engine.warpToRoom('room_gym', '🏛️ 숭실 체육관', 29 * 32, 22 * 32);
       });
     } else if (target.type === 'gym_stage_podium') {
       const q3 = this.playerData && this.playerData.quests && this.playerData.quests['quest_wee_hope_broadcast'];
@@ -1756,7 +1765,7 @@ class MainApp {
           return;
         }
         this.openAdventureQuizModal({
-          title: '🎤 [장편 3막] 강연 무대 — 전교생 희망 스피치',
+          title: '🎤 강연 무대 — 전교생 희망 스피치',
           question: '방송 마이크가 켜졌습니다! 전교생에게 용기를 전할 핵심 영어 문장을 완성하세요!\n\n"Never lose _____, because every challenge makes you stronger!"\n(절대 희망을 잃지 마세요, 모든 도전은 여러분을 더 강하게 만드니까요!)',
           options: ['1. Sleep (잠)', '2. Hope (희망)', '3. Homework (숙제)', '4. Doubt (의심)'],
           answerPrefix: '2. Hope',
@@ -1769,21 +1778,21 @@ class MainApp {
             if (this.engine && typeof this.engine.addFloatingText === 'function') {
               this.engine.addFloatingText('🎤✨ HOPE BROADCAST ON AIR!', this.engine.player.x + 16, this.engine.player.y - 24, '#facc15', 16);
             }
-            this.showToast('🎉 [3막 목표 달성] 강연 무대 희망 영어 스피치 선포 완료!', 'success');
+            this.showToast('🎉 강연 무대 희망 영어 스피치 선포 완료!', 'success');
           }
         });
         return;
       }
       this.showGameDialog(
         '🎤 강연 무대',
-        `"농구 코트 정면을 바라보는 아늑한 강연 무대입니다.\n학교 행사나 영어 발표회, 8단원 심화 강연이 진행되는 숭실 체육관의 상징적인 단상입니다."`,
+        `"농구 코트 정면을 바라보는 아늑한 강연 무대입니다.\n학교 행사나 영어 발표회, 영어 특별 강연이 진행되는 숭실 체육관의 상징적인 단상입니다."`,
         '🎤'
       );
     } else if (target.type === 'gym_broadcast_storage') {
       const q2 = this.playerData && this.playerData.quests && this.playerData.quests['quest_wee_heart_signal'];
       if (q2 && q2.status === 'in_progress' && !q2.broadcastFixed) {
         this.openAdventureQuizModal({
-          title: '🎛️ [장편 2막] 체육관 방송실 콘솔 복구',
+          title: '🎛️ 체육관 방송실 콘솔 복구',
           question: '음향 믹서 콘솔의 잠금 해제 비밀번호를 입력하세요!\n"마음을 다독이고 다시 시작하게 해주는 \'격려\'를 뜻하는 영어 단어는?"',
           options: ['1. Criticism (비판)', '2. Encouragement (격려)', '3. Silence (침묵)', '4. Argument (다툼)'],
           answerPrefix: '2. Encouragement',
@@ -1792,7 +1801,7 @@ class MainApp {
             q2.broadcastFixed = true;
             this.saveProgress();
             this.updateQuestTracker();
-            this.showToast('🎛️ [2막 목표 달성] 체육관 방송실 희망 주파수 복구 완료!', 'success');
+            this.showToast('🎛️ 체육관 방송실 희망 주파수 복구 완료!', 'success');
           }
         });
         return;
@@ -1806,7 +1815,7 @@ class MainApp {
       const q2 = this.playerData && this.playerData.quests && this.playerData.quests['quest_wee_heart_signal'];
       if (q2 && q2.status === 'in_progress' && !q2.storageClueFound) {
         this.openAdventureQuizModal({
-          title: '📦 [장편 2막] 체육관 창고 — 잃어버린 꿈의 메모',
+          title: '📦 체육관 창고 — 잃어버린 꿈의 메모',
           question: '공 보관 카트 구석에서 땀방울이 밴 연습공과 메모를 발견했습니다!\n메모 속 지워진 영어 단어를 채워 용기를 되찾아주세요:\n\n"Don\'t give up! Have _____ and try one more time." (포기하지 마! 용기를 내어 한 번 더 도전해 봐.)',
           options: ['1. Fear (두려움)', '2. Regret (후회)', '3. Courage (용기)', '4. Fatigue (피로)'],
           answerPrefix: '3. Courage',
@@ -1815,7 +1824,7 @@ class MainApp {
             q2.storageClueFound = true;
             this.saveProgress();
             this.updateQuestTracker();
-            this.showToast('📦 [2막 목표 달성] 체육관 창고 잃어버린 꿈의 메모 해독 완료!', 'success');
+            this.showToast('📦 체육관 창고 잃어버린 꿈의 메모 해독 완료!', 'success');
           }
         });
         return;
@@ -1836,10 +1845,10 @@ class MainApp {
         const u8Q = (this.quizManager && typeof this.quizManager.getRandomQuestion === 'function')
           ? this.quizManager.getRandomQuestion('8단원')
           : null;
-        const quizTitle = '📦 [Lv.14 체육관 정돈] 8단원 용구 분류 퀴즈';
+        const quizTitle = '📦 체육관 용구 분류 퀴즈';
         const quizQuestion = u8Q
-          ? `[8단원 테스트] 문제를 맞히고 회수한 농구공과 팀 조끼를 창고 선반에 정돈하세요!\n\n${u8Q.question}`
-          : '다음 8단원(Give Your Hand, Give Your Heart) 핵심 문장의 빈칸에 알맞은 단어는?\n\n"Let\'s _____ a helping hand to our neighbors in need!"';
+          ? `문제를 맞히고 회수한 농구공과 팀 조끼를 창고 선반에 정돈하세요!\n\n${u8Q.question}`
+          : '다음 핵심 문장의 빈칸에 알맞은 단어는?\n\n"Let\'s _____ a helping hand to our neighbors in need!"';
         const quizOptions = (u8Q && Array.isArray(u8Q.options) && u8Q.options.length >= 2)
           ? u8Q.options
           : ['1. give', '2. break', '3. hide', '4. forget'];
@@ -1849,7 +1858,7 @@ class MainApp {
           question: quizQuestion,
           options: quizOptions,
           answerPrefix: quizAnswer,
-          successFeedback: '📦 ✨ 정답입니다! 회수해 온 수업용 농구공과 팀 조끼, 라바콘을 종목별로 반듯하게 분류·정돈했습니다!\n이제 바로 옆 [죠스동(3학년 체육)] 선생님께 완료 보고를 드리세요!',
+          successFeedback: '📦 ✨ 정답입니다! 회수해 온 수업용 농구공과 팀 조끼, 라바콘을 종목별로 반듯하게 분류·정돈했습니다!\n이제 바로 옆 [죠스동] 선생님께 완료 보고를 드리세요!',
           onSolved: () => {
             qClean.storageSorted = true;
             this.saveProgress(true);
@@ -2175,7 +2184,7 @@ class MainApp {
     const q1 = this.playerData && this.playerData.quests && this.playerData.quests['quest_health_emergency'];
     if (q1 && q1.status === 'in_progress' && !q1.cabinetChecked) {
       this.openAdventureQuizModal({
-        title: '💊 [장편 1막] 약초 캐비닛의 낡은 처방전 해독',
+        title: '💊 약초 캐비닛의 낡은 처방전 해독',
         question: '캐비닛 안쪽 서랍에서 1897년부터 내려온 낡은 의학 처방전을 발견했습니다!\n질병과 피로로부터 우리 몸을 지켜주는 \'면역력\'을 뜻하는 영어 단어는 무엇일까요?',
         options: ['1. Exhaustion (탈진)', '2. Immunity (면역력)', '3. Obstacle (장애물)', '4. Mystery (신비)'],
         answerPrefix: '2. Immunity',
@@ -2184,7 +2193,7 @@ class MainApp {
           q1.cabinetChecked = true;
           this.saveProgress();
           this.updateQuestTracker();
-          this.showToast('💊 [1막 목표 달성] 보건실 구급약 캐비닛 처방 해독 완료!', 'success');
+          this.showToast('💊 보건실 구급약 캐비닛 처방 해독 완료!', 'success');
         }
       });
       return;
@@ -2250,23 +2259,23 @@ class MainApp {
       if (!hasScroll) {
         this.addItem('item_golem_weakness_scroll', '📜 한강우의 골렘 연화 비책', 1, '📜', {
           type: 'quest',
-          effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘 1:1 레이드 시 골렘 약화 (HP 2,000 ➔ 200, DEF 14 ➔ 5)'
+          effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘과의 결투 시 골렘의 거친 외피를 크게 약화시킴'
         });
         this.saveProgress(true);
 
         const title = '👨‍🏫 한강우 선생님';
-        const msg = `오! 자네는 1-1반에서 직접 목재를 수집해 목검, 목제 투구, 목제 흉갑까지 [나무 세트 3종]을 완벽하게 착용했군! 👏\n\n기본기를 충실히 닦은 자만이 거목의 영혼과 공명할 수 있는 법이지. 옛 고서에서 전해 내려오는 이 [📜 골렘 연화 비책]을 자네에게 전수하겠네!\n\n✨ [비책 효과]\n이 비책을 품고 1-2반으로 들어가 [🪵 가죽 골렘]과 1:1 결투를 치르면, 골렘의 거친 외피가 부드럽게 연화되어 체력이 200으로 줄어들고 방어력도 5로 대폭 약화된단다! (HP 2,000 ➔ 200 / DEF 14 ➔ 5)\n\n어서 2반 문을 열고 들어가 1:1 레이드에서 승리를 쟁취해보렴!`;
+        const msg = `오! 자네는 1-1반에서 직접 목재를 수집해 목검, 목제 투구, 목제 흉갑까지 [나무 세트 3종]을 완벽하게 착용했군! 👏\n\n기본기를 충실히 닦은 자만이 거목의 영혼과 공명할 수 있는 법이지. 옛 고서에서 전해 내려오는 이 [📜 골렘 연화 비책]을 자네에게 전수하겠네!\n\n✨ [비책 효과]\n이 비책을 품고 1-2반으로 들어가 [🪵 가죽 골렘]과 1:1 결투를 치르면, 골렘의 거친 외피가 부드럽게 연화되어 단단한 갑옷과 체력이 크게 약화된단다!\n\n어서 2반 문을 열고 들어가 1:1 레이드에서 승리를 쟁취해보렴!`;
         if (window.RPGDialog) {
           window.RPGDialog.show(title, msg, '👨‍🏫');
         } else {
           alert(`💬 [${title}]\n\n${msg}`);
         }
         if (typeof this.showItemToast === 'function') {
-          this.showItemToast('📜 [한강우의 골렘 연화 비책] 획득! (가죽 골렘 HP 200 / DEF 5 약화)');
+          this.showItemToast('📜 [한강우의 골렘 연화 비책] 획득! (가죽 골렘 약화 효과)');
         }
       } else {
         const title = '👨‍🏫 한강우 선생님';
-        const msg = `자네가 품고 있는 [📜 한강우의 골렘 연화 비책]이 이미 1-2반 가죽 골렘의 거친 기운을 약화시켜 체력 200, 방어력 5로 낮추고 있단다!\n\n나무 세트 3종을 갖춘 자네의 실력이라면 10문제 내외로 충분히 승리할 수 있을 걸세. 1-2반 교실로 들어가 당당하게 1:1 레이드에 도전해보렴!`;
+        const msg = `자네가 품고 있는 [📜 한강우의 골렘 연화 비책]이 이미 1-2반 가죽 골렘의 거친 기운을 크게 약화시키고 있단다!\n\n나무 세트 3종을 갖춘 자네의 실력이라면 10문제 내외로 충분히 승리할 수 있을 걸세. 1-2반 교실로 들어가 당당하게 1:1 레이드에 도전해보렴!`;
         if (window.RPGDialog) {
           window.RPGDialog.show(title, msg, '👨‍🏫');
         } else {
@@ -2286,9 +2295,9 @@ class MainApp {
     let msg = `안녕! 1학년 2반 담임 한강우 선생님이란다. 👨‍🏫\n\n🪵 [1-2반 1:1 가죽 골렘 레이드 상시 개방]\n이 2반 문으로 들어가면 1차 관문 보스 '가죽 골렘'과 언제든 1:1 단판 승부를 겨룰 수 있단다!\n\n`;
 
     if (ownsAllThree) {
-      msg += `💡 [선생님의 조언: 장비 착용 필요!]\n가방을 보니 나무검, 나무투구, 나무갑옷을 모두 제작해 두었구나!\n하지만 아직 직접 몸에 [착용]하지 않았단다.\n\n우측 가방(🎒)을 열어 3개 장비를 모두 착용한 상태로 나에게 다시 말을 걸면, 골렘의 체력을 200, 방어력을 5로 대폭 약화시키는(HP 200 · DEF 5) 특수 비책을 전수해주마!`;
+      msg += `💡 [선생님의 조언: 장비 착용 필요!]\n가방을 보니 나무검, 나무투구, 나무갑옷을 모두 제작해 두었구나!\n하지만 아직 직접 몸에 [착용]하지 않았단다.\n\n우측 가방(🎒)을 열어 3개 장비를 모두 착용한 상태로 나에게 다시 말을 걸면, 골렘의 거친 갑옷을 크게 약화시키는 특수 비책을 전수해주마!`;
     } else {
-      msg += `⚔️ [특별 공략 기믹: 골렘 연화 비책]\n가죽 골렘의 체력(2,000 HP)과 방어력(14 DEF)이 너무 단단해 버겁다면... 1-1반 교실 화단과 복도에서 목재를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나를 찾아오렴!\n골렘의 체력을 200, 방어력을 5로 약화시키는 [📜 골렘 연화 비책]을 전수해 주겠네!\n\n🐲 [청동 드래곤 출현]\n참고로 2차 보스인 '고대 청동 드래곤'은 운동장 넓은 천연잔디 축구장으로 이동했단다! 골렘을 쓰러뜨리고 엘리베이터를 개방해 축구장으로 진출해보렴!`;
+      msg += `⚔️ [선생님의 비책: 골렘 연화 비책]\n가죽 골렘의 거친 외피가 너무 단단해 버겁다면... 1-1반 교실 화단과 복도에서 목재를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나를 찾아오렴!\n골렘을 크게 약화시키는 [📜 골렘 연화 비책]을 전수해 주겠네!\n\n🐲 [청동 드래곤 출현]\n참고로 2차 보스인 '고대 청동 드래곤'은 운동장 넓은 천연잔디 축구장으로 이동했단다! 골렘을 쓰러뜨리고 엘리베이터를 개방해 축구장으로 진출해보렴!`;
     }
 
     if (window.RPGDialog) {
@@ -2307,7 +2316,7 @@ class MainApp {
     const isOmr = !!(allowOmrWand && this.isItemEquipped('equip_omr_wand'));
     const isWep = isBlade || isOmr;
     const isComplete = isHelm && isArmor && isWep;
-    const weaponName = isOmr ? '컴싸 마법봉' : (isBlade ? '1897 숭실 헤리티지 블레이드' : null);
+    const weaponName = isOmr ? '컴싸 마법봉' : (isBlade ? '1897 숭실 헤리티지 소드' : null);
     return { isComplete, isHelm, isArmor, isBoots, isWep, isOmr, isBlade, weaponName };
   }
 
@@ -2346,10 +2355,10 @@ class MainApp {
       const statusLines = [
         `• 투구: ${check.isHelm ? '✅ [착용 중] 1897 숭실 헤리티지 투구' : '❌ [미착용] 1897 숭실 헤리티지 투구 필요'}`,
         `• 갑옷: ${check.isArmor ? '✅ [착용 중] 1897 숭실 헤리티지 갑옷' : '❌ [미착용] 1897 숭실 헤리티지 갑옷 필요'}`,
-        `• 무기: ${check.isWep ? `✅ [착용 중] ${check.weaponName}` : '❌ [미착용] 1897 숭실 헤리티지 블레이드 또는 컴싸 마법봉 필요'}`
+        `• 무기: ${check.isWep ? `✅ [착용 중] ${check.weaponName}` : '❌ [미착용] 1897 숭실 헤리티지 소드 또는 컴싸 마법봉 필요'}`
       ].join('\n');
 
-      const msg = `🔒 [봉인된 문서 보관함 - 1897 숭실의 문양]\n\n보관함 전면에 1897년 평양 숭실학당의 고대 문양이 마법 결계로 붉게 빛나고 있습니다!\n\n"오직 숭실의 역사와 사명을 온전히 계승한 자(1897 헤리티지 3종 세트[투구·갑옷·무기] 착용자)만이 이 보관함을 열 수 있다."\n(※ 부츠는 제외되며, 무기는 전설의 '컴싸 마법봉'으로 대체 가능합니다!)\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n📋 [현재 1897 장비 착용 검증]:\n${statusLines}\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n💡 힌트: 역사관 제단 제작 및 보스 레이드에서 획득한 1897 3종 장비를 가방(I)에서 모두 [착용]한 후 다시 조사하세요!`;
+      const msg = `🔒 [봉인된 문서 보관함 - 1897 숭실의 문양]\n\n보관함 전면에 1897년 평양 숭실학당의 고대 문양이 마법 결계로 붉게 빛나고 있습니다!\n\n"오직 숭실의 역사와 사명을 온전히 계승한 자만이 이 보관함을 열 수 있다."\n(1897 헤리티지 투구·갑옷·무기 착용 필요 · 전설의 '컴싸 마법봉'도 인정됩니다)\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n📋 [현재 1897 장비 착용 검증]:\n${statusLines}\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n💡 힌트: 역사관 제단 제작 및 보스 레이드에서 획득한 1897 3종 장비를 가방(I)에서 모두 [착용]한 후 다시 조사하세요!`;
 
       if (window.RPGDialog) {
         window.RPGDialog.show('🔒 봉인된 문서 보관함', msg, '🔒');
@@ -2368,7 +2377,7 @@ class MainApp {
         }
       }
 
-      const usedWep = check.isOmr ? '전설의 컴싸 마법봉' : '1897 숭실 헤리티지 블레이드';
+      const usedWep = check.isOmr ? '전설의 컴싸 마법봉' : '1897 숭실 헤리티지 소드';
       const successMsg = `✨ [1897 숭실 헤리티지 결계 해제!]\n\n착용 중인 1897 헤리티지 장비(투구·갑옷 및 ${usedWep})가 보관함의 고대 문양과 장엄하게 공명합니다!\n\n"철컥! 찰칵!"\n\n육중한 잠금장치가 해제되며, 안쪽에서 찬란하게 빛나는 [🔑 급식실 열쇠]를 발견했습니다!\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔑 [획득 아이템] 급식실 열쇠 x1\n• 용도: 학생 급식실 정문 개방\n• 위치: 야외 운동장 북동쪽 (중앙 엘리베이터 우측)\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"숭실의 진정한 용사여, 이제 운동장의 학생 급식실로 당당히 나아가세요!"`;
 
       if (window.RPGDialog) {
@@ -2406,13 +2415,13 @@ class MainApp {
       });
       const data = await res.json();
       if (!res.ok || !data || !data.success) {
-        this.showToast((data && data.error) || '보관함 해제 검증에 실패했습니다.', 'warning');
+        this.showToast((data && data.error) || '보관함을 열 수 없습니다. 조건을 다시 확인해 주세요.', 'warning');
         return;
       }
       this.applyAuthoritativeServerState(data);
       if (typeof onSuccess === 'function') onSuccess();
     } catch (err) {
-      this.showToast('서버 통신 오류로 보관함을 열지 못했습니다. 잠시 후 다시 시도하세요.', 'error');
+      this.showToast('잠시 연결이 불안정해 보관함을 열지 못했습니다. 잠시 후 다시 시도하세요.', 'error');
     } finally {
       this._safeTxnBusy = false;
     }
@@ -2462,10 +2471,10 @@ class MainApp {
     if (this.engine) {
       if (typeof this.engine.triggerFadeWarp === 'function') {
         this.engine.triggerFadeWarp(() => {
-          this.engine.warpToRoom('room_cafeteria', '🍱 학생 급식실 (Cafeteria)', 24 * 32, 20 * 32);
+          this.engine.warpToRoom('room_cafeteria', '🍱 학생 급식실', 24 * 32, 20 * 32);
         });
       } else {
-        this.engine.warpToRoom('room_cafeteria', '🍱 학생 급식실 (Cafeteria)', 24 * 32, 20 * 32);
+        this.engine.warpToRoom('room_cafeteria', '🍱 학생 급식실', 24 * 32, 20 * 32);
       }
     }
   }
@@ -2615,7 +2624,7 @@ class MainApp {
       const playerLv = Number(this.playerData.level) || 1;
       const isTeacher = !!this.playerData.isTeacher;
       if (!isTeacher && playerLv < 10) {
-        const lockMsg = `어라, 점심시간 직전인데 '오늘의 특식 메뉴표'가 감쪽같이 사라졌어요! 😱\n\n(※ Lv.10 이상부터 [미스터리 A] 사건 의뢰를 받을 수 있습니다. 현재 Lv.${playerLv})`;
+        const lockMsg = `어라, 점심시간 직전인데 '오늘의 특식 메뉴표'가 감쪽같이 사라졌어요! 😱\n\n(※ Lv.10 이상부터 특식 메뉴표 사건 의뢰를 받을 수 있습니다. 현재 Lv.${playerLv})`;
         if (window.RPGDialog) window.RPGDialog.show('🕵️ 급식지도 선생님', lockMsg, '👨‍🏫');
         else alert(lockMsg);
         return;
@@ -2624,7 +2633,7 @@ class MainApp {
       const mysteryOffer = "큰일이에요, 학생! 점심시간 직전인데 '오늘의 특식(수제 돈까스) 메뉴표'가 통째로 사라졌어요! 😱\n\n누군가 특식 냄새를 맡고 메뉴표를 물고 달아난 것 같아요!\n학교 곳곳에 남은 3가지 단서를 조사해서 진짜 범인을 찾아줄 수 있나요?\n\n1. 🍱 급식실 [급식 배부대]에서 찢어진 메뉴표 조각 조사 (단서 1)\n2. 🎧 운동장 [매점 앞]에서 목격자 음성 메모 듣기 (단서 2)\n3. 📜 본관 [7층 복도 중앙]에서 떨어진 메뉴표 귀퉁이 조사 (단서 3)\n\n🎁 [해결 보상]: 🌟 250 EXP + 🪙 180 G + 🍱 영양의 정수 x2 + ✨ 스텐 조각 x1";
       if (window.RPGDialog) {
         window.RPGDialog.confirm(
-          '🕵️ [미스터리 사건 A] 사라진 특식 메뉴표',
+          '🕵️ 사라진 오늘의 특식 메뉴표',
           mysteryOffer,
           '🕵️',
           () => {
@@ -2634,7 +2643,7 @@ class MainApp {
               clue2Found: false,
               clue3Found: false
             };
-            this.showToast('🕵️ [미스터리 A 시작] 급식 배부대(단서 1)부터 조사해 보세요!', 'info');
+            this.showToast('🕵️ [사건 수사 시작] 급식 배부대(단서 1)부터 조사해 보세요!', 'info');
             this.saveProgress();
             this.updateQuestTracker();
           },
@@ -2797,13 +2806,13 @@ class MainApp {
       if (this.engine && typeof this.engine.addFloatingText === 'function') {
         this.engine.addFloatingText('💖 합동 치유 비약 결정 획득!', this.engine.player.x + 16, this.engine.player.y - 20, '#f472b6', 16);
       }
-      const coopMsg = `"오오! Wee클래스 상담 선생님과 체육관 방송실 주파수를 모두 복구해 왔구나! 👏✨\n\n네가 1막에서 찾아온 활력 비약과 상담실의 치유 에너지를 하나로 엮은 [💖 합동 치유 비약 결정]을 인증해 주마!\n\n이제 야외 체육관으로 내려가 [🎤 강연 무대] 단상에 올라 전교생에게 희망의 영어 스피치를 선포하고 오렴!"`;
+      const coopMsg = `"오오! Wee클래스 상담 선생님과 체육관 방송실 주파수를 모두 복구해 왔구나! 👏✨\n\n네가 보건실에서 찾아온 활력 비약과 상담실의 치유 에너지를 하나로 엮은 [💖 합동 치유 비약 결정]을 인증해 주마!\n\n이제 야외 체육관으로 내려가 [🎤 강연 무대] 단상에 올라 전교생에게 희망의 영어 스피치를 선포하고 오렴!"`;
       if (window.RPGDialog) {
-        window.RPGDialog.show('🩺 보건 선생님 (장편 3막 합동 인증)', coopMsg, '💖');
+        window.RPGDialog.show('🩺 보건 선생님 (합동 치유 인증)', coopMsg, '💖');
       } else {
         alert(coopMsg);
       }
-      this.showToast('💖 [3막 목표 달성] 보건 선생님 합동 치유 인증 완료! 체육관 [강연 무대]로 이동하세요!', 'success');
+      this.showToast('💖 보건 선생님 합동 치유 인증 완료! 체육관 [강연 무대]로 이동하세요!', 'success');
       return;
     }
 
@@ -3023,7 +3032,7 @@ class MainApp {
   openMysteryMenuDeductionModal(q3) {
     if (!q3 || q3.status === 'done') return;
     this.openAdventureQuizModal({
-      title: '🕵️ [미스터리 A 최종 추리] 오늘의 특식 메뉴표 범인은?',
+      title: '🕵️ 최종 추리: 오늘의 특식 메뉴표 범인은?',
       question: '지금까지 모은 3가지 단서를 종합해 봅시다!\n• 단서 1: 맛있는(delicious) 수제 돈까스 특식 메뉴표 🍱\n• 단서 2: 작은 갈색 강아지가 본관 건물로 뛰어감 🎧\n• 단서 3: 강아지가 7층에서 낮잠을 자고 있음 📜\n\n특식 메뉴표를 물고 사라진 범인은 누구일까요?',
       singleColumn: true,
       options: [
@@ -3053,7 +3062,7 @@ class MainApp {
         }
         this.updateQuestTracker();
         this.saveProgress();
-        this.showToast('🕵️ [미스터리 A 해결!] 특식 메뉴표 사건 완료! 보상을 획득했습니다!', 'success');
+        this.showToast('🕵️ [사건 해결!] 특식 메뉴표 사건 완료! 보상을 획득했습니다!', 'success');
       }
     });
   }
@@ -3083,7 +3092,7 @@ class MainApp {
       const playerLv = Number(this.playerData.level) || 1;
       const isTeacher = !!this.playerData.isTeacher;
       if (!isTeacher && playerLv < 8) {
-        const lockMsg = `어머, 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 두고 사라졌어요! 💌\n\n(※ Lv.8 이상부터 [미스터리 B] 사건 의뢰를 받을 수 있단다. 현재 Lv.${playerLv})`;
+        const lockMsg = `어머, 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 두고 사라졌어요! 💌\n\n(※ Lv.8 이상부터 자정의 암호 편지 의뢰를 받을 수 있단다. 현재 Lv.${playerLv})`;
         if (window.RPGDialog) window.RPGDialog.show('💌 2층 도서관 사서 선생님', lockMsg, '👩‍🏫');
         else alert(lockMsg);
         return;
@@ -3092,7 +3101,7 @@ class MainApp {
       const offerMsg = "어머, 학생! 지난밤 자정에 누군가 도서관 반납함 위에 영문 암호 편지를 남기고 갔어요! 💌\n\n보낸 사람 이름이 지워져 있는데, 후배들을 위한 비밀 선물을 숨겨두었다고 적혀 있네요!\n학교 곳곳의 단서 3가지를 모아서 이 따뜻한 편지의 주인공을 찾아볼까요?\n\n1. 📜 2층 도서관 [역사·사회 서가]에서 암호 편지 첫 조각 해독 (단서 1)\n2. 🎧 [숭실역사관] 전시실에 남은 목격자 음성 기록 듣기 (단서 2)\n3. ✉️ 운동장 [타임캡슐 앞]에서 편지 마지막 조각 조사 (단서 3)\n\n🎁 [해결 보상]: 🌟 220 EXP + 🪙 150 G + 🏛️ 역사의 정수 x2 + 💎 사명석 x1";
       if (window.RPGDialog) {
         window.RPGDialog.confirm(
-          '💌 [미스터리 사건 B] 자정의 암호 편지',
+          '💌 도서관 자정의 암호 편지',
           offerMsg,
           '💌',
           () => {
@@ -3102,7 +3111,7 @@ class MainApp {
               clue2Found: false,
               clue3Found: false
             };
-            this.showToast('💌 [미스터리 B 시작] 도서관 역사·사회 서가(단서 1)부터 확인해 보세요!', 'info');
+            this.showToast('💌 [사건 수사 시작] 도서관 역사·사회 서가(단서 1)부터 확인해 보세요!', 'info');
             this.saveProgress();
             this.updateQuestTracker();
           },
@@ -3221,7 +3230,7 @@ class MainApp {
   openMysteryLetterDeductionModal(qB) {
     if (!qB || qB.status === 'done') return;
     this.openAdventureQuizModal({
-      title: '💌 [미스터리 B 최종 추리] 자정의 암호 편지를 남긴 주인공은?',
+      title: '💌 최종 추리: 자정의 암호 편지를 남긴 주인공은?',
       question: '지금까지 모은 3가지 단서를 종합해 봅시다!\n• 단서 1: 후배들을 위한 비밀(secret) 선물 편지 💌\n• 단서 2: 검은 모자(학사모)를 쓰고 웃던 사람 🎧\n• 단서 3: 오래전 숭실의 학생이었고 행운을 빌어줌 ✉️\n\n자정에 도서관에 따뜻한 암호 편지를 남긴 주인공은 누구일까요?',
       singleColumn: true,
       options: [
@@ -3251,7 +3260,7 @@ class MainApp {
         }
         this.updateQuestTracker();
         this.saveProgress();
-        this.showToast('💌 [미스터리 B 해결!] 자정의 암호 편지 사건 완료! 4티어 재료를 획득했습니다!', 'success');
+        this.showToast('💌 [사건 해결!] 자정의 암호 편지 사건 완료! 유산 제작 재료를 획득했습니다!', 'success');
       }
     });
   }
@@ -3380,8 +3389,8 @@ class MainApp {
       q3.teaCeremonyDone = true;
       if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
       if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
-      this.showToast('🫖 [3막 목표 달성] 캐모마일 허브차 마음 마무리 다과 완료!', 'success');
-      extraNote = '\n\n✨ [장편 3막 목표 완료!]\n따뜻한 캐모마일 차와 함께 모험의 여운이 마음 깊이 스며들었습니다. 이제 상담 선생님께 보고하세요!';
+      this.showToast('🫖 캐모마일 허브차 마음 마무리 다과 완료!', 'success');
+      extraNote = '\n\n✨ [마음 다과 의식 완료!]\n따뜻한 캐모마일 차와 함께 모험의 여운이 마음 깊이 스며들었습니다. 이제 상담 선생님께 보고하세요!';
     }
 
     this.saveProgress();
@@ -3410,8 +3419,8 @@ class MainApp {
       this.saveProgress();
       if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
       if (window.AudioManager && typeof window.AudioManager.playCollect === 'function') window.AudioManager.playCollect();
-      this.showToast('📬 [2막 목표 달성] 우체통에서 찢어진 비밀 편지 단서 발견!', 'success');
-      const clueMsg = `📬 [우체통 비밀 편지 발견 — 장편 2막]\n\n우체통 맨 아래에서 찢어진 편지 조각 하나를 조심스레 꺼냈습니다.\n\n📜 "힘들 때마다 혼자 울다가... 체육관 아래쪽 [📦 창고] 구석에 내 잃어버린 연습공과 꿈을 숨겨두었어. 위쪽 [🎛️ 체육관 방송실] 소리마저 꺼져버린 지금, 누군가 희망의 소리를 다시 켜줄 수 있을까?"\n\n✨ 단서 획득! 야외 [체육관] 실내로 들어가 [📦 창고]와 [🎛️ 체육관 방송실]을 조사하세요!`;
+      this.showToast('📬 우체통에서 찢어진 비밀 편지 단서 발견!', 'success');
+      const clueMsg = `📬 [우체통 비밀 편지 발견]\n\n우체통 맨 아래에서 찢어진 편지 조각 하나를 조심스레 꺼냈습니다.\n\n📜 "힘들 때마다 혼자 울다가... 체육관 아래쪽 [📦 창고] 구석에 내 잃어버린 연습공과 꿈을 숨겨두었어. 위쪽 [🎛️ 체육관 방송실] 소리마저 꺼져버린 지금, 누군가 희망의 소리를 다시 켜줄 수 있을까?"\n\n✨ 단서 획득! 야외 [체육관] 실내로 들어가 [📦 창고]와 [🎛️ 체육관 방송실]을 조사하세요!`;
       if (window.RPGDialog) {
         window.RPGDialog.show('📬 비밀 편지 단서 발견!', clueMsg, '📜');
       } else {
@@ -3470,7 +3479,7 @@ class MainApp {
     }
     const q1 = this.playerData && this.playerData.quests && this.playerData.quests['quest_health_emergency'];
     if (!q1 || q1.status !== 'done') {
-      const msg = `"안녕 학생! Wee클래스에 잘 왔단다. 🕊️\n\n학교생활을 하다 보면 학업, 교우 관계, 진로 때문에 마음이 무겁고 지칠 때가 있지.\n\n언제든 기댈 곳이 필요하거나 따뜻한 대화가 고플 땐 주저 말고 찾아오렴. 폭신한 빈백에 기대어 쉬거나 따뜻한 허브차 한 잔 마시고 가렴! 💖\n\n💡 [Lv.11 장편 모험 연계 안내]\n먼저 3층 복도 건너편 🏥 [보건실]의 보건 선생님과 [장편 1막: 사라진 활력의 비약] 모험을 마친 뒤 다시 찾아오면 Wee클래스의 특별한 장편 의뢰가 열립니다!"`;
+      const msg = `"안녕 학생! Wee클래스에 잘 왔단다. 🕊️\n\n학교생활을 하다 보면 학업, 교우 관계, 진로 때문에 마음이 무겁고 지칠 때가 있지.\n\n언제든 기댈 곳이 필요하거나 따뜻한 대화가 고플 땐 주저 말고 찾아오렴. 폭신한 빈백에 기대어 쉬거나 따뜻한 허브차 한 잔 마시고 가렴! 💖\n\n💡 [연계 모험 안내]\n먼저 3층 복도 건너편 🏥 [보건실]의 보건 선생님과 [사라진 활력의 비약] 의뢰를 마친 뒤 다시 찾아오면 Wee클래스의 특별한 이야기가 이어집니다!"`;
       if (window.RPGDialog) {
         window.RPGDialog.show('🕊️ Wee클래스 전문상담 선생님', msg, '🕊️');
       } else {
@@ -3520,7 +3529,7 @@ class MainApp {
       window.AudioManager.playRevive();
     }
 
-    this.showToast(`🚰 시원한 정수기 냉수를 마셨습니다! HP +${actualHealed} 회복 (${this.playerData.hp}/${this.playerData.maxHp}) [쿨타임: 1분 30초]`, 'success');
+    this.showToast(`🚰 시원한 정수기 냉수를 마셨습니다! HP +${actualHealed} 회복 (${this.playerData.hp}/${this.playerData.maxHp}) [재사용 대기: 1분 30초]`, 'success');
   }
 
   // =========================================================================
@@ -3606,7 +3615,7 @@ class MainApp {
                   if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
                     window.AudioManager.playFanfare();
                   }
-                  this.showToast('🎉 6개 단서를 모두 모았습니다! 탈출 도어락(DREAMS)을 해제하세요!', 'success');
+                  this.showToast('🎉 6개 단서를 모두 모았습니다! 모은 단서로 탈출 도어락을 해제하세요!', 'success');
                 }, 400);
               }
             } else {
@@ -5160,7 +5169,7 @@ class MainApp {
       `4대 전시관 완벽 답사, 가장 존경하는 선생님 응원 메시지, 그리고 봉인 제물(사명석 1개, 역사의 정수 5개)이 모두 갖추어졌습니다!\n\n` +
       `비밀의 문을 열기 위해 숭실의 숭고한 교훈 문구를 입력하세요:\n\n` +
       `⚠️ [주의] 결계 해제 시 사명석 1개와 역사의 정수 5개가 제단에 바쳐집니다.\n` +
-      `💡 힌트: 역사관 칠판 상단 교훈 액자 ("참과 사랑에 사는 사명인")`
+      `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 확인해 보세요!`
     );
 
     if (inputPw === null) {
@@ -5172,8 +5181,7 @@ class MainApp {
       alert(
         `❌ [결계 봉인 해제 실패]\n\n` +
         `입력하신 교훈 문구가 일치하지 않습니다.\n\n` +
-        `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 확인해보세요!\n` +
-        `("참과 사랑에 사는 사명인")`
+        `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 다시 확인해 보세요!`
       );
       return;
     }
@@ -5204,7 +5212,7 @@ class MainApp {
       `이제부터 비밀의 방을 언제든 자유롭게 드나들 수 있습니다!`
     );
 
-    this.showToast('🗝️ [이스터에그 봉인 해제!] 숭실 127년 비밀의 서고에 입장합니다!', 'success');
+    this.showToast('🗝️ [비밀의 봉인 해제!] 숭실 127년 비밀의 서고에 입장합니다!', 'success');
     this.engine.teleportTo(0, 'room_secret_history', 8 * 32, 14 * 32);
   }
 
@@ -5301,7 +5309,7 @@ class MainApp {
       this.openSoongsilGiftModal();
     } else {
       const page1 = `🐶 [마스코트 숭실이 - 기본 조작법 (1/2)]\n\n"멍멍! 안녕! 나는 숭실중 마스코트 숭실이야! 🐾\n기본 이동과 상호작용 방법을 알려줄게!\n\n🎮 [이동 & 달리기]\n• 키보드: WASD 키 또는 방향키 (Shift/B로 달리기)\n• 태블릿: 화면 왼쪽 아래 조이스틱 패드\n\n🟢 [상호작용 / 대화 / 입장]\n• 화면 우측 초록색 [SPACE] 버튼 터치 또는 Space 키\n• 문·책상·게시판·선생님·제단 앞에서 눌러봐!"`;
-      const page2 = `⌨️ [마스코트 숭실이 - 키보드 단축키 (2/2)]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 토글 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴\n\n💡 제작은 각 제작대와 역사관 제단에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
+      const page2 = `⌨️ [마스코트 숭실이 - 키보드 단축키 (2/2)]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 전환 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴\n\n💡 제작은 각 제작대와 역사관 제단에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
       if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
         window.RPGDialog.show('🐶 마스코트 숭실이', page1, '🐶');
         window.RPGDialog.show('🐶 마스코트 숭실이', page2, '⌨️');
@@ -5681,7 +5689,7 @@ class MainApp {
               if (authRes.status >= 500 || authRes.status === 429) {
                 hadTransientError = true;
               } else {
-                alert(`🔒 교사 인증 중 오류가 발생했습니다. (HTTP ${authRes.status})`);
+                alert('🔒 교사 인증 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
                 if (pwdInput) {
                   pwdInput.focus();
                   pwdInput.select();
@@ -5710,7 +5718,7 @@ class MainApp {
                 this.showToast('⏳ 서버가 깨어나는 중입니다. 연결되면 자동으로 동기화됩니다.', 'info');
               }
             } else if (hadTransientError) {
-              alert('⏳ 라이브 서버가 깨어나는 중이거나 응답이 지연되고 있습니다.\n10~20초 후 다시 [입장하기]를 눌러 주세요. (또는 암호를 확인해 주세요)');
+              alert('⏳ 학교 서버를 준비하는 중입니다.\n10~20초 후 다시 [입장하기]를 눌러 주세요. (또는 암호를 확인해 주세요)');
               if (pwdInput) pwdInput.focus();
               return;
             } else {
@@ -5812,7 +5820,7 @@ class MainApp {
             this.playerData.studentAuthToken = authData.studentAuthToken || '';
             try { localStorage.setItem('soongsil_last_student_email', emailVal); } catch (e) {}
           } catch (authErr) {
-            alert('학생 인증 중 서버와 통신할 수 없습니다.');
+            alert('지금은 학교 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
             return;
           }
         } else {
@@ -5831,7 +5839,7 @@ class MainApp {
                   this.serverClosedMessage = emData.error || '';
                   this.updateServerGateUI();
                 }
-                alert((emData && emData.error) || '임시 로그인 검증에 실패했습니다.');
+                alert((emData && emData.error) || '입장에 실패했습니다. 학번과 이름을 다시 확인해 주세요.');
                 return;
               }
               this.playerData.studentAuthToken = emData.studentAuthToken || '';
@@ -7578,7 +7586,7 @@ class MainApp {
           if (useWeaknessScroll) {
             weaknessBanner.style.display = 'block';
             weaknessBanner.classList.remove('hidden');
-            weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)';
+            weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!';
           } else {
             weaknessBanner.style.display = 'none';
             weaknessBanner.classList.add('hidden');
@@ -7702,7 +7710,7 @@ class MainApp {
       if (raidCfg.isWeakened) {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
-        weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)';
+        weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!';
       } else {
         weaknessBanner.style.display = 'none';
         weaknessBanner.classList.add('hidden');
@@ -8028,12 +8036,12 @@ class MainApp {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발'
           });
-          rewardItemsList.push('👟 날렵한 가죽 운동화 (대박 득템! [낮은 확률 5%])');
+          rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 전리품 획득!)');
         } else if (shoesRoll < 20) {
           this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
           });
-          rewardItemsList.push('👟 삼디다스 실내화 (신발 득템! [낮은 확률 15%])');
+          rewardItemsList.push('👟 삼디다스 실내화 (특별 신발 획득!)');
         }
 
         const roll = Math.random() * 100;
@@ -8068,12 +8076,12 @@ class MainApp {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발'
           });
-          rewardItemsList.push('👟 날렵한 가죽 운동화 (2티어 신발 득템! [25%])');
+          rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
         } else if (dragonShoesRoll < 40) {
           this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
           });
-          rewardItemsList.push('👟 삼디다스 실내화 (신발 득템! [15%])');
+          rewardItemsList.push('👟 삼디다스 실내화 (특별 신발 획득!)');
         }
 
         // 2티어 가죽 장비 완제품 드랍 (20% 확률)
@@ -8086,7 +8094,7 @@ class MainApp {
           ];
           const chosen = leatherGears[Math.floor(Math.random() * leatherGears.length)];
           this.addItem(chosen.item, chosen.name, 1, chosen.icon, { type: 'equipment', slot: chosen.slot, stats: chosen.stats, effect: chosen.effect });
-          rewardItemsList.push(`${chosen.icon} ${chosen.name} (완제품 드랍!)`);
+          rewardItemsList.push(`${chosen.icon} ${chosen.name} (완제품 획득!)`);
         }
       }
 
@@ -8108,7 +8116,7 @@ class MainApp {
           ];
           const chosen = bronzeGears[Math.floor(Math.random() * bronzeGears.length)];
           this.addItem(chosen.item, chosen.name, 1, chosen.icon, { type: 'equipment', slot: chosen.slot, stats: chosen.stats, effect: chosen.effect });
-          rewardItemsList.push(`${chosen.icon} ${chosen.name} (3티어 청동 장비 득템 성공! [35%])`);
+          rewardItemsList.push(`${chosen.icon} ${chosen.name} (청동 장비 획득 성공!)`);
         } else {
           rewardItemsList.push('💨 청동 장비 획득 실패 (다음 레이드 또는 제작대 도전!)');
         }
@@ -8133,12 +8141,12 @@ class MainApp {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발'
           });
-          rewardItemsList.push('👟 날렵한 가죽 운동화 (2티어 신발 득템! [25%])');
+          rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
         } else if (beastShoesRoll < 40) {
           this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
           });
-          rewardItemsList.push('👟 삼디다스 실내화 (신발 득템! [15%])');
+          rewardItemsList.push('👟 삼디다스 실내화 (특별 신발 획득!)');
         }
       }
 
@@ -8163,7 +8171,7 @@ class MainApp {
             stats: { atk: 6, def: 6, hp: 15 },
             effect: '4티어 신발'
           });
-          rewardItemsList.push('👟 👑 1897 숭실 헤리티지 부츠 (4티어 전설 신발 득템 - 20% 확률!)');
+          rewardItemsList.push('👟 👑 1897 숭실 헤리티지 부츠 (전설 신발 획득!)');
         }
 
         // 컴싸 마법봉 (40% 확률)
@@ -8173,9 +8181,9 @@ class MainApp {
             slot: 'weapon',
             requiredLevel: 10,
             stats: { atk: 45, def: 5, hp: 30 },
-            effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5 (Lv.10 이상)'
+            effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5'
           });
-          rewardItemsList.push('🖊️ 컴싸 마법봉 (40% 희귀 무기 드랍!)');
+          rewardItemsList.push('🖊️ 컴싸 마법봉 (희귀 무기 획득!)');
         }
 
         // 합심의 황금 은행잎 부적 (1% 대박 드랍)
@@ -8185,9 +8193,9 @@ class MainApp {
             slot: 'accessory',
             requiredLevel: 5,
             stats: { atk: 15, def: 5, hp: 30 },
-            effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.5 이상)'
+            effect: '공격력 +15, 방어력 +5, 체력 +30'
           });
-          rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (1% 초특급 대박 장신구 득템!)');
+          rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (전설 장신구 대박 획득!)');
         }
       }
 
@@ -8243,7 +8251,7 @@ class MainApp {
       if (raidCfg && raidCfg.isWeakened) {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
-        weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)';
+        weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!';
       } else {
         weaknessBanner.style.display = 'none';
         weaknessBanner.classList.add('hidden');
@@ -8553,7 +8561,7 @@ class MainApp {
       nextBtn.classList.remove('hidden');
       if (!isCorrect) {
         nextBtn.disabled = true;
-        nextBtn.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
+        nextBtn.innerText = '⏳ 1초 대기 중...';
         nextBtn.style.opacity = '0.5';
         nextBtn.style.cursor = 'not-allowed';
         this._raidNextCooldownTimer = setTimeout(() => {
@@ -9234,7 +9242,7 @@ class MainApp {
     if (btnNext) {
       btnNext.classList.remove('hidden');
       btnNext.disabled = true;
-      btnNext.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
+      btnNext.innerText = '⏳ 1초 대기 중...';
       btnNext.style.opacity = '0.5';
       btnNext.style.cursor = 'not-allowed';
       this._fieldNextCooldownTimer = setTimeout(() => {
@@ -9460,7 +9468,7 @@ class MainApp {
             type: 'material',
             effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료'
           });
-          dropsList.push('✨ 특수 강화 스텐 조각 1개 (40% 행운 드랍!)');
+          dropsList.push('✨ 특수 강화 스텐 조각 1개 (행운 전리품!)');
         }
 
         // 15% chance for random potion (빨간 / 주홍 / 맑은 물약)
@@ -9473,7 +9481,7 @@ class MainApp {
               heal: 10,
               effect: '체력 +10 회복'
             });
-            dropsList.push('🧪 빨간 물약 1개 (15% 랜덤 드랍!)');
+            dropsList.push('🧪 빨간 물약 1개 (추가 전리품!)');
           } else if (potRoll === 1) {
             this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', {
               type: 'consumable',
@@ -9481,15 +9489,15 @@ class MainApp {
               heal: 25,
               effect: '체력 +25 회복'
             });
-            dropsList.push('🧪 주홍 물약 1개 (15% 랜덤 드랍!)');
+            dropsList.push('🧪 주홍 물약 1개 (추가 전리품!)');
           } else {
             this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', {
               type: 'consumable',
               slot: 'consumable',
               heal: 40,
-              effect: '사용 시 체력(HP) +40 대량 즉시 회복'
+              effect: '사용 시 체력 +40 대량 즉시 회복'
             });
-            dropsList.push('🧪 맑은 물약 1개 (15% 랜덤 드랍!)');
+            dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
           }
         }
       } else {
@@ -9525,7 +9533,7 @@ class MainApp {
           type: 'material',
           effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료'
         });
-        dropsList.push(`🏵️ 황금 월계수 잎 x${laurelCount}개 (${laurelRate}% 드랍!)`);
+        dropsList.push(`🏵️ 황금 월계수 잎 x${laurelCount}개 (특별 전리품!)`);
       }
 
       // 2. 초소형 경험치 물약 (50% 확률)
@@ -9534,9 +9542,9 @@ class MainApp {
           type: 'consumable',
           slot: 'consumable',
           expGain: 50,
-          effect: '사용 시 경험치(EXP) +50 상승'
+          effect: '사용 시 경험치 +50 상승'
         });
-        dropsList.push('🧪 초소형 경험치 물약 1개 (50% 드랍!)');
+        dropsList.push('🧪 초소형 경험치 물약 1개 (추가 전리품!)');
       }
 
       // 3. 맑은 물약 (높은 확률: 일반 45% / 엘리트 65%)
@@ -9545,9 +9553,9 @@ class MainApp {
           type: 'consumable',
           slot: 'consumable',
           heal: 40,
-          effect: '사용 시 체력(HP) +40 대량 즉시 회복'
+          effect: '사용 시 체력 +40 대량 즉시 회복'
         });
-        dropsList.push('🧪 맑은 물약 1개 (높은 확률 드랍!)');
+        dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
       }
 
       // 4. 엘릭서 (낮은 확률: 일반 10% / 엘리트 18%)
@@ -9556,9 +9564,9 @@ class MainApp {
           type: 'consumable',
           slot: 'consumable',
           heal: 80,
-          effect: '사용 시 체력(HP) +80 초대량 즉시 회복'
+          effect: '사용 시 체력 +80 초대량 즉시 회복'
         });
-        dropsList.push('⚗️ 엘릭서 1개 (희귀 드랍!)');
+        dropsList.push('⚗️ 엘릭서 1개 (희귀 전리품!)');
       }
 
       // 5. 5티어 신발 완제품 (10~15% 확률: 일반 10% / 엘리트 15%)
@@ -9569,9 +9577,9 @@ class MainApp {
           slot: 'shoes',
           requiredLevel: 15,
           stats: { atk: 8, def: 6, hp: 15 },
-          effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 4티어 동일 질주 (Lv.15 이상)'
+          effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +15%'
         });
-        dropsList.push(`👟 불멸의 에어 농구화 (5티어 신발 ${shoeDropRate}% 대박 완제품 드랍!)`);
+        dropsList.push('👟 불멸의 에어 농구화 (전설 신발 획득!)');
       }
 
       // 6. 2학년 체육선생님 2차 본 퀘스트 (quest_pe_court_clear) 토벌 카운트 반영
@@ -9604,7 +9612,7 @@ class MainApp {
           type: 'material',
           effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료'
         });
-        dropsList.push('💎 꺾이지 않는 사명석 1개 (35% 행운 드랍!)');
+        dropsList.push('💎 꺾이지 않는 사명석 1개 (행운 전리품!)');
       }
 
       // 15% chance for random potion (빨간 / 주홍 물약)
@@ -9617,7 +9625,7 @@ class MainApp {
             heal: 10,
             effect: '체력 +10 회복'
           });
-          dropsList.push('🧪 빨간 물약 1개 (15% 랜덤 드랍!)');
+          dropsList.push('🧪 빨간 물약 1개 (추가 전리품!)');
         } else {
           this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', {
             type: 'consumable',
@@ -9625,7 +9633,7 @@ class MainApp {
             heal: 25,
             effect: '체력 +25 회복'
           });
-          dropsList.push('🧪 주홍 물약 1개 (15% 랜덤 드랍!)');
+          dropsList.push('🧪 주홍 물약 1개 (추가 전리품!)');
         }
       }
     } else if (mob.court === 'futsal') {
@@ -9642,7 +9650,7 @@ class MainApp {
           type: 'material',
           effect: '개나리 반지 및 주홍 물약 재료'
         });
-        dropsList.push('🌼 노란 개나리 꽃잎 1개 (20% 행운 드랍!)');
+        dropsList.push('🌼 노란 개나리 꽃잎 1개 (행운 전리품!)');
       }
 
       // Elite Leather Helmet Drop (8% 대박 완제품 드랍!)
@@ -9652,9 +9660,9 @@ class MainApp {
           slot: 'helmet',
           requiredLevel: 3,
           stats: { atk: 0, def: 12, hp: 28 },
-          effect: '방어력 +12, 체력 +28 (Lv.3 이상)'
+          effect: '방어력 +12, 체력 +28'
         });
-        dropsList.push('⛑️ 가죽투구 (8% 대박 완제품 드랍!)');
+        dropsList.push('⛑️ 가죽투구 (희귀 장비 획득!)');
       }
 
       // Elite 2-Tier Leather Saber Drop (거미손 골키퍼 전용 5% 대박 완제품 드랍!)
@@ -9664,9 +9672,9 @@ class MainApp {
           slot: 'weapon',
           requiredLevel: 3,
           stats: { atk: 22, def: 0, hp: 0 },
-          effect: '공격력 +22 (Lv.3 이상)'
+          effect: '공격력 +22'
         });
-        dropsList.push('🗡️ 가죽손잡이 세이버 (5% 대박 완제품 드랍!)');
+        dropsList.push('🗡️ 가죽손잡이 세이버 (희귀 무기 획득!)');
       }
 
       // 2-Tier Leather Shoes Drop (거미손 골키퍼 15% 완제품 드랍)
@@ -9677,7 +9685,7 @@ class MainApp {
           stats: { atk: 3, def: 3, hp: 10 },
           effect: '2티어 고급 신발'
         });
-        dropsList.push('👟 날렵한 가죽 운동화 (2티어 신발 15% 완제품 드랍!)');
+        dropsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
       }
     } else {
       // Basketball Court Standard Drops
@@ -9694,7 +9702,7 @@ class MainApp {
           type: 'material',
           effect: '개나리 반지 및 주홍 물약 재료'
         });
-        dropsList.push('🌼 노란 개나리 꽃잎 1개 (20% 행운 드랍!)');
+        dropsList.push('🌼 노란 개나리 꽃잎 1개 (행운 전리품!)');
       }
 
       // 2-Tier Leather Shoes Drop (림 가디언 15% 완제품 드랍)
@@ -9705,7 +9713,7 @@ class MainApp {
           stats: { atk: 3, def: 3, hp: 10 },
           effect: '2티어 고급 신발'
         });
-        dropsList.push('👟 날렵한 가죽 운동화 (2티어 신발 15% 완제품 드랍!)');
+        dropsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
       }
 
       if (mob.armorDropRate && Math.random() * 100 < mob.armorDropRate) {
@@ -9714,9 +9722,9 @@ class MainApp {
           slot: 'armor',
           requiredLevel: 3,
           stats: { atk: 0, def: 15, hp: 20 },
-          effect: '방어력 +15, 체력 +20 (Lv.3 이상)'
+          effect: '방어력 +15, 체력 +20'
         });
-        dropsList.push('🥋 가죽갑옷 (8% 대박 완제품 드랍!)');
+        dropsList.push('🥋 가죽갑옷 (희귀 장비 획득!)');
       }
     }
 
@@ -9734,7 +9742,7 @@ class MainApp {
       const potChance = (typeof cw.getPotionDropChance === 'function') ? cw.getPotionDropChance() : 0;
       if (potChance > 0 && Math.random() < potChance) {
         const bp = this.grantWeatherBonusPotion();
-        dropsList.push(`🌈 [쌍무지개 행운 드랍!] ${bp.icon} ${bp.name} x1개`);
+        dropsList.push(`🌈 [쌍무지개 행운 발견!] ${bp.icon} ${bp.name} x1개`);
       }
     }
 
@@ -10077,19 +10085,19 @@ class MainApp {
       targetName = '🏛️ 6층 복도';
       this.engine.triggerFadeWarp(() => {
         this.engine.player.floor = 6;
-        this.engine.warpToRoom('hallway', '6층 복도 (교무실 & 2학년 구역)', 56 * 32, 6 * 32);
+        this.engine.warpToRoom('hallway', '6층 복도', 56 * 32, 6 * 32);
       });
     } else if (target === 'floor_5') {
       targetName = '🌟 5층 복도';
       this.engine.triggerFadeWarp(() => {
         this.engine.player.floor = 5;
-        this.engine.warpToRoom('hallway', '5층 복도 (진로 & 선배 구역)', 56 * 32, 6 * 32);
+        this.engine.warpToRoom('hallway', '5층 복도', 56 * 32, 6 * 32);
       });
     } else if (target === 'floor_3') {
       targetName = '🏥 3층 복도';
       this.engine.triggerFadeWarp(() => {
         this.engine.player.floor = 3;
-        this.engine.warpToRoom('hallway', '3층 복도 (보건실 & Wee클래스)', 25 * 32, 6 * 32);
+        this.engine.warpToRoom('hallway', '3층 복도', 25 * 32, 6 * 32);
       });
     } else if (target === 'floor_2') {
       targetName = '📚 2층 도서관';
@@ -10387,7 +10395,7 @@ class MainApp {
       }
       return true;
     } catch (err) {
-      this.showToast('서버 통신 오류로 경험치 물약을 사용하지 못했습니다.', 'error');
+      this.showToast('잠시 연결이 불안정해 경험치 물약을 사용하지 못했습니다.', 'error');
       return false;
     } finally {
       this._expPotionBusy = false;
@@ -11793,7 +11801,7 @@ class MainApp {
       window.AudioManager.playFanfare();
     }
 
-    const story = `📜 《오늘의 지혜 명언 독서대》\n\n"${q.quote}"\n\n— ${q.author} —\n\n💡 [사색의 길잡이]:\n${q.context}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n✨ [오늘의 독서 축복 버프 활성화!]\n• 📖 [오늘의 지혜 버프]: 앞으로 5분 동안 모든 경험치(EXP) 획득량 +15% 증가!\n• 🌟 가슴속에 깊은 영감과 지혜의 빛이 환하게 피어오릅니다!`;
+    const story = `📜 《오늘의 지혜 명언 독서대》\n\n"${q.quote}"\n\n— ${q.author} —\n\n💡 [사색의 길잡이]:\n${q.context}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n✨ [오늘의 독서 축복 활성화!]\n• 📖 [오늘의 지혜]: 앞으로 5분 동안 모든 경험치 획득량 +15% 증가!\n• 🌟 가슴속에 깊은 영감과 지혜의 빛이 환하게 피어오릅니다!`;
 
     if (window.RPGDialog) {
       window.RPGDialog.show('📖 오늘의 지혜 명언 독서대', story, '📖');
@@ -11909,7 +11917,7 @@ class MainApp {
     const q1 = this.playerData && this.playerData.quests && this.playerData.quests['quest_health_emergency'];
     if (q1 && q1.status === 'in_progress' && !q1.libRecipeFound) {
       this.openAdventureQuizModal({
-        title: '🔬 [장편 1막] 자연과학 서가 — 고대 활력 비약 조제법',
+        title: '🔬 자연과학 서가 — 고대 활력 비약 조제법',
         question: '두툼한 연금술 실험일지 사이에서 [1897 활력 비약 조제법] 페이지를 찾아냈습니다!\n자연의 치유와 활력을 다시 회복시키는 \'생기 · 활력\'을 뜻하는 영어 단어는?',
         options: ['1. Drowsiness (졸음)', '2. Vitality (활력)', '3. Confusion (혼란)', '4. Hunger (허기)'],
         answerPrefix: '2. Vitality',
@@ -11918,7 +11926,7 @@ class MainApp {
           q1.libRecipeFound = true;
           this.saveProgress();
           this.updateQuestTracker();
-          this.showToast('🔬 [1막 목표 달성] 도서관 자연과학 서가 고대 조제법 발견 완료!', 'success');
+          this.showToast('🔬 도서관 자연과학 서가 고대 조제법 발견 완료!', 'success');
         }
       });
       return;
@@ -11963,7 +11971,7 @@ class MainApp {
           this.showToast('📚 [숭실 3대 덕목 - 지(智)] 도서관 & 역사관 사료 열람 완료! 지혜 증명 완료!', 'success');
         }
       } else {
-        this.showToast('📖 [숭실 3대 덕목 - 지(智)] 2층 도서관 역사 서가 열람 완료! (4층 역사관도 방문하세요)', 'info');
+        this.showToast('📖 [숭실 3대 덕목 - 지(智)] 2층 도서관 역사 서가 열람 완료! 운동장 남동쪽 숭실역사관도 방문해 보세요.', 'info');
       }
     }
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
@@ -12981,7 +12989,7 @@ class MainApp {
         this.openInventory();
       }
     } catch (err) {
-      this.showToast('서버 통신 오류로 구매를 완료하지 못했습니다.', 'error');
+      this.showToast('잠시 연결이 불안정해 구매를 완료하지 못했습니다.', 'error');
     } finally {
       this._storeTxnBusy = false;
     }
@@ -13288,7 +13296,7 @@ class MainApp {
         this.openInventory();
       }
     } catch (err) {
-      this.showToast('서버 통신 오류로 매각을 완료하지 못했습니다.', 'error');
+      this.showToast('잠시 연결이 불안정해 매각을 완료하지 못했습니다.', 'error');
     } finally {
       this._storeTxnBusy = false;
     }
@@ -14099,7 +14107,7 @@ class MainApp {
     if (quest1State === 'completed') {
       const msg = '10년 전 선배의 고민 편지와 한강우 국어선생님의 격려 책갈피가 파일철에 나란히 보관되어 있습니다.\n\n' +
         '📝 [보관된 답장]\n"어떤 꿈이든 진심을 다해 쓴 글은 누군가의 어두운 밤을 비추는 등불이 된단다. 네 꿈을 결코 의심하지 마라. - 국어교사 한강우"\n\n' +
-        '꿈을 향해 걸어갈 수 있는 따뜻한 온기가 마음 깊이 전해집니다. (히든 퀘스트 완료됨)';
+        '꿈을 향해 걸어갈 수 있는 따뜻한 온기가 마음 깊이 전해집니다. (이야기 완료됨)';
       if (window.RPGDialog) {
         window.RPGDialog.show('💬 [1:1 상담실 1] 진로 심층 상담석', msg, '🍂');
       } else {
@@ -14115,7 +14123,7 @@ class MainApp {
         '시간을 넘어 맺어진 사제 간의 마음에 깊은 감동이 차오릅니다.\n\n' +
         '🎁 [보상 획득]\n🍂 황금 은행잎 1개를 획득했습니다!';
 
-      if (window.AudioManager && window.AudioManager.playFanfare) {
+      if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
         window.AudioManager.playFanfare();
       }
 
@@ -14133,11 +14141,11 @@ class MainApp {
       this.saveProgress(true);
 
       if (window.RPGDialog) {
-        window.RPGDialog.show('🎉 [히든 퀘스트 완료] 10년 전 선배의 고민', completeMsg, '🍂');
+        window.RPGDialog.show('🎉 [특별 의뢰 완료] 10년 전 선배의 고민', completeMsg, '🍂');
       } else {
         alert(completeMsg);
       }
-      this.showToast('🎉 [히든 퀘스트 완료] 10년 전 선배의 고민 해결! 보상: 🍂 황금 은행잎 1개 획득!', 'success');
+      this.showToast('🎉 [특별 의뢰 완료] 10년 전 선배의 고민 해결! 보상: 🍂 황금 은행잎 1개 획득!', 'success');
       return;
     }
 
@@ -14159,7 +14167,7 @@ class MainApp {
     const startMsg = '맞춤형 진로 파일철을 넘기던 중, 맨 뒷장에 끼워진 낡고 바랜 양면 편지 한 장을 발견했습니다!\n\n' +
       '📜 [10년 전 숭실 선배의 편지]\n"선생님, 저는 글을 쓰고 시를 읽는 것이 세상에서 가장 행복하지만... 제 꿈을 믿고 계속 걸어가도 될까요? 문학으로는 성공하기 어렵다는 말에 밤마다 눈물이 납니다."\n\n' +
       '쪽지 뒷면에 작은 손글씨가 적혀 있습니다:\n"추신: 교무실 한강우 국어선생님 자리에 제 소중한 시집과 메모를 두고 온 것 같아요..."\n\n' +
-      '✨ [히든 퀘스트 시작!] 6층 교무실 한강우 선생님 연구석을 확인해보자!';
+      '✨ [특별한 인연 시작!] 6층 교무실 한강우 선생님 연구석을 확인해보자!';
 
     if (window.AudioManager && window.AudioManager.playSelect) {
       window.AudioManager.playSelect();
@@ -14175,11 +14183,11 @@ class MainApp {
     this.saveProgress(true);
 
     if (window.RPGDialog) {
-      window.RPGDialog.show('✨ [히든 퀘스트 발견] 10년 전 선배의 진로 고민', startMsg, '📜');
+      window.RPGDialog.show('✨ [특별한 편지 발견] 10년 전 선배의 진로 고민', startMsg, '📜');
     } else {
       alert(startMsg);
     }
-    this.showToast('✨ [히든 퀘스트] 10년 전 선배의 고민 발견! 6층 교무실 한강우 선생님 자리를 확인하세요.', 'info');
+    this.showToast('✨ [특별 의뢰] 10년 전 선배의 고민 발견! 6층 교무실 한강우 선생님 자리를 확인하세요.', 'info');
   }
 
   // 💬 5층 진로상담실 [1:1 상담실 2] 학습·진학 코칭석 & 히든 퀘스트: 마음 치유의 특제 허브티
@@ -14194,7 +14202,7 @@ class MainApp {
     if (quest2State === 'completed') {
       const msg = '향긋한 개나리와 약초 허브티 향기가 방 안에 은은하게 감돌고 있습니다.\n\n' +
         '📝 [코칭 포스트잇]\n"마음이 지칠 때는 잠시 따뜻한 차 한 잔과 함께 숨을 고르자. 포기하지 않고 걸어가는 모든 걸음이 너의 찬란한 미래가 될 거야!"\n\n' +
-        '머릿속이 맑아지고 마음이 한결 차분해집니다. (히든 퀘스트 완료됨)';
+        '머릿속이 맑아지고 마음이 한결 차분해집니다. (이야기 완료됨)';
       if (window.RPGDialog) {
         window.RPGDialog.show('💬 [1:1 상담실 2] 학습·진학 코칭석', msg, '🍵');
       } else {
@@ -14237,11 +14245,11 @@ class MainApp {
         this.saveProgress(true);
 
         if (window.RPGDialog) {
-          window.RPGDialog.show('🎉 [히든 퀘스트 완료] 마음 치유의 특제 허브티', completeMsg, '🍂');
+          window.RPGDialog.show('🎉 [특별 의뢰 완료] 마음 치유의 특제 허브티', completeMsg, '🍂');
         } else {
           alert(completeMsg);
         }
-        this.showToast('🎉 [히든 퀘스트 완료] 특제 허브티 달이기 성공! 보상: 🍂 황금 은행잎 1개 획득!', 'success');
+        this.showToast('🎉 [특별 의뢰 완료] 특제 허브티 달이기 성공! 보상: 🍂 황금 은행잎 1개 획득!', 'success');
         return;
       }
 
@@ -14262,7 +14270,7 @@ class MainApp {
     // 3. 최초 발견 -> 퀘스트 시작!
     const startMsg = '자기주도학습 플래너를 살펴보던 중, 뒤표지에 손글씨로 적힌 특별한 메모를 발견했습니다!\n\n' +
       '📜 [마음 치유의 특제 허브티 레시피]\n"시험과 진로에 대한 불안감으로 마음이 턱 막힐 때는, [향긋한 허브 5개]와 [노란 개나리 꽃잎 2개]를 달여 마셔보렴. 굳었던 마음이 사르르 녹아내린단다."\n\n' +
-      '✨ [히든 퀘스트 시작!] 향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아와 따뜻한 허브티를 달여보자!';
+      '✨ [특별한 레시피 발견!] 향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아와 따뜻한 허브티를 달여보자!';
 
     if (window.AudioManager && window.AudioManager.playSelect) {
       window.AudioManager.playSelect();
@@ -14278,11 +14286,11 @@ class MainApp {
     this.saveProgress(true);
 
     if (window.RPGDialog) {
-      window.RPGDialog.show('✨ [히든 퀘스트 발견] 마음 치유의 특제 허브티', startMsg, '🍵');
+      window.RPGDialog.show('✨ [특별한 레시피 발견] 마음 치유의 특제 허브티', startMsg, '🍵');
     } else {
       alert(startMsg);
     }
-    this.showToast('✨ [히든 퀘스트] 특제 허브티 레시피 발견! 향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아오세요.', 'info');
+    this.showToast('✨ [특별 의뢰] 특제 허브티 레시피 발견! 향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아오세요.', 'info');
   }
 
   handleHangangwooDeskInteraction() {
@@ -15435,7 +15443,7 @@ class MainApp {
     if (!q || q.status !== 'in_progress') {
       this.showGameDialog(
         '🏀 분실된 수업용 농구공',
-        '누군가 체육관 밖 광장까지 굴려버린 수업용 농구공입니다.\n\n체육관 안쪽 공·체육복 창고의 👨‍🏫 [죠스동(3학년 체육)] 선생님께 먼저 의뢰를 수락하세요! (Lv.14+)',
+        '누군가 체육관 밖 광장까지 굴려버린 수업용 농구공입니다.\n\n체육관 안쪽 공·체육복 창고의 👨‍🏫 [죠스동] 선생님께 먼저 의뢰를 수락하세요!',
         '🏀'
       );
       return;
@@ -15448,7 +15456,7 @@ class MainApp {
     this.addItem('item_lost_pe_ball', '분실된 수업용 농구공', 1, '🏀', {
       type: 'quest',
       isQuestItem: true,
-      effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공'
+      effect: '죠스동 선생님의 체육관 정돈 의뢰용 수업 농구공'
     });
     this.saveProgress(true);
     this.updateQuestTracker();
@@ -15465,7 +15473,7 @@ class MainApp {
     if (!q || q.status !== 'in_progress') {
       this.showGameDialog(
         '🦺 땀에 젖은 팀 조끼 다발',
-        '관람석 앞에 아무렇게나 벗어둔 팀 조끼 다발입니다.\n\n체육관 안쪽 공·체육복 창고의 👨‍🏫 [죠스동(3학년 체육)] 선생님께 먼저 의뢰를 수락하세요! (Lv.14+)',
+        '관람석 앞에 아무렇게나 벗어둔 팀 조끼 다발입니다.\n\n체육관 안쪽 공·체육복 창고의 👨‍🏫 [죠스동] 선생님께 먼저 의뢰를 수락하세요!',
         '🦺'
       );
       return;
@@ -15478,7 +15486,7 @@ class MainApp {
     this.addItem('item_wet_team_vests', '땀에 젖은 팀 조끼 다발', 1, '🦺', {
       type: 'quest',
       isQuestItem: true,
-      effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발'
+      effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발'
     });
     this.saveProgress(true);
     this.updateQuestTracker();
@@ -15982,11 +15990,11 @@ class MainApp {
     } else if (questId === 'quest_library_missing_books') {
       this.showToast('📚 [사서 선생님의 의뢰] 수락 완료! 운동장 스탠드, 교무실, 역사관의 분실도서 3권을 찾아오세요.', 'success');
     } else if (questId === 'quest_health_emergency') {
-      this.showToast('🩺 [장편 1막] 수락 완료! 보건실 구급약 캐비닛 → 2층 도서관 자연과학 서가 → 허브 5개를 모아오세요.', 'success');
+      this.showToast('🩺 [사라진 활력의 비약] 수락 완료! 보건실 구급약 캐비닛 → 2층 도서관 자연과학 서가 → 허브 5개를 모아오세요.', 'success');
     } else if (questId === 'quest_wee_heart_signal') {
-      this.showToast('🕊️ [장편 2막] 수락 완료! Wee클래스 우체통 → 체육관 [📦 창고] & [🎛️ 체육관 방송실]을 탐험하세요.', 'success');
+      this.showToast('🕊️ [체육관의 신호] 수락 완료! Wee클래스 우체통 → 체육관 [📦 창고] & [🎛️ 체육관 방송실]을 탐험하세요.', 'success');
     } else if (questId === 'quest_wee_hope_broadcast') {
-      this.showToast('💖 [장편 3막] 수락 완료! 보건 선생님 인증 → 체육관 [🎤 강연 무대] 스피치 → Wee클래스 허브차 다과!', 'success');
+      this.showToast('💖 [희망의 종소리] 수락 완료! 보건 선생님 인증 → 체육관 [🎤 강연 무대] 스피치 → Wee클래스 허브차 다과!', 'success');
     } else {
       this.showToast(`📜 [${(qDef && qDef.title) ? qDef.title : '의뢰'}] 수락 완료!`, 'success');
     }
@@ -16059,11 +16067,11 @@ class MainApp {
     if (questId === 'quest_library_missing_books') {
       this.showToast('📚 [도서관 의뢰 완료] 분실도서 3권을 모두 반납하고 보상을 획득했습니다!', 'success');
     } else if (questId === 'quest_health_emergency') {
-      this.showToast('🩺 [장편 1막 완수!] 복도 맞은편 [🕊️ Wee클래스 전문상담 선생님]에게 [장편 2막]을 이어가세요!', 'success');
+      this.showToast('🩺 [사라진 활력의 비약 완수!] 복도 맞은편 [🕊️ Wee클래스 전문상담 선생님]에게 이야기가 이어집니다!', 'success');
     } else if (questId === 'quest_wee_heart_signal') {
-      this.showToast('🕊️ [장편 2막 완수!] 상담 선생님과 대화를 이어 [장편 3막: 피날레]를 시작해 보세요!', 'success');
+      this.showToast('🕊️ [체육관의 신호 완수!] 상담 선생님과 대화를 이어 마지막 여정을 시작해 보세요!', 'success');
     } else if (questId === 'quest_wee_hope_broadcast') {
-      this.showToast('💖 [장편 3부작 대완결!] [✨ 특수 강화 스텐 조각 x2] & [🍱 정제된 영양의 정수 x4] 등 최종 보상을 획득했습니다!', 'success');
+      this.showToast('💖 [희망의 종소리 대완결!] [✨ 특수 강화 스텐 조각 x2] & [🍱 정제된 영양의 정수 x4] 등 최종 보상을 획득했습니다!', 'success');
     }
     if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
       window.AudioManager.playFanfare();
@@ -16095,7 +16103,7 @@ class MainApp {
       this.closeQuestDispatchModal();
       this._notifyQuestCompleted(questId, qDef);
     } catch (err) {
-      this.showToast('서버 통신 오류로 의뢰를 완료하지 못했습니다.', 'error');
+      this.showToast('잠시 연결이 불안정해 의뢰를 완료하지 못했습니다.', 'error');
     } finally {
       this._questTxnBusy = false;
     }
@@ -16497,7 +16505,7 @@ class MainApp {
         'success'
       );
     } catch (err) {
-      this.showToast('보물상자 보상 수령 중 서버 통신 오류가 발생했습니다.', 'error');
+      this.showToast('잠시 연결이 불안정해 보물상자 보상을 받지 못했습니다.', 'error');
     } finally {
       this._treasureClaimBusy = false;
     }
@@ -16811,7 +16819,7 @@ class MainApp {
             lockCard.classList.add('shake-anim');
             setTimeout(() => lockCard.classList.remove('shake-anim'), 400);
           }
-          this.showToast('⚠️ 자물쇠가 열리지 않습니다! 번호를 다시 확인해보세요. (힌트: 3-5-0-4)', 'error');
+          this.showToast('⚠️ 자물쇠가 열리지 않습니다! 운동장 스탠드의 단서를 다시 확인해 보세요.', 'error');
         }
       });
     }
@@ -17330,7 +17338,7 @@ class MainApp {
             window.AudioManager.playFanfare();
           }
 
-          this.showToast('🎉 [지·덕·체 인증 성공!] 💍 장신구 2 슬롯이 영구 해금되었습니다! (+300 EXP)', 'success');
+          this.showToast('🎉 [지·덕·체 인증 성공!] 💍 장신구 2번째 칸이 영구 개방되었습니다! (+300 EXP)', 'success');
           this.updateVicePrincipalDialogue();
           this.renderVicePrincipalVirtuesQuest();
         } else {

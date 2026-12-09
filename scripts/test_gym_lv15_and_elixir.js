@@ -24,9 +24,9 @@ assert(indexHtml.includes('엘릭서 (+80) 0개'), 'index.html raid/battle elixi
 console.log('✓ 1. Elixir +80 HP parity verified across craft_recipes, server, main, index.html.');
 
 // 2. Act 3 Title updated (removed '숭실')
-assert(mainJs.includes("title: '[장편 완결 3막] 희망의 종소리: 몸과 마음의 공명'"), 'Act 3 title updated without 숭실');
+assert(mainJs.includes("title: '희망의 종소리: 몸과 마음의 공명'"), 'Act 3 title updated without 숭실');
 assert(!mainJs.includes('숭실 희망의 종소리'), 'No stale 숭실 희망의 종소리 string may remain');
-console.log('✓ 2. Act 3 Quest title verified ([장편 완결 3막] 희망의 종소리: 몸과 마음의 공명).');
+console.log('✓ 2. Act 3 Quest title verified (희망의 종소리: 몸과 마음의 공명).');
 
 // 3. Indoor Gym Lv.15 Monsters + Engine runtime + Unit 8 battle test
 const sandbox = {

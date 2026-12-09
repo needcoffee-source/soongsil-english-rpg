@@ -10,8 +10,8 @@ const engineJs = fs.readFileSync(path.join(__dirname, '../public/js/engine.js'),
 const mainJs = fs.readFileSync(path.join(__dirname, '../public/js/main.js'), 'utf8');
 const serverJs = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
 
-assert(worldJs.includes('GYM_PLAZA_WIDTH: 56'), 'world.js must define GYM_PLAZA_WIDTH');
-assert(worldJs.includes('GYM_PLAZA_HEIGHT: 36'), 'world.js must define GYM_PLAZA_HEIGHT');
+assert(worldJs.includes('GYM_PLAZA_WIDTH: 76'), 'world.js must define GYM_PLAZA_WIDTH');
+assert(worldJs.includes('GYM_PLAZA_HEIGHT: 50'), 'world.js must define GYM_PLAZA_HEIGHT');
 assert(worldJs.includes('gymGate:'), 'world.js must define gymGate in playground');
 assert(worldJs.includes('playground_gym:'), 'world.js must define playground_gym');
 assert(serverJs.includes("room === 'playground_gym'"), 'server.js must normalize playground_gym to floor 1');
@@ -65,13 +65,13 @@ class MockEngine {
           return { status: 'blocked_student', message: '교직원 전용 구역' };
         }
         this.triggerFadeWarp(() => {
-          this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, 30 * 32);
+          this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, (30 + (WORLD_DATA.GYM_PLAZA_Y_OFFSET || 0)) * 32);
         });
         return { status: 'warped_teacher', room: this.player.room };
       }
     } else if (this.player.room === 'playground_gym') {
-      const curW = WORLD_DATA.GYM_PLAZA_WIDTH || 56;
-      if (tileX >= curW - 3 && Math.abs(tileY - 30) <= 2) {
+      const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 0;
+      if (tileX >= 53 && tileX <= 56 && Math.abs(tileY - (30 + yOff)) <= 2) {
         this.triggerFadeWarp(() => {
           this.warpToRoom('playground', '숭실 운동장', 4 * 32, 48 * 32);
         });
@@ -101,11 +101,11 @@ class MockEngine {
   assert.strictEqual(res.status, 'warped_teacher', 'Teacher must warp to playground_gym');
   assert.strictEqual(engine.player.room, 'playground_gym', 'Teacher is in playground_gym');
   assert.strictEqual(engine.player.x, 50 * 32, 'Teacher spawned at plaza east arrival spot');
-  assert.strictEqual(engine.player.y, 30 * 32, 'Teacher spawned at y: 30');
+  assert.strictEqual(engine.player.y, (30 + (WORLD_DATA.GYM_PLAZA_Y_OFFSET || 0)) * 32, 'Teacher spawned at plaza east arrival row');
   console.log('  ✓ Teacher 0.3s fade warp to Gym Plaza validated');
 
   // Test C: In Gym Plaza, stepping on east exit gate -> Warps back to Playground
-  const returnRes = engine.simulateStep(54, 30);
+  const returnRes = engine.simulateStep(54, 30 + (WORLD_DATA.GYM_PLAZA_Y_OFFSET || 0));
   assert.strictEqual(returnRes.status, 'returned_playground', 'Must return to playground');
   assert.strictEqual(engine.player.room, 'playground', 'Player returned to playground');
   assert.strictEqual(engine.player.x, 4 * 32, 'Player returned next to running track');

@@ -903,10 +903,10 @@ class BrawlBallManager {
 
         if (pw.type === 'speed') {
           this.speedBuffUntil = now + 6000; // 6s speed boost
-          this.addFloatingText('⚡ 신속 버프 획득 (+35% 속도)!', pos.cx, p.y - 20, '#4ade80');
+          this.addFloatingText('⚡ 신속 질주 획득!', pos.cx, p.y - 20, '#4ade80');
         } else {
           this.hasShield = true;
-          this.addFloatingText('🛡️ 무적 실드 획득 (태클 1회 반사)!', pos.cx, p.y - 20, '#38bdf8');
+          this.addFloatingText('🛡️ 무적 실드 획득!', pos.cx, p.y - 20, '#38bdf8');
         }
 
         if (window.AudioManager) {
@@ -954,7 +954,7 @@ class BrawlBallManager {
     if (now < this.tackleCooldown) {
       const sec = ((this.tackleCooldown - now) / 1000).toFixed(1);
       if (window.MainApp && window.MainApp.showToast) {
-        window.MainApp.showToast(`⏳ [태클 쿨타임] ${sec}초`, 'warning');
+        window.MainApp.showToast(`⏳ [태클 재사용 대기] ${sec}초`, 'warning');
       }
       return;
     }
@@ -1064,7 +1064,7 @@ class BrawlBallManager {
 
       this.stunnedUntil = now + 1200; // 1.2s stun
       this.stunImmuneUntil = now + 2700; // 1.5s post-stun immunity
-      this.addFloatingText('💫 기절 (1.2초)!', this.engine.player.x + 12, this.engine.player.y - 20, '#ef4444');
+      this.addFloatingText('💫 잠시 기절!', this.engine.player.x + 12, this.engine.player.y - 20, '#ef4444');
     }
 
     // Check if victim has synced shield in match state

@@ -343,7 +343,7 @@ class UphillRushGame {
     return `
       <div style="background: rgba(15, 23, 42, 0.85); border: 1.5px solid #334155; border-radius: 10px; padding: 10px 12px; margin: 10px 0 14px;">
         <div style="font-weight: 900; color: #38bdf8; font-size: 12.5px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
-          <span>📊 개인 최고 기록 대시보드 (TOP 3)</span>
+          <span>📊 개인 최고 기록 (TOP 3)</span>
           <span style="font-size: 11px; color: #94a3b8;">2,500m 정규 코스</span>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center;">
@@ -456,9 +456,9 @@ class UphillRushGame {
       : (myRank > 0 ? `<b style="color:#60a5fa;">${myRank}위</b> / ${totalCount}명` : (localBest ? `순위권 외 (총 ${totalCount}명)` : '아직 완주 기록 없음'));
 
     const myBestText = formatRec(personalTopRecs[0]);
-    const dc = serverData && serverData.dailyChampion;
+    const dc = payload && payload.dailyChampion;
     const champLine = (dc && dc.name)
-      ? `🌈 오늘 무지개 말풍선 챔피언: <b style="color:#c084fc;">${esc(dc.name)}</b> (${formatRec(dc.bestMs)})`
+      ? `🌈 오늘 무지개 말풍선 챔피언: <b style="color:#c084fc;">${this.escapeHtml(dc.name)}</b> (${formatRec(dc.bestMs)})`
       : '🌈 매일 08:30 등교 1위에게 무지개 말풍선 자동 지급!';
 
     return `

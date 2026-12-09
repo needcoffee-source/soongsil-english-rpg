@@ -122,13 +122,13 @@ dialogShown = null;
 mock.handleTeacherKangwooInteraction(kangwooNpc);
 assert(mock.hasItem('item_golem_weakness_scroll'), "MUST receive 'item_golem_weakness_scroll' with full wood set!");
 assert(dialogShown.msg.includes("골렘 연화 비책"), "Dialog must confirm receiving the scroll");
-assert(dialogShown.msg.includes("HP 2,000 ➔ 200"), "Dialog must state HP reduction to 200");
+assert(dialogShown.msg.includes("단단한 갑옷과 체력이 크게 약화"), "Dialog must state Golem weakening effect");
 console.log('  [PASS] 4C: Correctly awards scroll with full wood set.');
 
 // Test 4D: Talking again with scroll already owned
 dialogShown = null;
 mock.handleTeacherKangwooInteraction(kangwooNpc);
-assert(dialogShown.msg.includes("이미 1-2반 가죽 골렘의 거친 기운을 약화시켜 체력 200, 방어력 5로"), "Should remind player of existing scroll");
+assert(dialogShown.msg.includes("이미 1-2반 가죽 골렘의 거친 기운을 크게 약화시키고"), "Should remind player of existing scroll");
 console.log('  [PASS] 4D: Correctly handles repeat conversation with scroll.');
 
 // 5. Verifying Solo Raid & 50% HP Cut Gimmick in openBossRaid
@@ -205,7 +205,7 @@ assert.strictEqual(global.window.BOSS_CONFIG.maxHp, 200, "WITH scroll confirmed,
 assert.strictEqual(mockScrollConfirm.bossState.maxHp, 200, "WITH scroll confirmed, bossState.maxHp must be 200");
 assert.strictEqual(global.window.BOSS_CONFIG.isWeakened, true, "WITH scroll confirmed, isWeakened must be true");
 assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].style.display, 'block', "Banner must light up (display: block)");
-assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].innerText, '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)');
+assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].innerText, '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!');
 console.log('  [PASS] 5B: WITH scroll confirmed, HP reduced to 200 / DEF 5 and top alert banner lights up immediately!');
 
 // Test 5C: WITH weakness scroll, but user cancels (false) in confirm popup -> HP remains 2000, banner hidden!
@@ -236,7 +236,7 @@ console.log('  [PASS] 5D: Bronze Dragon on soccer field is challengeable in solo
 // 6. Verifying index.html banner structure
 console.log('\n6. Verifying index.html raid-weakness-alert-banner...');
 assert(html.includes('id="raid-weakness-alert-banner"'), "index.html must contain raid-weakness-alert-banner element");
-assert(html.includes('✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘이 대폭 약화되었습니다! (HP 200 · 방어력 5)'), "Banner must have exact alert text");
+assert(html.includes('✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!'), "Banner must have exact alert text");
 console.log('  [PASS] index.html banner element verified.');
 
 // 7. Verifying HTML version tag

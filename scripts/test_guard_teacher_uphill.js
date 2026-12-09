@@ -131,24 +131,26 @@ console.log('\n2. Checking 배움터 지킴이 선생님 (Guard Teacher NPC):');
 const gymData = WORLD_DATA.playground_gym;
 assert(!!gymData, 'playground_gym exists in WORLD_DATA');
 assert(!!gymData.guardTeacher, 'gymData.guardTeacher exists in playground_gym');
+const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 0;
+const guardY = 33 + gymYOff;
 assert(gymData.guardTeacher.x === 10, 'guardTeacher is placed at x: 10 (right of main gate)');
-assert(gymData.guardTeacher.y === 33, 'guardTeacher is placed at y: 33 (beside main gate)');
+assert(gymData.guardTeacher.y === guardY, `guardTeacher is placed at y: ${guardY} (beside main gate)`);
 assert(gymData.guardTeacher.avatar === 'teacher', 'guardTeacher uses teacher avatar ("형태는 교사와 동일")');
 assert(gymData.guardTeacher.name.includes('배움터 지킴이'), 'guardTeacher name includes 배움터 지킴이');
 
-assert(gymData.guardTeacher.prompt === "언덕길 오르기 (SPACE)", 'guardTeacher prompt is "언덕길 오르기 (SPACE)"');
+assert(gymData.guardTeacher.prompt === "언덕길 오르기", 'guardTeacher prompt is "언덕길 오르기"');
 
 // Check Collision
 engine.player.room = 'playground_gym';
 engine.player.noclip = false;
-assert(engine.checkCollision(10 * 32 + 16, 33 * 32 + 16) === true, 'Tile (10, 33) occupied by guardTeacher is blocked');
-assert(engine.checkCollision(10 * 32 + 16, 32 * 32 + 16) === false, 'Tile north of guard (10, 32) is passable');
-assert(engine.checkCollision(10 * 32 + 16, 34 * 32 + 16) === false, 'Tile south of guard (10, 34) is passable');
-assert(engine.checkCollision(11 * 32 + 16, 33 * 32 + 16) === false, 'Tile east of guard (11, 33) is passable');
+assert(engine.checkCollision(10 * 32 + 16, guardY * 32 + 16) === true, `Tile (10, ${guardY}) occupied by guardTeacher is blocked`);
+assert(engine.checkCollision(10 * 32 + 16, (guardY - 1) * 32 + 16) === false, `Tile north of guard (10, ${guardY - 1}) is passable`);
+assert(engine.checkCollision(10 * 32 + 16, (guardY + 1) * 32 + 16) === false, `Tile south of guard (10, ${guardY + 1}) is passable`);
+assert(engine.checkCollision(11 * 32 + 16, guardY * 32 + 16) === false, `Tile east of guard (11, ${guardY}) is passable`);
 
 // Check Interactive Target Detection
 engine.player.x = 10 * 32;
-engine.player.y = 32 * 32;
+engine.player.y = (guardY - 1) * 32;
 engine.checkNearbyInteractable();
 const target = engine.activeInteractable;
 assert(!!target, 'Interactive target detected near guard teacher');
@@ -156,7 +158,7 @@ assert(target.type === 'gym_guard_teacher', 'Target type is gym_guard_teacher');
 assert(target.name.includes('배움터 지킴이'), 'Target name is 배움터 지킴이');
 
 // Check Mouse / Click Target Detection
-const clickTarget = engine.getInteractableAt(10 * 32 + 10, 33 * 32 + 10);
+const clickTarget = engine.getInteractableAt(10 * 32 + 10, guardY * 32 + 10);
 assert(!!clickTarget, 'Click target detected at guard teacher coordinates');
 assert(clickTarget.type === 'gym_guard_teacher', 'Click target type is gym_guard_teacher');
 
@@ -164,7 +166,7 @@ assert(clickTarget.type === 'gym_guard_teacher', 'Click target type is gym_guard
 assert(typeof engine.drawHighResGuardTeacher === 'function', 'drawHighResGuardTeacher method exists');
 let renderThrew = false;
 try {
-  engine.drawHighResGuardTeacher(10 * 32, 33 * 32);
+  engine.drawHighResGuardTeacher(10 * 32, guardY * 32);
 } catch (e) {
   renderThrew = true;
   console.error(e);
@@ -294,7 +296,7 @@ const recycleBin = f6.interactive.find(i => i.id === 'recycle_bin_6');
 assert(recycleBin && recycleBin.x === 14 && recycleBin.y === 16, 'recycle_bin_6 placed at x: 14, y: 16 where 갓준철 was standing');
 assert(recycleBin.name === '♻️ 분리수거함', 'recycle_bin_6 name is ♻️ 분리수거함');
 assert(recycleBin.type === 'recycle_bin', 'recycle_bin_6 has type recycle_bin');
-assert(recycleBin.prompt && recycleBin.prompt.includes('SPACE'), 'recycle_bin_6 has SPACE interaction prompt');
+assert(recycleBin.prompt === '분리수거 퀴즈 풀기', 'recycle_bin_6 has clean interaction prompt');
 
 engine.player.room = 'hallway';
 engine.player.floor = 6;
