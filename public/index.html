@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=325">
+  <link rel="manifest" href="/manifest.json?v=332">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=325">
+  <link rel="stylesheet" href="css/style.css?v=332">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -188,6 +188,10 @@
             <span class="btn-letter">SHIFT</span>
             <span class="btn-sub">🔒 달리기</span>
           </button>
+          <button id="btn-action-super" class="act-btn btn-super hidden" type="button" title="브롤볼 필살슛 (Q)">
+            <span class="btn-letter">⚡ Q</span>
+            <span class="btn-sub">필살슛</span>
+          </button>
         </div>
       </section>
 
@@ -317,7 +321,7 @@
               <div id="login-server-box" class="server-box" style="width:100%; display:flex; align-items:center; justify-content:space-between; border-color:#22c55e; background:rgba(34, 197, 94, 0.1); padding:10px 14px; border-radius:8px; border-width:1.5px; border-style:solid; transition:all 0.3s ease;">
                 <div style="display:flex; align-items:center; gap:8px;">
                   <span id="login-server-dot" style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e;"></span>
-                  <span id="login-server-title" class="server-title" style="color:#4ade80; font-weight:800; font-size:14px;">🌱 1학년 서버 (1~6단원)</span>
+                  <span id="login-server-title" class="server-title" style="color:#4ade80; font-weight:800; font-size:14px;">🌱 1학년 서버</span>
                 </div>
                 <span id="login-server-badge" style="font-size:11px; font-weight:700; color:#22c55e; background:rgba(34, 197, 94, 0.2); padding:2px 8px; border-radius:10px; border:1px solid #22c55e;">접속 가능</span>
               </div>
@@ -435,6 +439,7 @@
           <div class="unscramble-puzzle-box">
             <p class="unscramble-instruction">💡 <b>생산 미션</b>: 우리말 뜻에 맞게 영어 단어 블록을 올바른 순서로 터치하세요!</p>
             <p class="korean-target-sentence" id="target-korean-sentence">"나는 매일 영어를 공부한다."</p>
+            <div id="craft-listening-bar" class="listening-bar pronounce-mode craft-tts-bar hidden"></div>
             <div class="slots-container" id="unscramble-slots"></div>
             <div class="word-bank" id="unscramble-word-bank"></div>
           </div>
@@ -1323,6 +1328,7 @@
         <div id="raid-intent-bar" class="raid-intent-bar hidden"></div>
         <div id="raid-battle-log" class="raid-battle-log" style="display:none;"></div>
 
+        <div id="raid-listening-bar" class="listening-bar hidden"></div>
         <p class="quiz-question-text" id="raid-quiz-question">문제가 여기에 표시됩니다.</p>
         <div class="quiz-options-grid" id="raid-quiz-options"></div>
       </div>
@@ -2540,7 +2546,7 @@
 
       <div style="position: relative; width: 100%; display: flex; justify-content: center; background: #020617;">
         <canvas id="canvas-uphill" width="480" height="500" style="display: block; max-width: 100%; max-height: calc(94dvh - 190px); width: auto; height: auto;"></canvas>
-        <div id="uphill-overlay" style="position: absolute; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;"></div>
+        <div id="uphill-overlay" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(15, 23, 42, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;"></div>
       </div>
 
       <div id="uphill-touch-controls" style="flex-shrink: 0; background: #1e293b; padding: 10px 14px; border-top: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -2958,6 +2964,10 @@
       </div>
       <div class="rpg-dialog-body">
         <p id="rpg-dialog-text" class="rpg-dialog-text"></p>
+        <div id="rpg-dialog-input-wrap" class="rpg-dialog-input-wrap hidden">
+          <input type="text" id="rpg-dialog-input" class="rpg-dialog-input" autocomplete="off" />
+        </div>
+        <div id="rpg-dialog-options" class="rpg-dialog-options hidden"></div>
       </div>
       <div class="rpg-dialog-footer">
         <span class="rpg-dialog-hint">스페이스바 / Enter: 확인 ｜ ESC: 취소</span>
@@ -2971,24 +2981,24 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=325"></script>
-  <script src="js/dialog.js?v=325"></script>
+  <script src="js/audio.js?v=332"></script>
+  <script src="js/dialog.js?v=332"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=325"></script>
-  <script src="js/engine.js?v=325"></script>
-  <script src="js/quiz.js?v=325"></script>
-  <script src="js/crafting.js?v=325"></script>
-  <script src="js/network.js?v=325"></script>
-  <script src="js/acid_rain.js?v=325"></script>
-  <script src="js/brawl_ball.js?v=325"></script>
-  <script src="js/uphill_rush.js?v=325"></script>
-  <script src="js/codex_data.js?v=325"></script>
-  <script src="js/quests_data.js?v=325"></script>
-  <script src="js/campus_map.js?v=325"></script>
-  <script src="js/weather.js?v=325"></script>
-  <script src="js/battle_mechanics.js?v=325"></script>
-  <script src="js/main.js?v=325"></script>
+  <script src="js/world.js?v=332"></script>
+  <script src="js/engine.js?v=332"></script>
+  <script src="js/quiz.js?v=332"></script>
+  <script src="js/crafting.js?v=332"></script>
+  <script src="js/network.js?v=332"></script>
+  <script src="js/acid_rain.js?v=332"></script>
+  <script src="js/brawl_ball.js?v=332"></script>
+  <script src="js/uphill_rush.js?v=332"></script>
+  <script src="js/codex_data.js?v=332"></script>
+  <script src="js/quests_data.js?v=332"></script>
+  <script src="js/campus_map.js?v=332"></script>
+  <script src="js/weather.js?v=332"></script>
+  <script src="js/battle_mechanics.js?v=332"></script>
+  <script src="js/main.js?v=332"></script>
 
 </body>
 </html>

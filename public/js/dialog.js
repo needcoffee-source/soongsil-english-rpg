@@ -22,10 +22,17 @@ class RPGDialogManager {
     this.typewriterTimer = null;
     this.currentCallback = null;
 
-    // Confirm mode support
+    // Confirm / Prompt / Choice mode support
     this.isConfirmMode = false;
+    this.isPromptMode = false;
+    this.isChoiceMode = false;
     this.onConfirmCallback = null;
     this.onCancelCallback = null;
+    this.onPromptResolve = null;
+    this.onChoiceResolve = null;
+    this.inputWrap = null;
+    this.inputEl = null;
+    this.optionsEl = null;
 
     // Anti-spam & duplicate prevention
     this.queue = [];
@@ -52,12 +59,20 @@ class RPGDialogManager {
     this.btnConfirm = document.getElementById('btn-rpg-confirm');
     this.btnCancel = document.getElementById('btn-rpg-cancel');
     this.hintEl = document.querySelector('.rpg-dialog-hint');
+    this.inputWrap = document.getElementById('rpg-dialog-input-wrap');
+    this.inputEl = document.getElementById('rpg-dialog-input');
+    this.optionsEl = document.getElementById('rpg-dialog-options');
 
     if (!this.overlay) return;
 
     // Advance / Dismiss on click
     this.overlay.addEventListener('click', (e) => {
-      if (e.target.closest('#rpg-dialog-choices') || e.target.closest('#btn-close-rpg-dialog')) {
+      if (
+        e.target.closest('#rpg-dialog-choices') ||
+        e.target.closest('#btn-close-rpg-dialog') ||
+        e.target.closest('#rpg-dialog-input-wrap') ||
+        e.target.closest('#rpg-dialog-options')
+      ) {
         return;
       }
       e.stopPropagation();
@@ -84,7 +99,11 @@ class RPGDialogManager {
       this.btnClose.addEventListener('click', (e) => {
         e.stopPropagation();
         this.queue = []; // Clear queue so repeated alerts never pop up again!
-        if (this.isConfirmMode) {
+        if (this.isPromptMode) {
+          this.resolvePrompt(false);
+        } else if (this.isChoiceMode) {
+          this.resolveOptionChoice(null);
+        } else if (this.isConfirmMode) {
           this.resolveChoice(false);
         } else {
           this.close();
@@ -100,10 +119,37 @@ class RPGDialogManager {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        if (this.isConfirmMode) {
+        if (this.isPromptMode) {
+          this.resolvePrompt(false);
+        } else if (this.isChoiceMode) {
+          this.resolveOptionChoice(null);
+        } else if (this.isConfirmMode) {
           this.resolveChoice(false);
         } else {
           this.close();
+        }
+        return;
+      }
+
+      if (this.isPromptMode) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.isTyping) {
+            this.finishTypewriter();
+            if (this.inputEl) this.inputEl.focus();
+          } else {
+            this.resolvePrompt(true);
+          }
+        }
+        return; // Allow typing spaces normally inside prompt input
+      }
+
+      if (this.isChoiceMode) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.isTyping) this.finishTypewriter();
         }
         return;
       }
@@ -187,17 +233,22 @@ class RPGDialogManager {
 
     this.isOpen = true;
     this.isConfirmMode = false;
+    this.isPromptMode = false;
+    this.isChoiceMode = false;
     this.currentCallback = callback;
     this.fullText = cleanText;
     this.lastShownText = cleanText;
     this.lastShownTime = now;
 
+    const isTouch = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
     if (this.choicesEl) this.choicesEl.classList.add('hidden');
+    if (this.inputWrap) this.inputWrap.classList.add('hidden');
+    if (this.optionsEl) { this.optionsEl.classList.add('hidden'); this.optionsEl.innerHTML = ''; }
     if (this.avatarEl) this.avatarEl.innerText = avatar || '💬';
     if (this.speakerEl) this.speakerEl.innerText = cleanSpeaker || '안내';
     if (this.textEl) this.textEl.innerText = '';
     if (this.indicatorEl) this.indicatorEl.classList.add('hidden');
-    if (this.hintEl) this.hintEl.innerText = '스페이스바 / Enter: 넘기기 ｜ ESC: 닫기';
+    if (this.hintEl) this.hintEl.innerText = isTouch ? '화면 터치: 넘기기' : '스페이스바 / Enter: 넘기기 ｜ ESC: 닫기';
 
     if (this.overlay) {
       // 🌟 Check if any modal is currently visible (Login, Inventory, Teacher Admin, etc.)
@@ -274,6 +325,8 @@ class RPGDialogManager {
 
     this.isOpen = true;
     this.isConfirmMode = true;
+    this.isPromptMode = false;
+    this.isChoiceMode = false;
     this.onConfirmCallback = onConfirm;
     this.onCancelCallback = onCancel;
     this.currentCallback = null;
@@ -281,6 +334,9 @@ class RPGDialogManager {
     this.lastShownText = cleanText;
     this.lastShownTime = now;
 
+    const isTouch = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+    if (this.inputWrap) this.inputWrap.classList.add('hidden');
+    if (this.optionsEl) { this.optionsEl.classList.add('hidden'); this.optionsEl.innerHTML = ''; }
     if (this.avatarEl) this.avatarEl.innerText = avatar || '❓';
     if (this.speakerEl) this.speakerEl.innerText = cleanSpeaker || '안내';
     if (this.textEl) this.textEl.innerText = '';
@@ -289,7 +345,7 @@ class RPGDialogManager {
     if (this.btnConfirm) this.btnConfirm.innerText = confirmText;
     if (this.btnCancel) this.btnCancel.innerText = cancelText;
     if (this.choicesEl) this.choicesEl.classList.remove('hidden');
-    if (this.hintEl) this.hintEl.innerText = '스페이스바 / Enter: 확인 ｜ ESC: 취소';
+    if (this.hintEl) this.hintEl.innerText = isTouch ? '버튼을 터치해 선택하세요' : '스페이스바 / Enter: 확인 ｜ ESC: 취소';
 
     if (this.overlay) {
       // 🌟 Check if any modal is currently visible (Login, Inventory, Teacher Admin, etc.)
@@ -310,6 +366,9 @@ class RPGDialogManager {
   }
 
   resolveChoice(accepted) {
+    if (this.isPromptMode) {
+      return this.resolvePrompt(accepted);
+    }
     if (window.AudioManager) window.AudioManager.playSelect();
 
     const onConf = this.onConfirmCallback;
@@ -326,6 +385,155 @@ class RPGDialogManager {
       try { onConf(); } catch (e) { console.error(e); }
     } else if (!accepted && typeof onCanc === 'function') {
       try { onCanc(); } catch (e) { console.error(e); }
+    }
+  }
+
+  /**
+   * In-Game Text Prompt Modal (Replaces native window.prompt without leaving fullscreen)
+   */
+  prompt(speaker = '입력', text = '', avatar = '✏️', opts = {}) {
+    return new Promise((resolve) => {
+      if (!this.overlay || !this.inputEl) {
+        const res = typeof window.prompt === 'function' ? window.prompt(text, opts.defaultValue || '') : null;
+        resolve(res);
+        return;
+      }
+      if (this.isOpen) {
+        this.queue = [];
+        this.close();
+      }
+      let cleanSpeaker = (speaker || '입력').trim();
+      if (avatar && cleanSpeaker.startsWith(avatar)) {
+        cleanSpeaker = cleanSpeaker.slice(avatar.length).trim();
+      }
+      const cleanText = this.cleanBodyText(cleanSpeaker, text, avatar);
+
+      this.isOpen = true;
+      this.isConfirmMode = false;
+      this.isPromptMode = true;
+      this.isChoiceMode = false;
+      this.onPromptResolve = resolve;
+      this.currentCallback = null;
+      this.fullText = cleanText;
+      this.lastShownText = '';
+
+      if (this.avatarEl) this.avatarEl.innerText = avatar || '✏️';
+      if (this.speakerEl) this.speakerEl.innerText = cleanSpeaker || '입력';
+      if (this.textEl) this.textEl.innerText = cleanText;
+      if (this.indicatorEl) this.indicatorEl.classList.add('hidden');
+      if (this.optionsEl) { this.optionsEl.classList.add('hidden'); this.optionsEl.innerHTML = ''; }
+      if (this.inputWrap) this.inputWrap.classList.remove('hidden');
+      this.inputEl.value = (opts.defaultValue !== undefined && opts.defaultValue !== null) ? String(opts.defaultValue) : '';
+      this.inputEl.placeholder = opts.placeholder || '여기에 입력하세요...';
+      this.inputEl.inputMode = opts.inputMode || 'text';
+
+      if (this.btnConfirm) this.btnConfirm.innerText = opts.confirmText || '확인';
+      if (this.btnCancel) this.btnCancel.innerText = opts.cancelText || '취소';
+      if (this.choicesEl) this.choicesEl.classList.remove('hidden');
+
+      const isTouch = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+      if (this.hintEl) this.hintEl.innerText = isTouch ? '입력 후 확인 버튼을 터치하세요' : 'Enter: 확인 ｜ ESC: 취소';
+
+      const isModalActive = !!document.querySelector('.modal-overlay:not(.hidden)');
+      this.overlay.classList.toggle('modal-active-centered', isModalActive);
+      this.overlay.classList.remove('hidden');
+      this.isTyping = false;
+      if (window.AudioManager) window.AudioManager.playDialogOpen();
+      setTimeout(() => {
+        try {
+          this.inputEl.focus();
+          if (this.inputEl.value) this.inputEl.select();
+        } catch (_) {}
+      }, 40);
+    });
+  }
+
+  resolvePrompt(accepted) {
+    if (window.AudioManager) window.AudioManager.playSelect();
+    const resFn = this.onPromptResolve;
+    const val = accepted && this.inputEl ? this.inputEl.value : null;
+    this.onPromptResolve = null;
+    this.isPromptMode = false;
+    if (this.inputWrap) this.inputWrap.classList.add('hidden');
+    if (this.choicesEl) this.choicesEl.classList.add('hidden');
+    this.close();
+    if (typeof resFn === 'function') {
+      try { resFn(val); } catch (e) { console.error(e); }
+    }
+  }
+
+  /**
+   * In-Game Multi-Button Choice Modal
+   */
+  choice(speaker = '선택', text = '', avatar = '💬', options = []) {
+    return new Promise((resolve) => {
+      if (!this.overlay || !this.optionsEl) {
+        resolve(null);
+        return;
+      }
+      if (this.isOpen) {
+        this.queue = [];
+        this.close();
+      }
+      let cleanSpeaker = (speaker || '선택').trim();
+      if (avatar && cleanSpeaker.startsWith(avatar)) {
+        cleanSpeaker = cleanSpeaker.slice(avatar.length).trim();
+      }
+      const cleanText = this.cleanBodyText(cleanSpeaker, text, avatar);
+
+      this.isOpen = true;
+      this.isConfirmMode = false;
+      this.isPromptMode = false;
+      this.isChoiceMode = true;
+      this.onChoiceResolve = resolve;
+      this.currentCallback = null;
+      this.fullText = cleanText;
+      this.lastShownText = '';
+
+      if (this.avatarEl) this.avatarEl.innerText = avatar || '💬';
+      if (this.speakerEl) this.speakerEl.innerText = cleanSpeaker || '선택';
+      if (this.textEl) this.textEl.innerText = cleanText;
+      if (this.indicatorEl) this.indicatorEl.classList.add('hidden');
+      if (this.inputWrap) this.inputWrap.classList.add('hidden');
+      if (this.choicesEl) this.choicesEl.classList.add('hidden');
+
+      this.optionsEl.innerHTML = '';
+      (Array.isArray(options) ? options : []).forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rpg-dialog-opt-btn';
+        btn.innerText = opt.label || String(opt.value || '');
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.resolveOptionChoice(opt.value);
+        });
+        this.optionsEl.appendChild(btn);
+      });
+      this.optionsEl.classList.remove('hidden');
+
+      const isTouch = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+      if (this.hintEl) this.hintEl.innerText = isTouch ? '원하는 항목을 터치하세요' : '항목을 클릭하세요 ｜ ESC: 취소';
+
+      const isModalActive = !!document.querySelector('.modal-overlay:not(.hidden)');
+      this.overlay.classList.toggle('modal-active-centered', isModalActive);
+      this.overlay.classList.remove('hidden');
+      this.isTyping = false;
+      if (window.AudioManager) window.AudioManager.playDialogOpen();
+    });
+  }
+
+  resolveOptionChoice(val) {
+    if (window.AudioManager) window.AudioManager.playSelect();
+    const resFn = this.onChoiceResolve;
+    this.onChoiceResolve = null;
+    this.isChoiceMode = false;
+    if (this.optionsEl) {
+      this.optionsEl.classList.add('hidden');
+      this.optionsEl.innerHTML = '';
+    }
+    this.close();
+    if (typeof resFn === 'function') {
+      try { resFn(val); } catch (e) { console.error(e); }
     }
   }
 
@@ -355,10 +563,10 @@ class RPGDialogManager {
     clearInterval(this.typewriterTimer);
     this.isTyping = false;
     if (this.textEl) this.textEl.innerText = this.fullText;
-    if (!this.isConfirmMode && this.indicatorEl) {
+    if (!this.isConfirmMode && !this.isPromptMode && !this.isChoiceMode && this.indicatorEl) {
       this.indicatorEl.classList.remove('hidden');
     }
-    if (this.isConfirmMode && this.choicesEl) {
+    if ((this.isConfirmMode || this.isPromptMode) && this.choicesEl) {
       this.choicesEl.classList.remove('hidden');
     }
   }
@@ -367,6 +575,8 @@ class RPGDialogManager {
     if (this.isTyping) {
       // Fast forward to full text immediately
       this.finishTypewriter();
+    } else if (this.isPromptMode || this.isChoiceMode) {
+      return;
     } else if (this.isConfirmMode) {
       // Backdrop taps outside buttons must NEVER silently accept confirmation
       if (fromBackdropClick) return;
@@ -383,9 +593,18 @@ class RPGDialogManager {
     this.isTyping = false;
     this.isOpen = false;
     this.isConfirmMode = false;
+    this.isPromptMode = false;
+    this.isChoiceMode = false;
 
     if (this.choicesEl) {
       this.choicesEl.classList.add('hidden');
+    }
+    if (this.inputWrap) {
+      this.inputWrap.classList.add('hidden');
+    }
+    if (this.optionsEl) {
+      this.optionsEl.classList.add('hidden');
+      this.optionsEl.innerHTML = '';
     }
 
     if (this.overlay) {

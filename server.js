@@ -2,12 +2,14 @@ const express = require('express');
 const http = require('http');
 const https = require('https');
 const tls = require('tls');
+const zlib = require('zlib');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGIN
   ? process.env.ALLOWED_ORIGIN.split(',').map(s => s.trim()).filter(Boolean)
@@ -343,7 +345,73 @@ function isSoccerFieldBoss(name = '') {
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.text({ type: ['text/plain', 'text/*'], limit: '2mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+
+// Zero-dependency Gzip compression & cache headers for static JS/CSS/HTML/SVG/JSON
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const GZIP_EXT_MIME = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.json': 'application/json; charset=utf-8'
+};
+const staticGzipCache = new Map();
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const accept = String(req.headers['accept-encoding'] || '');
+  if (!/\bgzip\b/i.test(accept)) return next();
+
+  let reqPath = req.path || '/';
+  if (reqPath === '/') reqPath = '/index.html';
+  const ext = path.extname(reqPath).toLowerCase();
+  const mime = GZIP_EXT_MIME[ext];
+  if (!mime) return next();
+
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(reqPath);
+  } catch (_) {
+    return next();
+  }
+  const absPath = path.resolve(PUBLIC_DIR, '.' + decodedPath);
+  if (!absPath.startsWith(PUBLIC_DIR + path.sep) && absPath !== PUBLIC_DIR) return next();
+
+  fs.stat(absPath, (statErr, st) => {
+    if (statErr || !st || !st.isFile() || st.size < 1024 || st.size > 2 * 1024 * 1024) {
+      return next();
+    }
+    const cacheKey = absPath;
+    const cached = staticGzipCache.get(cacheKey);
+    const sendCompressed = (gzBuf) => {
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Cache-Control', req.query && req.query.v ? 'public, max-age=3600' : 'no-cache');
+      res.setHeader('Content-Length', String(gzBuf.length));
+      if (req.method === 'HEAD') return res.status(200).end();
+      return res.status(200).end(gzBuf);
+    };
+
+    if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) {
+      return sendCompressed(cached.gz);
+    }
+
+    fs.readFile(absPath, (readErr, rawBuf) => {
+      if (readErr || !rawBuf) return next();
+      zlib.gzip(rawBuf, { level: 6 }, (gzErr, gzBuf) => {
+        if (gzErr || !gzBuf) return next();
+        if (staticGzipCache.size >= 64) {
+          const oldestKey = staticGzipCache.keys().next().value;
+          if (oldestKey) staticGzipCache.delete(oldestKey);
+        }
+        staticGzipCache.set(cacheKey, { mtimeMs: st.mtimeMs, size: st.size, gz: gzBuf });
+        return sendCompressed(gzBuf);
+      });
+    });
+  });
+});
+
+app.use(express.static(PUBLIC_DIR));
 
 // 🔒 Local Teacher-Only Privacy Lockdown Middleware (completely inactive in production/cloud)
 const LOCAL_BLOCKED_STUDENT_OR_SHEETS_PATHS = new Set([
@@ -1099,6 +1167,7 @@ function saveStudentsProgress(allData, immediate = false) {
 }
 
 function flushProgressOnExit() {
+  if (LOCAL_TEACHER_ONLY) return;
   if (studentsProgressCache) {
     try {
       writeProgressFileAtomicSync(studentsProgressCache);
@@ -1279,18 +1348,21 @@ app.post('/api/auth/student-login', async (req, res) => {
   if (!name || name === '교사' || name === '갓준철') {
     return res.status(400).json({ success: false, error: '사용할 수 없는 이름입니다. 본인 이름을 입력해 주세요.' });
   }
-  if (!checkRateLimit(`student_login_ip:${req.ip || 'ip'}`, 60, 5 * 60 * 1000) ||
+  if (!checkRateLimit(`student_login_ip:${req.ip || 'ip'}`, 250, 5 * 60 * 1000) ||
       !checkRateLimit(`student_login_id:${studentId}`, 25, 5 * 60 * 1000)) {
     return res.status(429).json({ success: false, error: '⏳ 로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.' });
   }
 
-  // Validate email & PIN BEFORE external Google Sheets network calls
-  const preEmailCheck = normalizeAndValidateStudentEmail(rawEmail);
-  if (!preEmailCheck.valid) {
-    return res.status(400).json({ success: false, error: preEmailCheck.error });
-  }
-  if (!/^\d{4}$/.test(rawPin)) {
-    return res.status(400).json({ success: false, error: '🔢 4자리 숫자 PIN(비밀번호)을 입력해 주세요! (예: 0322)' });
+  // Validate email & PIN BEFORE external Google Sheets network calls (skip when emergency shortcut applies)
+  const useEmergencyShortcut = !!(serverGateState.allowEmergencyStudentLogin && (!rawEmail || !rawPin));
+  if (!useEmergencyShortcut) {
+    const preEmailCheck = normalizeAndValidateStudentEmail(rawEmail);
+    if (!preEmailCheck.valid) {
+      return res.status(400).json({ success: false, error: preEmailCheck.error });
+    }
+    if (!/^\d{4}$/.test(rawPin)) {
+      return res.status(400).json({ success: false, error: '🔢 4자리 숫자 PIN(비밀번호)을 입력해 주세요! (예: 0322)' });
+    }
   }
 
   // Optional Teacher Whitelist Roster check
@@ -3779,7 +3851,7 @@ function applyServerExpAndLevelUp(record, baseAmount) {
   return finalAmount;
 }
 
-function syncActivePlayerAfterMutation(studentId, record) {
+function syncActivePlayerAfterMutation(studentId, record, opts = {}) {
   scheduleSheetStudentSync(studentId);
   const activeSockets = Object.values(players).filter(p => p.studentId === studentId);
   if (activeSockets.length === 0) return;
@@ -3796,7 +3868,9 @@ function syncActivePlayerAfterMutation(studentId, record) {
     activeStudent.atk = computed.atk;
     activeStudent.def = computed.def;
   }
-  broadcastStudentList();
+  if (!opts.deferBroadcast) {
+    broadcastStudentList();
+  }
 }
 
 app.post('/api/craft', (req, res) => {
@@ -4263,17 +4337,43 @@ function rejectUnauthorizedTeacherSocket(socket, msg = '🔒 교사 권한이 �
 
 const lastBossAttackByStudent = new Map();
 
-function cleanupMiniGameStateForLeave(socketId, opts = {}) {
-  const bqIdx = brawlQueue.findIndex(q => q.socketId === socketId);
-  if (bqIdx !== -1) {
-    brawlQueue.splice(bqIdx, 1);
-    broadcastBrawlQueue();
+function rebindMiniGameSocket(oldSid, newSid) {
+  let inQueue = false;
+  let inMatch = false;
+  for (const q of brawlQueue) {
+    if (q && q.socketId === oldSid) {
+      q.socketId = newSid;
+      inQueue = true;
+    }
   }
-  if (brawlMatch && brawlMatch.status !== 'ended') {
+  if (brawlMatch && brawlMatch.status !== 'ended' && brawlMatch.teams) {
     const allMatchPlayers = [...(brawlMatch.teams.blue || []), ...(brawlMatch.teams.red || [])];
-    const leaver = allMatchPlayers.find(m => !m.isBot && m.socketId === socketId);
-    if (leaver) {
-      endBrawlMatch('aborted', `⚠️ 참가자(${leaver.name || '선수'}) 이탈로 경기가 종료되었습니다.`);
+    for (const m of allMatchPlayers) {
+      if (m && !m.isBot && m.socketId === oldSid) {
+        m.socketId = newSid;
+        inMatch = true;
+      }
+    }
+    if (inMatch && brawlMatch.ball && brawlMatch.ball.carrierId === oldSid) {
+      brawlMatch.ball.carrierId = newSid;
+    }
+  }
+  return { inQueue, inMatch };
+}
+
+function cleanupMiniGameStateForLeave(socketId, opts = {}) {
+  if (!opts.keepBrawl) {
+    const bqIdx = brawlQueue.findIndex(q => q.socketId === socketId);
+    if (bqIdx !== -1) {
+      brawlQueue.splice(bqIdx, 1);
+      broadcastBrawlQueue();
+    }
+    if (brawlMatch && brawlMatch.status !== 'ended') {
+      const allMatchPlayers = [...(brawlMatch.teams.blue || []), ...(brawlMatch.teams.red || [])];
+      const leaver = allMatchPlayers.find(m => !m.isBot && m.socketId === socketId);
+      if (leaver) {
+        endBrawlMatch('aborted', `⚠️ 참가자(${leaver.name || '선수'}) 이탈로 경기가 종료되었습니다.`);
+      }
     }
   }
   if (!opts.keepAcidRain && activeAcidRainPlayers.has(socketId)) {
@@ -4354,12 +4454,15 @@ io.on('connection', (socket) => {
     }
 
     // Enforce single active socket per studentId (prevents multi-tab sync & rate-limit bypass)
+    let reboundBrawlMatch = false;
     if (!isVerifiedTeacher) {
       for (const [oldSid, oldPlayer] of Object.entries(players)) {
         if (oldSid !== socket.id && oldPlayer && !oldPlayer.isTeacher && oldPlayer.studentId === verifiedStudentId) {
           const oldRoom = `server_${oldPlayer.grade}_f${oldPlayer.floor}_${oldPlayer.room}`;
           io.to(oldRoom).emit('player_left', oldSid);
-          cleanupMiniGameStateForLeave(oldSid);
+          const rebound = rebindMiniGameSocket(oldSid, socket.id);
+          if (rebound.inMatch) reboundBrawlMatch = true;
+          cleanupMiniGameStateForLeave(oldSid, { keepBrawl: !!(rebound.inQueue || rebound.inMatch) });
           delete players[oldSid];
           const oldSock = io.sockets.sockets.get(oldSid);
           if (oldSock) {
@@ -4447,6 +4550,10 @@ io.on('connection', (socket) => {
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
     socket.emit('field_monsters_state', defeatedFieldMobs);
     socket.emit('treasure_chest_update', getPublicTreasureState());
+    socket.emit('daily_champions_update', dailyChatChampions);
+    if (reboundBrawlMatch && brawlMatch && brawlMatch.status !== 'ended') {
+      socket.emit('brawl_match_started', brawlMatch);
+    }
     socket.emit('brawl_queue_updated', {
       queue: brawlQueue.map(p => ({ socketId: p.socketId, name: p.name, studentId: p.studentId, avatar: p.avatar })),
       count: brawlQueue.length,
@@ -4672,7 +4779,7 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const persistGrantToStudent = (p) => {
+    const persistGrantToStudent = (p, opts = {}) => {
       if (!p || p.isTeacher || !isValidStudentIdKey(p.studentId)) return;
       const all = getStudentsProgress() || {};
       if (!hasOwn(all, p.studentId) || !all[p.studentId]) return;
@@ -4685,8 +4792,10 @@ io.on('connection', (socket) => {
       }
       rec.updatedAt = Date.now();
       all[p.studentId] = rec;
-      saveStudentsProgress(all, true);
-      syncActivePlayerAfterMutation(p.studentId, rec);
+      if (!opts.deferSave) {
+        saveStudentsProgress(all, true);
+      }
+      syncActivePlayerAfterMutation(p.studentId, rec, { deferBroadcast: !!opts.deferSave });
     };
 
     const payload = {
@@ -4699,13 +4808,15 @@ io.on('connection', (socket) => {
     };
 
     if (targetSocketId === 'ALL') {
-      // Grant to all connected non-teacher students
+      // Grant to all connected non-teacher students (batched save + single broadcast)
       Object.values(players).forEach((p) => {
         if (!p.isTeacher) {
-          persistGrantToStudent(p);
+          persistGrantToStudent(p, { deferSave: true });
           io.to(p.id).emit('item_granted', payload);
         }
       });
+      saveStudentsProgress(getStudentsProgress(), true);
+      broadcastStudentList();
       io.emit('teacher_announcement_popup', {
         message: `🎁 [선생님 전체 선물] 전교생에게 [${itemInfo.icon} ${itemInfo.name} x${qty}개]가 지급되었습니다!${payload.reason ? ' (' + payload.reason + ')' : ''}`
       });
@@ -4908,16 +5019,51 @@ io.on('connection', (socket) => {
     const p = players[socket.id];
     const stats = asPlainObject(rawStats);
     if (p && !p.isTeacher) {
-      if (stats.level !== undefined) p.level = Math.max(1, Math.min(99, Math.floor(Number(stats.level) || 1)));
-      if (stats.exp !== undefined) p.exp = Math.max(0, Math.min(99999999, Math.floor(Number(stats.exp) || 0)));
-      if (stats.gold !== undefined) p.gold = Math.max(0, Math.min(9999999, Math.floor(Number(stats.gold) || 0)));
-      if (stats.equipment && typeof stats.equipment === 'object') {
-        const nextEq = {};
-        for (const slot of CANONICAL_EQUIP_SLOTS) {
-          const eq = stats.equipment[slot];
-          nextEq[slot] = (eq && eq.item && ALL_GAME_ITEMS[eq.item]) ? { item: eq.item } : null;
+      const savedAll = getStudentsProgress() || {};
+      const savedRec = (p.studentId && hasOwn(savedAll, p.studentId)) ? savedAll[p.studentId] : null;
+      if (savedRec) {
+        if (stats.level !== undefined) {
+          const reqLv = Math.max(1, Math.min(99, Math.floor(Number(stats.level) || 1)));
+          const maxAllowedLv = Math.min(99, Math.max(p.level || 1, (Number(savedRec.level) || 1) + 2));
+          p.level = Math.min(reqLv, maxAllowedLv);
         }
-        p.equipment = nextEq;
+        if (stats.exp !== undefined) {
+          const maxExp = Math.max(p.exp || 0, (Number(savedRec.exp) || 0) + 5000);
+          p.exp = Math.max(0, Math.min(maxExp, Math.floor(Number(stats.exp) || 0)));
+        }
+        if (stats.gold !== undefined) {
+          const maxGold = Math.max(p.gold || 0, (Number(savedRec.gold) || 0) + 5000);
+          p.gold = Math.max(0, Math.min(maxGold, Math.floor(Number(stats.gold) || 0)));
+        }
+        if (stats.equipment && typeof stats.equipment === 'object') {
+          const ownedSet = new Set();
+          (Array.isArray(savedRec.inventory) ? savedRec.inventory : []).forEach((it) => {
+            if (it && it.item && Number(it.count || 0) > 0) ownedSet.add(it.item);
+          });
+          [savedRec.equipment, p.equipment].forEach((eqMap) => {
+            if (eqMap && typeof eqMap === 'object') {
+              for (const s of CANONICAL_EQUIP_SLOTS) {
+                if (eqMap[s] && eqMap[s].item) ownedSet.add(eqMap[s].item);
+              }
+            }
+          });
+          const nextEq = {};
+          for (const slot of CANONICAL_EQUIP_SLOTS) {
+            const eq = stats.equipment[slot];
+            nextEq[slot] = (eq && eq.item && ALL_GAME_ITEMS[eq.item] && ownedSet.has(eq.item)) ? { item: eq.item } : null;
+          }
+          p.equipment = nextEq;
+        }
+      } else {
+        if (stats.level !== undefined) {
+          p.level = Math.max(1, Math.min(3, Math.floor(Number(stats.level) || 1)));
+        }
+        if (stats.exp !== undefined) {
+          p.exp = Math.max(0, Math.min(500, Math.floor(Number(stats.exp) || 0)));
+        }
+        if (stats.gold !== undefined) {
+          p.gold = Math.max(0, Math.min(1000, Math.floor(Number(stats.gold) || 0)));
+        }
       }
       const computed = computeStudentCombatStats(p);
       p.atk = computed.atk;

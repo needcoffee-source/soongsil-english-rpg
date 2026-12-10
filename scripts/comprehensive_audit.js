@@ -202,10 +202,10 @@ check('History hall entrance portal prompt is clean "🏛️ 숭실역사관"', 
 // 5. Version Cache-Buster Consistency
 console.log('\n--- 5. CACHE BUSTER CONSISTENCY AUDIT ---');
 const indexHtml = fs.readFileSync('public/index.html', 'utf8');
-const vOldMatches = (indexHtml.match(/v=(171|284|285|286|287|288|289|290|291|292|293|294|295|296|297|298|299|300|301|302|303|304|305|306|307|308|309|310|311|312|313|314|315|316|317|318|319|320|321|322|323|324)\b/g) || []).length;
-const vCurMatches = (indexHtml.match(/v=325/g) || []).length;
-check('No stale v=171/284..324 cache tags in index.html', vOldMatches === 0, `Found ${vOldMatches} stale tags`);
-check('All assets use v=325 cache tags in index.html', vCurMatches >= 8, `Found ${vCurMatches} v=325 tags`);
+const vOldMatches = (indexHtml.match(/v=(171|284|285|286|287|288|289|290|291|292|293|294|295|296|297|298|299|300|301|302|303|304|305|306|307|308|309|310|311|312|313|314|315|316|317|318|319|320|321|322|323|324|325|326|327|328|329|330|331)\b/g) || []).length;
+const vCurMatches = (indexHtml.match(/v=332/g) || []).length;
+check('No stale v=171/284..331 cache tags in index.html', vOldMatches === 0, `Found ${vOldMatches} stale tags`);
+check('All assets use v=332 cache tags in index.html', vCurMatches >= 8, `Found ${vCurMatches} v=332 tags`);
 
 // 6. DOM Element ID Integrity Audit
 console.log('\n--- 6. DOM ELEMENT ID INTEGRITY AUDIT ---');

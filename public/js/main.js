@@ -3444,14 +3444,22 @@ class MainApp {
   }
 
   // 10. 오늘 나의 감정 날씨판
-  handleWeeEmotionBoardInteraction() {
+  async handleWeeEmotionBoardInteraction() {
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
     const dialog = window.RPGDialog;
-    const msg = "🌈 [오늘 나의 감정 날씨판]\n\n오늘 당신의 마음 날씨는 어떤가요?\n현재 자신의 감정을 들여다보고 스스로를 다독여주세요.\n\n1. ☀️ 맑음 (에너지 넘치고 활기참!)\n2. ⛅ 구름 (차분하고 생각이 많음)\n3. 🌧️ 비 (조금 지치고 위로가 필요함)\n4. 🌈 무지개 (희망차고 가슴 설렘!)";
+    const msg = "오늘 당신의 마음 날씨는 어떤가요?\n현재 자신의 감정을 들여다보고 스스로를 다독여주세요.";
+    const opts = [
+      { value: '1', label: '1. ☀️ 맑음 (에너지 넘치고 활기참!)' },
+      { value: '2', label: '2. ⛅ 구름 (차분하고 생각이 많음)' },
+      { value: '3', label: '3. 🌧️ 비 (조금 지치고 위로가 필요함)' },
+      { value: '4', label: '4. 🌈 무지개 (희망차고 가슴 설렘!)' }
+    ];
 
-    const promptAns = prompt(`${msg}\n\n번호(1~4)를 입력하세요:`, '1');
+    const promptAns = (dialog && typeof dialog.choice === 'function')
+      ? await dialog.choice('🌈 감정 날씨판', msg, '🌈', opts)
+      : prompt(`🌈 [오늘 나의 감정 날씨판]\n\n${msg}\n\n번호(1~4)를 입력하세요:`, '1');
     if (!promptAns) return;
 
     let response = "";
@@ -4105,23 +4113,23 @@ class MainApp {
     alert("🎸 [숭실 동아리 홍보 게시판]\n\n\"2026학년도 1학년 동아리 신입 부원 대모집!\"\n\n🥁 [스쿨 밴드부 '소리마루']\n• 드럼, 전자기타, 베이스, 보컬 등 열정 가득한 1학년 대환영!\n\n⚽ [축구 & 풋살 동아리]\n• 점심시간 지상 운동장을 함께 누빌 미래의 숭실 에이스 모집!\n\n💻 [코딩 & 영어 RPG 개발부]\n• 게임 속 버그를 잡고 숭실 월드를 함께 만들어갈 모험가 환영!\n\n🎨 [웹툰 & 일러스트 창작부]\n• 나만의 개성 넘치는 캐릭터와 숭실 만화를 그릴 부원 모집!");
   }
 
-  handlePlantZoneInteraction(target) {
+  async handlePlantZoneInteraction(target) {
     const curCount = (this.engine && this.engine.plantWaterCount) || 0;
     const curGoal = this.engine ? this.engine.getNextPlantWaterGoal() : { current: curCount, target: 100, stage: 0, name: '🌱 아기 새싹' };
 
     // Teacher shortcut for rapid testing of all 3 growth stages
     if (this.playerData && this.playerData.isTeacher) {
-      const input = prompt(
-        "💧 [교사 권한: 식물존 물주기 & 성장 관리]\n\n" +
+      const promptMsg =
         "현재 누적 물주기: " + curCount + "회 (" + curGoal.name + ")\n\n" +
         "• 원하는 물주기 횟수를 입력하여 즉시 특정 성장 단계로 변경할 수 있습니다.\n" +
         "  - 0 ~ 99: 0단계 아기 새싹\n" +
         "  - 100 ~ 999: 1단계 무럭무럭 식물 (1차 성장)\n" +
         "  - 1000 ~ 2999: 2단계 거대 생명수 (2차 성장)\n" +
         "  - 3000 이상: 3단계 최종 만개목 (3차 만개 성장)\n\n" +
-        "• 일반 물주기(+1회)를 하려면 빈칸으로 [확인]을 누르세요:",
-        curCount
-      );
+        "• 일반 물주기(+1회)를 하려면 빈칸으로 [확인]을 누르세요:";
+      const input = (window.RPGDialog && typeof window.RPGDialog.prompt === 'function')
+        ? await window.RPGDialog.prompt("💧 식물존 물주기 & 성장 관리 (교사)", promptMsg, "💧", { defaultValue: String(curCount), inputMode: "numeric", confirmText: "적용", cancelText: "취소" })
+        : prompt("💧 [교사 권한: 식물존 물주기 & 성장 관리]\n\n" + promptMsg, curCount);
 
       if (input !== null) {
         const trimmed = input.trim();
@@ -4284,7 +4292,7 @@ class MainApp {
     const rec2 = topRecs[1] ? `${(topRecs[1] / 1000).toFixed(2)}초` : '-';
     const rec3 = topRecs[2] ? `${(topRecs[2] / 1000).toFixed(2)}초` : '-';
 
-    const dialogText = `"허허, 안녕 학생! 여기가 바로 숭실중학교의 명물, '전설의 등교 언덕길'이란다!\n\n지각 위기일 때 전력으로 뛰어 올라가던 선배들의 기상을 이어받아, 위에서 쏟아지는 장애물을 요리조리 피해서 언덕길 꼭대기까지 가장 빠른 시간 안에 주파해 보겠니?\n\n📊 [개인 최고 기록 TOP 3]:\n• 🥇 1위: ${rec1}\n• 🥈 2위: ${rec2}\n• 🥉 3위: ${rec3}\n\n💡 조작법: [A / D] 좌우 이동, [W / Space] 전력 질주\n⚡ 팁: 도로 위 초록빛 부스터 패드를 밟으면 초음속으로 질주하고, 하트(💖)를 먹으면 체력이 회복된단다!"`;
+    const dialogText = `"허허, 안녕 학생! 여기가 바로 숭실중학교의 명물, '전설의 등교 언덕길'이란다!\n\n지각 위기일 때 전력으로 뛰어 올라가던 선배들의 기상을 이어받아, 위에서 쏟아지는 장애물을 요리조리 피해서 언덕길 꼭대기까지 가장 빠른 시간 안에 주파해 보겠니?\n\n📊 [개인 최고 기록 TOP 3]:\n• 🥇 1위: ${rec1}\n• 🥈 2위: ${rec2}\n• 🥉 3위: ${rec3}\n\n💡 조작법: [A / D] 좌우 이동 · [Space / W] 점프 · [Shift] 질주 (태블릿은 하단 버튼 터치)\n⚡ 팁: 도로 위 초록빛 부스터 패드를 밟으면 초음속으로 질주하고, 하트(💖)를 먹으면 체력이 회복된단다!"`;
 
     if (window.RPGDialog) {
       window.RPGDialog.confirm(
@@ -5099,7 +5107,7 @@ class MainApp {
   }
 
   // 🗝️ 숭실역사관 서쪽 비밀의 방 결계 봉인 해제 시스템
-  handleSecretHistoryDoor() {
+  async handleSecretHistoryDoor() {
     if (!this.playerData) return;
 
     // 이미 영구 해제된 경우: 즉시 자유 입장
@@ -5164,13 +5172,14 @@ class MainApp {
     }
 
     // 조건 1, 3, 4 충족 완료 -> 조건 2. 숭실 교훈 입력 프롬프트
-    const inputPw = prompt(
-      `✨ [숭실역사관 비밀의 방 결계 해제 의식]\n\n` +
+    const doorPromptText =
       `4대 전시관 완벽 답사, 가장 존경하는 선생님 응원 메시지, 그리고 봉인 제물(사명석 1개, 역사의 정수 5개)이 모두 갖추어졌습니다!\n\n` +
       `비밀의 문을 열기 위해 숭실의 숭고한 교훈 문구를 입력하세요:\n\n` +
       `⚠️ [주의] 결계 해제 시 사명석 1개와 역사의 정수 5개가 제단에 바쳐집니다.\n` +
-      `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 확인해 보세요!`
-    );
+      `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 확인해 보세요!`;
+    const inputPw = (window.RPGDialog && typeof window.RPGDialog.prompt === 'function')
+      ? await window.RPGDialog.prompt('✨ 숭실역사관 비밀의 방 결계 해제 의식', doorPromptText, '🗝️', { placeholder: '숭실 교훈 문구를 입력하세요', confirmText: '결계 해제', cancelText: '취소' })
+      : prompt(`✨ [숭실역사관 비밀의 방 결계 해제 의식]\n\n${doorPromptText}`);
 
     if (inputPw === null) {
       return; // 취소 버튼 클릭 시 종료
@@ -5216,7 +5225,7 @@ class MainApp {
     this.engine.teleportTo(0, 'room_secret_history', 8 * 32, 14 * 32);
   }
 
-  handleSecretHistoryChest() {
+  async handleSecretHistoryChest() {
     if (!this.playerData) return;
     if (this.playerData.openedSecretHistoryChest) {
       alert('✨ [숭실 고대 비전의 보물함]\n\n"이미 127년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
@@ -5224,12 +5233,13 @@ class MainApp {
     }
 
     // 비밀의 방에서 보상 획득을 위한 마지막 퀴즈 조건 5: 1897
-    const quizAnswer = prompt(
-      `✨ [숭실 고대 비전의 보물함 개방 퀴즈 (마지막 관문)]\n\n` +
+    const chestPromptText =
       `비밀의 보물함을 열기 위한 마지막 5번째 조건입니다!\n\n` +
-      `"1897년 평양 신양리에서 윌리엄 M. 베어드 박사에 의해 시작된 숭실학당!\n` +
-      `숭실이 처음 창립된 역사적인 연도(4자리 숫자)를 입력하세요:"`
-    );
+      `"평양 신양리에서 윌리엄 M. 베어드 박사에 의해 시작된 숭실학당!\n` +
+      `숭실이 처음 창립된 역사적인 연도(4자리 숫자)를 입력하세요:"`;
+    const quizAnswer = (window.RPGDialog && typeof window.RPGDialog.prompt === 'function')
+      ? await window.RPGDialog.prompt('✨ 숭실 고대 비전의 보물함 개방 퀴즈', chestPromptText, '🎁', { placeholder: '창립 연도 4자리 숫자', inputMode: 'numeric', confirmText: '열기', cancelText: '취소' })
+      : prompt(`✨ [숭실 고대 비전의 보물함 개방 퀴즈 (마지막 관문)]\n\n${chestPromptText}`);
 
     if (quizAnswer === null) return;
 
@@ -6748,8 +6758,18 @@ class MainApp {
       equipHp.innerText = `${this.playerData.hp} / ${this.playerData.maxHp}`;
     }
 
-    // 체력 감소 즉시 영구 저장 (새로고침으로 피 채우는 편법 차단)
-    this.saveProgress(true);
+    // 자연 회복 시 매 3초마다 서버를 폭격하지 않도록 로컬 스냅샷만 갱신하고,
+    // 체력이 가득 찬 시점에만 기존 변경 감지(dirty-check)로 조용히 동기화합니다.
+    try {
+      const sid = this.playerData.studentId;
+      if (sid && sid !== '교사') {
+        const snapshot = { ...(JSON.parse(localStorage.getItem('soongsil_save_' + sid) || '{}')), hp: this.playerData.hp, maxHp: this.playerData.maxHp, updatedAt: Date.now() };
+        localStorage.setItem('soongsil_save_' + sid, JSON.stringify(snapshot));
+      }
+    } catch (_) {}
+    if (this.playerData.hp >= this.playerData.maxHp) {
+      this.saveProgress(false);
+    }
   }
 
   takeQuizDamage(amount) {
@@ -6768,8 +6788,18 @@ class MainApp {
       equipHp.innerText = `${this.playerData.hp} / ${this.playerData.maxHp}`;
     }
 
-    // 체력 감소 즉시 영구 저장 (새로고침으로 피 채우는 편법 차단)
-    this.saveProgress(true);
+    // 자연 회복 시 매 3초마다 서버를 폭격하지 않도록 로컬 스냅샷만 갱신하고,
+    // 체력이 가득 찬 시점에만 기존 변경 감지(dirty-check)로 조용히 동기화합니다.
+    try {
+      const sid = this.playerData.studentId;
+      if (sid && sid !== '교사') {
+        const snapshot = { ...(JSON.parse(localStorage.getItem('soongsil_save_' + sid) || '{}')), hp: this.playerData.hp, maxHp: this.playerData.maxHp, updatedAt: Date.now() };
+        localStorage.setItem('soongsil_save_' + sid, JSON.stringify(snapshot));
+      }
+    } catch (_) {}
+    if (this.playerData.hp >= this.playerData.maxHp) {
+      this.saveProgress(false);
+    }
 
     // 체력이 0이 되어 탈진한 경우 안전하게 복도로 귀환
     if (this.playerData.hp <= 0) {
@@ -7529,6 +7559,9 @@ class MainApp {
     }
     if (resetMechanics) {
       this.activeRaidConfig = null;
+    }
+    if (window.ListeningTTS) {
+      window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
     }
     if (this.modalBossRaid) {
       this.modalBossRaid.classList.add('hidden');
@@ -8380,6 +8413,7 @@ class MainApp {
       logEl.innerHTML = '';
     }
 
+    const raidListenBar = document.getElementById('raid-listening-bar');
     const questionEl = document.getElementById('raid-quiz-question');
     const optionsEl = document.getElementById('raid-quiz-options');
     if (questionEl) questionEl.classList.remove('burst-strike-armed');
@@ -8400,6 +8434,7 @@ class MainApp {
     const turnPick = bm ? bm.pickTurnPattern('raid', uFilter, { disableParry: false }) : { type: 'mc4' };
     if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && questionEl && optionsEl) {
       this.bossState.currentQuestion = null;
+      if (window.ListeningTTS) window.ListeningTTS.hideBar(raidListenBar);
       if (typeof bm.prepareBossTurn === 'function') bm.prepareBossTurn(turnPick.type);
       bm.startTurn('raid', turnPick.type);
       if (turnPick.type === 'scramble') {
@@ -8434,6 +8469,13 @@ class MainApp {
     }
 
     if (questionEl) questionEl.innerText = q.question;
+    if (window.ListeningTTS) {
+      if (q.isListening) {
+        window.ListeningTTS.mountBar(raidListenBar, q, true);
+      } else {
+        window.ListeningTTS.mountPronunciationBar(raidListenBar, q, { revealAnswer: false });
+      }
+    }
     if (!optionsEl) return;
 
     q.options.forEach(opt => {
@@ -8523,6 +8565,9 @@ class MainApp {
       }
       if (logEl) {
         logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(50%)를 기다릴 수 있습니다.</span>`;
+      }
+      if (window.ListeningTTS) {
+        window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
       }
       const qEl = document.getElementById('raid-quiz-question');
       if (qEl) qEl.innerText = '💀 전투 불능 상태입니다. 부활 방식을 선택해 주세요.';
@@ -8839,6 +8884,12 @@ class MainApp {
     if (!btnEl || btnEl.disabled) return;
     const q = this.bossState.currentQuestion;
     if (!q) return;
+    if (window.ListeningTTS) {
+      window.ListeningTTS.stop();
+      if (!q.isListening) {
+        window.ListeningTTS.mountPronunciationBar(document.getElementById('raid-listening-bar'), q, { revealAnswer: true });
+      }
+    }
     const isCorrect = (selectedOpt === q.answer);
     const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
@@ -9140,7 +9191,7 @@ class MainApp {
       if (q.isListening) {
         window.ListeningTTS.mountBar(battleListenBar, q, true);
       } else {
-        window.ListeningTTS.hideBar(battleListenBar);
+        window.ListeningTTS.mountPronunciationBar(battleListenBar, q, { revealAnswer: false });
       }
     }
 
@@ -9336,7 +9387,12 @@ class MainApp {
     const q = this.fieldBattleQuestion;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
-    if (window.ListeningTTS) window.ListeningTTS.stop();
+    if (window.ListeningTTS) {
+      window.ListeningTTS.stop();
+      if (!q.isListening) {
+        window.ListeningTTS.mountPronunciationBar(document.getElementById('battle-listening-bar'), q, { revealAnswer: true });
+      }
+    }
 
     const isCorrect = (selectedOpt === q.answer);
     const allBtns = document.getElementById('battle-quiz-options').querySelectorAll('.quiz-opt-btn');
@@ -9840,6 +9896,9 @@ class MainApp {
     if (logEl) {
       if (logEl.style) logEl.style.display = 'block';
       logEl.innerHTML = `<b style="color:#fbbf24; font-size:14px;">⏳ 친구의 부활 주문서를 기다리는 중...</b><br><span style="color:#cbd5e1; font-size:12px;">파티원이 부활 주문서를 사용하면 [부활 수락] 알림창이 나타납니다.</span>`;
+    }
+    if (window.ListeningTTS) {
+      window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
     }
     const qEl = document.getElementById('raid-quiz-question');
     if (qEl) {
@@ -10992,7 +11051,9 @@ class MainApp {
         if (!(await this.confirmGameDialog('전교생 데이터 일괄 초기화', '정말로 서버에 누적 저장된 모든 학생의 플레이 데이터(레벨, 골드, 인벤토리 등)를 완전히 삭제하시겠습니까?\n\n이 작업은 절대 되돌릴 수 없습니다!', '⚠️', '계속 진행', '취소'))) {
           return;
         }
-        const confirmText = prompt('정말 전교생 데이터를 초기화하려면 확인란에 "초기화"를 정확히 입력해 주세요:');
+        const confirmText = (window.RPGDialog && typeof window.RPGDialog.prompt === 'function')
+          ? await window.RPGDialog.prompt('⚠️ 전교생 데이터 초기화 확인', '정말 전교생 데이터를 초기화하려면 아래에 "초기화"를 정확히 입력해 주세요:', '⚠️', { placeholder: '초기화', confirmText: '초기화 실행', cancelText: '취소' })
+          : prompt('정말 전교생 데이터를 초기화하려면 확인란에 "초기화"를 정확히 입력해 주세요:');
         if (confirmText !== '초기화') {
           alert('초기화가 취소되었습니다.');
           return;
@@ -12165,12 +12226,12 @@ class MainApp {
       // 무료 서버 트래픽 최소화: 데이터 변경 감지 (Dirty Check)
       // 인벤토리 개별 수량(item:count) 변경도 정확히 감지해 누적 재료 파밍 누락을 방지합니다.
       const dataHash = this.computeProgressDataHash(saveData);
-      if (!forceServerSync && this._lastSavedDataHash === dataHash) {
+      if (!forceServerSync && (this._lastSavedDataHash === dataHash || this._inFlightSyncHash === dataHash)) {
         return;
       }
-      this._lastSavedDataHash = dataHash;
+      this._inFlightSyncHash = dataHash;
 
-      this._pendingSyncPromise = this.syncProgressToServer(saveData);
+      this._pendingSyncPromise = this.syncProgressToServer(saveData, dataHash);
     } catch (e) {
       console.warn('LocalStorage save failed:', e);
     }
@@ -12333,8 +12394,11 @@ class MainApp {
     } catch (e) {}
   }
 
-  async syncProgressToServer(saveData) {
-    if (!saveData || !saveData.studentId || saveData.studentId === '교사') return;
+  async syncProgressToServer(saveData, dataHash = null) {
+    if (!saveData || !saveData.studentId || saveData.studentId === '교사') {
+      if (dataHash && this._inFlightSyncHash === dataHash) this._inFlightSyncHash = null;
+      return;
+    }
     try {
       const res = await fetch('/api/save-progress', {
         method: 'POST',
@@ -12344,11 +12408,17 @@ class MainApp {
           progress: saveData
         })
       });
-      if (!res.ok) {
+      if (res.ok) {
+        if (dataHash) this._lastSavedDataHash = dataHash;
+      } else {
         console.warn('[Sync] Server rejected progress sync:', res.status);
       }
     } catch (err) {
       console.warn('[Sync] Server progress sync failed:', err);
+    } finally {
+      if (dataHash && this._inFlightSyncHash === dataHash) {
+        this._inFlightSyncHash = null;
+      }
     }
   }
 
@@ -15159,7 +15229,7 @@ class MainApp {
         dot.style.boxShadow = '0 0 8px #22c55e';
       }
       if (title) {
-        title.innerText = '🌱 1학년 서버 (1~6단원)';
+        title.innerText = '🌱 1학년 서버';
         title.style.color = '#4ade80';
       }
       if (badge) {

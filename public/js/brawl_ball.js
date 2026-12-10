@@ -108,14 +108,16 @@ class BrawlBallManager {
       btnTest.addEventListener('click', () => this.startTestMatch());
     }
 
-    // Mobile Super Button
-    const btnSuper = document.getElementById('btn-mobile-super');
-    if (btnSuper) {
-      btnSuper.addEventListener('pointerdown', (e) => {
+    // Mobile & Sidebar Super Buttons
+    const bindSuperBtn = (el) => {
+      if (!el) return;
+      el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         this.trySuper();
       });
-    }
+    };
+    bindSuperBtn(document.getElementById('btn-mobile-super'));
+    bindSuperBtn(document.getElementById('btn-action-super'));
   }
 
   openQueueModal() {
@@ -1598,19 +1600,18 @@ class BrawlBallManager {
     // 8. Update Bots AI
     this.updateBotAI(dt);
 
-    // 9. Toggle mobile Super Button visibility
-    const mobileSuperBtn = document.getElementById('btn-mobile-super');
-    if (mobileSuperBtn) {
-      if (this.isPlayerInCourt(this.engine.player.x, this.engine.player.y) && !isTeacherNoclip && this.myTeam) {
-        mobileSuperBtn.classList.remove('hidden');
-        if (this.superGauge >= 100) {
-          mobileSuperBtn.classList.add('super-ready');
-        } else {
-          mobileSuperBtn.classList.remove('super-ready');
-        }
-      } else {
-        mobileSuperBtn.classList.add('hidden');
-      }
+    // 9. Toggle mobile & sidebar Super Button visibility only on state change
+    const superVisible = !!(this.isPlayerInCourt(this.engine.player.x, this.engine.player.y) && !isTeacherNoclip && this.myTeam);
+    const superReady = superVisible && this.superGauge >= 100;
+    if (this._lastSuperVisible !== superVisible || this._lastSuperReady !== superReady) {
+      this._lastSuperVisible = superVisible;
+      this._lastSuperReady = superReady;
+      ['btn-mobile-super', 'btn-action-super'].forEach((btnId) => {
+        const btnEl = document.getElementById(btnId);
+        if (!btnEl) return;
+        btnEl.classList.toggle('hidden', !superVisible);
+        btnEl.classList.toggle('super-ready', superReady);
+      });
     }
   }
 

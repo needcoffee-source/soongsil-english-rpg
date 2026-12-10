@@ -300,17 +300,135 @@ window.ListeningTTS = {
   },
   hideBar(el) {
     this.stop();
+    if (this._autoPlayTimer) {
+      clearTimeout(this._autoPlayTimer);
+      this._autoPlayTimer = null;
+    }
     if (!el) return;
     el.classList.add('hidden');
+    el.classList.remove('pronounce-mode', 'pronounce-pending', 'craft-tts-bar');
     el.innerHTML = '';
+  },
+  _cleanAnswerForSpeech(ans) {
+    let s = String(ans || '').trim();
+    if (!s || !/[A-Za-z]/.test(s)) return '';
+    s = s.replace(/\([A-C]\)\s*/g, '');
+    s = s.replace(/\([^)]*[가-힣][^)]*\)/g, '');
+    s = s.replace(/\s*[-—–]\s*[가-힣][^A-Za-z]*$/g, '');
+    s = s.replace(/[가-힣]+/g, ' ');
+    s = s.replace(/[①②③④⑤•➔→]/g, ' ');
+    s = s.replace(/\s*—\s*/g, ', ').replace(/\s*\/\s*/g, ', ');
+    s = s.replace(/\s+/g, ' ').replace(/^[\s,.;:\-']+/, '').replace(/[\s,\-]+$/, '').trim();
+    return /[A-Za-z]/.test(s) ? s : '';
+  },
+  _fillBlanksWithAnswer(text, answerRaw) {
+    const ans = this._cleanAnswerForSpeech(answerRaw);
+    if (!ans) return text;
+    const blankGroups = text.match(/_{2,}(?:\s+_{2,})*/g) || [];
+    if (blankGroups.length === 0) return text;
+    if (blankGroups.length === 1) {
+      return text.replace(/_{2,}(?:\s+_{2,})*/, ans);
+    }
+    const sepParts = String(answerRaw || '')
+      .split(/\s*(?:\/|—|–|\s-\s|,)\s*/)
+      .map(p => this._cleanAnswerForSpeech(p))
+      .filter(Boolean);
+    if (sepParts.length === blankGroups.length) {
+      let i = 0;
+      return text.replace(/_{2,}(?:\s+_{2,})*/g, () => sepParts[i++] || ans);
+    }
+    return text.replace(/_{2,}(?:\s+_{2,})*/g, ans);
+  },
+  _stripQuotes(s) {
+    return String(s || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+  },
+  extractEnglishText(q, opts = {}) {
+    if (!q) return '';
+    const revealAnswer = !!opts.revealAnswer;
+    if (q.audioText && String(q.audioText).trim()) {
+      return String(q.audioText).trim();
+    }
+    const rawQ = String(q.question || '');
+    const cleanAns = this._cleanAnswerForSpeech(q.answer);
+    const lines = rawQ.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    const engChunks = [];
+    for (const line of lines) {
+      let l = line.replace(/\([^)]*[가-힣][^)]*\)/g, '').trim();
+      if (/[➔→]/.test(l)) {
+        const parts = l.split(/[➔→]/).map(p => this._stripQuotes(p)).filter(Boolean);
+        const engParts = parts.filter(p => /[A-Za-z]{2,}/.test(p) && !/[가-힣]/.test(p));
+        if (engParts.length > 0) {
+          l = revealAnswer ? engParts[engParts.length - 1] : engParts.join(' ');
+        } else {
+          l = parts[parts.length - 1] || '';
+        }
+      }
+
+      const koCount = (l.match(/[가-힣]/g) || []).length;
+      const enCount = (l.match(/[A-Za-z]/g) || []).length;
+
+      if (koCount > 0 && enCount > 0) {
+        const quoted = [];
+        const qRegex = /'([^']*?[A-Za-z][^']*?)'|"([^"]*?[A-Za-z][^"]*?)"/g;
+        let m;
+        while ((m = qRegex.exec(l)) !== null) {
+          const seg = (m[1] || m[2] || '').trim();
+          if (/[A-Za-z]{2,}/.test(seg) && !/[가-힣]/.test(seg)) {
+            quoted.push(seg);
+          }
+        }
+        if (quoted.length > 0) engChunks.push(quoted.join(' '));
+        continue;
+      }
+
+      if (enCount >= 2 && koCount === 0) {
+        engChunks.push(this._stripQuotes(l));
+      }
+    }
+
+    let text = engChunks.join(' ').trim();
+    text = text
+      .replace(/\([A-C]\)\s*/g, '')
+      .replace(/\(\s*[A-Za-z][A-Za-z\s\/,'-]{0,28}\s*\)/g, '')
+      .replace(/[①②③④⑤•]/g, ' ')
+      .replace(/(?:^|\s)[A-Za-z]{1,12}\s*:\s*/g, ' ')
+      .replace(/\[([^\]]+)\]/g, '$1')
+      .replace(/^['"\s]+|['"\s]+$/g, '')
+      .replace(/(^|\s)['"](?=[A-Za-z_])/g, '$1')
+      .replace(/([A-Za-z0-9.!?])['"](?=\s|$)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const hasBlank = /_{2,}/.test(text);
+    if (hasBlank) {
+      if (revealAnswer && cleanAns) {
+        text = this._fillBlanksWithAnswer(text, q.answer);
+      } else {
+        text = text.replace(/_{2,}(?:\s+_{2,})*/g, 'blank');
+      }
+    } else if (text) {
+      if (revealAnswer && cleanAns && !text.toLowerCase().includes(cleanAns.toLowerCase())) {
+        if (/[.!?]$/.test(cleanAns)) {
+          text = cleanAns;
+        } else if (cleanAns.length <= 28) {
+          text = `${cleanAns}. ${text}`;
+        }
+      }
+    } else if (revealAnswer && cleanAns) {
+      text = cleanAns;
+    }
+
+    text = text.replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim();
+    return /[A-Za-z]/.test(text) ? text : '';
   },
   mountBar(el, q, autoPlay = true) {
     if (!el || !q || !q.isListening) {
       this.hideBar(el);
       return;
     }
+    el.classList.remove('hidden', 'pronounce-mode', 'pronounce-pending', 'craft-tts-bar');
     const typeLabel = q.listeningType === 'sentence' ? '문장 듣기' : '단어 듣기';
-    el.classList.remove('hidden');
     el.innerHTML = `
       <div class="listening-bar-top">
         <span class="listening-badge">🎧 리스닝 보너스 (${typeLabel})</span>
@@ -345,6 +463,83 @@ window.ListeningTTS = {
     } else {
       setStatus('🔊 듣기 버튼을 눌러주세요');
     }
+  },
+  mountTextBar(el, text, opts = {}) {
+    if (!el) return;
+    if (this._autoPlayTimer) {
+      clearTimeout(this._autoPlayTimer);
+      this._autoPlayTimer = null;
+    }
+    el.classList.remove('craft-tts-bar');
+    if (!text) {
+      if (opts.pendingMessage) {
+        el.classList.remove('hidden');
+        el.classList.add('pronounce-mode', 'pronounce-pending');
+        if (opts.extraClass) el.classList.add(opts.extraClass);
+        el.innerHTML = `<div class="listening-btn-row"><span class="listening-status">🔊 ${opts.pendingMessage}</span></div>`;
+      } else {
+        this.hideBar(el);
+      }
+      return;
+    }
+    el.classList.remove('hidden', 'pronounce-pending');
+    el.classList.add('pronounce-mode');
+    if (opts.extraClass) el.classList.add(opts.extraClass);
+    const playLabel = opts.playLabel || '발음 듣기 (1.0x)';
+    const slowLabel = opts.slowLabel || '천천히 (0.75x)';
+    const hintText = opts.hint || '';
+    el.innerHTML = `
+      <div class="listening-btn-row">
+        <button type="button" class="btn-listen-play">🔊 ${playLabel}</button>
+        <button type="button" class="btn-listen-slow">🐢 ${slowLabel}</button>
+        ${hintText ? `<span class="listening-status">${hintText}</span>` : '<span class="listening-status"></span>'}
+      </div>
+    `;
+    const statusEl = el.querySelector('.listening-status');
+    const setStatus = (msg) => {
+      if (statusEl) statusEl.innerText = msg;
+    };
+    const btnPlay = el.querySelector('.btn-listen-play');
+    const btnSlow = el.querySelector('.btn-listen-slow');
+    if (btnPlay) {
+      btnPlay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.speak(text, 1.0, setStatus);
+      });
+    }
+    if (btnSlow) {
+      btnSlow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.speak(text, 0.75, setStatus);
+      });
+    }
+  },
+  mountPronunciationBar(el, q, { revealAnswer = false } = {}) {
+    if (!el || !q) {
+      this.hideBar(el);
+      return;
+    }
+    if (q.isListening) {
+      this.mountBar(el, q, !revealAnswer);
+      return;
+    }
+    const text = this.extractEnglishText(q, { revealAnswer });
+    if (!text) {
+      if (!revealAnswer && this.extractEnglishText(q, { revealAnswer: true })) {
+        this.mountTextBar(el, '', { pendingMessage: '정답 선택 후 원어민 발음(🔊)을 들을 수 있어요' });
+      } else {
+        this.hideBar(el);
+      }
+      return;
+    }
+    const hasBlankInQ = /_{2,}/.test(String(q.question || ''));
+    const playLabel = revealAnswer
+      ? (hasBlankInQ ? '완성 문장 듣기 (1.0x)' : '정답 발음 듣기 (1.0x)')
+      : '예문 발음 (1.0x)';
+    const hint = revealAnswer
+      ? '원어민 발음으로 복습해 보세요'
+      : (hasBlankInQ ? '빈칸은 blank로 읽습니다' : '버튼을 눌러 원어민 발음 듣기');
+    this.mountTextBar(el, text, { playLabel, slowLabel: '천천히 (0.75x)', hint });
   }
 };
 
@@ -548,7 +743,7 @@ class QuizManager {
       if (q.isListening) {
         window.ListeningTTS.mountBar(this.listeningBarEl, q, true);
       } else {
-        window.ListeningTTS.hideBar(this.listeningBarEl);
+        window.ListeningTTS.mountPronunciationBar(this.listeningBarEl, q, { revealAnswer: false });
       }
     }
 
@@ -650,7 +845,9 @@ class QuizManager {
     this.titleEl.innerText = this.currentSourceName;
     this.unitEl.innerText = `진행도: ${solvedCount}/20 완파 (${20 - solvedCount}문제 남음) | ${rawQ.unit || '4단원 Words of Wisdom'}`;
     this.questionEl.innerText = rawQ.question;
-    if (window.ListeningTTS) window.ListeningTTS.hideBar(this.listeningBarEl);
+    if (window.ListeningTTS) {
+      window.ListeningTTS.mountPronunciationBar(this.listeningBarEl, this.currentQuestion, { revealAnswer: false });
+    }
 
     this.feedbackEl.classList.add('hidden');
     this.btnClose.classList.remove('hidden');
@@ -822,7 +1019,10 @@ class QuizManager {
         }
       }
 
-      this.feedbackEl.classList.remove('hidden');
+      if (window.ListeningTTS && this.currentQuestion && !this.currentQuestion.isListening) {
+      window.ListeningTTS.mountPronunciationBar(this.listeningBarEl, this.currentQuestion, { revealAnswer: true });
+    }
+    this.feedbackEl.classList.remove('hidden');
       this.btnClose.classList.remove('hidden');
       this.btnClose.innerText = '나가기';
       if (this.btnNext) {
@@ -983,6 +1183,9 @@ class QuizManager {
       }
     }
 
+    if (window.ListeningTTS && this.currentQuestion && !this.currentQuestion.isListening) {
+      window.ListeningTTS.mountPronunciationBar(this.listeningBarEl, this.currentQuestion, { revealAnswer: true });
+    }
     this.feedbackEl.classList.remove('hidden');
     this.btnClose.classList.remove('hidden');
     this.btnClose.innerText = '나가기';

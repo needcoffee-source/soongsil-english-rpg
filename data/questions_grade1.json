@@ -157,11 +157,11 @@
     "question": "다음 표현의 의미로 알맞은 것은?\n'in my free time'",
     "options": [
       "시험 기간 동안에",
-      "나의 여가(자유) 시간에",
+      "나의 여가 시간에",
       "아침 식사 전에",
       "수업 시간 도중에"
     ],
-    "answer": "나의 여가(자유) 시간에",
+    "answer": "나의 여가 시간에",
     "explanation": "free time은 '여가 시간, 자유 시간'을 뜻합니다."
   },
   {
@@ -379,7 +379,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'to get joy from something' (무언가로부터 즐거움을 얻다)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'to get joy from something'",
     "options": [
       "worry",
       "share",
@@ -394,7 +394,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'a set of fun pictures with stories' (이야기가 있는 재미있는 그림들)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'a set of fun pictures with stories'",
     "options": [
       "turtle",
       "horror",
@@ -409,7 +409,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'a strong feeling of fear and shock' (공포와 충격의 강한 감정)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'a strong feeling of fear and shock'",
     "options": [
       "thought",
       "horror",
@@ -424,7 +424,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'a talk between two or more people' (두 사람 이상 사이의 이야기)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'a talk between two or more people'",
     "options": [
       "character",
       "conversation",
@@ -469,7 +469,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "우리말과 일치하도록 괄호 안에서 알맞은 단어를 고르세요.\n'Her painting is _______. (그녀의 그림은 창의적이다.)'",
+    "question": "우리말과 일치하도록 빈칸에 알맞은 단어를 고르세요.\n'Her painting is _______. (그녀의 그림은 창의적이다.)'",
     "options": [
       "creative",
       "liar",
@@ -604,7 +604,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 중 어법상 옳은 문장은? (1단원 Grammar 1 프린트)",
+    "question": "다음 중 어법상 옳은 문장은?",
     "options": [
       "The children isn't at the mall.",
       "They is from France.",
@@ -664,7 +664,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 동사 형태는?\n'Jacob _______ his hands before meals.' (wash)",
+    "question": "다음 빈칸에 알맞은 동사 형태는?\n'Jacob _______ his hands before meals.'",
     "options": [
       "washes",
       "washs",
@@ -679,7 +679,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 동사 형태는?\n'Lucas and his brother _______ the answer.' (know)",
+    "question": "다음 빈칸에 알맞은 동사 형태는?\n'Lucas and his brother _______ the answer.'",
     "options": [
       "knowing",
       "is know",
@@ -844,7 +844,7 @@
     "grade": 1,
     "unit": "1단원 (L1. Finding Me)",
     "category": "curriculum",
-    "question": "다음 주어진 단어들을 바르게 배열할 때 (필요 없는 단어 1개)는 무엇인가요?\n'나는 12살이다.' (12 years / I / am / old / is)",
+    "question": "다음 주어진 단어들을 바르게 배열할 때 필요 없는 단어 1개는 무엇인가요?\n'나는 12살이다.' (12 years / I / am / old / is)",
     "options": [
       "am",
       "old",
@@ -1279,7 +1279,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는? (2단원 Vocabulary 프린트)\n'dirt or sand powder'",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'dirt or sand powder'",
     "options": [
       "dust",
       "gym",
@@ -1294,7 +1294,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'in a short time from now' (지금부터 짧은 시간 안에)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'in a short time from now'",
     "options": [
       "even",
       "through",
@@ -1309,7 +1309,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'an award for the winner in a contest' (대회 우승자에게 주는 상)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'an award for the winner in a contest'",
     "options": [
       "poem",
       "bubble",
@@ -1324,7 +1324,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'a room or hall for doing exercise' (운동을 하기 위한 방이나 홀)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'a room or hall for doing exercise'",
     "options": [
       "stage",
       "cafeteria",
@@ -1354,7 +1354,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'to lift or move something to a higher level' (무언가를 더 높은 곳으로 들어 올리다)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'to lift or move something to a higher level'",
     "options": [
       "follow",
       "raise",
@@ -1369,7 +1369,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'to go behind or after somebody or something' (누군가나 무언가의 뒤를 따라가다)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'to go behind or after somebody or something'",
     "options": [
       "ride",
       "prepare",
@@ -1384,7 +1384,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 두 문장의 빈칸에 공통으로 들어갈 단어는?\n• Please water the _______s every day. (명사: 식물)\n• They will _______ a big tree in the field. (동사: 심다)",
+    "question": "다음 두 문장의 빈칸에 공통으로 들어갈 단어는?\n• Please water the _______s every day.\n• They will _______ a big tree in the field.",
     "options": [
       "plant",
       "tour",
@@ -1459,7 +1459,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 중 동사의 -ing형 변화가 바르지 않은 것은? (2단원 Grammar 1 프린트)",
+    "question": "다음 중 동사의 -ing형 변화가 바르지 않은 것은?",
     "options": [
       "smile - smiling",
       "sit - sitting",
@@ -1474,7 +1474,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 문장의 빈칸에 들어갈 알맞은 현재진행형 표현은?\n'We _______ _______ in the library now.' (study)",
+    "question": "다음 문장의 빈칸에 들어갈 알맞은 현재진행형 표현은?\n'We _______ _______ in the library now.'",
     "options": [
       "studying",
       "is studying",
@@ -1489,7 +1489,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 문장의 빈칸에 들어갈 알맞은 현재진행형 표현은?\n'I _______ _______ to school.' (run)",
+    "question": "다음 문장의 빈칸에 들어갈 알맞은 현재진행형 표현은?\n'I _______ _______ to school.'",
     "options": [
       "is running",
       "am runing",
@@ -1504,7 +1504,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 빈칸에 순서대로 들어갈 알맞은 형태는?\n'Terry and Brian (A)_______ the potatoes. Alice (B)_______ the onions.' (wash / cut)",
+    "question": "다음 빈칸에 순서대로 들어갈 알맞은 형태는?\n'Terry and Brian (A)_______ the potatoes. Alice (B)_______ the onions.'",
     "options": [
       "(A) are washing / (B) is cutting",
       "(A) are washing / (B) are cutting",
@@ -1549,7 +1549,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "우리말과 일치하도록 영작할 때 빈칸에 알맞은 것은?\n'Paul은 양치질을 하고 있다.' (brush, his teeth)",
+    "question": "우리말과 일치하도록 바르게 영작한 것은?\n'Paul은 양치질을 하고 있다.'",
     "options": [
       "Paul brushes his teeth now.",
       "Paul is brushing his teeth.",
@@ -1564,7 +1564,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "우리말과 일치하도록 영작할 때 알맞은 것은?\n'나는 Emily를 기다리고 있지 않다.' (wait for)",
+    "question": "우리말과 일치하도록 바르게 영작한 것은?\n'나는 Emily를 기다리고 있지 않다.'",
     "options": [
       "I don't waiting for Emily.",
       "I am not waiting for Emily.",
@@ -1684,7 +1684,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 대화의 빈칸에 들어갈 알맞은 말은? (2단원 Listen&Talk C번)\nKate: 'Hey, Minji! Can you _______ _______ _______ for me, please?'\n(저기, 민지야! 나를 위해 문을 열어줄 수 있니?)",
+    "question": "다음 대화의 빈칸에 들어갈 알맞은 말은?\nKate: 'Hey, Minji! Can you _______ _______ _______ for me, please?'\n(저기, 민지야! 나를 위해 문을 열어줄 수 있니?)",
     "options": [
       "open the door",
       "water the tree",
@@ -1714,7 +1714,7 @@
     "grade": 1,
     "unit": "2단원 (L2. I Love My School)",
     "category": "curriculum",
-    "question": "다음 학교 행사 묘사 중 장소와 활동의 연결이 어색한 것은? (2단원 학교 행사 묘사하기 프린트)",
+    "question": "다음 학교 행사 묘사 중 장소와 활동의 연결이 어색한 것은?",
     "options": [
       "Let's Plant Trees! — in the school garden — watering a tree",
       "Balloon Badminton Game — in the gym — cheering them up",
@@ -2059,7 +2059,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "다음 빈칸에 들어갈 알맞은 단어는?\n' Coral reefs are _______ to many sea animals.' (산호초는 많은 해양 동물들의 보금자리/집이다.)",
+    "question": "다음 빈칸에 들어갈 알맞은 단어는?\n'Coral reefs are _______ to many sea animals.' (산호초는 많은 해양 동물들의 보금자리/집이다.)",
     "options": [
       "trash",
       "danger",
@@ -2104,7 +2104,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는? (3단원 Vocabulary 프린트)\n'the usual weather conditions in a particular place' (특정 지역의 평소 날씨 상태)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'the usual weather conditions in a particular place'",
     "options": [
       "cause",
       "climate",
@@ -2119,7 +2119,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'a very dirty state' (매우 더럽고 어질러진 상태)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'a very dirty state'",
     "options": [
       "mess",
       "straw",
@@ -2269,7 +2269,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "다음 문장이 명령문이 되도록 괄호 안에서 알맞은 말을 고르세요. (3단원 Grammar 명령문 프린트)\n'(Turn / Turns) left at the corner.'",
+    "question": "다음 문장이 명령문이 되도록 빈칸에 알맞은 말을 고르세요.\n'_______ left at the corner.'",
     "options": [
       "Turns",
       "To turn",
@@ -2284,7 +2284,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "다음 문장이 명령문이 되도록 알맞은 말을 고르세요.\n'(Are / Be) careful, please.' (조심해 주세요.)",
+    "question": "다음 문장이 명령문이 되도록 빈칸에 알맞은 말을 고르세요.\n'_______ careful, please.' (조심해 주세요.)",
     "options": [
       "Be",
       "Are",
@@ -2299,7 +2299,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "다음 문장이 부정명령문이 되도록 알맞은 말을 고르세요.\n'Please (don't / doesn't) close the door.'",
+    "question": "다음 문장이 부정명령문이 되도록 빈칸에 알맞은 말을 고르세요.\n'Please _______ close the door.'",
     "options": [
       "not",
       "aren't",
@@ -2329,7 +2329,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "우리말과 일치하도록 빈칸에 들어갈 알맞은 말은?\n'도서관에서 시끄럽게 하지 마세요.' (be) ➔ '_______ _______ noisy in the library, please.'",
+    "question": "우리말과 일치하도록 빈칸에 들어갈 알맞은 말은?\n'도서관에서 시끄럽게 하지 마세요.' ➔ '_______ _______ noisy in the library, please.'",
     "options": [
       "Don't are",
       "Don't be",
@@ -2344,7 +2344,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "우리말과 일치하도록 빈칸에 들어갈 알맞은 말은?\n'거짓말을 하지 마라.' (tell) ➔ '_______ _______ a lie.'",
+    "question": "우리말과 일치하도록 빈칸에 들어갈 알맞은 말은?\n'거짓말을 하지 마라.' ➔ '_______ _______ a lie.'",
     "options": [
       "Doesn't tell",
       "Don't telling",
@@ -2479,7 +2479,7 @@
     "grade": 1,
     "unit": "3단원 (L3. Let's Go Green!)",
     "category": "curriculum",
-    "question": "3단원 본문 'Save Coral Reefs'의 내용과 일치하는 것은? (본문 Practice D번)",
+    "question": "3단원 본문 'Save Coral Reefs'의 내용과 일치하는 것은?",
     "options": [
       "In the library, you can paint the coral reefs on the wall.",
       "In Chasing Coral, people talk about coral reefs in danger.",
@@ -2929,7 +2929,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는? (4단원 Vocabulary 프린트)\n'an earlier time; the time before the present' (현재 이전의 시간)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'an earlier time; the time before the present'",
     "options": [
       "scene",
       "diary",
@@ -2944,7 +2944,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 영영 풀이에 해당하는 단어는?\n'to smile and make a happy sound with your voice' (미소 지으며 목소리로 즐거운 소리를 내다)",
+    "question": "다음 영영 풀이에 해당하는 단어는?\n'to smile and make a happy sound with your voice'",
     "options": [
       "hear",
       "fold",
@@ -3049,7 +3049,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 문장에서 알맞은 과거형 동사를 고르세요. (4단원 Grammar 1 과거형 프린트)\n'She (sold / selled / sells) the white car last year.'",
+    "question": "다음 문장의 빈칸에 알맞은 과거형 동사를 고르세요.\n'She _______ the white car last year.'",
     "options": [
       "selling",
       "selled",
@@ -3064,7 +3064,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 문장에서 알맞은 과거형 동사를 고르세요.\n'They (carryed / carried / carryyed) the boxes in the morning.'",
+    "question": "다음 문장의 빈칸에 알맞은 과거형 동사를 고르세요.\n'They _______ the boxes in the morning.'",
     "options": [
       "carried",
       "carryyed",
@@ -3079,7 +3079,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 말을 고르세요.\n'(Was / Were / Did) you in Canada last summer?'",
+    "question": "다음 빈칸에 알맞은 말을 고르세요.\n'_______ you in Canada last summer?'",
     "options": [
       "Were",
       "Did",
@@ -3094,7 +3094,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 들어갈 동사의 과거형으로 알맞은 것은?\n'She _______ math in high school last year.' (teach)",
+    "question": "다음 빈칸에 들어갈 동사의 과거형으로 알맞은 것은?\n'She _______ math in high school last year.'",
     "options": [
       "teached",
       "thought",
@@ -3109,7 +3109,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 들어갈 동사의 과거형으로 알맞은 것은?\n'She _______ her cup on the floor.' (drop: 떨어뜨리다)",
+    "question": "다음 빈칸에 들어갈 동사의 과거형으로 알맞은 것은?\n'She _______ her cup on the floor.'",
     "options": [
       "dropped",
       "drops",
@@ -3139,7 +3139,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 중 불규칙 동사의 '원형 - 과거형'이 똑같은(A-A-A형) 동사가 아닌 것은? (숭실중 불규칙동사 프린트)",
+    "question": "다음 중 불규칙 동사의 '원형 - 과거형'이 똑같은(A-A-A형) 동사가 아닌 것은?",
     "options": [
       "hit - hit",
       "hurt - hurt",
@@ -3154,7 +3154,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 불규칙 동사의 '원형 - 과거형 - 뜻' 연결이 바르지 않은 것은? (숭실중 불규칙동사 프린트)",
+    "question": "다음 불규칙 동사의 '원형 - 과거형 - 뜻' 연결이 바르지 않은 것은?",
     "options": [
       "bring - bought (가져오다)",
       "find - found (발견하다)",
@@ -3244,7 +3244,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 감탄사는? (4단원 Grammar 2 감탄문 프린트)\n'_______ an old palace!' (정말 오래된 궁전이구나!)",
+    "question": "다음 빈칸에 알맞은 감탄사는?\n'_______ an old palace!' (정말 오래된 궁전이구나!)",
     "options": [
       "How",
       "Who",
@@ -3289,7 +3289,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 중 어법상 틀린 감탄문은? (4단원 Grammar 2 Your own 프린트)",
+    "question": "다음 중 어법상 틀린 감탄문은?",
     "options": [
       "What lucky students they are!",
       "How high the frog jumps!",
@@ -4204,7 +4204,7 @@
     "grade": 1,
     "unit": "6단원 (L6. The Beauty of Art)",
     "category": "curriculum",
-    "question": "다음 두 문장을 접속사 that을 사용하여 한 문장으로 바르게 연결한 것은?\n'I think.' + 'The painting is beautiful.'",
+    "question": "다음 두 문장을 한 문장으로 자연스럽게 연결한 것은?\n'I think.' + 'The painting is beautiful.'",
     "options": [
       "I think that the painting is beautiful.",
       "I think to the painting is beautiful.",
@@ -4236,12 +4236,12 @@
     "category": "curriculum",
     "question": "다음 문장에서 밑줄 친 that의 쓰임은?\n'Some people thought [that] a beast painted her.'",
     "options": [
-      "문장을 이어주는 접속사 (~라는 것을)",
+      "문장을 이어주는 접속사",
       "저것을 가리키는 지시대명사",
       "저 사물을 가리키는 지시형용사",
       "장소를 나타내는 관계부사"
     ],
-    "answer": "문장을 이어주는 접속사 (~라는 것을)",
+    "answer": "문장을 이어주는 접속사",
     "explanation": "thought의 목적어 역할을 하는 절을 연결하는 명사절 접속사 that입니다."
   },
   {
@@ -4339,7 +4339,7 @@
     "grade": 1,
     "unit": "6단원 (L6. The Beauty of Art)",
     "category": "curriculum",
-    "question": "6과 본문에서 화자(말하는 사람) Amélie의 남편은 누구인가요?",
+    "question": "6단원 본문에서 화자(말하는 사람) Amélie의 남편은 누구인가요?",
     "options": [
       "Henri Matisse (앙리 마티스)",
       "Pablo Picasso (파블로 피카소)",
@@ -4564,7 +4564,7 @@
     "grade": 1,
     "unit": "7단원 (L7. Tasty World)",
     "category": "curriculum",
-    "question": "상태 변화를 나타내는 동사 get을 사용한 문장으로 알맞은 것은?\n'I always _______ hungry after physical education class.'",
+    "question": "다음 빈칸에 들어갈 상태 변화를 나타내는 동사로 알맞은 것은?\n'I always _______ hungry after physical education class.'",
     "options": [
       "get",
       "look",
@@ -5164,7 +5164,7 @@
     "grade": 1,
     "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 전치사(접속사)를 고르세요.\nA: Why didn't you go to the flea market?\nB: _______ the heavy rain.",
+    "question": "다음 빈칸에 알맞은 말을 고르세요.\nA: Why didn't you go to the flea market?\nB: _______ the heavy rain.",
     "options": [
       "Because of",
       "Because",
@@ -5898,7 +5898,7 @@
     "category": "listening",
     "isListening": true,
     "listeningType": "sentence",
-    "audioText": "A small kind action can change someone else day.",
+    "audioText": "A small kind action can change someone else's day.",
     "question": "🎧 문장을 잘 듣고, 내용과 일치하는 것을 고르세요.",
     "options": [
       "작은 친절이 누군가의 하루를 바꿀 수 있다.",
@@ -5907,7 +5907,7 @@
       "책을 많이 읽으면 키가 큰다."
     ],
     "answer": "작은 친절이 누군가의 하루를 바꿀 수 있다.",
-    "explanation": "\"A small kind action can change someone else day.\" (작은 친절한 행동이 누군가의 하루를 바꿀 수 있다.)"
+    "explanation": "\"A small kind action can change someone else's day.\" (작은 친절한 행동이 누군가의 하루를 바꿀 수 있다.)"
   },
   {
     "id": "q1_listen_21",

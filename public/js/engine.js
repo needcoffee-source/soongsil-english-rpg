@@ -177,8 +177,8 @@ class GameEngine {
         const p = this.otherPlayers[id];
         const dist = Math.hypot(p.x - clickX, p.y - clickY);
         if (dist < 32) {
-          if (window.NetworkManager) {
-            window.NetworkManager.requestTrade(id, p.name);
+          if (window.networkManager && typeof window.networkManager.requestTrade === 'function') {
+            window.networkManager.requestTrade(id, p.name);
           }
           return;
         }
@@ -628,7 +628,7 @@ class GameEngine {
       if (tileY < yOff) {
         if (tileX >= 49) {
           if (tileX >= 72) return true; // Locked 숭실중 4층 doorway & right end
-          if (tileX >= 69 && tileY >= 2 && tileY <= 10) return false; // Walkable NE connector up to 4F Lock
+          if (tileX >= 69 && tileY >= 4 && tileY <= 10) return false; // Walkable NE connector up to compact 4F Lock
           if (tileX >= 53 && tileY <= 6) return true; // East brick campus annex building
           if (tileX >= 49 && tileX <= 52 && tileY <= 6) return true; // Widened 숭실고 east wing
           if (tileY < 7 || tileY > 10) return true; // South glass overlook railing (ty >= 11)
@@ -2027,13 +2027,23 @@ class GameEngine {
     }
 
     this.activeInteractable = closest;
-    const promptEl = document.getElementById('interaction-prompt');
-    const promptText = document.getElementById('prompt-text');
-    if (closest && closest.prompt && !closest.hiddenPrompt) {
-      promptEl.classList.remove('hidden');
-      promptText.innerText = closest.prompt;
-    } else {
+    const promptEl = this._promptEl || (this._promptEl = document.getElementById('interaction-prompt'));
+    const promptText = this._promptTextEl || (this._promptTextEl = document.getElementById('prompt-text'));
+    if (!promptEl || !promptText) return;
+    const shouldShow = !!(closest && closest.prompt && !closest.hiddenPrompt);
+    if (shouldShow) {
+      if (this._lastPromptVisible !== true) {
+        promptEl.classList.remove('hidden');
+        this._lastPromptVisible = true;
+      }
+      if (this._lastPromptText !== closest.prompt) {
+        promptText.innerText = closest.prompt;
+        this._lastPromptText = closest.prompt;
+      }
+    } else if (this._lastPromptVisible !== false) {
       promptEl.classList.add('hidden');
+      this._lastPromptVisible = false;
+      this._lastPromptText = null;
     }
   }
 
@@ -6712,9 +6722,13 @@ class GameEngine {
     const mapW = this.getMapWidth();
     const mapH = this.getMapHeight();
 
-    // 1. Base Flooring & Walls (2배 확장된 60타일 복도)
-    for (let tx = 0; tx < mapW; tx++) {
-      for (let ty = 0; ty < mapH; ty++) {
+    // 1. Base Flooring & Walls (뷰포트 컬링 적용)
+    const minTx = Math.max(0, Math.floor(this.camera.x / 32) - 1);
+    const maxTx = Math.min(mapW, Math.ceil((this.camera.x + this.width) / 32) + 2);
+    const minTy = Math.max(0, Math.floor(this.camera.y / 32) - 1);
+    const maxTy = Math.min(mapH, Math.ceil((this.camera.y + this.height) / 32) + 2);
+    for (let tx = minTx; tx < maxTx; tx++) {
+      for (let ty = minTy; ty < maxTy; ty++) {
         if (ty <= 3 || tx === 0 || tx === mapW - 1 || ty === mapH - 1) {
           this.drawHighResWall(tx, ty, false);
         } else {
@@ -7097,32 +7111,40 @@ class GameEngine {
     this.ctx.fillStyle = '#dfd5c5';
     this.ctx.fillRect(0, 0, mapW * 32, mapH * 32);
 
-    // Fine Playground Gravel Dots (흙바닥 질감)
+    // Fine Playground Gravel Dots (뷰포트 컬링 · 3타일 격자 유지)
+    const pgMinTx = Math.max(0, Math.floor(this.camera.x / 32) - 3);
+    const pgMaxTx = Math.min(mapW, Math.ceil((this.camera.x + this.width) / 32) + 3);
+    const pgMinTy = Math.max(0, Math.floor(this.camera.y / 32) - 3);
+    const pgMaxTy = Math.min(mapH, Math.ceil((this.camera.y + this.height) / 32) + 3);
+    const gxStart = Math.floor(pgMinTx / 3) * 3;
+    const gyStart = Math.floor(pgMinTy / 3) * 3;
     this.ctx.fillStyle = 'rgba(120, 113, 108, 0.2)';
-    for (let gx = 0; gx < mapW; gx += 3) {
-      for (let gy = 0; gy < mapH; gy += 3) {
+    for (let gx = gxStart; gx < pgMaxTx; gx += 3) {
+      for (let gy = gyStart; gy < pgMaxTy; gy += 3) {
         this.ctx.fillRect(gx * 32 + 10, gy * 32 + 8, 2, 2);
         this.ctx.fillRect(gx * 32 + 22, gy * 32 + 20, 1.5, 1.5);
       }
     }
 
-    // 2. School South Building Annex Wall (Top Border: ty <= 2)
-    for (let tx = 0; tx < mapW; tx++) {
-      // Red Brick Facade
-      this.ctx.fillStyle = '#991b1b';
-      this.ctx.fillRect(tx * 32, 0, 32, 2 * 32);
-      this.ctx.fillStyle = '#7f1d1d';
-      this.ctx.fillRect(tx * 32, 0, 32, 4); // brick trim
-      // Mortar Lines
-      this.ctx.fillStyle = '#78350f';
-      this.ctx.fillRect(tx * 32, 16, 32, 1);
-      this.ctx.fillRect(tx * 32, 32, 32, 1);
-      this.ctx.fillRect(tx * 32, 48, 32, 1);
-      // Concrete Foundation Base
-      this.ctx.fillStyle = '#475569';
-      this.ctx.fillRect(tx * 32, 2 * 32, 32, 14);
-      this.ctx.fillStyle = '#64748b';
-      this.ctx.fillRect(tx * 32, 2 * 32, 32, 3);
+    // 2. School South Building Annex Wall (Top Border: ty <= 2, 뷰포트 컬링)
+    if (pgMinTy <= 3) {
+      for (let tx = pgMinTx; tx < pgMaxTx; tx++) {
+        // Red Brick Facade
+        this.ctx.fillStyle = '#991b1b';
+        this.ctx.fillRect(tx * 32, 0, 32, 2 * 32);
+        this.ctx.fillStyle = '#7f1d1d';
+        this.ctx.fillRect(tx * 32, 0, 32, 4); // brick trim
+        // Mortar Lines
+        this.ctx.fillStyle = '#78350f';
+        this.ctx.fillRect(tx * 32, 16, 32, 1);
+        this.ctx.fillRect(tx * 32, 32, 32, 1);
+        this.ctx.fillRect(tx * 32, 48, 32, 1);
+        // Concrete Foundation Base
+        this.ctx.fillStyle = '#475569';
+        this.ctx.fillRect(tx * 32, 2 * 32, 32, 14);
+        this.ctx.fillStyle = '#64748b';
+        this.ctx.fillRect(tx * 32, 2 * 32, 32, 3);
+      }
     }
 
     // 3. Central Elevator (Ground Station at right end: x: 80, y: 3)
@@ -10789,8 +10811,19 @@ class GameEngine {
     };
     const th = themes[safeStyle];
 
-    this.ctx.shadowColor = th.glow;
-    this.ctx.shadowBlur = th.blur;
+    // Fast offset shadow instead of expensive per-frame GPU shadowBlur
+    this.ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
+    this.ctx.beginPath();
+    this.ctx.roundRect(rx + 2, ry + 3, bubbleWidth, bubbleHeight, 9);
+    this.ctx.fill();
+
+    if (safeStyle !== 'default') {
+      this.ctx.strokeStyle = th.glow;
+      this.ctx.lineWidth = th.lw + 2.5;
+      this.ctx.beginPath();
+      this.ctx.roundRect(rx, ry, bubbleWidth, bubbleHeight, 9);
+      this.ctx.stroke();
+    }
 
     const grad = this.ctx.createLinearGradient(rx, ry, rx, y);
     grad.addColorStop(0, th.bg1);
@@ -10809,7 +10842,6 @@ class GameEngine {
     this.ctx.closePath();
     this.ctx.fill();
 
-    this.ctx.shadowBlur = 0;
     if (th.border === 'rainbow') {
       const hue = (now * 0.12) % 360;
       const rGrad = this.ctx.createLinearGradient(rx, ry, rx + bubbleWidth, y);
@@ -18043,10 +18075,16 @@ class GameEngine {
     this.ctx.fillStyle = '#1e293b';
     this.ctx.fillRect(0, 0, mapW * 32, mapH * 32);
 
-    // Micro asphalt speckle texture
+    // Micro asphalt speckle texture (뷰포트 컬링 · 2타일 격자 유지)
+    const gpMinTx = Math.max(0, Math.floor(this.camera.x / 32) - 2);
+    const gpMaxTx = Math.min(mapW, Math.ceil((this.camera.x + this.width) / 32) + 2);
+    const gpMinTy = Math.max(0, Math.floor(this.camera.y / 32) - 2);
+    const gpMaxTy = Math.min(mapH, Math.ceil((this.camera.y + this.height) / 32) + 2);
+    const axStart = Math.floor(gpMinTx / 2) * 2;
+    const ayStart = Math.floor(gpMinTy / 2) * 2;
     this.ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
-    for (let ax = 0; ax < mapW; ax += 2) {
-      for (let ay = 0; ay < mapH; ay += 2) {
+    for (let ax = axStart; ax < gpMaxTx; ax += 2) {
+      for (let ay = ayStart; ay < gpMaxTy; ay += 2) {
         this.ctx.fillRect(ax * 32 + 8, ay * 32 + 6, 1.5, 1.5);
         this.ctx.fillRect(ax * 32 + 20, ay * 32 + 18, 1, 1);
       }
@@ -18266,6 +18304,532 @@ class GameEngine {
     ctx.restore();
   }
 
+  drawHilltopAnnexBuilding(bX, bY, bW, bH, TILE, winLit) {
+    const ctx = this.ctx;
+    ctx.save();
+
+    const roofH = 1.15 * TILE; // 숭실고 본관 지붕 라인과 동일 높이 정렬
+    const pCenter = bX + bW / 2;
+
+    // 1. White Limestone Panel Exterior (#f1f5f9 -> #cbd5e1) with ashlar seams
+    const wallY = bY + roofH;
+    const wallH = bH - roofH;
+    const wallGrad = ctx.createLinearGradient(0, wallY, 0, bY + bH);
+    wallGrad.addColorStop(0, '#f1f5f9');
+    wallGrad.addColorStop(0.55, '#e2e8f0');
+    wallGrad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(bX, wallY, bW, wallH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(bX, wallY, bW, wallH);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.14)';
+    ctx.lineWidth = 1;
+    const rowH = 16;
+    let row = 0;
+    for (let py = wallY + rowH; py < bY + bH; py += rowH) {
+      ctx.beginPath(); ctx.moveTo(bX, py); ctx.lineTo(bX + bW, py); ctx.stroke();
+      const off = (row % 2) * 20;
+      for (let px = bX + off; px < bX + bW; px += 40) {
+        ctx.beginPath(); ctx.moveTo(px, py - rowH); ctx.lineTo(px, py); ctx.stroke();
+      }
+      row++;
+    }
+    ctx.restore();
+
+    // 2. Deep-Navy / Slate Roof Parapet aligned with 숭실고 + HVAC units
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(bX, bY, bW, roofH);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(bX + 6, bY + 5, bW - 12, roofH - 10);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(bX, bY, bW, 3);
+
+    [bX + 2.1 * TILE, bX + bW - 3.5 * TILE].forEach(ux => {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(ux, bY + 7, 1.3 * TILE, 14);
+      ctx.fillStyle = '#0f172a';
+      for (let lx = ux + 4; lx < ux + 1.3 * TILE - 4; lx += 5) {
+        ctx.fillRect(lx, bY + 9, 2.5, 10);
+      }
+    });
+
+    // Cornice trim + drop shadow
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(bX - 1, bY + roofH, bW + 2, 4.5);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.26)';
+    ctx.fillRect(bX, bY + roofH + 4.5, bW, 5);
+
+    // 3. A-2 Horizontal Navy Spandrel Band linking visually to 숭실고 (#1e3a5f)
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(bX, bY + 3.22 * TILE, bW, 0.34 * TILE);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(bX, bY + 3.22 * TILE, bW, 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(bX, bY + 3.54 * TILE, bW, 2);
+
+    // 4. Granite Base Plinth
+    const plinthY = bY + bH - 0.62 * TILE;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(bX, plinthY, bW, 0.62 * TILE);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(bX, plinthY, bW, 3);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.lineWidth = 1;
+    for (let sx = bX + 24; sx < bX + bW; sx += 28) {
+      ctx.beginPath(); ctx.moveTo(sx, plinthY + 3); ctx.lineTo(sx, bY + bH); ctx.stroke();
+    }
+
+    // 5. Vertical White Stone Pilasters dividing bays
+    [0, 3.85, 11.95, 15.8].forEach(dx => {
+      const px = bX + dx * TILE - (dx > 0 ? (dx === 15.8 ? 14 : 7) : 0);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(px, wallY + 4, 14, bH - roofH - 0.62 * TILE - 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(px + 10, wallY + 4, 4, bH - roofH - 0.62 * TILE - 4);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px - 1, wallY + 4, 16, 4);
+    });
+
+    // 6. Balanced 2F Arched Windows & 1F Framed Windows
+    const drawGlassRect = (gx, gy, gw, gh, rTop) => {
+      const g = ctx.createLinearGradient(gx, gy, gx, gy + gh);
+      if (winLit) {
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.88)');
+        g.addColorStop(1, 'rgba(245, 158, 11, 0.72)');
+      } else {
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(0.55, '#7dd3fc');
+        g.addColorStop(1, '#0284c7');
+      }
+      ctx.fillStyle = g;
+      if (rTop) {
+        ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, [9, 9, 1, 1]); ctx.fill();
+      } else {
+        ctx.fillRect(gx, gy, gw, gh);
+      }
+      ctx.fillStyle = winLit ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(gx + 3, gy + gh - 3);
+      ctx.lineTo(gx + gw * 0.45, gy + 3);
+      ctx.lineTo(gx + gw * 0.66, gy + 3);
+      ctx.lineTo(gx + gw * 0.22, gy + gh - 3);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const winCenters = [1.25, 2.6, 4.95, 6.25, 9.55, 10.85, 13.2, 14.55];
+    winCenters.forEach(cx => {
+      const wx = bX + cx * TILE - 15;
+      const wW = 30;
+      // 2F Arched Window
+      const w2Y = bY + 1.66 * TILE;
+      const w2H = 1.36 * TILE;
+      ctx.fillStyle = '#1e3a5f';
+      ctx.beginPath(); ctx.roundRect(wx - 2.5, w2Y - 2.5, wW + 5, w2H + 5, [11, 11, 2, 2]); ctx.fill();
+      drawGlassRect(wx, w2Y, wW, w2H, true);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx + wW / 2 - 1, w2Y + 2, 2, w2H - 2);
+      ctx.fillRect(wx, w2Y + w2H * 0.48, wW, 2);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(wx + wW / 2 - 4, w2Y - 3.5, 8, 4.5);
+      ctx.fillRect(wx - 3.5, w2Y + w2H + 2, wW + 7, 4);
+
+      // 1F Framed Window
+      const w1Y = bY + 3.68 * TILE;
+      const w1H = 1.35 * TILE;
+      ctx.fillStyle = '#1e3a5f';
+      ctx.fillRect(wx - 2, w1Y - 2, wW + 4, w1H + 4);
+      drawGlassRect(wx, w1Y, wW, w1H, false);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx + wW / 2 - 1, w1Y, 2, w1H);
+      ctx.fillRect(wx, w1Y + w1H * 0.5, wW, 2);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(wx - 3, w1Y + w1H + 1, wW + 6, 4);
+    });
+
+    // 7. Centered Navy Portico Entrance (NO English signboard text)
+    const pW = 3.25 * TILE;
+    const pX = pCenter - pW / 2;
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(pX, bY + 1.45 * TILE, pW, bH - 1.45 * TILE);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(pX + 4, bY + 1.6 * TILE, 9, bH - 1.7 * TILE);
+    ctx.fillRect(pX + pW - 13, bY + 1.6 * TILE, 9, bH - 1.7 * TILE);
+
+    // 2F Portico Transom Window replacing English nameplate
+    const trW = 2.1 * TILE;
+    const trX = pCenter - trW / 2;
+    const trY = bY + 1.76 * TILE;
+    const trH = 0.86 * TILE;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(trX - 2.5, trY - 2.5, trW + 5, trH + 5);
+    drawGlassRect(trX, trY, trW, trH, false);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(trX + trW / 3 - 1, trY, 2, trH);
+    ctx.fillRect(trX + (trW * 2) / 3 - 1, trY, 2, trH);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(trX - 2.5, trY - 2.5, trW + 5, 2);
+
+    // Projecting Canopy + Shadow
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.38)';
+    ctx.fillRect(pX - 4, bY + 3.24 * TILE, pW + 8, 9);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(pX - 8, bY + 3.0 * TILE, pW + 16, 8);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(pX - 8, bY + 2.95 * TILE, pW + 16, 3);
+
+    // Double Glass Entrance Doors
+    const dW = 1.85 * TILE;
+    const dX = pCenter - dW / 2;
+    const dY = bY + 3.55 * TILE;
+    const dH = 2.25 * TILE;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(dX - 3, dY - 2, dW + 6, dH + 2);
+    drawGlassRect(dX, dY, dW, dH, false);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(pCenter - 2, dY, 4, dH);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(pCenter - 6.5, dY + dH * 0.48, 2.2, 10);
+    ctx.fillRect(pCenter + 4.3, dY + dH * 0.48, 2.2, 10);
+
+    // 3 Granite Steps kept flush inside bY + bH
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(dX - 7, bY + bH - 13, dW + 14, 4);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(dX - 12, bY + bH - 9, dW + 24, 5);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(dX - 16, bY + bH - 4, dW + 32, 4);
+
+    // Wall Sconces & Twin Evergreen Planters
+    [pX + 18, pX + pW - 18].forEach(sx => {
+      const sy = bY + 4.15 * TILE;
+      if (winLit) {
+        const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.56)');
+        g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx - 3, sy - 5, 6, 9);
+      ctx.fillStyle = winLit ? '#fde047' : '#bae6fd';
+      ctx.beginPath(); ctx.arc(sx, sy - 2, 3.2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    [pCenter - 2.35 * TILE, pCenter + 2.35 * TILE].forEach(cx => {
+      const cy = bY + bH;
+      const pw = 36;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - pw / 2, cy - 11, pw, 11);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(cx - pw / 2 - 2, cy - 13, pw + 4, 3);
+      for (let i = 0; i < 3; i++) {
+        const bx = cx - pw / 3 + (i * pw) / 3;
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath(); ctx.arc(bx, cy - 15, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(bx - 1.5, cy - 17, 5.8, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // Subtle Korean Parapet Title (NO English text)
+    ctx.font = '900 10.5px "Pretendard", sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
+    ctx.textAlign = 'center';
+    ctx.fillText('숭실 별관', pCenter, bY + 0.72 * TILE);
+
+    ctx.restore();
+  }
+
+  drawHilltopMiddle4FEntrance(TILE, winLit) {
+    const ctx = this.ctx;
+    ctx.save();
+
+    // 1. Trimmed NE Connector Granite Courtyard (tx 68.8..71.8, ty 3.45..6.45) + North Retaining Wall & Hedge
+    const cyX = 68.8 * TILE;
+    const cyW = 3.0 * TILE;
+    const pocketTopY = 3.45 * TILE;
+    const destX = 71.8 * TILE;
+    const destY = 0.25 * TILE;
+    const destW = 4.2 * TILE;
+    const destH = 6.15 * TILE;
+    const roofH = 1.15 * TILE;
+
+    // Extended north granite retaining wall + manicured shrub strip (ty 0..3.45)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(cyX, 0, cyW + destW, pocketTopY);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(cyX + 6, 6, cyW - 12, 2.75 * TILE);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.36)';
+    ctx.lineWidth = 1;
+    for (let wy = 0.9 * TILE; wy < 2.8 * TILE; wy += 0.9 * TILE) {
+      ctx.beginPath(); ctx.moveTo(cyX + 6, wy); ctx.lineTo(destX - 6, wy); ctx.stroke();
+    }
+    // Planter strip & trimmed evergreen hedge along retaining wall base
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(cyX + 6, 2.95 * TILE, cyW - 12, 0.42 * TILE);
+    for (let hx = cyX + 0.42 * TILE; hx < destX - 0.3 * TILE; hx += 0.68 * TILE) {
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath(); ctx.arc(hx, 3.12 * TILE, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(hx - 1.5, 3.04 * TILE, 6.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(cyX, pocketTopY - 3, cyW, 3);
+    const northShadow = ctx.createLinearGradient(0, pocketTopY, 0, pocketTopY + 0.35 * TILE);
+    northShadow.addColorStop(0, 'rgba(2, 6, 23, 0.40)');
+    northShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = northShadow;
+    ctx.fillRect(cyX, pocketTopY, cyW, 0.35 * TILE);
+
+    // Compact Granite paver courtyard floor (ty 3.45..6.45, exact 3.0 x 3.0 tiles)
+    ctx.fillStyle = '#5a687a';
+    ctx.fillRect(cyX, pocketTopY, cyW, 3.0 * TILE);
+    const step = 0.75 * TILE;
+    for (let gy = pocketTopY, r = 0; gy < 6.4 * TILE; gy += step, r++) {
+      const h = Math.min(step, 6.45 * TILE - gy);
+      for (let gx = cyX, c = 0; gx < destX; gx += step, c++) {
+        const w = Math.min(step, destX - gx);
+        if ((r + c) % 2 === 1) {
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(gx, gy, w, h);
+        }
+      }
+    }
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.14)';
+    ctx.lineWidth = 1;
+    for (let py = pocketTopY + step; py < 6.45 * TILE; py += step) {
+      ctx.beginPath(); ctx.moveTo(cyX, py); ctx.lineTo(destX, py); ctx.stroke();
+    }
+    for (let px = cyX + step; px < destX; px += step) {
+      ctx.beginPath(); ctx.moveTo(px, pocketTopY); ctx.lineTo(px, 6.45 * TILE); ctx.stroke();
+    }
+    // Left curb next to 숭실 별관
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(cyX, pocketTopY, 5, 3.0 * TILE);
+
+    // Subtle west-cast building shadow onto trimmed courtyard
+    const westShadow = ctx.createLinearGradient(destX - 0.4 * TILE, 0, destX, 0);
+    westShadow.addColorStop(0, 'rgba(2, 6, 23, 0)');
+    westShadow.addColorStop(1, 'rgba(2, 6, 23, 0.36)');
+    ctx.fillStyle = westShadow;
+    ctx.fillRect(destX - 0.4 * TILE, pocketTopY, 0.4 * TILE, 2.95 * TILE);
+
+    // Compact 2-step Granite Entrance Landing + Dark Welcome Threshold Mat (half height, centered at ty 4.42)
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(71.15 * TILE, 3.64 * TILE, 0.65 * TILE, 1.56 * TILE);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(71.4 * TILE, 3.74 * TILE, 0.4 * TILE, 1.36 * TILE);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(70.95 * TILE, 3.88 * TILE, 0.55 * TILE, 1.08 * TILE);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(70.95 * TILE, 3.88 * TILE, 0.55 * TILE, 1.08 * TILE);
+
+    // Subtle Architectural Chevron Floor Cue (tx 70.05..70.64, ty 4.42)
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    [70.05 * TILE, 70.42 * TILE].forEach(cx => {
+      ctx.beginPath();
+      ctx.moveTo(cx, 4.18 * TILE);
+      ctx.lineTo(cx + 0.22 * TILE, 4.42 * TILE);
+      ctx.lineTo(cx, 4.66 * TILE);
+      ctx.stroke();
+    });
+
+    // 2. 숭실중 4층 연결통로 건물 본체 (A-2 White Limestone + Navy Trim Harmony)
+    const wallY = destY + roofH;
+    const wallH = destH - roofH;
+    const wallGrad = ctx.createLinearGradient(0, wallY, 0, destY + destH);
+    wallGrad.addColorStop(0, '#f1f5f9');
+    wallGrad.addColorStop(0.55, '#e2e8f0');
+    wallGrad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(destX, wallY, destW, wallH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(destX, wallY, destW, wallH);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.14)';
+    ctx.lineWidth = 1;
+    let row = 0;
+    for (let py = wallY + 16; py < destY + destH; py += 16) {
+      ctx.beginPath(); ctx.moveTo(destX, py); ctx.lineTo(destX + destW, py); ctx.stroke();
+      const off = (row % 2) * 20;
+      for (let px = destX + off; px < destX + destW; px += 40) {
+        ctx.beginPath(); ctx.moveTo(px, py - 16); ctx.lineTo(px, py); ctx.stroke();
+      }
+      row++;
+    }
+    ctx.restore();
+
+    // Deep-Navy Slate Roof Parapet aligned to 숭실고 & 별관 (roofH = 1.15 * TILE)
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(destX, destY, destW, roofH);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(destX + 5, destY + 5, destW - 10, roofH - 10);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(destX, destY, destW, 3);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(destX - 1, destY + roofH, destW + 2, 4.5);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.26)';
+    ctx.fillRect(destX, destY + roofH + 4.5, destW, 5);
+
+    // A-2 Horizontal Navy Spandrel Band continuing from 숭실 별관
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(destX, destY + 3.22 * TILE, destW, 0.34 * TILE);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(destX, destY + 3.22 * TILE, destW, 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(destX, destY + 3.54 * TILE, destW, 2);
+
+    // Granite Base Plinth
+    const plinthY = destY + destH - 0.62 * TILE;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(destX, plinthY, destW, 0.62 * TILE);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(destX, plinthY, destW, 3);
+
+    // West Corner White Stone Pilaster
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(destX, wallY + 4, 10, destH - roofH - 0.62 * TILE - 4);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(destX + 7, wallY + 4, 3, destH - roofH - 0.62 * TILE - 4);
+
+    // Shared glass helper
+    const drawGlass = (gx, gy, gw, gh, rTop) => {
+      const g = ctx.createLinearGradient(gx, gy, gx, gy + gh);
+      if (winLit) {
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.88)');
+        g.addColorStop(1, 'rgba(245, 158, 11, 0.68)');
+      } else {
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(0.55, '#7dd3fc');
+        g.addColorStop(1, '#0284c7');
+      }
+      ctx.fillStyle = g;
+      if (rTop) {
+        ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, [9, 9, 1, 1]); ctx.fill();
+      } else {
+        ctx.fillRect(gx, gy, gw, gh);
+      }
+      ctx.fillStyle = winLit ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(gx + 3, gy + gh - 3);
+      ctx.lineTo(gx + gw * 0.45, gy + 3);
+      ctx.lineTo(gx + gw * 0.66, gy + 3);
+      ctx.lineTo(gx + gw * 0.22, gy + gh - 3);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    // 3. 숭실중 4층 유리 자동문 포티코 & 캐노피 (세로 길이 절반 컴팩트형: ty 3.52..5.34)
+    const pX = destX + 0.12 * TILE;
+    const pW = 1.5 * TILE;
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(pX, 3.52 * TILE, pW, 1.82 * TILE);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(pX + 2, 3.58 * TILE, 4, 1.7 * TILE);
+    ctx.fillRect(pX + pW - 6, 3.58 * TILE, 4, 1.7 * TILE);
+
+    // Compact Double Glass Entrance Doors (1.36T tall)
+    const dX = pX + 0.16 * TILE;
+    const dW = 1.18 * TILE;
+    const dY = 3.74 * TILE;
+    const dH = 1.36 * TILE;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(dX - 2, dY - 2, dW + 4, dH + 4);
+    drawGlass(dX, dY, dW, dH, false);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(dX + dW / 2 - 1.5, dY, 3, dH);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(dX + dW / 2 - 7, dY + dH * 0.5, 4, 2);
+    ctx.fillRect(dX + dW / 2 + 3, dY + dH * 0.5, 4, 2);
+
+    // Cantilevered Steel & Slate Canopy aligned to horizontal navy spandrel band
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.4)';
+    ctx.fillRect(71.35 * TILE, 3.60 * TILE, 2.05 * TILE, 6);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(71.3 * TILE, 3.40 * TILE, 2.15 * TILE, 6.5);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(71.3 * TILE, 3.36 * TILE, 2.15 * TILE, 2.5);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(71.3 * TILE, 3.40 * TILE, 2.15 * TILE, 1.5);
+
+    // Architectural Padlock on Entrance Glass
+    this.drawHilltopPadlock(dX + dW / 2, 4.42 * TILE, '#38bdf8', 0.85);
+
+    // 4. Matching 2F Arched Windows (above canopy & east bay) + 1F East Bay Window
+    const wW = 30;
+    const w2Y = destY + 1.66 * TILE;
+    const w2H = 1.36 * TILE;
+    [72.22 * TILE, 74.0 * TILE].forEach(wx => {
+      ctx.fillStyle = '#1e3a5f';
+      ctx.beginPath(); ctx.roundRect(wx - 2.5, w2Y - 2.5, wW + 5, w2H + 5, [11, 11, 2, 2]); ctx.fill();
+      drawGlass(wx, w2Y, wW, w2H, true);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx + wW / 2 - 1, w2Y + 2, 2, w2H - 2);
+      ctx.fillRect(wx, w2Y + w2H * 0.48, wW, 2);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(wx + wW / 2 - 4, w2Y - 3.5, 8, 4.5);
+      ctx.fillRect(wx - 3.5, w2Y + w2H + 2, wW + 7, 4);
+    });
+
+    const wx1 = 74.0 * TILE;
+    const w1Y = destY + 3.68 * TILE;
+    const w1H = 1.35 * TILE;
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(wx1 - 2, w1Y - 2, wW + 4, w1H + 4);
+    drawGlass(wx1, w1Y, wW, w1H, false);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(wx1 + wW / 2 - 1, w1Y, 2, w1H);
+    ctx.fillRect(wx1, w1Y + w1H * 0.5, wW, 2);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(wx1 - 3, w1Y + w1H + 1, wW + 6, 4);
+
+    // 5. Flanking Wall Sconces, Corner Planters & Korean Parapet Title
+    [3.18 * TILE, 5.52 * TILE].forEach(sy => {
+      const sx = destX + 0.14 * TILE;
+      if (winLit) {
+        const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, 30);
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.54)');
+        g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx - 3, sy - 4, 6, 8);
+      ctx.fillStyle = winLit ? '#fde047' : '#bae6fd';
+      ctx.beginPath(); ctx.arc(sx, sy - 1.5, 3, 0, Math.PI * 2); ctx.fill();
+    });
+
+    [6.08 * TILE].forEach(py => {
+      const px = 71.28 * TILE;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px - 12, py - 8, 24, 9);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px - 13, py - 9, 26, 2.5);
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath(); ctx.arc(px - 4, py - 11, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + 4, py - 11, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(px, py - 13, 5.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.font = '900 10px "Pretendard", sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+    ctx.textAlign = 'center';
+    ctx.fillText('숭실중 4층', destX + destW / 2, destY + 0.72 * TILE);
+
+    ctx.restore();
+  }
+
   // ========================================================
   // 🏔️ 언덕 위 확장 구역 렌더러 (승인된 v15 디자인 · 설계 포인트/이름표 배지 없음)
   // ========================================================
@@ -18298,44 +18862,9 @@ class GameEngine {
     // 2. North Terrace Apron & East Annex Building + NE Connector Pocket (tx 48.5..76, ty 0..6.45)
     ctx.fillStyle = '#3b485b';
     ctx.fillRect(48.5 * TILE, 0, mapW * TILE - 48.5 * TILE, 6.45 * TILE);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(68.8 * TILE, 1.4 * TILE, 3.0 * TILE, 5.05 * TILE);
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
-    ctx.lineWidth = 1;
-    for (let py = 2.0 * TILE; py < 6.4 * TILE; py += TILE) {
-      ctx.beginPath(); ctx.moveTo(68.8 * TILE, py); ctx.lineTo(71.8 * TILE, py); ctx.stroke();
-    }
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(68.8 * TILE, 0, 7.2 * TILE, 1.4 * TILE);
 
-    // Distinct Warm Crimson-Brown Brick Campus Annex (tx 53.0..68.8, ty 0.25..6.4)
-    const bX = 53.0 * TILE, bY = 0.25 * TILE, bW = 15.8 * TILE, bH = 6.15 * TILE;
-    ctx.fillStyle = '#5c2b29';
-    ctx.fillRect(bX, bY, bW, bH);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(bX, bY, bW, 1.05 * TILE);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(bX, bY + 1.05 * TILE, bW, 4);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(bX, bY + bH - 0.55 * TILE, bW, 0.55 * TILE);
-    ctx.fillStyle = '#94a3b8';
-    for (let px = bX; px <= bX + bW - 8; px += 3.8 * TILE) {
-      ctx.fillRect(px, bY + 1.15 * TILE, 8, bH - 1.7 * TILE);
-    }
-    for (let wx = bX + 0.85 * TILE; wx < bX + bW - 1.2 * TILE; wx += 1.9 * TILE) {
-      ctx.fillStyle = winLit ? 'rgba(253, 224, 71, 0.62)' : '#93c5fd';
-      ctx.beginPath();
-      ctx.roundRect(wx, bY + 1.65 * TILE, 1.15 * TILE, 1.55 * TILE, [8, 8, 2, 2]);
-      ctx.fill();
-      ctx.fillRect(wx, bY + 3.65 * TILE, 1.15 * TILE, 1.45 * TILE);
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(wx, bY + 3.65 * TILE, 1.15 * TILE, 1.45 * TILE);
-    }
-    ctx.font = '900 10.5px "Pretendard", sans-serif';
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-    ctx.textAlign = 'center';
-    ctx.fillText('SOONGSIL CAMPUS ANNEX · 별관 건물', bX + bW / 2, bY + 0.68 * TILE);
+    // White Limestone + Navy Trim Campus Annex (A-2, tx 53.0..68.8, ty 0.25..6.4)
+    this.drawHilltopAnnexBuilding(53.0 * TILE, 0.25 * TILE, 15.8 * TILE, 6.15 * TILE, TILE, winLit);
 
     // 3. Extended "숭실고 앞길" Campus Road & Scenic Sidewalk (ONE unified seamless road tx 0..71.8!)
     const roadPanelGrad = ctx.createLinearGradient(0, 0, 0, 11.4 * TILE);
@@ -18354,6 +18883,11 @@ class GameEngine {
       ctx.fillRect(ax * TILE + 8, 7.0 * TILE, 1.5, 1.5);
       ctx.fillRect(ax * TILE + 20, 8.4 * TILE, 1.5, 1.5);
     }
+    const annexShadow = ctx.createLinearGradient(0, 6.4 * TILE, 0, 6.85 * TILE);
+    annexShadow.addColorStop(0, 'rgba(2, 6, 23, 0.45)');
+    annexShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = annexShadow;
+    ctx.fillRect(53.0 * TILE, 6.4 * TILE, 15.8 * TILE, 0.45 * TILE);
 
     // Scenic Stone Sidewalk along the South Glass Railing (tx 8.2..71.8, ty 9.4..11.25)
     ctx.fillStyle = '#64748b';
@@ -18634,35 +19168,51 @@ class GameEngine {
       ctx.fillRect(px, 10.7 * TILE, 4, 16);
     }
 
-    // 10. NE Connector Floor Arrow & Upper-Right 숭실중 4층 연결통로 (tx 71.8..76, ty 1.4..6.4)
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
-    ctx.beginPath();
-    ctx.moveTo(69.5 * TILE, 3.7 * TILE);
-    ctx.lineTo(70.5 * TILE, 3.7 * TILE);
-    ctx.lineTo(70.5 * TILE, 3.35 * TILE);
-    ctx.lineTo(71.4 * TILE, 4.0 * TILE);
-    ctx.lineTo(70.5 * TILE, 4.65 * TILE);
-    ctx.lineTo(70.5 * TILE, 4.3 * TILE);
-    ctx.lineTo(69.5 * TILE, 4.3 * TILE);
-    ctx.closePath();
-    ctx.fill();
+    // 10. NE Courtyard & 숭실중 4층 연결통로 입구 (A-2 별관 통일 화이트 석재 · 네이비 띠)
+    this.drawHilltopMiddle4FEntrance(TILE, winLit);
 
-    const destX = 71.8 * TILE;
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(destX, 1.4 * TILE, 4.2 * TILE, 5.0 * TILE);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(destX, 1.4 * TILE, 4.2 * TILE, 0.85 * TILE);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.4;
-    ctx.strokeRect(destX, 1.4 * TILE, 4.2 * TILE, 5.0 * TILE);
-    ctx.fillStyle = winLit ? 'rgba(56, 189, 248, 0.45)' : '#0284c7';
-    ctx.fillRect(destX + 0.2 * TILE, 2.5 * TILE, 1.0 * TILE, 3.1 * TILE);
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(destX + 0.2 * TILE, 2.5 * TILE, 1.0 * TILE, 3.1 * TILE);
-    this.drawHilltopPadlock(destX + 0.7 * TILE, 4.05 * TILE, '#38bdf8', 1.05);
+    // Lower-right landscaped garden bed with 2 vertical campus trees below 4F entrance (tx 71.8..76.0, ty 6.4..11.35)
+    {
+      const gx = 71.8 * TILE, gy = 6.4 * TILE, gw = 4.2 * TILE, gh = 4.95 * TILE;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gx, gy, gw, gh);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(gx + 4, gy + 4, gw - 8, gh - 8);
+      const turfGrad = ctx.createLinearGradient(0, gy + 7, 0, gy + gh - 7);
+      turfGrad.addColorStop(0, '#166534');
+      turfGrad.addColorStop(0.55, '#14532d');
+      turfGrad.addColorStop(1, '#064e3b');
+      ctx.fillStyle = turfGrad;
+      ctx.fillRect(gx + 7, gy + 7, gw - 14, gh - 14);
 
-    // Closed lower-right road end railing (tx 71.65, ty 6.4..11.25 — reserved for future bench path)
+      const topShadow = ctx.createLinearGradient(0, gy, 0, gy + 0.45 * TILE);
+      topShadow.addColorStop(0, 'rgba(2, 6, 23, 0.42)');
+      topShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = topShadow;
+      ctx.fillRect(gx + 7, gy + 7, gw - 14, 0.45 * TILE);
+
+      [7.75 * TILE, 9.95 * TILE].forEach(ty => {
+        const tx = 73.9 * TILE;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+        ctx.beginPath(); ctx.ellipse(tx + 4, ty + 8, 26, 18, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3f2e21';
+        ctx.beginPath(); ctx.ellipse(tx, ty + 14, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(tx - 4.5, ty + 2, 9, 13);
+        ctx.fillStyle = '#064e3b';
+        ctx.beginPath(); ctx.arc(tx, ty - 2, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#15803d';
+        [[-10, 1, 15], [10, 1, 15], [-4, -10, 16], [7, -9, 14]].forEach(([dx, dy, r]) => {
+          ctx.beginPath(); ctx.arc(tx + dx, ty + dy, r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(tx - 4, ty - 7, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath(); ctx.arc(tx - 7, ty - 11, 7, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Closed lower-right road end railing (tx 71.65, ty 6.4..11.25)
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(71.65 * TILE, 6.4 * TILE, 6, 4.85 * TILE);
     ctx.fillStyle = '#f8fafc';

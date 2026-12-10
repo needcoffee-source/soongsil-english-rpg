@@ -18,6 +18,7 @@ class CraftingManager {
     this.craftDesc = document.getElementById('craft-desc');
     this.materialsEl = document.getElementById('craft-materials');
     this.koreanTargetEl = document.getElementById('target-korean-sentence');
+    this.ttsBarEl = document.getElementById('craft-listening-bar');
     this.slotsContainer = document.getElementById('unscramble-slots');
     this.wordBank = document.getElementById('unscramble-word-bank');
     this.btnCheckCraft = document.getElementById('btn-check-craft');
@@ -105,6 +106,9 @@ class CraftingManager {
   }
 
   close() {
+    if (window.ListeningTTS) {
+      window.ListeningTTS.stop();
+    }
     this.modal.classList.add('hidden');
   }
 
@@ -285,6 +289,15 @@ class CraftingManager {
 
     // Setup Unscramble Puzzle
     this.koreanTargetEl.innerText = `"${recipe.unscramble.korean}"`;
+    if (window.ListeningTTS && this.ttsBarEl) {
+      const targetSentence = recipe.unscramble && recipe.unscramble.correct ? recipe.unscramble.correct : '';
+      window.ListeningTTS.mountTextBar(this.ttsBarEl, targetSentence, {
+        playLabel: '원어민 문장 듣기 (1.0x)',
+        slowLabel: '천천히 (0.75x)',
+        hint: '발음을 들으며 단어 블록을 조립해 보세요',
+        extraClass: 'craft-tts-bar'
+      });
+    }
     this.placedWords = [];
 
     // Fisher-Yates shuffle avoiding starting already solved
