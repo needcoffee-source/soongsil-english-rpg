@@ -708,9 +708,17 @@ class QuizManager {
     }
   }
 
+  showNotice(title, message, icon = '💬') {
+    if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
+      window.RPGDialog.show(title, message, icon);
+    } else {
+      alert(message);
+    }
+  }
+
   triggerQuiz(sourceName, sourceType = 'board', spotData = null) {
     if (!this.questions || this.questions.length === 0) {
-      alert('출제 가능한 문제가 없습니다.');
+      this.showNotice('퀴즈 안내', '출제 가능한 문제가 없습니다.', '📚');
       return;
     }
     this._clearNextCooldownTimer();
@@ -786,7 +794,7 @@ class QuizManager {
 
   startMoralDrumQuiz() {
     if (!window.MORAL_DRUM_QUESTIONS || window.MORAL_DRUM_QUESTIONS.length === 0) {
-      alert('출제 가능한 1학년 4반 도덕 문제가 없습니다.');
+      this.showNotice('퀴즈 안내', '출제 가능한 1학년 4반 도덕 문제가 없습니다.', '🥁');
       return;
     }
 
@@ -794,15 +802,11 @@ class QuizManager {
     if (!app || !app.playerData) return;
 
     if (app.playerData.hasClearedClass704) {
-      if (window.RPGDialog) {
-        window.RPGDialog.show(
-          '🥁 후니후니 선생님',
-          `"와우! [${app.playerData.name}] 학생! 넌 이미 20문제를 모두 마스터하고 [🥁 영혼의 드러머] 칭호를 획득했단다! 👏\n\n더 이상 시험을 치를 필요는 없으니 교실 뒤 드럼 세트를 치며 신나게 락스피릿을 즐기렴! 🤘"`,
-          '🥁'
-        );
-      } else {
-        alert('🥁 [후니후니 선생님]\n\n"와우! 넌 이미 20문제를 모두 마스터했단다! 언제든 드럼 세트를 치러 놀러오렴!"');
-      }
+      this.showNotice(
+        '🥁 후니후니 선생님',
+        `"와우! [${app.playerData.name}] 학생! 넌 이미 20문제를 모두 마스터하고 [🥁 영혼의 드러머] 칭호를 획득했단다! 👏\n\n더 이상 시험을 치를 필요는 없으니 교실 뒤 드럼 세트를 치며 신나게 락스피릿을 즐기렴! 🤘"`,
+        '🥁'
+      );
       return;
     }
 
@@ -1116,6 +1120,9 @@ class QuizManager {
         : `🪙 골드 +${earnedGold}G, 경험치 +${earnedExp} EXP`;
       if (isListening) {
         rewardMsg = `🎧 [리스닝 보너스: EXP · 골드 1.2배!]\n` + rewardMsg;
+      }
+      if (jobBonusNotice) {
+        rewardMsg += `\n💼${jobBonusNotice}`;
       }
       if (cw && (wGoldMult !== 1 || wExpMult !== 1 || extraMatDropped || bonusPotion)) {
         const wMeta = cw.getMeta();

@@ -78,6 +78,15 @@ class CraftingManager {
     return this.recipes.filter(r => r.category === this.currentCategory);
   }
 
+  showNotice(title, message, icon = '🔨', callback = null) {
+    if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
+      window.RPGDialog.show(title, message, icon, callback);
+    } else {
+      alert(message);
+      if (typeof callback === 'function') callback();
+    }
+  }
+
   open(category = null) {
     this.currentCategory = category;
     const headerTitle = this.modal.querySelector('.modal-header h3');
@@ -97,7 +106,7 @@ class CraftingManager {
 
     const available = this.getFilteredRecipes();
     if (!available || available.length === 0) {
-      alert('해당 제작대에서 제작 가능한 레시피가 없습니다.');
+      this.showNotice('제작대 안내', '해당 제작대에서 제작 가능한 레시피가 없습니다.', '🔨');
       return;
     }
     this.renderRecipeList();
@@ -403,7 +412,11 @@ class CraftingManager {
     const pLevel = (window.MainApp && window.MainApp.playerData) ? (window.MainApp.playerData.level || 1) : 1;
     if (!isTeacher && this.selectedRecipe.requiredLevel && pLevel < this.selectedRecipe.requiredLevel) {
       if (window.AudioManager) window.AudioManager.playWrong();
-      alert(`레벨이 부족하여 아직 제작할 수 없습니다!\n\n이 비전 레시피는 [Lv.${this.selectedRecipe.requiredLevel}] 이상부터 제작 가능합니다.\n(현재 나의 레벨: Lv.${pLevel})\n\n교실 퀴즈와 몬스터 사냥으로 경험치를 쌓아 레벨을 올려보세요!`);
+      this.showNotice(
+        '레벨 부족',
+        `레벨이 부족하여 아직 제작할 수 없습니다!\n\n이 비전 레시피는 [Lv.${this.selectedRecipe.requiredLevel}] 이상부터 제작 가능합니다.\n(현재 나의 레벨: Lv.${pLevel})\n\n교실 퀴즈와 몬스터 사냥으로 경험치를 쌓아 레벨을 올려보세요!`,
+        '🔒'
+      );
       return;
     }
 
@@ -413,7 +426,11 @@ class CraftingManager {
 
     if (assembled !== correct) {
       if (window.AudioManager) window.AudioManager.playWrong();
-      alert(`문장의 어순이 올바르지 않습니다!\n\n현재 완성한 문장: "${assembled}"\n우리말 뜻을 생각하며 다시 순서를 맞춰보세요!`);
+      this.showNotice(
+        '어순 확인',
+        `문장의 어순이 올바르지 않습니다!\n\n현재 완성한 문장: "${assembled}"\n우리말 뜻을 생각하며 다시 순서를 맞춰보세요!`,
+        '💡'
+      );
       return;
     }
 
@@ -425,7 +442,12 @@ class CraftingManager {
       const needCount = req.count * multiplier;
       if (count < needCount) {
         const prefix = multiplier > 1 ? `[${multiplier}개 일괄 제작] ` : '';
-        alert(`재료가 부족합니다!\n${prefix}필요한 '${req.name}'이(가) 부족합니다. (필요: ${needCount}개, 보유: ${count}개)\n교실과 복도에서 퀴즈를 풀어 재료를 모아보세요.`);
+        if (window.AudioManager) window.AudioManager.playWrong();
+        this.showNotice(
+          '재료 부족',
+          `재료가 부족합니다!\n${prefix}필요한 '${req.name}'이(가) 부족합니다. (필요: ${needCount}개, 보유: ${count}개)\n교실과 복도에서 퀴즈를 풀어 재료를 모아보세요.`,
+          '🎒'
+        );
         return;
       }
     }
@@ -438,7 +460,12 @@ class CraftingManager {
     const currentGold = (window.MainApp && window.MainApp.playerData) ? window.MainApp.playerData.gold : 0;
     if (currentGold < requiredGold) {
       const prefix = multiplier > 1 ? `[${multiplier}개 일괄 제작] ` : '';
-      alert(`골드가 부족합니다!\n${prefix}제작 비용으로 ${requiredGold} G가 필요합니다. (현재 보유: ${currentGold} G)\n교실에서 영어 퀴즈를 풀거나 몬스터를 잡아 골드를 모아보세요!`);
+      if (window.AudioManager) window.AudioManager.playWrong();
+      this.showNotice(
+        '골드 부족',
+        `골드가 부족합니다!\n${prefix}제작 비용으로 ${requiredGold} G가 필요합니다. (현재 보유: ${currentGold} G)\n교실에서 영어 퀴즈를 풀거나 몬스터를 잡아 골드를 모아보세요!`,
+        '🪙'
+      );
       return;
     }
 
@@ -470,12 +497,21 @@ class CraftingManager {
     });
     window.MainApp.addExp(50 * multiplier);
 
-    if (multiplier > 1) {
-      alert(`🎉 [${res.name}] ${multiplier}개 일괄 제작 완료! (+${50 * multiplier} EXP)`);
-    } else {
-      alert(`🎉 [${res.name}] 제작 완료! (+50 EXP)`);
-    }
+    const completedSentence = (this.selectedRecipe.unscramble && this.selectedRecipe.unscramble.correct) || '';
     this.close();
+    if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
+      window.AudioManager.playCorrect();
+    }
+    if (window.ListeningTTS && completedSentence) {
+      window.ListeningTTS.speak(completedSentence, 1.0);
+    }
+    const sentenceNote = completedSentence ? `\n\n🔊 완성 문장: "${completedSentence}"` : '';
+    const doneMsg = multiplier > 1
+      ? `[${res.name}] ${multiplier}개 일괄 제작 완료! (+${50 * multiplier} EXP)${sentenceNote}`
+      : `[${res.name}] 제작 완료! (+50 EXP)${sentenceNote}`;
+    this.showNotice('제작 완료', doneMsg, '🎉', () => {
+      if (window.ListeningTTS) window.ListeningTTS.stop();
+    });
   }
 
   async _attemptCraftOnServer(recipe, multiplier, assembled) {
@@ -498,20 +534,29 @@ class CraftingManager {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data || !data.success) {
         if (window.AudioManager) window.AudioManager.playWrong();
-        alert((data && data.error) || '제작을 완료할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+        this.showNotice('제작 오류', (data && data.error) || '제작을 완료할 수 없습니다. 잠시 후 다시 시도해 주세요.', '⚠️');
         return;
       }
       window.MainApp.applyAuthoritativeServerState(data);
       const itemName = (data.craftedItem && data.craftedItem.name) || recipe.result.name;
       const gainedExp = data.expGained || (50 * multiplier);
-      if (multiplier > 1) {
-        alert(`🎉 [${itemName}] ${multiplier}개 일괄 제작 완료! (+${gainedExp} EXP)`);
-      } else {
-        alert(`🎉 [${itemName}] 제작 완료! (+${gainedExp} EXP)`);
-      }
+      const completedSentence = (recipe.unscramble && recipe.unscramble.correct) || '';
       this.close();
+      if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
+        window.AudioManager.playCorrect();
+      }
+      if (window.ListeningTTS && completedSentence) {
+        window.ListeningTTS.speak(completedSentence, 1.0);
+      }
+      const sentenceNote = completedSentence ? `\n\n🔊 완성 문장: "${completedSentence}"` : '';
+      const doneMsg = multiplier > 1
+        ? `[${itemName}] ${multiplier}개 일괄 제작 완료! (+${gainedExp} EXP)${sentenceNote}`
+        : `[${itemName}] 제작 완료! (+${gainedExp} EXP)${sentenceNote}`;
+      this.showNotice('제작 완료', doneMsg, '🎉', () => {
+        if (window.ListeningTTS) window.ListeningTTS.stop();
+      });
     } catch (err) {
-      alert('잠시 연결이 불안정해 제작을 완료하지 못했습니다. 다시 시도해 주세요.');
+      this.showNotice('연결 오류', '잠시 연결이 불안정해 제작을 완료하지 못했습니다. 다시 시도해 주세요.', '⚠️');
     } finally {
       this._craftBusy = false;
       if (this.btnCheckCraft) this.btnCheckCraft.disabled = false;

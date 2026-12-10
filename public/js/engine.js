@@ -18304,6 +18304,260 @@ class GameEngine {
     ctx.restore();
   }
 
+  drawHilltopHighSchoolBuilding(hX, hY, hW, hH, TILE, winLit) {
+    const ctx = this.ctx;
+    ctx.save();
+
+    const roofH = 1.15 * TILE;
+    const wallY = hY + roofH;
+    const wallH = hH - roofH;
+    const pCenter = hX + hW / 2;
+
+    // 1. Textured Deep-Navy Architectural Panel Exterior (#22426b -> #152b47)
+    const wallGrad = ctx.createLinearGradient(0, wallY, 0, hY + hH);
+    wallGrad.addColorStop(0, '#22426b');
+    wallGrad.addColorStop(0.55, '#1e3a5f');
+    wallGrad.addColorStop(1, '#152b47');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(hX, wallY, hW, wallH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(hX, wallY, hW, wallH);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.08)';
+    ctx.lineWidth = 1;
+    for (let py = wallY + 18; py < hY + hH; py += 18) {
+      ctx.beginPath(); ctx.moveTo(hX, py); ctx.lineTo(hX + hW, py); ctx.stroke();
+    }
+    for (let px = hX + 48; px < hX + hW; px += 48) {
+      ctx.beginPath(); ctx.moveTo(px, wallY); ctx.lineTo(px, hY + hH); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Stepped Deep-Navy Slate Roof Parapet + Rooftop HVAC Louvers + Cornice Shadow
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(hX, hY, hW, roofH);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(hX + 8, hY + 5, hW - 16, roofH - 10);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(hX, hY, hW, 3);
+
+    [3.2, 11.8, 28.8, 37.4].forEach(dx => {
+      const ux = hX + dx * TILE;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(ux, hY + 7, 1.4 * TILE, 14);
+      ctx.fillStyle = '#0f172a';
+      for (let lx = ux + 4; lx < ux + 1.4 * TILE - 4; lx += 5) {
+        ctx.fillRect(lx, hY + 9, 2.5, 10);
+      }
+    });
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(hX - 1, hY + roofH, hW + 2, 4.5);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
+    ctx.fillRect(hX, hY + roofH + 4.5, hW, 5);
+
+    // 3. Matching Horizontal Light-Slate Spandrel Band aligned with 별관 (3.22T datum)
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(hX, hY + 3.22 * TILE, hW, 0.34 * TILE);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(hX, hY + 3.22 * TILE, hW, 2);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(hX, hY + 3.54 * TILE, hW, 2);
+
+    // 4. Granite Plinth
+    const plinthY = hY + hH - 0.62 * TILE;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(hX, plinthY, hW, 0.62 * TILE);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(hX, plinthY, hW, 3);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.lineWidth = 1;
+    for (let sx = hX + 24; sx < hX + hW; sx += 28) {
+      ctx.beginPath(); ctx.moveTo(sx, plinthY + 3); ctx.lineTo(sx, hY + hH); ctx.stroke();
+    }
+
+    // 5. Rhythmic White-Stone Pilasters across facade
+    [0, 8.9, 17.6, 24.4, 33.1, 42.0].forEach(dx => {
+      const px = hX + dx * TILE - (dx > 0 ? (dx === 42.0 ? 14 : 7) : 0);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(px, wallY + 4, 14, hH - roofH - 0.62 * TILE - 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(px + 10, wallY + 4, 4, hH - roofH - 0.62 * TILE - 4);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px - 1, wallY + 4, 16, 4);
+    });
+
+    const drawGlassRect = (gx, gy, gw, gh, rTop) => {
+      const g = ctx.createLinearGradient(gx, gy, gx, gy + gh);
+      if (winLit) {
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.88)');
+        g.addColorStop(1, 'rgba(245, 158, 11, 0.72)');
+      } else {
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(0.55, '#7dd3fc');
+        g.addColorStop(1, '#0284c7');
+      }
+      ctx.fillStyle = g;
+      if (rTop) {
+        ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, [9, 9, 1, 1]); ctx.fill();
+      } else {
+        ctx.fillRect(gx, gy, gw, gh);
+      }
+      ctx.fillStyle = winLit ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(gx + 3, gy + gh - 3);
+      ctx.lineTo(gx + gw * 0.45, gy + 3);
+      ctx.lineTo(gx + gw * 0.66, gy + 3);
+      ctx.lineTo(gx + gw * 0.22, gy + gh - 3);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    // 6. Wing Windows (2F Arched + 1F Framed)
+    [
+      1.4, 3.0, 4.6, 6.2, 7.6,
+      10.2, 11.7, 13.3, 14.9, 16.4,
+      25.6, 27.1, 28.7, 30.3, 31.8,
+      34.4, 35.8, 37.4, 39.0, 40.6
+    ].forEach(cx => {
+      const wx = hX + cx * TILE - 16;
+      const wW = 32;
+      const w2Y = hY + 1.66 * TILE;
+      const w2H = 1.36 * TILE;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(wx - 2.5, w2Y - 2.5, wW + 5, w2H + 5, [11, 11, 2, 2]); ctx.fill();
+      drawGlassRect(wx, w2Y, wW, w2H, true);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx + wW / 2 - 1, w2Y + 2, 2, w2H - 2);
+      ctx.fillRect(wx, w2Y + w2H * 0.48, wW, 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(wx + wW / 2 - 4, w2Y - 3.5, 8, 4.5);
+      ctx.fillRect(wx - 3.5, w2Y + w2H + 2, wW + 7, 4);
+
+      const w1Y = hY + 3.68 * TILE;
+      const w1H = 1.35 * TILE;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx - 2, w1Y - 2, wW + 4, w1H + 4);
+      drawGlassRect(wx, w1Y, wW, w1H, false);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx + wW / 2 - 1, w1Y, 2, w1H);
+      ctx.fillRect(wx, w1Y + w1H * 0.5, wW, 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(wx - 3, w1Y + w1H + 1, wW + 6, 4);
+    });
+
+    // 7. Grand Centered 4-Column Limestone Portico (hX + 18.0..24.0*TILE)
+    const pX = hX + 18.0 * TILE;
+    const pW = 6.0 * TILE;
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(pX, hY + 1.35 * TILE, pW, hH - 1.35 * TILE);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(pX - 4, hY + 1.25 * TILE, pW + 8, 9);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+    ctx.fillRect(pX, hY + 1.53 * TILE, pW, 6);
+
+    [18.25, 19.35, 22.4, 23.5].forEach(cx => {
+      const colX = hX + cx * TILE;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(colX, hY + 1.62 * TILE, 10, hH - 1.75 * TILE);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(colX + 7, hY + 1.62 * TILE, 3, hH - 1.75 * TILE);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(colX - 2, hY + 1.6 * TILE, 14, 4);
+      ctx.fillRect(colX - 2, hY + hH - 10, 14, 4);
+    });
+
+    const trW = 2.45 * TILE;
+    const trX = pCenter - trW / 2;
+    const trY = hY + 1.78 * TILE;
+    const trH = 0.92 * TILE;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(trX - 2.5, trY - 2.5, trW + 5, trH + 5);
+    drawGlassRect(trX, trY, trW, trH, false);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(trX + trW / 3 - 1, trY, 2, trH);
+    ctx.fillRect(trX + (trW * 2) / 3 - 1, trY, 2, trH);
+
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+    ctx.fillRect(pCenter - 1.6 * TILE, hY + 3.24 * TILE, 3.2 * TILE, 8);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(pCenter - 1.68 * TILE, hY + 3.0 * TILE, 3.36 * TILE, 8);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(pCenter - 1.68 * TILE, hY + 2.95 * TILE, 3.36 * TILE, 3);
+
+    const dW = 2.15 * TILE;
+    const dX = pCenter - dW / 2;
+    const dY = hY + 3.58 * TILE;
+    const dH = 2.25 * TILE;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(dX - 3, dY - 2, dW + 6, dH + 2);
+    drawGlassRect(dX, dY, dW, dH, false);
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(dX - 1, dY - 1, dW + 2, dH + 1);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(pCenter - 2, dY, 4, dH);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(pCenter - 7, dY + dH * 0.48, 2.2, 10);
+    ctx.fillRect(pCenter + 4.8, dY + dH * 0.48, 2.2, 10);
+    this.drawHilltopPadlock(pCenter, dY + dH * 0.52, '#f87171', 0.95);
+
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(dX - 10, hY + hH - 13, dW + 20, 4);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(dX - 15, hY + hH - 9, dW + 30, 5);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(dX - 20, hY + hH - 4, dW + 40, 4);
+
+    [pCenter - 1.55 * TILE, pCenter + 1.55 * TILE].forEach(sx => {
+      const sy = hY + 4.15 * TILE;
+      if (winLit) {
+        const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.56)');
+        g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx - 3, sy - 5, 6, 9);
+      ctx.fillStyle = winLit ? '#fde047' : '#bae6fd';
+      ctx.beginPath(); ctx.arc(sx, sy - 2, 3.2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    [17.6, 24.4].forEach(dx => {
+      const cx = hX + dx * TILE;
+      const cy = hY + hH;
+      const pw = 36;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - pw / 2, cy - 11, pw, 11);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(cx - pw / 2 - 2, cy - 13, pw + 4, 3);
+      for (let i = 0; i < 3; i++) {
+        const bx = cx - pw / 3 + (i * pw) / 3;
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath(); ctx.arc(bx, cy - 15, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(bx - 1.5, cy - 17, 5.8, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    ctx.font = '900 11.5px "Pretendard", sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+    ctx.textAlign = 'center';
+    ctx.fillText('숭실고등학교', pCenter, hY + 0.72 * TILE);
+
+    // Subtle ground ambient shadow onto asphalt below 숭실고등학교
+    const hsShadow = ctx.createLinearGradient(0, hY + hH, 0, hY + hH + 0.45 * TILE);
+    hsShadow.addColorStop(0, 'rgba(2, 6, 23, 0.45)');
+    hsShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = hsShadow;
+    ctx.fillRect(hX, hY + hH, hW, 0.45 * TILE);
+
+    ctx.restore();
+  }
+
   drawHilltopAnnexBuilding(bX, bY, bW, bH, TILE, winLit) {
     const ctx = this.ctx;
     ctx.save();
@@ -18918,12 +19172,13 @@ class GameEngine {
     ctx.roundRect(0.45 * TILE, 2.35 * TILE, 3.9 * TILE, 2.0 * TILE, 7);
     ctx.fill();
     ctx.stroke();
-    ctx.font = '900 9.5px "Pretendard", sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'center';
-    ctx.fillText('MEMORIAL HALL WAY', 2.4 * TILE, 3.1 * TILE);
+    ctx.font = '900 10px "Pretendard", sans-serif';
     ctx.fillStyle = '#fde68a';
-    ctx.fillText('⬅️ 100주년 기념관', 2.4 * TILE, 3.85 * TILE);
+    ctx.textAlign = 'center';
+    ctx.fillText('⬅️ 100주년 기념관', 2.4 * TILE, 3.22 * TILE);
+    ctx.font = '700 8.5px "Pretendard", sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('기념관 진입로', 2.4 * TILE, 3.85 * TILE);
 
     // 5. [v15 UPPER-LEFT] 100주년 기념관 가는 길 (Flush dark-granite threshold + west fade + 3 granite bollards)
     ctx.fillStyle = '#3b485b';
@@ -19117,45 +19372,8 @@ class GameEngine {
     });
     this.drawHilltopGraniteBollardBar(7.7 * TILE, 6.05 * TILE, 7.7 * TILE, 6.05 * TILE, 1, '#f59e0b');
 
-    // 8. Extra-Wide 42-Tile 🏫 숭실고 Main Building (tx 10.8..52.8, ty 0.25..6.4)
-    const hX = 10.8 * TILE, hY = 0.25 * TILE, hW = 42.0 * TILE, hH = 6.15 * TILE;
-    ctx.fillStyle = '#1e3a5f';
-    ctx.fillRect(hX, hY, hW, hH);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(hX, hY, hW, 1.15 * TILE);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(hX, hY + 1.15 * TILE, hW, 4);
-    ctx.font = '900 11.5px "Pretendard", sans-serif';
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-    ctx.textAlign = 'center';
-    ctx.fillText('SOONGSIL HIGH SCHOOL · 숭실고등학교', hX + hW / 2, hY + 0.72 * TILE);
-
-    for (let wx = hX + 0.9 * TILE; wx < hX + hW - 1.5 * TILE; wx += 2.1 * TILE) {
-      if (wx > hX + 17.4 * TILE && wx < hX + 23.8 * TILE) continue;
-      ctx.fillStyle = winLit ? 'rgba(253, 224, 71, 0.65)' : '#7dd3fc';
-      ctx.fillRect(wx, hY + 1.7 * TILE, 1.45 * TILE, 1.5 * TILE);
-      ctx.fillRect(wx, hY + 3.7 * TILE, 1.45 * TILE, 1.5 * TILE);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(wx, hY + 1.7 * TILE, 1.45 * TILE, 1.5 * TILE);
-      ctx.strokeRect(wx, hY + 3.7 * TILE, 1.45 * TILE, 1.5 * TILE);
-    }
-
-    // Grand Centered 4-Column Portico at tx = 31.8
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(hX + 18.0 * TILE, hY + 1.5 * TILE, 6.0 * TILE, 4.9 * TILE);
-    ctx.fillStyle = '#cbd5e1';
-    [18.3, 19.5, 22.3, 23.5].forEach(cx => {
-      ctx.fillRect(hX + cx * TILE, hY + 1.8 * TILE, 10, 4.3 * TILE);
-    });
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(hX + 19.2 * TILE, hY + 6.15 * TILE, 3.6 * TILE, 0.65 * TILE);
-    ctx.fillStyle = winLit ? 'rgba(251, 191, 36, 0.4)' : '#0369a1';
-    ctx.fillRect(hX + 19.8 * TILE, hY + 3.7 * TILE, 2.4 * TILE, 2.35 * TILE);
-    ctx.strokeStyle = '#f87171';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(hX + 19.8 * TILE, hY + 3.7 * TILE, 2.4 * TILE, 2.35 * TILE);
-    this.drawHilltopPadlock(hX + 21.0 * TILE, hY + 4.9 * TILE, '#f87171', 1.0);
+    // 8. Upgraded 42-Tile 🏫 숭실고등학교 Main Building (tx 10.8..52.8, ty 0.25..6.4)
+    this.drawHilltopHighSchoolBuilding(10.8 * TILE, 0.25 * TILE, 42.0 * TILE, 6.15 * TILE, TILE, winLit);
 
     // 9. Continuous South Scenic Glass Overlook Railing (tx 8.5..71.8, ty 10.75..11.25)
     const railSpan = 71.8 * TILE - roadW;
