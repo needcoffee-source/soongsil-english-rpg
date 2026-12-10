@@ -18304,9 +18304,10 @@ class GameEngine {
     ctx.restore();
   }
 
-  drawHilltopHighSchoolBuilding(hX, hY, hW, hH, TILE, winLit) {
+  drawHilltopHighSchoolBuilding(hX, hY, hW, hH, TILE, winLit, seasonTheme = null) {
     const ctx = this.ctx;
     ctx.save();
+    const st = seasonTheme || { leafDark: '#14532d', leafMid: '#22c55e', snowRoof: false };
 
     const roofH = 1.15 * TILE;
     const wallY = hY + roofH;
@@ -18357,6 +18358,10 @@ class GameEngine {
     ctx.fillRect(hX - 1, hY + roofH, hW + 2, 4.5);
     ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
     ctx.fillRect(hX, hY + roofH + 4.5, hW, 5);
+    if (st.snowRoof) {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.fillRect(hX, hY, hW, 5);
+    }
 
     // 3. Matching Horizontal Light-Slate Spandrel Band aligned with 별관 (3.22T datum)
     ctx.fillStyle = '#cbd5e1';
@@ -18469,16 +18474,67 @@ class GameEngine {
       ctx.fillRect(colX - 2, hY + hH - 10, 14, 4);
     });
 
-    const trW = 2.45 * TILE;
+    // Option-A: Stepped Roof Clock Tower Pediment at Portico Center (no overlap with plaque!)
+    const pedW = 2.3 * TILE;
+    const pedX = pCenter - pedW / 2;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(pedX - 4, 2, pedW + 8, 1.38 * TILE);
+    ctx.fillStyle = st.snowRoof ? '#f8fafc' : '#e2e8f0';
+    ctx.fillRect(pedX - 6, 0, pedW + 12, 5);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(pedX + 4, 7, pedW - 8, 1.18 * TILE);
+
+    const clkX = pCenter;
+    const clkY = hY + 0.49 * TILE;
+    const clkR = 13.5;
+    if (winLit) {
+      const halo = ctx.createRadialGradient(clkX, clkY, 3, clkX, clkY, clkR * 2.5);
+      halo.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+      halo.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(clkX, clkY, clkR * 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(clkX, clkY, clkR + 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.arc(clkX, clkY, clkR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = winLit ? '#fef9c3' : '#f8fafc';
+    ctx.beginPath(); ctx.arc(clkX, clkY, clkR - 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e3a5f';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const dist = clkR - 4.4;
+      const dotR = (i % 3 === 0) ? 1.15 : 0.65;
+      ctx.beginPath();
+      ctx.arc(clkX + Math.cos(a) * dist, clkY + Math.sin(a) * dist, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const nowTime = new Date();
+    const minAngle = ((nowTime.getMinutes() + nowTime.getSeconds() / 60) / 60) * Math.PI * 2 - Math.PI / 2;
+    const hrAngle = (((nowTime.getHours() % 12) + nowTime.getMinutes() / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(hrAngle) * (clkR * 0.46), clkY + Math.sin(hrAngle) * (clkR * 0.46)); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(minAngle) * (clkR * 0.68), clkY + Math.sin(minAngle) * (clkR * 0.68)); ctx.stroke();
+    ctx.fillStyle = '#1e3a5f';
+    ctx.beginPath(); ctx.arc(clkX, clkY, 1.7, 0, Math.PI * 2); ctx.fill();
+
+    // Engraved Dark-Navy School Plaque in 2F Portico Bay (zero overlap with Roof Clock!)
+    const trW = 2.6 * TILE;
     const trX = pCenter - trW / 2;
-    const trY = hY + 1.78 * TILE;
-    const trH = 0.92 * TILE;
+    const trY = hY + 1.82 * TILE;
+    const trH = 0.88 * TILE;
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(trX - 2.5, trY - 2.5, trW + 5, trH + 5);
-    drawGlassRect(trX, trY, trW, trH, false);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(trX + trW / 3 - 1, trY, 2, trH);
-    ctx.fillRect(trX + (trW * 2) / 3 - 1, trY, 2, trH);
+    ctx.fillRect(trX, trY, trW, trH);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(trX, trY, trW, trH);
+    ctx.font = '900 11px "Pretendard", sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText('숭실고등학교', pCenter, trY + trH * 0.64);
 
     ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
     ctx.fillRect(pCenter - 1.6 * TILE, hY + 3.24 * TILE, 3.2 * TILE, 8);
@@ -18536,17 +18592,12 @@ class GameEngine {
       ctx.fillRect(cx - pw / 2 - 2, cy - 13, pw + 4, 3);
       for (let i = 0; i < 3; i++) {
         const bx = cx - pw / 3 + (i * pw) / 3;
-        ctx.fillStyle = '#14532d';
+        ctx.fillStyle = st.leafDark;
         ctx.beginPath(); ctx.arc(bx, cy - 15, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#22c55e';
+        ctx.fillStyle = st.leafMid;
         ctx.beginPath(); ctx.arc(bx - 1.5, cy - 17, 5.8, 0, Math.PI * 2); ctx.fill();
       }
     });
-
-    ctx.font = '900 11.5px "Pretendard", sans-serif';
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-    ctx.textAlign = 'center';
-    ctx.fillText('숭실고등학교', pCenter, hY + 0.72 * TILE);
 
     // Subtle ground ambient shadow onto asphalt below 숭실고등학교
     const hsShadow = ctx.createLinearGradient(0, hY + hH, 0, hY + hH + 0.45 * TILE);
@@ -18558,9 +18609,10 @@ class GameEngine {
     ctx.restore();
   }
 
-  drawHilltopAnnexBuilding(bX, bY, bW, bH, TILE, winLit) {
+  drawHilltopAnnexBuilding(bX, bY, bW, bH, TILE, winLit, seasonTheme = null) {
     const ctx = this.ctx;
     ctx.save();
+    const st = seasonTheme || { leafDark: '#14532d', leafMid: '#22c55e', snowRoof: false };
 
     const roofH = 1.15 * TILE; // 숭실고 본관 지붕 라인과 동일 높이 정렬
     const pCenter = bX + bW / 2;
@@ -18615,6 +18667,10 @@ class GameEngine {
     ctx.fillRect(bX - 1, bY + roofH, bW + 2, 4.5);
     ctx.fillStyle = 'rgba(2, 6, 23, 0.26)';
     ctx.fillRect(bX, bY + roofH + 4.5, bW, 5);
+    if (st.snowRoof) {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.fillRect(bX, bY, bW, 5);
+    }
 
     // 3. A-2 Horizontal Navy Spandrel Band linking visually to 숭실고 (#1e3a5f)
     ctx.fillStyle = '#1e3a5f';
@@ -18782,9 +18838,9 @@ class GameEngine {
       ctx.fillRect(cx - pw / 2 - 2, cy - 13, pw + 4, 3);
       for (let i = 0; i < 3; i++) {
         const bx = cx - pw / 3 + (i * pw) / 3;
-        ctx.fillStyle = '#14532d';
+        ctx.fillStyle = st.leafDark;
         ctx.beginPath(); ctx.arc(bx, cy - 15, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#22c55e';
+        ctx.fillStyle = st.leafMid;
         ctx.beginPath(); ctx.arc(bx - 1.5, cy - 17, 5.8, 0, Math.PI * 2); ctx.fill();
       }
     });
@@ -18798,9 +18854,10 @@ class GameEngine {
     ctx.restore();
   }
 
-  drawHilltopMiddle4FEntrance(TILE, winLit) {
+  drawHilltopMiddle4FEntrance(TILE, winLit, seasonTheme = null) {
     const ctx = this.ctx;
     ctx.save();
+    const st = seasonTheme || { leafDark: '#14532d', leafMid: '#22c55e', snowRoof: false };
 
     // 1. Trimmed NE Connector Granite Courtyard (tx 68.8..71.8, ty 3.45..6.45) + North Retaining Wall & Hedge
     const cyX = 68.8 * TILE;
@@ -18826,9 +18883,9 @@ class GameEngine {
     ctx.fillStyle = '#475569';
     ctx.fillRect(cyX + 6, 2.95 * TILE, cyW - 12, 0.42 * TILE);
     for (let hx = cyX + 0.42 * TILE; hx < destX - 0.3 * TILE; hx += 0.68 * TILE) {
-      ctx.fillStyle = '#14532d';
+      ctx.fillStyle = st.leafDark;
       ctx.beginPath(); ctx.arc(hx, 3.12 * TILE, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#22c55e';
+      ctx.fillStyle = st.leafMid;
       ctx.beginPath(); ctx.arc(hx - 1.5, 3.04 * TILE, 6.8, 0, Math.PI * 2); ctx.fill();
     }
     ctx.fillStyle = '#94a3b8';
@@ -19069,12 +19126,17 @@ class GameEngine {
       ctx.fillRect(px - 12, py - 8, 24, 9);
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(px - 13, py - 9, 26, 2.5);
-      ctx.fillStyle = '#14532d';
+      ctx.fillStyle = st.leafDark;
       ctx.beginPath(); ctx.arc(px - 4, py - 11, 6.5, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(px + 4, py - 11, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#22c55e';
+      ctx.fillStyle = st.leafMid;
       ctx.beginPath(); ctx.arc(px, py - 13, 5.5, 0, Math.PI * 2); ctx.fill();
     });
+
+    if (st.snowRoof) {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.fillRect(destX, destY, destW, 5);
+    }
 
     ctx.font = '900 10px "Pretendard", sans-serif';
     ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
@@ -19092,7 +19154,14 @@ class GameEngine {
     const TILE = 32;
     const roadW = 8.5 * TILE;
     const wId = window.CampusWeather && window.CampusWeather.currentWeatherId;
-    const winLit = (wId === 'sunset' || wId === 'meteor' || wId === 'aurora' || wId === 'thunder');
+    const winLit = (wId === 'sunset' || wId === 'starry' || wId === 'meteor' || wId === 'aurora' || wId === 'thunder' || wId === 'snow');
+    const seasonTheme = (wId === 'forsythia')
+      ? { leafDark: '#854d0e', leafMid: '#eab308', leafTop: '#fde047', leafHi: '#fef9c3', lawnTop: '#166534', lawnBot: '#064e3b', snowRoof: false }
+      : (wId === 'autumn')
+        ? { leafDark: '#9a3412', leafMid: '#ea580c', leafTop: '#f59e0b', leafHi: '#fde047', lawnTop: '#3f6212', lawnBot: '#365314', snowRoof: false }
+        : (wId === 'snow')
+          ? { leafDark: '#0f766e', leafMid: '#1e3a5f', leafTop: '#cbd5e1', leafHi: '#f8fafc', lawnTop: '#cbd5e1', lawnBot: '#94a3b8', snowRoof: true }
+          : { leafDark: '#064e3b', leafMid: '#15803d', leafTop: '#22c55e', leafHi: '#4ade80', lawnTop: '#166534', lawnBot: '#064e3b', snowRoof: false };
 
     ctx.save();
 
@@ -19118,7 +19187,7 @@ class GameEngine {
     ctx.fillRect(48.5 * TILE, 0, mapW * TILE - 48.5 * TILE, 6.45 * TILE);
 
     // White Limestone + Navy Trim Campus Annex (A-2, tx 53.0..68.8, ty 0.25..6.4)
-    this.drawHilltopAnnexBuilding(53.0 * TILE, 0.25 * TILE, 15.8 * TILE, 6.15 * TILE, TILE, winLit);
+    this.drawHilltopAnnexBuilding(53.0 * TILE, 0.25 * TILE, 15.8 * TILE, 6.15 * TILE, TILE, winLit, seasonTheme);
 
     // 3. Extended "숭실고 앞길" Campus Road & Scenic Sidewalk (ONE unified seamless road tx 0..71.8!)
     const roadPanelGrad = ctx.createLinearGradient(0, 0, 0, 11.4 * TILE);
@@ -19373,7 +19442,7 @@ class GameEngine {
     this.drawHilltopGraniteBollardBar(7.7 * TILE, 6.05 * TILE, 7.7 * TILE, 6.05 * TILE, 1, '#f59e0b');
 
     // 8. Upgraded 42-Tile 🏫 숭실고등학교 Main Building (tx 10.8..52.8, ty 0.25..6.4)
-    this.drawHilltopHighSchoolBuilding(10.8 * TILE, 0.25 * TILE, 42.0 * TILE, 6.15 * TILE, TILE, winLit);
+    this.drawHilltopHighSchoolBuilding(10.8 * TILE, 0.25 * TILE, 42.0 * TILE, 6.15 * TILE, TILE, winLit, seasonTheme);
 
     // 9. Continuous South Scenic Glass Overlook Railing (tx 8.5..71.8, ty 10.75..11.25)
     const railSpan = 71.8 * TILE - roadW;
@@ -19387,7 +19456,7 @@ class GameEngine {
     }
 
     // 10. NE Courtyard & 숭실중 4층 연결통로 입구 (A-2 별관 통일 화이트 석재 · 네이비 띠)
-    this.drawHilltopMiddle4FEntrance(TILE, winLit);
+    this.drawHilltopMiddle4FEntrance(TILE, winLit, seasonTheme);
 
     // Lower-right landscaped garden bed with 2 vertical campus trees below 4F entrance (tx 71.8..76.0, ty 6.4..11.35)
     {
@@ -19397,9 +19466,8 @@ class GameEngine {
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(gx + 4, gy + 4, gw - 8, gh - 8);
       const turfGrad = ctx.createLinearGradient(0, gy + 7, 0, gy + gh - 7);
-      turfGrad.addColorStop(0, '#166534');
-      turfGrad.addColorStop(0.55, '#14532d');
-      turfGrad.addColorStop(1, '#064e3b');
+      turfGrad.addColorStop(0, seasonTheme.lawnTop);
+      turfGrad.addColorStop(1, seasonTheme.lawnBot);
       ctx.fillStyle = turfGrad;
       ctx.fillRect(gx + 7, gy + 7, gw - 14, gh - 14);
 
@@ -19417,15 +19485,15 @@ class GameEngine {
         ctx.beginPath(); ctx.ellipse(tx, ty + 14, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#78350f';
         ctx.fillRect(tx - 4.5, ty + 2, 9, 13);
-        ctx.fillStyle = '#064e3b';
+        ctx.fillStyle = seasonTheme.leafDark;
         ctx.beginPath(); ctx.arc(tx, ty - 2, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#15803d';
+        ctx.fillStyle = seasonTheme.leafMid;
         [[-10, 1, 15], [10, 1, 15], [-4, -10, 16], [7, -9, 14]].forEach(([dx, dy, r]) => {
           ctx.beginPath(); ctx.arc(tx + dx, ty + dy, r, 0, Math.PI * 2); ctx.fill();
         });
-        ctx.fillStyle = '#22c55e';
+        ctx.fillStyle = seasonTheme.leafTop;
         ctx.beginPath(); ctx.arc(tx - 4, ty - 7, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#4ade80';
+        ctx.fillStyle = seasonTheme.leafHi;
         ctx.beginPath(); ctx.arc(tx - 7, ty - 11, 7, 0, Math.PI * 2); ctx.fill();
       });
     }
@@ -19438,7 +19506,7 @@ class GameEngine {
       ctx.fillRect(71.62 * TILE, py, 8, 5);
     }
 
-    // 11. Scenic Benches & Campus Street Lamps along the continuous sidewalk
+    // 11. Scenic Benches, Overlook Telescope, LED Info Board & Street Lamps
     [14.5 * TILE, 26.0 * TILE, 39.5 * TILE, 55.5 * TILE, 64.5 * TILE].forEach(bx => {
       ctx.fillStyle = '#92400e';
       ctx.fillRect(bx, 10.2 * TILE, 2.0 * TILE, 10);
@@ -19448,7 +19516,7 @@ class GameEngine {
       [20.2 * TILE, 10.6 * TILE],
       [33.5 * TILE, 10.6 * TILE],
       [47.8 * TILE, 10.6 * TILE],
-      [59.0 * TILE, 10.6 * TILE],
+      [58.5 * TILE, 10.6 * TILE],
       [69.5 * TILE, 10.6 * TILE]
     ];
     lamps.forEach(([lx, ly]) => {
@@ -19464,6 +19532,63 @@ class GameEngine {
       ctx.fillStyle = winLit ? '#fde047' : '#fef08a';
       ctx.beginPath(); ctx.arc(lx, ly - 24, 4.2, 0, Math.PI * 2); ctx.fill();
     });
+
+    // Point #2: South Overlook Campus Telescope (tx 60.9, ty 10.25)
+    {
+      const tx = 60.9 * TILE;
+      const ty = 10.25 * TILE;
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 6, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 5, 19, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+      ctx.beginPath(); ctx.ellipse(tx + 2, ty + 6, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(tx - 3, ty - 10, 6, 16);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(tx - 5, ty + 3, 10, 4);
+      ctx.save();
+      ctx.translate(tx, ty - 12);
+      ctx.rotate(0.22);
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath(); ctx.roundRect(-10, -4, 22, 8, 3); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-6, -3, 15, 2.5);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.arc(12, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Point #4: Compact LED Campus Info Board at Courtyard Edge (tx 68.4, ty 5.65)
+    {
+      const lx = 68.4 * TILE;
+      const ly = 5.65 * TILE;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+      ctx.beginPath(); ctx.ellipse(lx, ly + 17, 26, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(lx - 18, ly, 4, 17);
+      ctx.fillRect(lx + 14, ly, 4, 17);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(lx - 26, ly - 24, 52, 26, 4); ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(lx - 26, ly - 24, 52, 26);
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(lx - 22, ly - 20, 44, 18);
+
+      const cwMeta = (window.CampusWeather && typeof window.CampusWeather.getMeta === 'function')
+        ? window.CampusWeather.getMeta()
+        : null;
+      const wTopText = cwMeta ? `${cwMeta.icon || '☀️'} ${(cwMeta.name || '맑음').slice(0, 4)}` : '☀️ 맑음';
+      const pulse = 0.78 + Math.sin(Date.now() / 420) * 0.18;
+      ctx.fillStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
+      ctx.font = '800 7.5px "Pretendard", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(wTopText, lx, ly - 12);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = '800 7px "Pretendard", sans-serif';
+      ctx.fillText('오늘의 영어 ✦', lx, ly - 4.5);
+    }
 
     ctx.restore();
   }

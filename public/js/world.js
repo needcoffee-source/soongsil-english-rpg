@@ -1263,6 +1263,26 @@ const WORLD_DATA = {
         prompt: "숭실중 4층 연결통로 확인",
         dialogTitle: "🔒 숭실중 4층 연결통로",
         dialogBody: "동쪽 전망 도로 끝 위층에 자리한 숭실중학교 4층 연결 통로입니다.\n현재 출입이 제한되어 있습니다."
+      },
+      {
+        id: "hilltop_overlook_telescope",
+        x: 60.9,
+        y: 10.0,
+        icon: "🔭",
+        name: "언덕 전망대 망원경",
+        prompt: "망원경으로 캠퍼스 조망하기",
+        dialogTitle: "🔭 숭실 언덕 전망대 망원경",
+        dialogBody: "맑은 렌즈 너머로 숭실 종합체육관과 푸른 천연잔디 축구장이 한눈에 펼쳐집니다!\n\n“Every hill you climb gives you a wider view.”\n(오르는 언덕마다 더 넓은 시야가 열립니다.)"
+      },
+      {
+        id: "hilltop_led_board",
+        x: 69.0,
+        y: 6.1,
+        icon: "📺",
+        name: "캠퍼스 LED 안내판",
+        prompt: "오늘의 영어 안내판 보기",
+        dialogTitle: "📺 숭실 캠퍼스 LED 안내판",
+        dialogBody: "✨ [오늘의 캠퍼스 영어 한 문장]\n\n“Small actions make a big difference.”\n(작은 실천이 큰 차이를 만듭니다.)\n\n언덕 위 산책로에서 오늘도 활기찬 하루를 보내세요!"
       }
     ]
   },
