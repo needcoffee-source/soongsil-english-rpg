@@ -49,7 +49,8 @@ const WORLD_DATA = {
         { id: "bookshelf_art", type: "bookshelf_art", x: 3, y: 14, name: "🎨 [예술·체육 서가] 명화 도록 & 스포츠 교본", prompt: "서가 둘러보기" },
         { id: "bookshelf_mag", type: "bookshelf_mag", x: 17, y: 10, name: "📰 [정기간행물 서가] 최신 과학 잡지 & 시사 교지", prompt: "잡지 읽기" },
         { id: "bookshelf_comic", type: "bookshelf_comic", x: 17, y: 14, name: "💬 [교양만화 서가] 세계 역사 & 과학 그래픽노블", prompt: "만화책 넘겨보기" },
-        { id: "library_dibut", type: "library_dibut", x: 4, y: 17, name: "📱 도서관 스마트 디벗 단말기 (디지털 학습존)", prompt: "디벗 단말기 확인" }
+        { id: "library_dibut", type: "library_dibut", x: 4, y: 17, name: "📱 도서관 스마트 디벗 단말기 (디지털 학습존)", prompt: "디벗 단말기 확인" },
+        { id: "note_developer_library", type: "dev_note_library", x: 14, y: 16, name: "📜 떨어진 개발자노트 (제3편)", prompt: "개발자노트 3편 읽기" }
       ],
       npcs: [
         {
@@ -74,8 +75,7 @@ const WORLD_DATA = {
       ],
       elevator: { x: 25, y: 3 },
       interactive: [
-        { id: "water_purifier_hallway_3", type: "water_purifier", x: 21, y: 12, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
-        { id: "note_developer_uphill", type: "dev_note_4", x: 2, y: 13, name: "📜 떨어진 개발자노트 (제4편)", prompt: "개발자노트 4편 읽기" }
+        { id: "water_purifier_hallway_3", type: "water_purifier", x: 21, y: 12, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" }
       ],
       npcs: []
     },
@@ -518,7 +518,7 @@ const WORLD_DATA = {
     ],
     interactive: [
       { id: "safe_cafeteria_key", type: "cafeteria_key_safe", x: 17, y: 6, name: "🗝️ 소회의실 비밀 보관함", prompt: "문서 보관함 조사하기" },
-      { id: "note_developer_staff_office", type: "dev_note_3", x: 8, y: 3, name: "📜 떨어진 개발자노트 (제3편)", prompt: "개발자노트 3편 읽기" },
+      { id: "note_developer_staff_office", type: "dev_note_3", x: 8, y: 3, name: "📜 떨어진 개발자노트 (제4편)", prompt: "개발자노트 4편 읽기" },
       { id: "quest_joshua_memo", type: "quest_memo", x: 51, y: 4, name: "📝 Joshua의 영단어 메모", prompt: "단어 메모 회수하기" },
       { id: "quest_okchohan_textbook", type: "quest_okchohan_book", x: 42, y: 8, name: "📘 옥촣한의 사회 탐구 교재", prompt: "사회 교재 회수하기" },
       { id: "desk_developer_juncheol", type: "desk_juncheol", x: 91, y: 15, name: "👑 갓준철의 연구 책상", prompt: "갓준철 선생님 책상" },
@@ -895,7 +895,7 @@ const WORLD_DATA = {
       { id: "gym_broadcast_storage", type: "gym_broadcast_storage", x: 6, y: 6, name: "🎛️ 체육관 방송실", prompt: "체육관 방송실 살펴보기" },
       { id: "gym_equipment_storage", type: "gym_equipment_storage", x: 6, y: 20, name: "📦 창고", prompt: "창고 선반 정돈·살펴보기" },
       { id: "quest_gym_team_vests", type: "quest_gym_team_vests", x: 29, y: 4.5, name: "🦺 땀에 젖은 팀 조끼 다발", prompt: "팀 조끼 다발 회수하기" },
-      { id: "note_developer_gym", type: "dev_note_5", x: 41.5, y: 3.5, name: "📜 떨어진 개발자노트 (제5편)", prompt: "개발자노트 5편 읽기" }
+      { id: "note_developer_gym", type: "dev_note_5", x: 41.5, y: 3.5, name: "📜 떨어진 개발자노트 (제6편)", prompt: "개발자노트 6편 읽기" }
     ]
   },
   classroom_204: { name: "2학년 4반", exitDoor: { x: 15, y: 17 }, blackboard: { x: 15, y: 2, name: "칠판", prompt: "" }, teacherDesk: null, gatherSpots: [], desks: [], npcs: [], interactive: [] },
@@ -1212,6 +1212,14 @@ const WORLD_DATA = {
       y: 30,
       name: "🏀 분실된 수업용 농구공",
       prompt: "분실된 수업용 농구공 회수하기"
+    },
+    devNote4: {
+      id: "note_developer_uphill",
+      type: "dev_note_4",
+      x: 12,
+      y: 9.5,
+      name: "📜 떨어진 개발자노트 (제5편)",
+      prompt: "개발자노트 5편 읽기"
     },
     hilltopLocks: [
       {

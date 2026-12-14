@@ -130,6 +130,7 @@ const requiredSaveFlags = [
   'hasReadDevNote3',
   'hasReadDevNote4',
   'hasReadDevNote5',
+  'hasReadDevNoteLibrary',
   'hasOpenedTimeCapsule',
   'timeCapsuleRewardClaimed',
   'openedSecretHistoryChest'
@@ -144,5 +145,5 @@ console.log(' - Mirror reward logic: 20 Gold, 20 EXP verified.');
 console.log(' - Lost Box reward logic: 50 Gold, 30 EXP, 2 Orange Potions, 2 Red Potions verified.');
 console.log(' - School Bus Easter Egg: Bus Horn, 50G, 50 EXP, Orange/Green Potions, 1-time verified.');
 console.log(' - EV Charger Easter Egg: Electric Shock Zap, 100G, 100 EXP, Courage Potion, 1-time verified.');
-console.log(' - All 16 one-time flags persisted in saveProgress() & localStorage verified.');
+console.log(' - All 17 one-time flags persisted in saveProgress() & localStorage verified.');
 console.log('\n🎉 ALL EASTER EGG SPECS VERIFIED SUCCESSFULLY!');

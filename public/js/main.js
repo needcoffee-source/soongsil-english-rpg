@@ -596,6 +596,7 @@ class MainApp {
       hasReadDevNote3: false,
       hasReadDevNote4: false,
       hasReadDevNote5: false,
+      hasReadDevNoteLibrary: false,
       hasClearedDragonRaid: false,
       hasClearedCerberusRaid: false,
       hasClearedClass704: false,
@@ -2022,6 +2023,8 @@ class MainApp {
       this.handleDevNoteInteraction();
     } else if (target.type === 'dev_note_2') {
       this.handleDevNote2Interaction();
+    } else if (target.type === 'dev_note_library') {
+      this.handleDevNoteLibraryInteraction();
     } else if (target.type === 'dev_note_3') {
       this.handleDevNote3Interaction();
     } else if (target.type === 'dev_note_4') {
@@ -5189,7 +5192,7 @@ class MainApp {
       `4대 전시관 완벽 답사, 가장 존경하는 선생님 응원 메시지, 그리고 봉인 제물(사명석 1개, 역사의 정수 5개)이 모두 갖추어졌습니다!\n\n` +
       `비밀의 문을 열기 위해 숭실의 숭고한 교훈 문구를 입력하세요:\n\n` +
       `⚠️ [주의] 결계 해제 시 사명석 1개와 역사의 정수 5개가 제단에 바쳐집니다.\n` +
-      `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 확인해 보세요!`;
+      `💡 힌트: 복도 중앙이나 교실 칠판 상단에 걸린 숭실의 교훈 액자를 확인해 보세요!`;
     const inputPw = (window.RPGDialog && typeof window.RPGDialog.prompt === 'function')
       ? await window.RPGDialog.prompt('✨ 숭실역사관 비밀의 방 결계 해제 의식', doorPromptText, '🗝️', { placeholder: '숭실 교훈 문구를 입력하세요', confirmText: '결계 해제', cancelText: '취소' })
       : prompt(`✨ [숭실역사관 비밀의 방 결계 해제 의식]\n\n${doorPromptText}`);
@@ -5203,7 +5206,7 @@ class MainApp {
       this.showAlertDialog(
         `❌ [결계 봉인 해제 실패]\n\n` +
         `입력하신 교훈 문구가 일치하지 않습니다.\n\n` +
-        `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 다시 확인해 보세요!`
+        `💡 힌트: 복도 중앙이나 교실 칠판 상단에 걸린 숭실의 교훈 액자를 다시 확인해 보세요!`
       );
       return;
     }
@@ -5942,6 +5945,7 @@ class MainApp {
           this.playerData.hasReadDevNote3 = !!(saved.hasReadDevNote3 || (studentId && localStorage.getItem('soongsil_dev_note_3_' + studentId) === 'true'));
           this.playerData.hasReadDevNote4 = !!(saved.hasReadDevNote4 || (studentId && localStorage.getItem('soongsil_dev_note_4_' + studentId) === 'true'));
           this.playerData.hasReadDevNote5 = !!(saved.hasReadDevNote5 || (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true'));
+          this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
           this.playerData.timeCapsuleUnlocked = !!(saved.timeCapsuleUnlocked || this.playerData.hasOpenedTimeCapsule);
           this.playerData.timeCapsuleRewardClaimed = !!(saved.timeCapsuleRewardClaimed || (studentId && localStorage.getItem('soongsil_time_capsule_claimed_' + studentId) === 'true'));
@@ -6034,6 +6038,7 @@ class MainApp {
           this.playerData.hasReadDevNote3 = (studentId && localStorage.getItem('soongsil_dev_note_3_' + studentId) === 'true');
           this.playerData.hasReadDevNote4 = (studentId && localStorage.getItem('soongsil_dev_note_4_' + studentId) === 'true');
           this.playerData.hasReadDevNote5 = (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true');
+          this.playerData.hasReadDevNoteLibrary = (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true');
           this.playerData.hasOpenedTimeCapsule = (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true');
           this.playerData.timeCapsuleUnlocked = this.playerData.hasOpenedTimeCapsule;
           this.playerData.timeCapsuleRewardClaimed = (studentId && localStorage.getItem('soongsil_time_capsule_claimed_' + studentId) === 'true');
@@ -12285,6 +12290,7 @@ class MainApp {
       hasReadDevNote3: !!this.playerData.hasReadDevNote3,
       hasReadDevNote4: !!this.playerData.hasReadDevNote4,
       hasReadDevNote5: !!this.playerData.hasReadDevNote5,
+      hasReadDevNoteLibrary: !!this.playerData.hasReadDevNoteLibrary,
       hasOpenedTimeCapsule: !!this.playerData.hasOpenedTimeCapsule,
       timeCapsuleUnlocked: !!this.playerData.timeCapsuleUnlocked,
       timeCapsuleRewardClaimed: !!this.playerData.timeCapsuleRewardClaimed,
@@ -12330,7 +12336,7 @@ class MainApp {
       data.isAccessory2Unlocked, data.hasReceivedSoongsilGift, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
-      data.hasReadDevNote5, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed,
+      data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed,
       (data.timeCapsuleClues || []).join(','), data.virtuePhysiqueDone, data.virtueMannerDone, data.virtueWisdomDone,
       data.virtueWisdomLibrary, data.virtueWisdomMuseum, data.virtuesQuestCompleted, data.hasClearedFirstBoss,
       data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedClass704, data.hasCafeteriaKey,
@@ -12486,6 +12492,7 @@ class MainApp {
       localStorage.removeItem('soongsil_dev_note_3_' + studentId);
       localStorage.removeItem('soongsil_dev_note_4_' + studentId);
       localStorage.removeItem('soongsil_dev_note_5_' + studentId);
+      localStorage.removeItem('soongsil_dev_note_library_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_opened_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_claimed_' + studentId);
       localStorage.removeItem('soongsil_first_boss_cleared_' + studentId);
@@ -13818,7 +13825,60 @@ class MainApp {
     }
   }
 
-  // 📜 교무실 탕비실 떨어진 개발자노트 (제3편)
+  // 📜 2층 도서관 떨어진 개발자노트 (제3편)
+  handleDevNoteLibraryInteraction() {
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const noteKey = 'soongsil_dev_note_library_' + studentId;
+    let alreadyRead = !!(this.playerData && this.playerData.hasReadDevNoteLibrary);
+    try {
+      if (!alreadyRead && studentId && localStorage.getItem(noteKey) === 'true') {
+        alreadyRead = true;
+      }
+    } catch (e) {}
+
+    if (window.AudioManager && window.AudioManager.playSelect) {
+      window.AudioManager.playSelect();
+    }
+
+    const noteStory =
+      "📜 [떨어진 개발자노트 — 제3편: 조용한 도서관의 책장 넘기는 소리]\n\n" +
+      "\"스테인드글라스 창문 너머로 따뜻한 햇살이 스며드는 2층 도서관.\n" +
+      "쉬는 시간과 방과 후, 조용히 책장을 넘기며 낯선 영어 문장 하나를 끝내 읽어내던\n" +
+      "여러분의 진지한 눈빛을 볼 때마다 선생님은 큰 감동을 받곤 했습니다.\n\n" +
+      "처음에는 길고 어렵게만 느껴지던 글귀들도 하루에 한 줄씩 소리 내어 읽다 보면,\n" +
+      "어느새 머리가 아닌 마음으로 문장의 뜻이 자연스럽게 다가오는 순간이 찾아옵니다.\n\n" +
+      "오늘 여러분이 도서관에서 만나는 작은 단어와 이야기 한 편이,\n" +
+      "더 넓은 세상을 향해 나아가는 튼튼하고 다정한 디딤돌이 되기를 응원합니다.\n\n" +
+      "— 스테인드글라스 햇살 아래 책장을 넘기며, 개발자 갓준철 올림 📚✨—\"";
+
+    if (!alreadyRead) {
+      if (this.playerData) this.playerData.hasReadDevNoteLibrary = true;
+      try {
+        localStorage.setItem(noteKey, 'true');
+      } catch (e) {}
+
+      this.addGold(80);
+      this.addExp(80);
+      this.saveProgress();
+
+      if (window.AudioManager && window.AudioManager.playFanfare) {
+        window.AudioManager.playFanfare();
+      }
+
+      this.showAlertDialog(
+        noteStory + "\n\n" +
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
+        "🎁 [보상 획득!]\n" +
+        "• 갓준철 선생님의 따뜻한 응원의 메시지가 마음에 와닿습니다!\n" +
+        "• 🪙 골드 +80G 획득!\n" +
+        "• 🌟 경험치 +80 EXP 획득!"
+      );
+    } else {
+      this.showAlertDialog(noteStory);
+    }
+  }
+
+  // 📜 교무실 소회의실 떨어진 개발자노트 (제4편, 구 제3편)
   handleDevNote3Interaction() {
     const studentId = (this.playerData && this.playerData.studentId) || 'default';
     const noteKey = 'soongsil_dev_note_3_' + studentId;
@@ -13834,7 +13894,7 @@ class MainApp {
     }
 
     const noteStory =
-      "📜 [떨어진 개발자노트 — 제3편: 소회의실의 따뜻한 아침 온기]\n\n" +
+      "📜 [떨어진 개발자노트 — 제4편: 소회의실의 따뜻한 아침 온기]\n\n" +
       "\"이른 아침 고요한 교무실 소회의실. 은은하게 퍼지는 커피 향기 속에\n" +
       "선생님들이 아이들을 맞이하기 위해 분주히 수업을 준비하던 모습이 떠오릅니다.\n\n" +
       "단어 암기와 문법 공부가 지루했던 아이들이 게임 속에서 활짝 웃으며 뛰놀 수 있도록,\n" +
@@ -13848,8 +13908,8 @@ class MainApp {
         localStorage.setItem(noteKey, 'true');
       } catch (e) {}
 
-      this.addGold(50);
-      this.addExp(50);
+      this.addGold(100);
+      this.addExp(100);
       this.saveProgress();
 
       if (window.AudioManager && window.AudioManager.playFanfare) {
@@ -13861,8 +13921,8 @@ class MainApp {
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
         "• 갓준철 선생님의 따스한 커피 한 잔 같은 온기가 전해집니다!\n" +
-        "• 🪙 골드 +50G 획득!\n" +
-        "• 🌟 경험치 +50 EXP 획득!"
+        "• 🪙 골드 +100G 획득!\n" +
+        "• 🌟 경험치 +100 EXP 획득!"
       );
     } else {
       this.showAlertDialog(noteStory);
@@ -14066,7 +14126,7 @@ class MainApp {
     modal.classList.remove('hidden');
   }
 
-  // 📜 3층 복도 떨어진 개발자노트 (제4편)
+  // 📜 언덕 위 등교 언덕길 정상 떨어진 개발자노트 (제5편, 구 제4편)
   handleDevNote4Interaction() {
     const studentId = (this.playerData && this.playerData.studentId) || 'default';
     const noteKey = 'soongsil_dev_note_4_' + studentId;
@@ -14082,7 +14142,7 @@ class MainApp {
     }
 
     const noteStory =
-      "📜 [떨어진 개발자노트 — 제4편: 헐떡이는 숨소리와 전설의 등교 언덕길]\n\n" +
+      "📜 [떨어진 개발자노트 — 제5편: 헐떡이는 숨소리와 전설의 등교 언덕길]\n\n" +
       "\"매일 아침 숭실 정문 급경사 언덕길을 올려다보며,\n" +
       "가방을 질끈 메고 전력으로 질주하던 우리 학생들의 거친 숨소리가 떠오릅니다.\n\n" +
       "8시 20분, 종소리가 울리고 온 힘을 다해 몸을 날리던 그 순간의 심장 박동!\n" +
@@ -14098,8 +14158,8 @@ class MainApp {
         localStorage.setItem(noteKey, 'true');
       } catch (e) {}
 
-      this.addGold(50);
-      this.addExp(50);
+      this.addGold(130);
+      this.addExp(150);
       this.saveProgress();
 
       if (window.AudioManager && window.AudioManager.playFanfare) {
@@ -14111,15 +14171,15 @@ class MainApp {
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
         "• 갓준철 선생님의 따뜻한 응원의 메시지가 마음에 와닿습니다!\n" +
-        "• 🪙 골드 +50G 획득!\n" +
-        "• 🌟 경험치 +50 EXP 획득!"
+        "• 🪙 골드 +130G 획득!\n" +
+        "• 🌟 경험치 +150 EXP 획득!"
       );
     } else {
       this.showAlertDialog(noteStory);
     }
   }
 
-  // 📜 체육관 실내 농구장 관람석 우측 떨어진 개발자노트 (제5편)
+  // 📜 체육관 실내 농구장 관람석 우측 떨어진 개발자노트 (제6편, 구 제5편)
   handleDevNote5Interaction() {
     const studentId = (this.playerData && this.playerData.studentId) || 'default';
     const noteKey = 'soongsil_dev_note_5_' + studentId;
@@ -14135,7 +14195,7 @@ class MainApp {
     }
 
     const noteStory =
-      "📜 [떨어진 개발자노트 — 제5편: 코트 위의 땀방울과 뜨거운 함성]\n\n" +
+      "📜 [떨어진 개발자노트 — 제6편: 코트 위의 땀방울과 뜨거운 함성]\n\n" +
       "\"체육관 마룻바닥을 울리는 농구공의 경쾌한 바운스 소리와 운동화 마찰음,\n" +
       "그리고 관람석이 떠나가라 친구의 이름을 외치던 너희들의 뜨거운 함성이 귓가에 맴돈다.\n\n" +
       "경기에 이겨서 다 함께 부둥켜안고 기뻐하던 순간도,\n" +
@@ -14151,8 +14211,8 @@ class MainApp {
         localStorage.setItem(noteKey, 'true');
       } catch (e) {}
 
-      this.addGold(50);
-      this.addExp(50);
+      this.addGold(180);
+      this.addExp(200);
       this.saveProgress();
 
       if (window.AudioManager && window.AudioManager.playFanfare) {
@@ -14164,8 +14224,8 @@ class MainApp {
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
         "• 갓준철 선생님의 뜨거운 응원 메시지가 가슴을 뛰게 합니다!\n" +
-        "• 🪙 골드 +50G 획득!\n" +
-        "• 🌟 경험치 +50 EXP 획득!"
+        "• 🪙 골드 +180G 획득!\n" +
+        "• 🌟 경험치 +200 EXP 획득!"
       );
     } else {
       this.showAlertDialog(noteStory);
@@ -14703,8 +14763,8 @@ class MainApp {
         localStorage.setItem(noteKey, 'true');
       } catch (e) {}
 
-      this.addGold(50);
-      this.addExp(50);
+      this.addGold(60);
+      this.addExp(60);
       this.saveProgress();
 
       if (window.AudioManager && window.AudioManager.playFanfare) {
@@ -14716,8 +14776,8 @@ class MainApp {
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
         "• 갓준철 선생님의 따뜻한 응원이 가슴을 뭉클하게 채웁니다!\n" +
-        "• 🪙 골드 +50G 획득!\n" +
-        "• 🌟 경험치 +50 EXP 획득!"
+        "• 🪙 골드 +60G 획득!\n" +
+        "• 🌟 경험치 +60 EXP 획득!"
       );
     } else {
       this.showAlertDialog(noteStory);

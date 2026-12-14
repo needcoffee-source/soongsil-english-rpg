@@ -53,9 +53,9 @@ async function runTests() {
   assert(engineJs.includes('if (!npc.noNameplate)'), 'engine.js must skip nameplate rendering when npc.noNameplate is true');
 
   const f3DevNote4 = (WD.floors[3].interactive || []).find(i => i.type === 'dev_note_4');
-  assert(f3DevNote4 && f3DevNote4.x === 2 && f3DevNote4.y === 13, 'dev_note_4 must be in floors[3].interactive at (2, 13)');
-  assert(!WD.playground_gym.devNote4, 'playground_gym.devNote4 must be removed');
-  assert(engineJs.includes("obj.type === 'dev_note_4'"), 'engine.js renderHallway must draw dev_note_4');
+  assert(!f3DevNote4, 'dev_note_4 must be removed from floors[3].interactive');
+  assert(WD.playground_gym.devNote4 && WD.playground_gym.devNote4.x === 12 && WD.playground_gym.devNote4.y === 9.5, 'playground_gym.devNote4 must be at hilltop crest (12, 9.5)');
+  assert(engineJs.includes('gymData.devNote4'), 'engine.js renderGymPlaza must draw and interact with devNote4');
 
   const gymKeyObj = (WD.classroom_staff_office.interactive || []).find(i => i.type === 'quest_gym_key');
   assert(gymKeyObj && gymKeyObj.x === 73 && gymKeyObj.y === 15.5, 'quest_gym_key must be placed on Staff Office Seat 20 (x:73)');

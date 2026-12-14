@@ -706,11 +706,11 @@ class GameEngine {
         }
         if (tileY <= 2 || tileY >= curMapHeight - 2) return true;
 
-        // 소회의실 (tx: 7..28, ty: 3..10) 출입 통제: 10레벨 이상 모범 학생만 출입 가능
+        // 소회의실 (tx: 7..28, ty: 3..10) 출입 통제: 8레벨 이상 학생부터 출입 가능 (내부 비밀 보관함은 Lv.10+ 별도 제한 유지)
         if (tileX >= 7 && tileX <= 28 && tileY >= 3 && tileY <= 10) {
           const pLevel = (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.level) || (this.player && this.player.level) || 1;
           const isTeacher = (this.player && this.player.isTeacher) || (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.isTeacher);
-          if (!isTeacher && pLevel < 10) {
+          if (!isTeacher && pLevel < 8) {
             const currentTileY = Math.floor(this.player.y / 32);
             const currentTileX = Math.floor(this.player.x / 32);
             const isCurrentlyInside = (currentTileX >= 7 && currentTileX <= 28 && currentTileY >= 3 && currentTileY <= 10);
@@ -718,7 +718,7 @@ class GameEngine {
               if (!this._lastMeetingRoomNotice || Date.now() - this._lastMeetingRoomNotice > 2500) {
                 this._lastMeetingRoomNotice = Date.now();
                 if (window.MainApp && typeof window.MainApp.showToast === 'function') {
-                  window.MainApp.showToast(`🚫 [소회의실 출입 제한] 10레벨 이상부터 출입할 수 있습니다! (현재: Lv.${pLevel} / 필요: Lv.10)`, 'warning');
+                  window.MainApp.showToast(`🚫 [소회의실 출입 제한] 8레벨 이상부터 출입할 수 있습니다! (현재: Lv.${pLevel} / 필요: Lv.8)`, 'warning');
                 }
               }
               return true;
@@ -1350,6 +1350,18 @@ class GameEngine {
               };
               minDist = lDist;
             }
+          }
+        }
+        if (gymData.devNote4) {
+          const dn4Dist = Math.hypot((gymData.devNote4.x + 0.5) * 32 - this.player.x, (gymData.devNote4.y + 0.5) * 32 - this.player.y);
+          if (dn4Dist < 68 && dn4Dist < minDist) {
+            closest = {
+              type: 'dev_note_4',
+              data: gymData.devNote4,
+              name: gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)',
+              prompt: gymData.devNote4.prompt || '개발자노트 5편 읽기'
+            };
+            minDist = dn4Dist;
           }
         }
         // 1. Exit gate back to playground
@@ -2293,6 +2305,17 @@ class GameEngine {
                 };
               }
             }
+          }
+        }
+        if (gymData.devNote4 && Math.hypot((gymData.devNote4.x + 0.5) * 32 - x, (gymData.devNote4.y + 0.5) * 32 - y) < 56) {
+          const pDist = Math.hypot((gymData.devNote4.x + 0.5) * 32 - this.player.x, (gymData.devNote4.y + 0.5) * 32 - this.player.y);
+          if (pDist < 140) {
+            return {
+              type: 'dev_note_4',
+              data: gymData.devNote4,
+              name: gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)',
+              prompt: gymData.devNote4.prompt || '개발자노트 5편 읽기'
+            };
           }
         }
         if (gymData.exitGate && Math.hypot(gymData.exitGate.x * 32 - x, gymData.exitGate.y * 32 - y) < 56) {
@@ -6824,7 +6847,7 @@ class GameEngine {
         } else if (obj.type === 'plant_zone') {
           this.drawHighResHallwayPlant(obj.x * 32, obj.y * 32, obj.subType || 'monstera', this.getPlantStage(), this.plantWaterCount);
         } else if (obj.type === 'dev_note' || obj.type === 'dev_note_2' || obj.type === 'dev_note_4') {
-          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || (obj.type === 'dev_note_4' ? '📜 떨어진 개발자노트 (제4편)' : (obj.type === 'dev_note_2' ? '📜 떨어진 개발자노트 (제2편)' : '📜 떨어진 개발자노트 (제1편)')));
+          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || (obj.type === 'dev_note_4' ? '📜 떨어진 개발자노트 (제5편)' : (obj.type === 'dev_note_2' ? '📜 떨어진 개발자노트 (제2편)' : '📜 떨어진 개발자노트 (제1편)')));
         } else if (obj.type === 'dibut_repair_box' || obj.type === 'diba_repair_box') {
           this.drawHighResDibutCabinet(obj.x * 32, obj.y * 32);
         } else if (obj.type === 'recycle_bin') {
@@ -12098,6 +12121,12 @@ class GameEngine {
     this.drawLibraryArmchair(16 * 32, 12 * 32);
     this.drawLibraryArmchair(16 * 32, 16 * 32);
 
+    // 11-B. Fallen Developer Note #3 on open south-east parquet (tx: 14, ty: 16)
+    const libDevNote = WORLD_DATA.floors[2] && (WORLD_DATA.floors[2].interactive || []).find(o => o.type === 'dev_note_library');
+    if (libDevNote) {
+      this.drawHighResDevNote(libDevNote.x * 32, libDevNote.y * 32, libDevNote.name || '📜 떨어진 개발자노트 (제3편)');
+    }
+
     // 12. Greenhouse Planters (만개목 at tx: 18, ty: 18)
     this.drawHighResHallwayPlant(1 * 32, 4 * 32, 'monstera', 3, 5);
     this.drawHighResHallwayPlant(18 * 32, 18 * 32 - 16, 'areca', 3, 5);
@@ -15947,7 +15976,7 @@ class GameEngine {
     if (cr && cr.interactive) {
       for (const obj of cr.interactive) {
         if (obj.type === 'dev_note_3') {
-          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || '📜 떨어진 개발자노트 (제3편)');
+          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || '📜 떨어진 개발자노트 (제4편)');
         } else if (obj.type === 'quest_memo') {
           this.drawStaffOfficeQuestMemo(obj.x * 32, obj.y * 32);
         } else if (obj.type === 'quest_okchohan_book') {
@@ -18152,6 +18181,11 @@ class GameEngine {
 
     // 6. Upper Hilltop Campus Expansion (tx: 0..76, ty: 0..14 — Approved v15, ZERO callouts & ZERO hilltop floating labels!)
     this.renderHilltopExtension(mapW, mapH, yOffTiles);
+
+    // 7. Hilltop Uphill Crest Developer Note #5 (legacy devNote4 key)
+    if (gymData && gymData.devNote4) {
+      this.drawHighResDevNote(gymData.devNote4.x * 32, gymData.devNote4.y * 32, gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)');
+    }
   }
 
   // Hilltop expansion renderer methods are modularized in public/js/hilltop_renderer.js
@@ -20702,7 +20736,7 @@ class GameEngine {
     if (cr && cr.interactive) {
       for (const obj of cr.interactive) {
         if (obj.type === 'dev_note_5') {
-          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || '📜 떨어진 개발자노트 (제5편)');
+          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || '📜 떨어진 개발자노트 (제6편)');
         }
       }
     }

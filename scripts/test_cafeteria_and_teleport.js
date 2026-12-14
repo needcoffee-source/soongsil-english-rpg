@@ -112,23 +112,23 @@ console.log('✔ [2/5] Engine warpToRoom defensive safeguard maps playground_* t
 engine.player.room = 'room_staff_office';
 engine.player.x = 23 * 32;
 engine.player.y = 12 * 32; // outside meeting room (y >= 11)
-engine.player.level = 8; // Level < 10
+engine.player.level = 7; // Level < 8
 
 // Attempt to step into meeting room (tx: 23, ty: 9)
 const blockedForLowLevel = engine.checkCollision(23 * 32, 9 * 32);
-assert.strictEqual(blockedForLowLevel, true, 'checkCollision should block Level 5 student from entering meeting room');
+assert.strictEqual(blockedForLowLevel, true, 'checkCollision should block Level 7 student from entering meeting room');
 
-// Level 10 student stepping into meeting room
-engine.player.level = 10;
+// Level 8 student stepping into meeting room
+engine.player.level = 8;
 const openForHighLevel = engine.checkCollision(23 * 32, 9 * 32);
-assert.strictEqual(openForHighLevel, false, 'checkCollision should allow Level 10 student to enter meeting room doorway');
+assert.strictEqual(openForHighLevel, false, 'checkCollision should allow Level 8 student to enter meeting room doorway');
 
 // Teacher stepping into meeting room even if level 1
 engine.player.level = 1;
 engine.player.isTeacher = true;
 const openForTeacher = engine.checkCollision(23 * 32, 9 * 32);
 assert.strictEqual(openForTeacher, false, 'checkCollision should allow teacher to enter meeting room');
-console.log('✔ [3/5] Engine meeting room access control verified (Lv < 10 blocked, Lv >= 10 & Teacher allowed)');
+console.log('✔ [3/5] Engine meeting room access control verified (Lv < 8 blocked, Lv >= 8 & Teacher allowed)');
 
 // 3. Load other required scripts then main.js
 const files = [
