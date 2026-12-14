@@ -307,8 +307,13 @@ class NetworkManager {
     });
 
     this.socket.on('player_kicked', ({ message }) => {
-      alert(`⛔ ${message || '선생님에 의해 서버에서 강퇴되었습니다.'}`);
-      window.location.reload();
+      const kickMsg = `⛔ ${message || '선생님에 의해 서버에서 강퇴되었습니다.'}`;
+      if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') {
+        window.RPGDialog.showAlert(kickMsg, () => window.location.reload());
+      } else {
+        alert(kickMsg);
+        window.location.reload();
+      }
     });
 
     this.socket.on('teacher_student_list', (list) => {
@@ -596,7 +601,12 @@ class NetworkManager {
 
     // 1:1 Trade (Disabled)
     this.socket.on('trade_requested', ({ requesterId, requesterName }) => {
-      alert(`[알림] '${requesterName}' 학생이 교환을 시도했으나 현재 학생 간 교환은 비활성화 상태입니다.`);
+      const msg = `[알림] '${requesterName}' 학생이 교환을 시도했으나 현재 학생 간 교환은 비활성화 상태입니다.`;
+      if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') {
+        window.RPGDialog.showAlert(msg);
+      } else {
+        alert(msg);
+      }
     });
 
     this.socket.on('trade_started', ({ partnerId, partnerName }) => {
@@ -619,7 +629,12 @@ class NetworkManager {
     });
 
     this.socket.on('trade_complete', ({ newGold }) => {
-      alert('🎉 1:1 친구 교환이 성공적으로 완료되었습니다!');
+      const msg = '🎉 1:1 친구 교환이 성공적으로 완료되었습니다!';
+      if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') {
+        window.RPGDialog.showAlert(msg);
+      } else {
+        alert(msg);
+      }
       if (window.MainApp && newGold !== undefined) {
         window.MainApp.setGold(newGold);
       }

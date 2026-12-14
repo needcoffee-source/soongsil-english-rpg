@@ -576,7 +576,7 @@ app.post('/api/admin/questions', requireTeacherHttp, (req, res) => {
     questionData.id = `q_custom_${Date.now()}`;
     questions.push(questionData);
 
-    fs.writeFileSync(targetPath, JSON.stringify(questions, null, 2), 'utf8');
+    writeJsonAtomicSync(targetPath, questions);
     gradeQuestionsCache[grade] = questions;
     return res.json({ success: true, question: questionData });
   } catch (err) {
@@ -596,6 +596,13 @@ const ROSTER_FILE = path.join(DATA_DIR, 'student_roster.json');
 const SHEETS_CONFIG_FILE = path.join(DATA_DIR, 'google_sheets_config.json');
 const DAILY_CHAMPIONS_FILE = path.join(DATA_DIR, 'daily_chat_champions.json');
 const DEFAULT_SPREADSHEET_ID = '1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4';
+
+function writeJsonAtomicSync(filePath, dataObj) {
+  const payload = JSON.stringify(dataObj !== undefined ? dataObj : {}, null, 2);
+  const tmpPath = `${filePath}.tmp.${process.pid}`;
+  fs.writeFileSync(tmpPath, payload, 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
 
 let googleSheetsConfig = {
   spreadsheetId: DEFAULT_SPREADSHEET_ID,
@@ -619,13 +626,13 @@ if (fs.existsSync(SHEETS_CONFIG_FILE)) {
   }
 } else {
   try {
-    fs.writeFileSync(SHEETS_CONFIG_FILE, JSON.stringify(googleSheetsConfig, null, 2), 'utf8');
+    writeJsonAtomicSync(SHEETS_CONFIG_FILE, googleSheetsConfig);
   } catch (e) {}
 }
 
 function saveGoogleSheetsConfig() {
   try {
-    fs.writeFileSync(SHEETS_CONFIG_FILE, JSON.stringify(googleSheetsConfig, null, 2), 'utf8');
+    writeJsonAtomicSync(SHEETS_CONFIG_FILE, googleSheetsConfig);
   } catch (e) {
     console.error('[Google Sheets Config Save Error]', e);
   }
@@ -964,7 +971,7 @@ function getStudentRoster() {
 
 function saveStudentRoster(rosterMap) {
   try {
-    fs.writeFileSync(ROSTER_FILE, JSON.stringify(rosterMap || {}, null, 2), 'utf8');
+    writeJsonAtomicSync(ROSTER_FILE, rosterMap || {});
   } catch (e) {
     console.error('[Roster Save Error]', e);
   }
@@ -997,7 +1004,7 @@ function getPublicServerGatePayload() {
 
 function saveServerGateState() {
   try {
-    fs.writeFileSync(SERVER_STATE_FILE, JSON.stringify(serverGateState, null, 2), 'utf8');
+    writeJsonAtomicSync(SERVER_STATE_FILE, serverGateState);
   } catch (e) {
     console.error('[Server State Save Error]', e);
   }
@@ -1115,12 +1122,11 @@ function getStudentsProgress() {
 }
 
 let progressWriteSeq = 0;
+let dailyChampionsDirty = false;
+let dailyChampionsWriteSeq = 0;
 
 function writeProgressFileAtomicSync(dataObj) {
-  const payload = JSON.stringify(dataObj || {}, null, 2);
-  const tmpPath = `${PROGRESS_FILE}.tmp.${process.pid}`;
-  fs.writeFileSync(tmpPath, payload, 'utf8');
-  fs.renameSync(tmpPath, PROGRESS_FILE);
+  writeJsonAtomicSync(PROGRESS_FILE, dataObj || {});
 }
 
 function saveStudentsProgress(allData, immediate = false) {
@@ -1176,9 +1182,25 @@ function flushProgressOnExit() {
   if (plantWaterDirty) {
     savePlantProgress(true);
   }
+  if (dailyChampionsDirty && typeof saveDailyChatChampions === 'function') {
+    saveDailyChatChampions(true);
+  }
 }
 process.on('SIGINT', () => { flushProgressOnExit(); process.exit(0); });
 process.on('SIGTERM', () => { flushProgressOnExit(); process.exit(0); });
+process.on('unhandledRejection', (reason) => {
+  const ts = new Date().toISOString();
+  console.error(`[${ts}] [UnhandledRejection]`, reason && reason.stack ? reason.stack : reason);
+});
+process.on('uncaughtException', (err) => {
+  const ts = new Date().toISOString();
+  console.error(`[${ts}] [UncaughtException]`, err && err.stack ? err.stack : err);
+  try {
+    flushProgressOnExit();
+  } catch (flushErr) {
+    console.error(`[${ts}] [UncaughtException Flush Error]`, flushErr);
+  }
+});
 
 function getDeletedStudents() {
   try {
@@ -1191,7 +1213,7 @@ function getDeletedStudents() {
 
 function saveDeletedStudents(data) {
   try {
-    fs.writeFileSync(DELETED_FILE, JSON.stringify(data, null, 2), 'utf8');
+    writeJsonAtomicSync(DELETED_FILE, data || {});
   } catch (e) {
     console.error('[Deleted Save Error]', e);
   }
@@ -2932,12 +2954,12 @@ const ALL_GAME_ITEMS = {
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
   'item_yosunyu_usb': { name: '요션유의 알고리즘 USB', icon: '💾', meta: { type: 'quest', isQuestItem: true, effect: '정보 요션유 선생님의 파이썬 코딩과 알고리즘 강의 자료가 담긴 고속 USB' } },
   'item_career_guidebook': { name: '진로 적성 검사 안내서', icon: '📘', meta: { type: 'quest', isQuestItem: true, effect: '진로 귐즨숑 선생님의 진로 적성 검사 안내서' } },
-  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', meta: { type: 'equipment', slot: 'accessory', isQuestItem: true, stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치(EXP) +10% 증가 (매각 불가)' } },
+  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', meta: { type: 'equipment', slot: 'accessory', isQuestItem: true, stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치 +10% 증가 (매각 불가)' } },
   'item_tiny_exp_potion': { name: '초소형 경험치 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치(EXP) +50 상승' } },
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
-  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '짝수 정각 비밀 보물상자에서 10% 확률로 획득하는 신비한 마력 조각 · 추후 비밀 교환소에서 특수 아이템 교환 예정' } }
+  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } }
 };
 
 function computeStudentCombatStats(record = {}) {
@@ -3162,15 +3184,41 @@ function loadDailyChatChampions() {
   }
 }
 
-function saveDailyChatChampions() {
+function saveDailyChatChampions(immediate = false) {
   if (LOCAL_TEACHER_ONLY) return;
-  try {
-    const tmpPath = `${DAILY_CHAMPIONS_FILE}.tmp.${process.pid}`;
-    fs.writeFileSync(tmpPath, JSON.stringify(dailyChatChampions, null, 2), 'utf8');
-    fs.renameSync(tmpPath, DAILY_CHAMPIONS_FILE);
-  } catch (e) {
-    console.error('[DailyChampions] Save error:', e && e.message ? e.message : e);
+  const mySeq = ++dailyChampionsWriteSeq;
+  dailyChampionsDirty = true;
+  if (immediate) {
+    try {
+      writeJsonAtomicSync(DAILY_CHAMPIONS_FILE, dailyChatChampions);
+      dailyChampionsDirty = false;
+    } catch (e) {
+      console.error('[DailyChampions] Sync save error:', e && e.message ? e.message : e);
+    }
+    return;
   }
+  const payload = JSON.stringify(dailyChatChampions, null, 2);
+  const tmpPath = `${DAILY_CHAMPIONS_FILE}.async.${mySeq}.tmp`;
+  fs.writeFile(tmpPath, payload, 'utf8', (writeErr) => {
+    if (writeErr) {
+      console.error('[DailyChampions] Async write error:', writeErr && writeErr.message ? writeErr.message : writeErr);
+      return;
+    }
+    if (mySeq !== dailyChampionsWriteSeq) {
+      fs.unlink(tmpPath, () => {});
+      return;
+    }
+    fs.rename(tmpPath, DAILY_CHAMPIONS_FILE, (renameErr) => {
+      if (renameErr) {
+        console.error('[DailyChampions] Async rename error:', renameErr && renameErr.message ? renameErr.message : renameErr);
+        fs.unlink(tmpPath, () => {});
+        return;
+      }
+      if (mySeq === dailyChampionsWriteSeq) {
+        dailyChampionsDirty = false;
+      }
+    });
+  });
 }
 
 function buildAcidRainLeaderboardPayload(requesterStudentId = '') {
@@ -3643,7 +3691,7 @@ const SERVER_QUEST_DEFINITIONS = {
     cleanupItems: ['item_career_guidebook'],
     rewards: [
       { type: 'exp', amount: 150 },
-      { type: 'item', itemKey: 'item_courage_potion', itemName: '용기 포션', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' } }
+      { type: 'item', itemKey: 'item_courage_potion', itemName: '용기의 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' } }
     ]
   },
   'quest_library_missing_books': {

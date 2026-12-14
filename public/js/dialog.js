@@ -714,6 +714,10 @@ class RPGDialogManager {
     this.show(parsed.speaker, parsed.body, parsed.avatar, callback);
   }
 
+  showAlert(rawMessage, onClose = null) {
+    return this.showFromAlert(rawMessage, onClose);
+  }
+
   confirmFromAlert(msg, onConfirm, onCancel, confirmText = '확인', cancelText = '취소') {
     const parsed = this.parseAlertMessage(msg);
     this.confirm(parsed.speaker, parsed.body, parsed.avatar, onConfirm, onCancel, confirmText, cancelText);

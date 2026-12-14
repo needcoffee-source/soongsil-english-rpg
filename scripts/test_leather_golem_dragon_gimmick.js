@@ -172,38 +172,42 @@ MockApp.prototype.recalcCombatStats = function() {};
 MockApp.prototype.updateBossRaidUI = function() {};
 MockApp.prototype.updateBossRaidTimerOnly = function() {};
 MockApp.prototype.loadNextBossQuestion = function() {};
+MockApp.prototype.startBossTimerLoop = function() {};
+MockApp.prototype.getActiveRaidConfig = function() { return this.activeRaidConfig || global.window.BOSS_CONFIG; };
 MockApp.prototype.modalBossRaid = { classList: { remove: () => {}, add: () => {}, contains: () => false } };
-MockApp.prototype.openBossRaid = new Function('bossData', raidLogicMatch[1]);
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+MockApp.prototype.openBossRaid = new AsyncFunction('bossData', raidLogicMatch[1]);
 
+(async () => {
 // Test 5A: Without weakness scroll -> confirm is NOT called, Golem HP is 2,000, banner hidden, no extra guidance
 const mockNormal = new MockApp();
 let confirmCallCount = 0;
 global.confirm = () => { confirmCallCount++; return true; };
 global.window.BOSS_CONFIG = { active: false, mode: 'solo' };
-mockNormal.openBossRaid(cr702.boss);
+await mockNormal.openBossRaid(cr702.boss);
 if (mockNormal.bossTimerInterval) clearInterval(mockNormal.bossTimerInterval);
 assert.strictEqual(confirmCallCount, 0, "confirm popup must NOT be shown when player has no scroll");
-assert.strictEqual(global.window.BOSS_CONFIG.maxHp, 2000, "Without scroll, Golem maxHp must remain 2000");
+assert.strictEqual(mockNormal.activeRaidConfig.maxHp, 2000, "Without scroll, Golem maxHp must remain 2000");
 assert.strictEqual(mockNormal.bossState.maxHp, 2000, "Without scroll, bossState.maxHp must remain 2000");
-assert.strictEqual(global.window.BOSS_CONFIG.isWeakened, false, "Without scroll, isWeakened must be false");
+assert.strictEqual(mockNormal.activeRaidConfig.isWeakened, false, "Without scroll, isWeakened must be false");
 assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].style.display, 'none', "Banner must be hidden without scroll");
 assert(!mockDomElements['raid-battle-log'].innerHTML.includes('골렘 연화 비책 발동'), "Battle log must not contain gimmick text");
 console.log('  [PASS] 5A: Without scroll, HP remains 2000 without popup, banner hidden, extra guidance omitted.');
 
-// Test 5B: WITH weakness scroll -> confirm is called, if user confirms (true) -> HP 1000 (50% cut), banner lights up!
+// Test 5B: WITH weakness scroll -> confirm is called, if user confirms (true) -> HP 200, banner lights up!
 const mockScrollConfirm = new MockApp();
 mockScrollConfirm.playerData.inventory['item_golem_weakness_scroll'] = 1;
 confirmCallCount = 0;
 let confirmMessage = '';
 global.confirm = (msg) => { confirmCallCount++; confirmMessage = msg; return true; };
 global.window.BOSS_CONFIG = { active: false, mode: 'solo' };
-mockScrollConfirm.openBossRaid(cr702.boss);
+await mockScrollConfirm.openBossRaid(cr702.boss);
 if (mockScrollConfirm.bossTimerInterval) clearInterval(mockScrollConfirm.bossTimerInterval);
 assert.strictEqual(confirmCallCount, 1, "confirm popup MUST be called when player has scroll");
 assert(confirmMessage.includes("사용하시겠습니까"), "confirm message must ask if player wants to use the scroll");
-assert.strictEqual(global.window.BOSS_CONFIG.maxHp, 200, "WITH scroll confirmed, Golem maxHp must be 200");
+assert.strictEqual(mockScrollConfirm.activeRaidConfig.maxHp, 200, "WITH scroll confirmed, Golem maxHp must be 200");
 assert.strictEqual(mockScrollConfirm.bossState.maxHp, 200, "WITH scroll confirmed, bossState.maxHp must be 200");
-assert.strictEqual(global.window.BOSS_CONFIG.isWeakened, true, "WITH scroll confirmed, isWeakened must be true");
+assert.strictEqual(mockScrollConfirm.activeRaidConfig.isWeakened, true, "WITH scroll confirmed, isWeakened must be true");
 assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].style.display, 'block', "Banner must light up (display: block)");
 assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].innerText, '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!');
 console.log('  [PASS] 5B: WITH scroll confirmed, HP reduced to 200 / DEF 5 and top alert banner lights up immediately!');
@@ -214,12 +218,12 @@ mockScrollCancel.playerData.inventory['item_golem_weakness_scroll'] = 1;
 confirmCallCount = 0;
 global.confirm = (msg) => { confirmCallCount++; return false; };
 global.window.BOSS_CONFIG = { active: false, mode: 'solo' };
-mockScrollCancel.openBossRaid(cr702.boss);
+await mockScrollCancel.openBossRaid(cr702.boss);
 if (mockScrollCancel.bossTimerInterval) clearInterval(mockScrollCancel.bossTimerInterval);
 assert.strictEqual(confirmCallCount, 1, "confirm popup must be called when player has scroll");
-assert.strictEqual(global.window.BOSS_CONFIG.maxHp, 2000, "If user cancels, Golem maxHp must stay 2000");
+assert.strictEqual(mockScrollCancel.activeRaidConfig.maxHp, 2000, "If user cancels, Golem maxHp must stay 2000");
 assert.strictEqual(mockScrollCancel.bossState.maxHp, 2000, "If user cancels, bossState.maxHp must stay 2000");
-assert.strictEqual(global.window.BOSS_CONFIG.isWeakened, false, "If user cancels, isWeakened must be false");
+assert.strictEqual(mockScrollCancel.activeRaidConfig.isWeakened, false, "If user cancels, isWeakened must be false");
 assert.strictEqual(mockDomElements['raid-weakness-alert-banner'].style.display, 'none', "If user cancels, banner must be hidden");
 console.log('  [PASS] 5C: If user cancels confirm popup, HP stays 2000 and banner is hidden.');
 
@@ -227,11 +231,12 @@ console.log('  [PASS] 5C: If user cancels confirm popup, HP stays 2000 and banne
 const mockDragon = new MockApp();
 mockDragon.engine.player.room = 'playground';
 global.window.BOSS_CONFIG = { active: false, mode: 'solo' };
-mockDragon.openBossRaid(pg.boss);
+await mockDragon.openBossRaid(pg.boss);
 if (mockDragon.bossTimerInterval) clearInterval(mockDragon.bossTimerInterval);
-assert.strictEqual(global.window.BOSS_CONFIG.name, '🐲 고대 청동 드래곤', "Dragon raid name must match");
-assert.strictEqual(global.window.BOSS_CONFIG.maxHp, 5000, "Dragon maxHp must be 5000");
+assert.strictEqual(mockDragon.activeRaidConfig.name, '🐲 고대 청동 드래곤', "Dragon raid name must match");
+assert.strictEqual(mockDragon.activeRaidConfig.maxHp, 5000, "Dragon maxHp must be 5000");
 console.log('  [PASS] 5D: Bronze Dragon on soccer field is challengeable in solo mode.');
+})().then(() => {
 
 // 6. Verifying index.html banner structure
 console.log('\n6. Verifying index.html raid-weakness-alert-banner...');
@@ -249,3 +254,7 @@ console.log('\n======================================================');
 console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (Confirmed Gimmick Logic Verified)');
 console.log('======================================================');
 process.exit(0);
+}).catch(err => {
+  console.error(err);
+  process.exit(1);
+});

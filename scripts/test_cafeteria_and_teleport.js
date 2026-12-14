@@ -88,6 +88,7 @@ console.log('✔ [1/5] WORLD_DATA interactive safe verified at (17, 6) in 소회
 
 // 2. Load engine.js
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../public/js/engine.js'), 'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../public/js/hilltop_renderer.js'), 'utf8'));
 assert(global.GameEngine, 'GameEngine must be defined');
 
 const canvas = document.getElementById('game-canvas');
@@ -194,7 +195,7 @@ assert.strictEqual(engine.player.room, 'hallway', 'Floor 3 teleport must warp to
 assert.strictEqual(engine.player.floor, 3, 'Floor 3 teleport must set floor to 3');
 assert.strictEqual(engine.player.x, 25 * 32, 'Floor 3 x coordinate must be 25 * 32 (elevator in 30-tile hallway)');
 assert.strictEqual(engine.player.y, 6 * 32, 'Floor 3 y coordinate must be 6 * 32');
-assert(engine.player.roomName.includes('보건실 & Wee클래스'), 'Floor 3 roomName must include 보건실 & Wee클래스');
+assert(engine.player.roomName.includes('3층 복도'), 'Floor 3 roomName must include 3층 복도');
 
 console.log('✔ [4/5] Teleport Scroll destinations verified (basketball, futsal, soccer, floor 3 hallway)');
 
@@ -310,12 +311,13 @@ app.playerData.isFallen = false;
 
 // Mock DOM elements for battle modal
 document.getElementById('battle-monster-title');
-const badgeEl = { innerText: '', style: {} };
-const headerEl = { style: {} };
-const cardEl = { style: {} };
-const logEl = { innerHTML: '' };
-const qEl = { innerText: '' };
-const optEl = { innerHTML: '', appendChild: () => {} };
+const noopClassList = { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false };
+const badgeEl = { innerText: '', style: {}, classList: noopClassList };
+const headerEl = { style: {}, classList: noopClassList };
+const cardEl = { style: {}, classList: noopClassList };
+const logEl = { innerHTML: '', style: {}, classList: noopClassList };
+const qEl = { innerText: '', style: {}, classList: noopClassList };
+const optEl = { innerHTML: '', appendChild: () => {}, classList: noopClassList };
 
 const origGetElementById = document.getElementById;
 document.getElementById = (id) => {

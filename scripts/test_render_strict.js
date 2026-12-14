@@ -49,6 +49,8 @@ const worldJs = fs.readFileSync('public/js/world.js', 'utf8');
 eval(worldJs.replace('const WORLD_DATA', 'global.WORLD_DATA'));
 const engineJs = fs.readFileSync('public/js/engine.js', 'utf8');
 eval(engineJs.replace('class GameEngine', 'global.GameEngine = class GameEngine'));
+const hilltopJs = fs.readFileSync('public/js/hilltop_renderer.js', 'utf8');
+eval(hilltopJs);
 
 const canvas = { width: 1200, height: 800, getContext: () => makeCtx(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 800 }), addEventListener: () => {} };
 const engine = new GameEngine(canvas);

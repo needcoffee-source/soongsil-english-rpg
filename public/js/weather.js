@@ -516,16 +516,22 @@
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        alert('🔒 교사 인증이 필요합니다. 교사로 로그인한 뒤 다시 시도하세요.');
+        const msg = '🔒 교사 인증이 필요합니다. 교사로 로그인한 뒤 다시 시도하세요.';
+        if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') window.RPGDialog.showAlert(msg);
+        else alert(msg);
         return;
       }
       if (!res.ok || !data || !data.success) {
-        alert((data && data.error) || '날씨 변경에 실패했습니다.');
+        const msg = (data && data.error) || '날씨 변경에 실패했습니다.';
+        if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') window.RPGDialog.showAlert(msg);
+        else alert(msg);
         return;
       }
       if (data.weather) applyServerState(data.weather, true);
     } catch (e) {
-      alert('서버 통신 오류로 날씨를 변경하지 못했습니다.');
+      const msg = '서버 통신 오류로 날씨를 변경하지 못했습니다.';
+      if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') window.RPGDialog.showAlert(msg);
+      else alert(msg);
     }
   }
 

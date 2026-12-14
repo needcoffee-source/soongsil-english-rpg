@@ -1276,7 +1276,7 @@ const WORLD_DATA = {
       },
       {
         id: "hilltop_led_board",
-        x: 69.0,
+        x: 70.1,
         y: 6.1,
         icon: "📺",
         name: "캠퍼스 LED 안내판",

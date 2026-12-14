@@ -187,7 +187,8 @@ test('5. openBossRaid in 1-2반 starts 1:1 Solo Leather Golem raid even when coo
   const raidLogicMatch = mainSrc.match(/openBossRaid\(bossData\)\s*\{([\s\S]*?)\n  \}/);
   assert(raidLogicMatch, 'openBossRaid must exist in main.js');
 
-  const fn = new Function('bossData', raidLogicMatch[1]);
+  const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+  const fn = new AsyncFunction('bossData', raidLogicMatch[1]);
 
   const mockApp = {
     recalcCombatStats: () => {},
@@ -195,6 +196,9 @@ test('5. openBossRaid in 1-2반 starts 1:1 Solo Leather Golem raid even when coo
     playerData: { atk: 10, inventory: {} },
     hasItem: () => false,
     bossState: {},
+    activeRaidConfig: null,
+    getActiveRaidConfig: function() { return this.activeRaidConfig || window.BOSS_CONFIG; },
+    startBossTimerLoop: () => {},
     modalBossRaid: { classList: { remove: () => {}, contains: () => false } },
     updateBossRaidUI: () => {},
     loadNextBossQuestion: () => {},
@@ -210,13 +214,14 @@ test('5. openBossRaid in 1-2반 starts 1:1 Solo Leather Golem raid even when coo
     mode: 'coop'
   };
 
-  fn.call(mockApp, { id: 'boss_leather_golem' });
+  const p = fn.call(mockApp, { id: 'boss_leather_golem' });
   if (mockApp.bossTimerInterval) clearInterval(mockApp.bossTimerInterval);
 
-  assert.strictEqual(window.BOSS_CONFIG.name, '🪵 가죽 골렘', 'BOSS_CONFIG name must be 🪵 가죽 골렘');
-  assert.strictEqual(window.BOSS_CONFIG.mode, 'solo', 'Must be solo mode');
-  assert.strictEqual(window.BOSS_CONFIG.maxHp, 2000, 'MaxHp must be 2000');
-  assert.strictEqual(window.BOSS_CONFIG.currentHp, 2000, 'CurrentHp must be 2000');
+  assert.strictEqual(mockApp.activeRaidConfig.name, '🪵 가죽 골렘', 'activeRaidConfig name must be 🪵 가죽 골렘');
+  assert.strictEqual(mockApp.activeRaidConfig.mode, 'solo', 'Must be solo mode');
+  assert.strictEqual(mockApp.activeRaidConfig.maxHp, 2000, 'MaxHp must be 2000');
+  assert.strictEqual(mockApp.activeRaidConfig.currentHp, 2000, 'CurrentHp must be 2000');
+  assert.strictEqual(window.BOSS_CONFIG.name, '🐲 고대 청동 드래곤', 'Global coop dragon raid config must stay unpolluted');
   assert.strictEqual(document.getElementById('boss-name-label').innerText, '🪵 가죽 골렘');
 });
 

@@ -127,7 +127,7 @@ test('Reward item stats adjusted: atk: 3, def: 3 (no hp), sell price 0 (매각 �
 
   // Check EXP +10% booster
   assert(mainCode.includes("hasVintageArmband"), 'main.js must implement hasVintageArmband in addExp');
-  assert(mainCode.includes("모든 획득 경험치(EXP) +10% 증가"), 'effect description must state EXP +10% booster');
+  assert(mainCode.includes("모든 획득 경험치 +10% 증가") || mainCode.includes("모든 획득 경험치(EXP) +10% 증가"), 'effect description must state EXP +10% booster');
 
   // Check sell price is 0
   assert(mainCode.includes("'equip_vintage_armband': 0"), 'sell price must be 0 (매각 불가)');

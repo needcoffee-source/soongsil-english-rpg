@@ -77,9 +77,11 @@ const sandbox = {
 const worldCode = fs.readFileSync('public/js/world.js', 'utf8');
 vm.runInNewContext(worldCode, sandbox);
 
-// Load engine.js
+// Load engine.js + hilltop_renderer.js
 const engineCode = fs.readFileSync('public/js/engine.js', 'utf8');
 vm.runInNewContext(engineCode + '\nglobalThis.GameEngine = GameEngine;\nwindow.GameEngine = GameEngine;', sandbox);
+const hilltopCode = fs.readFileSync('public/js/hilltop_renderer.js', 'utf8');
+vm.runInNewContext(hilltopCode, sandbox);
 
 const engine = new (sandbox.window.GameEngine || sandbox.GameEngine)(mockCanvas);
 

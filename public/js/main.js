@@ -684,6 +684,19 @@ class MainApp {
     if (typeof onClose === 'function') onClose();
   }
 
+  showAlertDialog(rawMessage, onClose = null) {
+    if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') {
+      window.RPGDialog.showAlert(rawMessage, onClose);
+      return;
+    }
+    if (window.RPGDialog && typeof window.RPGDialog.showFromAlert === 'function') {
+      window.RPGDialog.showFromAlert(rawMessage, onClose);
+      return;
+    }
+    alert(rawMessage);
+    if (typeof onClose === 'function') onClose();
+  }
+
   confirmGameDialog(title, message, icon = '❓', confirmText = '확인', cancelText = '취소') {
     return new Promise((resolve) => {
       if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
@@ -1706,7 +1719,7 @@ class MainApp {
       if (playerLv < 10 && !this.playerData.isTeacher) {
         this.showGameDialog(
           '숭실 체육관 구역 입장 제한',
-          `"🏛️ 숭실 체육관 및 주차장 구역은 Lv.10 이상부터 입장할 수 있습니다!\n(Lv.10: 야외 배움터 지킴이 · 업힐러쉬 가능 / Lv.12+: 체육관 실내 농구장)\n\n• 현재 레벨: Lv.${playerLv}\n• 필요 레벨: Lv.10 이상"`,
+          `"🏛️ 숭실 체육관 및 주차장 구역은 Lv.10 이상부터 입장할 수 있습니다!\n\n• 현재 레벨: Lv.${playerLv}\n• 필요 레벨: Lv.10 이상"`,
           '🔒'
         );
         return;
@@ -2513,7 +2526,7 @@ class MainApp {
           '나중에 하기'
         );
       } else {
-        alert(msg);
+        this.showAlertDialog(msg);
       }
       return;
     }
@@ -2555,7 +2568,7 @@ class MainApp {
           '잠시 쉬었다가 하기'
         );
       } else {
-        alert(completeMsg);
+        this.showAlertDialog(completeMsg);
       }
       return;
     }
@@ -2579,7 +2592,7 @@ class MainApp {
           '나중에 하기'
         );
       } else {
-        alert(offerMsg);
+        this.showAlertDialog(offerMsg);
       }
       return;
     }
@@ -2652,7 +2665,7 @@ class MainApp {
           '나중에 하기'
         );
       } else {
-        alert(mysteryOffer);
+        this.showAlertDialog(mysteryOffer);
       }
       return;
     }
@@ -2730,7 +2743,7 @@ class MainApp {
         '물러서기'
       );
     } else {
-      alert(challengeMsg);
+      this.showAlertDialog(challengeMsg);
     }
   }
 
@@ -2784,7 +2797,7 @@ class MainApp {
         '물러서기'
       );
     } else {
-      alert(challengeMsg);
+      this.showAlertDialog(challengeMsg);
     }
   }
 
@@ -3120,7 +3133,7 @@ class MainApp {
           '나중에 하기'
         );
       } else {
-        alert(offerMsg);
+        this.showAlertDialog(offerMsg);
       }
       return;
     }
@@ -3476,7 +3489,7 @@ class MainApp {
     if (dialog) {
       dialog.show('🌈 감정 날씨판', response, '🌈');
     } else {
-      alert(response);
+      this.showAlertDialog(response);
     }
   }
 
@@ -3749,7 +3762,7 @@ class MainApp {
           const curClues = this.playerData.careerClues || [];
           const curSolved = curClues.slice(0, 6).filter(Boolean).length;
           if (curSolved < 6) {
-            alert(`🔒 아직 6개의 직업 단서를 모두 찾지 못했습니다! (현재 발견: ${curSolved} / 6개)\n방 안의 가구들을 조사하여 부족한 단서를 먼저 모아오세요!`);
+            this.showAlertDialog(`🔒 아직 6개의 직업 단서를 모두 찾지 못했습니다! (현재 발견: ${curSolved} / 6개)\n방 안의 가구들을 조사하여 부족한 단서를 먼저 모아오세요!`);
             return;
           }
 
@@ -3764,7 +3777,7 @@ class MainApp {
             }
             setTimeout(() => this.openCareerJobSelectModal(), 300);
           } else {
-            alert('🔒 비밀번호가 일치하지 않습니다!\n방 안에서 찾은 6가지 직업 단서(Doctor, Researcher, Engineer, Artist, Mentor, Scientist)의 첫 글자를 조합해보세요!');
+            this.showAlertDialog('🔒 비밀번호가 일치하지 않습니다!\n방 안에서 찾은 6가지 직업 단서(Doctor, Researcher, Engineer, Artist, Mentor, Scientist)의 첫 글자를 조합해보세요!');
           }
         });
 
@@ -3901,7 +3914,7 @@ class MainApp {
         job.icon
       );
     } else {
-      alert(`🎉 축하합니다! [${job.name}] 직업에 전직하고 패시브 스킬 [${job.skillName}]을 습득했습니다!`);
+      this.showAlertDialog(`🎉 축하합니다! [${job.name}] 직업에 전직하고 패시브 스킬 [${job.skillName}]을 습득했습니다!`);
     }
   }
 
@@ -3920,7 +3933,7 @@ class MainApp {
           '🥁'
         );
       } else {
-        alert(`🥁 [후니후니 선생님]\n\n"와우! 넌 이미 20문제를 모두 마스터했단다! 언제든 드럼 세트를 치러 놀러오렴!"`);
+        this.showAlertDialog(`🥁 [후니후니 선생님]\n\n"와우! 넌 이미 20문제를 모두 마스터했단다! 언제든 드럼 세트를 치러 놀러오렴!"`);
       }
       return;
     }
@@ -4025,7 +4038,7 @@ class MainApp {
             '🥁'
           );
         } else {
-          alert(`🥁 [후니후니 선생님]\n\n"축하한다! [${titleName}] 호칭과 [${icon} ${itemName} 10개]를 획득했단다!"`);
+          this.showAlertDialog(`🥁 [후니후니 선생님]\n\n"축하한다! [${titleName}] 호칭과 [${icon} ${itemName} 10개]를 획득했단다!"`);
         }
       };
 
@@ -4079,7 +4092,7 @@ class MainApp {
         `"💪 '어떤 어려운 영어 문제나 보스 레이드도 두렵지 않아!' 거울 속 나에게 당당하게 파이팅을 외칩니다."`
       ];
       const randomMsg = mirrorPhrases[Math.floor(Math.random() * mirrorPhrases.length)];
-      alert(`🪞 [복도 전신 거울]\n\n${randomMsg}`);
+      this.showAlertDialog(`🪞 [복도 전신 거울]\n\n${randomMsg}`);
       return;
     }
 
@@ -4097,7 +4110,7 @@ class MainApp {
       window.AudioManager.playFanfare();
     }
 
-    alert(
+    this.showAlertDialog(
       `🪞 [복도 전신 거울 - 용모 단정 체크!]\n\n` +
       `"거울 속에 비친 단정하고 늠름한 숭실중 1학년 학생의 모습!\n` +
       `카라를 바로잡고 옷매무새를 가다듬으니 자신감이 샘솟습니다! ✨"\n\n` +
@@ -4110,7 +4123,7 @@ class MainApp {
 
   // 📦 운동장 비밀 분실물 상자 (최초 1회 50골드, 30경험치, 주홍물약 2개, 빨간물약 2개)
   handleClubBoardInteraction() {
-    alert("🎸 [숭실 동아리 홍보 게시판]\n\n\"2026학년도 1학년 동아리 신입 부원 대모집!\"\n\n🥁 [스쿨 밴드부 '소리마루']\n• 드럼, 전자기타, 베이스, 보컬 등 열정 가득한 1학년 대환영!\n\n⚽ [축구 & 풋살 동아리]\n• 점심시간 지상 운동장을 함께 누빌 미래의 숭실 에이스 모집!\n\n💻 [코딩 & 영어 RPG 개발부]\n• 게임 속 버그를 잡고 숭실 월드를 함께 만들어갈 모험가 환영!\n\n🎨 [웹툰 & 일러스트 창작부]\n• 나만의 개성 넘치는 캐릭터와 숭실 만화를 그릴 부원 모집!");
+    this.showAlertDialog("🎸 [숭실 동아리 홍보 게시판]\n\n\"2026학년도 1학년 동아리 신입 부원 대모집!\"\n\n🥁 [스쿨 밴드부 '소리마루']\n• 드럼, 전자기타, 베이스, 보컬 등 열정 가득한 1학년 대환영!\n\n⚽ [축구 & 풋살 동아리]\n• 점심시간 지상 운동장을 함께 누빌 미래의 숭실 에이스 모집!\n\n💻 [코딩 & 영어 RPG 개발부]\n• 게임 속 버그를 잡고 숭실 월드를 함께 만들어갈 모험가 환영!\n\n🎨 [웹툰 & 일러스트 창작부]\n• 나만의 개성 넘치는 캐릭터와 숭실 만화를 그릴 부원 모집!");
   }
 
   async handlePlantZoneInteraction(target) {
@@ -4190,11 +4203,11 @@ class MainApp {
 
     // Check Milestone Celebrations
     if (prevCount < 100 && newCount >= 100) {
-      alert("🎉 [식물존 1단계 성장 달성! (1/3)]\n\n모두가 정성껏 물을 준 덕분에 식물이 [🌿 1단계 무럭무럭 식물]로 자라났습니다! 🌱✨");
+      this.showAlertDialog("🎉 [식물존 1단계 성장 달성! (1/3)]\n\n모두가 정성껏 물을 준 덕분에 식물이 [🌿 1단계 무럭무럭 식물]로 자라났습니다! 🌱✨");
     } else if (prevCount < 1000 && newCount >= 1000) {
-      alert("🎉 [식물존 2단계 성장 달성! (2/3)]\n\n식물이 거대하고 울창한 [🌳 2단계 거대 생명수]로 크게 성장했습니다! 🌲✨");
+      this.showAlertDialog("🎉 [식물존 2단계 성장 달성! (2/3)]\n\n식물이 거대하고 울창한 [🌳 2단계 거대 생명수]로 크게 성장했습니다! 🌲✨");
     } else if (prevCount < 3000 && newCount >= 3000) {
-      alert("🌟 [식물존 최종 3단계 만개 달성! (3/3)]\n\n식물이 황금빛 꽃을 활짝 피운 [🌸 3단계 숭실 생명의 만개목]으로 최종 진화했습니다! 🌸✨");
+      this.showAlertDialog("🌟 [식물존 최종 3단계 만개 달성! (3/3)]\n\n식물이 황금빛 꽃을 활짝 피운 [🌸 3단계 숭실 생명의 만개목]으로 최종 진화했습니다! 🌸✨");
     } else {
       const nextG = this.engine ? this.engine.getNextPlantWaterGoal() : { target: 100 };
       const targetText = nextG.max ? "만개 완료!" : nextG.target + "회";
@@ -4227,7 +4240,7 @@ class MainApp {
         });
       }
     } else {
-      alert(`🚪 [${room.name}]\n\n"${msg}"`);
+      this.showAlertDialog(`🚪 [${room.name}]\n\n"${msg}"`);
     }
   }
 
@@ -4238,7 +4251,7 @@ class MainApp {
 
     if (alreadyOpened) {
       if (window.AudioManager) window.AudioManager.playSelect();
-      alert(
+      this.showAlertDialog(
         `📦 [낡은 철제 분실물 상자]\n\n` +
         `"상자 안은 비어 있지만, 뚜껑 안쪽에 새겨진 선배의 따뜻한 글귀가 은은하게 남아있습니다.\n\n` +
         `'포기하지 않고 끝까지 달리는 자에게 승리의 영광이 있으리라! 🏃‍♂️'"`
@@ -4262,7 +4275,7 @@ class MainApp {
       window.AudioManager.playFanfare();
     }
 
-    alert(
+    this.showAlertDialog(
       `📦 [스탠드 구석 비밀 분실물 상자 발견!]\n\n` +
       `"관람석 스탠드 구석, 덤불 사이에 조심스레 숨겨져 있던 낡은 철제 분실물 상자의 자물쇠를 풀었습니다!\n` +
       `안에는 누군가 남겨둔 따뜻한 응원의 손편지와 비상 물품들이 가지런히 놓여 있습니다."\n\n` +
@@ -4634,7 +4647,7 @@ class MainApp {
           '🚗'
         );
       } else {
-        alert('🚗 [교직원 럭셔리 세단]\n\n"삑-삑- 🎵 스마트키 인식 완료!\n오늘도 안전운전 하십시오, 선생님!"');
+        this.showAlertDialog('🚗 [교직원 럭셔리 세단]\n\n"삑-삑- 🎵 스마트키 인식 완료!\n오늘도 안전운전 하십시오, 선생님!"');
       }
       return;
     }
@@ -4663,7 +4676,7 @@ class MainApp {
         '🚨'
       );
     } else {
-      alert(`🚨 [보안 경보 발동!]\n\n"감히 선생님의 차에 손을 대다니!!"\n1초간 마비되며 HP가 ${damageDealt} 감소했습니다!`);
+      this.showAlertDialog(`🚨 [보안 경보 발동!]\n\n"감히 선생님의 차에 손을 대다니!!"\n1초간 마비되며 HP가 ${damageDealt} 감소했습니다!`);
     }
   }
 
@@ -4689,7 +4702,7 @@ class MainApp {
           '🚌'
         );
       } else {
-        alert(`🚌 [숭실 축구부 버스]\n\n"🚨 빵! 빵~~!!"\n\n"하하! 우리 숭실 학생이구나! 오늘도 안전하게 학교생활 잘하렴~!"`);
+        this.showAlertDialog(`🚌 [숭실 축구부 버스]\n\n"🚨 빵! 빵~~!!"\n\n"하하! 우리 숭실 학생이구나! 오늘도 안전하게 학교생활 잘하렴~!"`);
       }
       return;
     }
@@ -4713,7 +4726,7 @@ class MainApp {
         '🚌'
       );
     } else {
-      alert(`🚌 [숭실 축구부 버스 비상문 보상 획득!]\n\n"🚨 빵! 빵~~!!"\n\n축구부 버스 기사님이 달달한 믹스커피(물약들)와 50G, 50 EXP를 선물해주셨습니다!`);
+      this.showAlertDialog(`🚌 [숭실 축구부 버스 비상문 보상 획득!]\n\n"🚨 빵! 빵~~!!"\n\n축구부 버스 기사님이 달달한 믹스커피(물약들)와 50G, 50 EXP를 선물해주셨습니다!`);
     }
   }
 
@@ -4739,12 +4752,12 @@ class MainApp {
           '⚡'
         );
       } else {
-        alert(`⚡ [초급속 충전기]\n\n"찌릿! ⚡⚡"\n\n손끝에서 파란 정전기 스파크가 파지직 튀었습니다!`);
+        this.showAlertDialog(`⚡ [초급속 충전기]\n\n"찌릿! ⚡⚡"\n\n손끝에서 파란 정전기 스파크가 파지직 튀었습니다!`);
       }
       return;
     }
 
-    // 최초 1회 보상: 100 Gold, 100 EXP, 용기 포션 1개
+    // 최초 1회 보상: 100 Gold, 100 EXP, 용기의 물약 1개
     this.playerData.hasShockedEVCharger = true;
     try {
       localStorage.setItem(evKey, 'true');
@@ -4752,17 +4765,17 @@ class MainApp {
 
     this.addGold(100);
     this.addExp(100);
-    this.addItem('item_courage_potion', '용기 포션', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' });
+    this.addItem('item_courage_potion', '용기의 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' });
     this.saveProgress(true);
 
     if (window.RPGDialog) {
       window.RPGDialog.show(
         '⚡ 100kW DC 초급속 충전기',
-        `충전 건 손잡이에 손을 대자마자 강력한 고압 정전기가 온몸으로 흘렀습니다!\n\n"⚡⚡ 지지직!! 파지직~~!!" ⚡⚡\n머리카락이 쭈뼛 곤두서고 손가락 끝에서 푸른 번개 스파크가 튀었습니다!\n\n[⚠️ 겨울철 초급속 충전소 안전 주의]\n"100kW 초급속 충전 중에는 고전압 유도 전류로 정전기가 튈 수 있습니다!"\n\n...하지만 온몸에 짜릿한 전율이 감돌며 온몸의 마나와 용기가 가득 차올랐습니다!\n\n🎁 [보상 획득!]\n• 🪙 골드 +100G & 🌟 경험치 +100 EXP\n• 🧪 용기 포션 x1 (1분간 공격력 +5)`,
+        `충전 건 손잡이에 손을 대자마자 강력한 고압 정전기가 온몸으로 흘렀습니다!\n\n"⚡⚡ 지지직!! 파지직~~!!" ⚡⚡\n머리카락이 쭈뼛 곤두서고 손가락 끝에서 푸른 번개 스파크가 튀었습니다!\n\n[⚠️ 겨울철 초급속 충전소 안전 주의]\n"100kW 초급속 충전 중에는 고전압 유도 전류로 정전기가 튈 수 있습니다!"\n\n...하지만 온몸에 짜릿한 전율이 감돌며 온몸의 마나와 용기가 가득 차올랐습니다!\n\n🎁 [보상 획득!]\n• 🪙 골드 +100G & 🌟 경험치 +100 EXP\n• 🧪 용기의 물약 x1 (1분간 공격력 +5)`,
         '⚡'
       );
     } else {
-      alert(`⚡ [전기차 충전소 보상 획득!]\n\n"⚡⚡ 지지직!! 파지직~~!!" ⚡⚡\n\n짜릿한 정전기 감전과 함께 100G, 100 EXP, 용기 포션을 획득했습니다!`);
+      this.showAlertDialog(`⚡ [전기차 충전소 보상 획득!]\n\n"⚡⚡ 지지직!! 파지직~~!!" ⚡⚡\n\n짜릿한 정전기 감전과 함께 100G, 100 EXP, 용기의 물약을 획득했습니다!`);
     }
   }
 
@@ -4961,7 +4974,7 @@ class MainApp {
 
     // 1. 1차 관문 보스(가죽 골렘) 토벌 여부 검사 (운동장이나 복도 어디서든)
     if (!this.isElevatorUnlocked()) {
-      alert(
+      this.showAlertDialog(
         '⚠️ [엘리베이터 점검 중]\n\n"현재 중앙 엘리베이터는 [점검 중]이라 탑승할 수 없습니다!\n\n1학년 2반 교실로 들어가 1차 관문 보스 [👾 가죽 골렘]을 먼저 토벌하고 [🪪 엘리베이터 작동권]을 획득해야 엘리베이터를 가동할 수 있습니다!"'
       );
       return;
@@ -4990,7 +5003,7 @@ class MainApp {
     const alreadyFound = !!(this.playerData.hasOpenedSecretLocker || localStorage.getItem(lockerKey) === 'true');
 
     if (alreadyFound) {
-      alert('🤫 [철제 사물함]\n\n사물함 구석이 텅 비어 있습니다.');
+      this.showAlertDialog('🤫 [철제 사물함]\n\n사물함 구석이 텅 비어 있습니다.');
       return;
     }
 
@@ -5014,7 +5027,7 @@ class MainApp {
 
     if (window.AudioManager) window.AudioManager.playFanfare();
 
-    alert(
+    this.showAlertDialog(
       `🤫 [비밀의 철제 사물함 발견!]\n\n누군가 1학년 2반 구석 사물함에 깜빡 두고 간\n[${chosen.icon} ${chosen.name} x${count}개]를 찾았습니다!\n\n(가방에 안전하게 보관되었습니다.)`
     );
   }
@@ -5079,7 +5092,7 @@ class MainApp {
       if (window.AudioManager && window.AudioManager.playFanfare) {
         window.AudioManager.playFanfare();
       }
-      alert(
+      this.showAlertDialog(
         `${currentExhibit.title}\n\n"${currentExhibit.desc}"\n\n` +
         `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
         `🎉 [숭실역사관 4대 전시관 완벽 답사 달성!]\n` +
@@ -5091,7 +5104,7 @@ class MainApp {
     }
 
     if (!wasExplored) {
-      alert(
+      this.showAlertDialog(
         `${currentExhibit.title}\n\n"${currentExhibit.desc}"\n\n` +
         `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
         `🏛️ [전시관 답사 기록 완료]\n` +
@@ -5099,7 +5112,7 @@ class MainApp {
         `💡 4대 전시관을 모두 조사하면 특별 칭호 [${titleName}]를 획득할 수 있습니다!`
       );
     } else {
-      alert(
+      this.showAlertDialog(
         `${currentExhibit.title}\n\n"${currentExhibit.desc}"\n\n` +
         `(현재 답사 현황: ${totalExplored} / 4개)`
       );
@@ -5156,7 +5169,7 @@ class MainApp {
         ? `✅ 완수 (사명석 ${stoneCount}/1개, 정수 ${essenceCount}/5개 보유)`
         : `❌ 미완수 (사명석 ${stoneCount}/1개, 정수 ${essenceCount}/5개 보유 중)`;
 
-      alert(
+      this.showAlertDialog(
         `🔒 [숭실역사관 비밀의 방 결계 봉인]\n\n` +
         `단단한 서쪽 석벽 틈새에 고대 룬 결계가 서려 있습니다.\n` +
         `비밀의 방에 입장하려면 아래 4가지 사명의 조건을 모두 완수해야 합니다!\n\n` +
@@ -5187,7 +5200,7 @@ class MainApp {
 
     const cleanInput = (inputPw || '').trim().replace(/\s+/g, '');
     if (cleanInput !== '참과사랑에사는사명인') {
-      alert(
+      this.showAlertDialog(
         `❌ [결계 봉인 해제 실패]\n\n` +
         `입력하신 교훈 문구가 일치하지 않습니다.\n\n` +
         `💡 힌트: 역사관 칠판 상단에 걸린 숭실의 교훈 액자를 다시 확인해 보세요!`
@@ -5213,7 +5226,7 @@ class MainApp {
       window.AudioManager.playFanfare();
     }
 
-    alert(
+    this.showAlertDialog(
       `🎉 [숭실역사관 비밀의 방 결계 전면 해제!]\n\n` +
       `"참과 사랑에 사는 사명인의 정신과 선생님을 향한 진심이 공명하며,\n` +
       `굳게 닫혀 있던 서쪽 석벽이 열리고 비밀의 통로가 드러났습니다!"\n\n` +
@@ -5228,7 +5241,7 @@ class MainApp {
   async handleSecretHistoryChest() {
     if (!this.playerData) return;
     if (this.playerData.openedSecretHistoryChest) {
-      alert('✨ [숭실 고대 비전의 보물함]\n\n"이미 127년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
+      this.showAlertDialog('✨ [숭실 고대 비전의 보물함]\n\n"이미 127년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
       return;
     }
 
@@ -5244,7 +5257,7 @@ class MainApp {
     if (quizAnswer === null) return;
 
     if (quizAnswer.trim() !== '1897') {
-      alert(
+      this.showAlertDialog(
         `❌ [보물함 봉인 해제 실패]\n\n` +
         `입력하신 연도 [${quizAnswer.trim()}]는 올바르지 않습니다.\n\n` +
         `숭실의 창립 연도 4자리를 다시 확인해보세요!`
@@ -5281,7 +5294,7 @@ class MainApp {
       window.AudioManager.playFanfare();
     }
 
-    alert(
+    this.showAlertDialog(
       `🎉 [비밀의 방 최종 관문 통과! 고대 보물함 개방]\n\n` +
       `"1897년 평양 창립의 역사를 증명하고 마침내 숭실 127년 역사의 비전을 손에 넣었습니다!"\n\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
@@ -5298,9 +5311,9 @@ class MainApp {
   handleSecretHistoryBook(target) {
     const isFirst = (target && target.bookIndex === 1);
     if (isFirst) {
-      alert('📜 [숭실 독립운동 비화록 (평양편)]\n\n"1897년 평양 신양리에서 윌리엄 M. 베어드(W. M. Baird) 박사에 의해 설립된 숭실학당.\n일제의 신사참배 강요에 맞서 1938년 자진 폐교를 선택하며 민족의 신앙과 자주성을 지켜낸 불멸의 사명과 역사가 여기에 기록되어 있다."');
+      this.showAlertDialog('📜 [숭실 독립운동 비화록 (평양편)]\n\n"1897년 평양 신양리에서 윌리엄 M. 베어드(W. M. Baird) 박사에 의해 설립된 숭실학당.\n일제의 신사참배 강요에 맞서 1938년 자진 폐교를 선택하며 민족의 신앙과 자주성을 지켜낸 불멸의 사명과 역사가 여기에 기록되어 있다."');
     } else {
-      alert(`📜 [숭실 127년 비전 사명록 (서울편)]\n\n"1954년 서울 상도동 언덕에서 재건되어 오늘에 이르기까지, 수많은 민족의 지도자와 애국지사를 배출한 숭실.\n\n'진리와 봉사(Truth & Service)'의 교훈 아래 배움과 모험을 이어가는 후배들을 축복하노라!"`);
+      this.showAlertDialog(`📜 [숭실 127년 비전 사명록 (서울편)]\n\n"1954년 서울 상도동 언덕에서 재건되어 오늘에 이르기까지, 수많은 민족의 지도자와 애국지사를 배출한 숭실.\n\n'진리와 봉사(Truth & Service)'의 교훈 아래 배움과 모험을 이어가는 후배들을 축복하노라!"`);
     }
   }
 
@@ -5373,7 +5386,7 @@ class MainApp {
 
     if (window.AudioManager) window.AudioManager.playFanfare();
 
-    alert(
+    this.showAlertDialog(
       `🎉 [숭실이의 입학 축하 선물 지급 완료!]\n\n숭실이가 준 [${chosenItem.icon} ${chosenItem.name}]을(를) 받았습니다!\n\n🎒 가방([I])을 열어 터치하면 즉시 장착해 공격력/방어력을 올릴 수 있어 멍!\n💡 단축키 팁: 가방[I] · 장비창[E] · 지도[M] · 매뉴얼[G] (궁금하면 나한테 다시 말 걸어 멍!)`
     );
   }
@@ -5656,7 +5669,7 @@ class MainApp {
         // 🔒 Server Gate Check: Block students when server is closed
         if (!this.isServerOpen && !isTeacher) {
           const msg = '⚠️ [서버 점검 및 수업 대기 안내]\n\n' + (this.serverClosedMessage || '지금은 서버 점검 및 수업 준비 중입니다.\n선생님께서 서버를 개방하실 때까지 잠시 대기해주세요!');
-          alert(msg);
+          this.showAlertDialog(msg);
           return;
         }
 
@@ -5689,7 +5702,7 @@ class MainApp {
                 break;
               }
               if (authRes.status === 401) {
-                alert('🔒 교사 인증 암호가 일치하지 않습니다.');
+                this.showAlertDialog('🔒 교사 인증 암호가 일치하지 않습니다.');
                 if (pwdInput) {
                   pwdInput.focus();
                   pwdInput.select();
@@ -5699,7 +5712,7 @@ class MainApp {
               if (authRes.status >= 500 || authRes.status === 429) {
                 hadTransientError = true;
               } else {
-                alert('🔒 교사 인증 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+                this.showAlertDialog('🔒 교사 인증 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
                 if (pwdInput) {
                   pwdInput.focus();
                   pwdInput.select();
@@ -5728,11 +5741,11 @@ class MainApp {
                 this.showToast('⏳ 서버가 깨어나는 중입니다. 연결되면 자동으로 동기화됩니다.', 'info');
               }
             } else if (hadTransientError) {
-              alert('⏳ 학교 서버를 준비하는 중입니다.\n10~20초 후 다시 [입장하기]를 눌러 주세요. (또는 암호를 확인해 주세요)');
+              this.showAlertDialog('⏳ 학교 서버를 준비하는 중입니다.\n10~20초 후 다시 [입장하기]를 눌러 주세요. (또는 암호를 확인해 주세요)');
               if (pwdInput) pwdInput.focus();
               return;
             } else {
-              alert('🔒 교사 인증 암호가 일치하지 않습니다.');
+              this.showAlertDialog('🔒 교사 인증 암호가 일치하지 않습니다.');
               if (pwdInput) {
                 pwdInput.focus();
                 pwdInput.select();
@@ -5782,12 +5795,12 @@ class MainApp {
         const pinVal = pinInput ? pinInput.value.trim() : '';
 
         if (!studentId) {
-          alert('학번을 입력해 주세요! (예: 10101)');
+          this.showAlertDialog('학번을 입력해 주세요! (예: 10101)');
           document.getElementById('input-student-id').focus();
           return;
         }
         if (!name) {
-          alert('이름을 입력해 주세요! (예: 홍길동)');
+          this.showAlertDialog('이름을 입력해 주세요! (예: 홍길동)');
           document.getElementById('input-nickname').focus();
           return;
         }
@@ -5795,12 +5808,12 @@ class MainApp {
         const shouldUsePinAuth = !this.allowEmergencyStudentLogin || rawEmailInput.length > 0 || pinVal.length > 0;
         if (shouldUsePinAuth) {
           if (!rawEmailInput || !emailVal.endsWith('@' + domain) || emailVal.startsWith('@')) {
-            alert(`@${domain} 학교 이메일 아이디를 정확히 입력해 주세요! (예: hong123)`);
+            this.showAlertDialog(`@${domain} 학교 이메일 아이디를 정확히 입력해 주세요! (예: hong123)`);
             if (emailInput) emailInput.focus();
             return;
           }
           if (!/^\d{4}$/.test(pinVal)) {
-            alert('4자리 숫자 PIN을 입력해 주세요! (예: 1234)');
+            this.showAlertDialog('4자리 숫자 PIN을 입력해 주세요! (예: 1234)');
             if (pinInput) pinInput.focus();
             return;
           }
@@ -5824,13 +5837,13 @@ class MainApp {
                 this.serverClosedMessage = authData.error || '';
                 this.updateServerGateUI();
               }
-              alert((authData && authData.error) || '학생 로그인 인증에 실패했습니다.');
+              this.showAlertDialog((authData && authData.error) || '학생 로그인 인증에 실패했습니다.');
               return;
             }
             this.playerData.studentAuthToken = authData.studentAuthToken || '';
             try { localStorage.setItem('soongsil_last_student_email', emailVal); } catch (e) {}
           } catch (authErr) {
-            alert('지금은 학교 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+            this.showAlertDialog('지금은 학교 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
             return;
           }
         } else {
@@ -5849,7 +5862,7 @@ class MainApp {
                   this.serverClosedMessage = emData.error || '';
                   this.updateServerGateUI();
                 }
-                alert((emData && emData.error) || '입장에 실패했습니다. 학번과 이름을 다시 확인해 주세요.');
+                this.showAlertDialog((emData && emData.error) || '입장에 실패했습니다. 학번과 이름을 다시 확인해 주세요.');
                 return;
               }
               this.playerData.studentAuthToken = emData.studentAuthToken || '';
@@ -6570,7 +6583,7 @@ class MainApp {
             reason
           });
         } else {
-          alert('서버에 연결되어 있지 않습니다.');
+          this.showAlertDialog('서버에 연결되어 있지 않습니다.');
         }
       });
     }
@@ -7231,7 +7244,7 @@ class MainApp {
             statBadgeHtml = `<span class="inv-item-stat-badge potion">🧪 체력 +${healAmount} 즉시 회복</span>`;
           }
         } else if (item.item === 'item_soongsil_secret_gem') {
-          const gemDesc = effect || '신비한 마력 조각 · 추후 비밀 교환소에서 특수 아이템 교환 예정';
+          const gemDesc = effect || '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각';
           statBadgeHtml = `<span class="inv-item-stat-badge material" style="color:#f9a8d4;">✨ ${gemDesc}</span>`;
         } else if (isQuest) {
           const questDesc = effect || '퀘스트 진행 및 특수 인가 아이템';
@@ -7447,7 +7460,7 @@ class MainApp {
         `;
         card.addEventListener('click', () => {
           if (window.AudioManager && window.AudioManager.playDeny) window.AudioManager.playDeny();
-          alert('🔒 장신구 2번 슬롯은 현재 잠겨 있습니다.\n\n6층 교무실 교감선생님의 [숭실 3대 덕목 검증: 지·덕·체 모범 학생 인증] 퀘스트를 완료하면 영구 해금됩니다!');
+          this.showAlertDialog('🔒 장신구 2번 슬롯은 현재 잠겨 있습니다.\n\n6층 교무실 교감선생님의 [숭실 3대 덕목 검증: 지·덕·체 모범 학생 인증] 퀘스트를 완료하면 영구 해금됩니다!');
         });
         container.appendChild(card);
         return;
@@ -8459,7 +8472,7 @@ class MainApp {
 
     const q = this.quizManager.getRandomQuestion(uFilter);
     if (!q) {
-      alert('출제할 영어 문제가 없습니다.');
+      this.showAlertDialog('출제할 영어 문제가 없습니다.');
       return;
     }
     this.bossState.currentQuestion = q;
@@ -8944,7 +8957,7 @@ class MainApp {
   startFieldMonsterBattle(mob) {
     if (!mob) return;
     if (this.playerData.hp <= 0 || this.playerData.isFallen) {
-      alert('😵 [체력 고갈]\n\n현재 체력이 0입니다! 가방(🎒)에서 물약을 마시거나 안전한 곳에서 휴식을 취한 뒤 도전하세요!');
+      this.showAlertDialog('😵 [체력 고갈]\n\n현재 체력이 0입니다! 가방(🎒)에서 물약을 마시거나 안전한 곳에서 휴식을 취한 뒤 도전하세요!');
       return;
     }
     this.currentFieldMob = mob;
@@ -9181,7 +9194,7 @@ class MainApp {
     const q = this.quizManager.getRandomQuestion(unitFilter, { allowListening: true });
     if (!q) {
       const unitLabel = Array.isArray(unitFilter) ? unitFilter.join(', ') : unitFilter;
-      alert(`출제할 ${unitLabel} 영어 문제가 없습니다.`);
+      this.showAlertDialog(`출제할 ${unitLabel} 영어 문제가 없습니다.`);
       return;
     }
     this.fieldBattleQuestion = q;
@@ -9811,7 +9824,7 @@ class MainApp {
       const dropsSection = dropsList.length > 0 ? `\n\n🎁 획득 아이템:\n• ${dropsList.join('\n• ')}` : '';
       const listenTag = hadListeningBonus ? '\n🎧 [리스닝 보너스: EXP · 골드 1.2배 적용!]' : '';
       const weatherTag = (wGoldMult !== 1 || wExpMult !== 1) && cw ? `\n${cw.getMeta().icon} [날씨: ${cw.getMeta().name} 보너스 적용!]` : '';
-      alert(
+      this.showAlertDialog(
         `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}${weatherTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
       );
     }
@@ -9930,7 +9943,7 @@ class MainApp {
   attemptUseReviveScroll() {
     const scroll = this.playerData.inventory.find(i => i.item === 'item_revive_scroll');
     if (!scroll || scroll.count <= 0) {
-      alert('📜 보유 중인 부활 주문서가 없습니다.\n소비품 제작대에서 제작할 수 있습니다.');
+      this.showAlertDialog('📜 보유 중인 부활 주문서가 없습니다.\n소비품 제작대에서 제작할 수 있습니다.');
       return;
     }
 
@@ -9938,7 +9951,7 @@ class MainApp {
     const curRoom = (this.engine && this.engine.player && this.engine.player.room) || 'room_702';
     const fallenOthers = Object.values(this.engine.otherPlayers).filter(p => p.isFallen && p.room === curRoom);
     if (fallenOthers.length === 0) {
-      alert('현재 위치한 전장에 쓰러진 친구가 없습니다.');
+      this.showAlertDialog('현재 위치한 전장에 쓰러진 친구가 없습니다.');
       return;
     }
 
@@ -10021,7 +10034,7 @@ class MainApp {
           '✨'
         );
       } else {
-        alert('🌀 7층 복도로 귀환했습니다!');
+        this.showAlertDialog('🌀 7층 복도로 귀환했습니다!');
       }
 
       this.showToast('🌀 7층 복도로 즉시 귀환했습니다!', 'success');
@@ -10305,12 +10318,12 @@ class MainApp {
 
   useGreenPotion() {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
-      alert('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
+      this.showAlertDialog('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
       return false;
     }
     const pot = this.playerData.inventory.find(i => i.item === 'item_green_potion');
     if (!pot || pot.count <= 0) {
-      alert('보유 중인 초록 물약이 없습니다.');
+      this.showAlertDialog('보유 중인 초록 물약이 없습니다.');
       return false;
     }
     this.removeItem('item_green_potion', 1);
@@ -10324,12 +10337,12 @@ class MainApp {
 
   useCouragePotion() {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
-      alert('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
+      this.showAlertDialog('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
       return false;
     }
     const pot = this.playerData.inventory.find(i => i.item === 'item_courage_potion');
     if (!pot || pot.count <= 0) {
-      alert('보유 중인 용기의 물약이 없습니다.');
+      this.showAlertDialog('보유 중인 용기의 물약이 없습니다.');
       return false;
     }
     this.removeItem('item_courage_potion', 1);
@@ -10350,12 +10363,12 @@ class MainApp {
 
   useProtectionPotion() {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
-      alert('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
+      this.showAlertDialog('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
       return false;
     }
     const pot = this.playerData.inventory.find(i => i.item === 'item_protection_potion');
     if (!pot || pot.count <= 0) {
-      alert('보유 중인 수호의 물약이 없습니다.');
+      this.showAlertDialog('보유 중인 수호의 물약이 없습니다.');
       return false;
     }
     this.removeItem('item_protection_potion', 1);
@@ -10676,7 +10689,7 @@ class MainApp {
           this.onBossRaidStateUpdate({ ...opts, active: true, stoppedByTeacher: false, currentHp: opts.maxHp });
         }
 
-        alert(`🔥 [보스레이드 이벤트 개시]\n• 보스: ${opts.name}\n• 체력: ${opts.maxHp} HP (ATK ${opts.atk} / DEF ${opts.def})\n• 출제 범위: ${opts.unitFilter === 'ALL' ? '전체 단원' : opts.unitFilter}`);
+        this.showAlertDialog(`🔥 [보스레이드 이벤트 개시]\n• 보스: ${opts.name}\n• 체력: ${opts.maxHp} HP (ATK ${opts.atk} / DEF ${opts.def})\n• 출제 범위: ${opts.unitFilter === 'ALL' ? '전체 단원' : opts.unitFilter}`);
       });
     }
 
@@ -10688,7 +10701,7 @@ class MainApp {
           this.networkManager.socket.emit('teacher_stop_boss_raid');
         }
         this.onBossRaidStateUpdate({ ...window.BOSS_CONFIG, active: false, stoppedByTeacher: true });
-        alert('⏹️ 보스레이드 이벤트를 종료(보스 철수 및 대기 상태 전환)했습니다.');
+        this.showAlertDialog('⏹️ 보스레이드 이벤트를 종료(보스 철수 및 대기 상태 전환)했습니다.');
       });
     }
 
@@ -10699,13 +10712,13 @@ class MainApp {
         const msg = input ? input.value.trim() : '';
 
         if (!msg) {
-          alert('전송할 공지 내용을 입력해 주세요.');
+          this.showAlertDialog('전송할 공지 내용을 입력해 주세요.');
           return;
         }
 
         if (this.networkManager && this.networkManager.socket) {
           this.networkManager.socket.emit('teacher_broadcast', { message: msg });
-          alert(`📢 [공지 전송 완료]\n전교생에게 긴급 공지사항이 전송되었습니다:\n\n"${msg}"`);
+          this.showAlertDialog(`📢 [공지 전송 완료]\n전교생에게 긴급 공지사항이 전송되었습니다:\n\n"${msg}"`);
           input.value = '';
         }
       });
@@ -10736,7 +10749,7 @@ class MainApp {
             y: this.engine.player.y,
             message: summonMsg
           });
-          alert(`🌀 [전원 소환 완료]\n접속 중인 모든 학생을 현재 교사 위치(${floor}층 ${roomName})로 소환했습니다!${customMsg ? `\n(공지 내용: "${customMsg}")` : ''}`);
+          this.showAlertDialog(`🌀 [전원 소환 완료]\n접속 중인 모든 학생을 현재 교사 위치(${floor}층 ${roomName})로 소환했습니다!${customMsg ? `\n(공지 내용: "${customMsg}")` : ''}`);
         }
       });
     }
@@ -10749,7 +10762,7 @@ class MainApp {
         try {
           const res = await fetch('/api/admin/export-progress', { headers: this.getAdminHeaders() });
           if (!res.ok) {
-            alert('🔒 교사 인증이 필요하거나 백업 다운로드에 실패했습니다.');
+            this.showAlertDialog('🔒 교사 인증이 필요하거나 백업 다운로드에 실패했습니다.');
             return;
           }
           const blob = await res.blob();
@@ -10762,7 +10775,7 @@ class MainApp {
           a.remove();
           URL.revokeObjectURL(url);
         } catch (err) {
-          alert('백업 다운로드 오류: ' + err.message);
+          this.showAlertDialog('백업 다운로드 오류: ' + err.message);
         }
       });
     }
@@ -10774,7 +10787,7 @@ class MainApp {
         try {
           const res = await fetch('/api/admin/download-item-drops-excel', { headers: this.getAdminHeaders() });
           if (!res.ok) {
-            alert('🔒 교사 인증이 필요하거나 엑셀 다운로드에 실패했습니다.');
+            this.showAlertDialog('🔒 교사 인증이 필요하거나 엑셀 다운로드에 실패했습니다.');
             return;
           }
           const blob = await res.blob();
@@ -10787,7 +10800,7 @@ class MainApp {
           a.remove();
           URL.revokeObjectURL(url);
         } catch (err) {
-          alert('엑셀 다운로드 오류: ' + err.message);
+          this.showAlertDialog('엑셀 다운로드 오류: ' + err.message);
         }
       });
     });
@@ -10814,12 +10827,12 @@ class MainApp {
           });
           const data = await res.json();
           if (data && data.success) {
-            alert(`✅ 성공! 총 ${data.count}명 학생의 데이터가 서버에 안전하게 복원되었습니다.`);
+            this.showAlertDialog(`✅ 성공! 총 ${data.count}명 학생의 데이터가 서버에 안전하게 복원되었습니다.`);
           } else {
-            alert('복원 실패: 올바른 백업 파일 형식이 아닙니다.');
+            this.showAlertDialog('복원 실패: 올바른 백업 파일 형식이 아닙니다.');
           }
         } catch (err) {
-          alert('복원 중 오류 발생: ' + err.message);
+          this.showAlertDialog('복원 중 오류 발생: ' + err.message);
         }
         inputRestore.value = '';
       });
@@ -10942,7 +10955,7 @@ class MainApp {
         const newStudentIdEl = document.getElementById('admin-edit-new-student-id');
         const targetId = (newStudentIdEl ? newStudentIdEl.value.trim() : sId) || sId;
         if (!sId || !this._allSavedStudentsData || !this._allSavedStudentsData[sId]) {
-          alert('수정할 학생을 먼저 선택해 주세요.');
+          this.showAlertDialog('수정할 학생을 먼저 선택해 주세요.');
           return;
         }
         const prev = this._allSavedStudentsData[sId];
@@ -10976,11 +10989,11 @@ class MainApp {
             });
             const renData = await renRes.json();
             if (!renRes.ok || !renData || !renData.success) {
-              alert((renData && renData.error) || '학번 변경에 실패했습니다.');
+              this.showAlertDialog((renData && renData.error) || '학번 변경에 실패했습니다.');
               return;
             }
           } catch (renErr) {
-            alert('학번 변경 요청 중 오류: ' + renErr.message);
+            this.showAlertDialog('학번 변경 요청 중 오류: ' + renErr.message);
             return;
           }
         }
@@ -11018,13 +11031,13 @@ class MainApp {
           if (data && data.success) {
             if (targetId !== sId) delete this._allSavedStudentsData[sId];
             this._allSavedStudentsData[targetId] = updatedProgress;
-            alert(`✅ [${targetId} ${newName}] 학생의 정보가 서버에 성공적으로 저장되었습니다!\n(Lv.${newLevel}, ${newGold}G)`);
+            this.showAlertDialog(`✅ [${targetId} ${newName}] 학생의 정보가 서버에 성공적으로 저장되었습니다!\n(Lv.${newLevel}, ${newGold}G)`);
             this.loadSavedStudentsForEditor(targetId);
           } else {
-            alert('저장 실패: 서버 응답 오류');
+            this.showAlertDialog('저장 실패: 서버 응답 오류');
           }
         } catch (e) {
-          alert('저장 중 오류: ' + e.message);
+          this.showAlertDialog('저장 중 오류: ' + e.message);
         }
       });
     }
@@ -11065,15 +11078,15 @@ class MainApp {
           });
           const data = await res.json();
           if (data && data.success) {
-            alert('✅ 서버의 전교생 플레이 데이터가 성공적으로 전체 초기화되었습니다.');
+            this.showAlertDialog('✅ 서버의 전교생 플레이 데이터가 성공적으로 전체 초기화되었습니다.');
             if (typeof this.loadSavedStudentsForEditor === 'function') {
               this.loadSavedStudentsForEditor();
             }
           } else {
-            alert('전체 초기화 실패: 서버 오류');
+            this.showAlertDialog('전체 초기화 실패: 서버 오류');
           }
         } catch (e) {
-          alert('초기화 요청 중 오류: ' + e.message);
+          this.showAlertDialog('초기화 요청 중 오류: ' + e.message);
         }
       });
     }
@@ -11093,15 +11106,15 @@ class MainApp {
           });
           const data = await res.json();
           if (data && data.success) {
-            alert(`🗑️ [${sId}] 학생의 데이터가 서버에서 삭제되었습니다.`);
+            this.showAlertDialog(`🗑️ [${sId}] 학생의 데이터가 서버에서 삭제되었습니다.`);
             if (this._allSavedStudentsData) delete this._allSavedStudentsData[sId];
             if (formEditStudent) formEditStudent.classList.add('hidden');
             this.loadSavedStudentsForEditor();
           } else {
-            alert('삭제 실패: 서버 오류');
+            this.showAlertDialog('삭제 실패: 서버 오류');
           }
         } catch (e) {
-          alert('삭제 중 오류: ' + e.message);
+          this.showAlertDialog('삭제 중 오류: ' + e.message);
         }
       });
     }
@@ -11111,7 +11124,7 @@ class MainApp {
       if (!sId) return;
       const isAssign = /^\d{4}$/.test(newPin);
       if (newPin && !isAssign) {
-        alert('PIN은 정확히 4자리 숫자(예: 0000)로 입력해 주세요.');
+        this.showAlertDialog('PIN은 정확히 4자리 숫자(예: 0000)로 입력해 주세요.');
         return;
       }
       const confirmMsg = isAssign
@@ -11126,15 +11139,15 @@ class MainApp {
         });
         const data = await res.json();
         if (res.ok && data && data.success) {
-          alert(isAssign ? `🔑 [${sId}] 학생의 PIN이 [${newPin}]으로 설정되었습니다.` : `🔓 [${sId}] 학생의 PIN이 초기화되었습니다.`);
+          this.showAlertDialog(isAssign ? `🔑 [${sId}] 학생의 PIN이 [${newPin}]으로 설정되었습니다.` : `🔓 [${sId}] 학생의 PIN이 초기화되었습니다.`);
           const pinInputEl = document.getElementById('admin-edit-new-pin');
           if (pinInputEl) pinInputEl.value = '';
           this.loadSavedStudentsForEditor(sId);
         } else {
-          alert((data && data.error) || 'PIN 변경 실패');
+          this.showAlertDialog((data && data.error) || 'PIN 변경 실패');
         }
       } catch (e) {
-        alert('PIN 변경 중 오류: ' + e.message);
+        this.showAlertDialog('PIN 변경 중 오류: ' + e.message);
       }
     };
 
@@ -11149,7 +11162,7 @@ class MainApp {
         const pinInputEl = document.getElementById('admin-edit-new-pin');
         const val = pinInputEl ? pinInputEl.value.trim() : '';
         if (!val) {
-          alert('직접 지정할 4자리 숫자 PIN을 입력해 주세요!');
+          this.showAlertDialog('직접 지정할 4자리 숫자 PIN을 입력해 주세요!');
           if (pinInputEl) pinInputEl.focus();
           return;
         }
@@ -11239,9 +11252,9 @@ class MainApp {
         try {
           const data = await callAdminSheetsPost('/api/admin/sheets/config', saveSheetsSettingsPayload());
           applySheetsStatusUi(data.config, data.codeGs);
-          alert('✅ 구글 스프레드시트 연동 설정이 저장되었습니다.');
+          this.showAlertDialog('✅ 구글 스프레드시트 연동 설정이 저장되었습니다.');
         } catch (err) {
-          alert('설정 저장 실패: ' + err.message);
+          this.showAlertDialog('설정 저장 실패: ' + err.message);
         }
       });
     }
@@ -11253,10 +11266,10 @@ class MainApp {
           await callAdminSheetsPost('/api/admin/sheets/config', saveSheetsSettingsPayload());
           const data = await callAdminSheetsPost('/api/admin/sheets/test');
           await this.loadGoogleSheetsConfigAdmin();
-          alert(`✅ 구글 시트 연결 성공!\n시트 탭: ${(data.result && data.result.sheetName) || '학생계정'}`);
+          this.showAlertDialog(`✅ 구글 시트 연결 성공!\n시트 탭: ${(data.result && data.result.sheetName) || '학생계정'}`);
         } catch (err) {
           await this.loadGoogleSheetsConfigAdmin();
-          alert('❌ 연결 테스트 실패: ' + err.message);
+          this.showAlertDialog('❌ 연결 테스트 실패: ' + err.message);
         }
       });
     }
@@ -11270,12 +11283,12 @@ class MainApp {
           const code = data.codeGs || this._latestAppsScriptCode || '';
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(code);
-            alert('📋 Apps Script 코드가 클립보드에 복사되었습니다!\n\n구글 시트 상단 [확장 프로그램] -> [Apps Script]에 붙여넣고 웹 앱으로 배포하세요.');
+            this.showAlertDialog('📋 Apps Script 코드가 클립보드에 복사되었습니다!\n\n구글 시트 상단 [확장 프로그램] -> [Apps Script]에 붙여넣고 웹 앱으로 배포하세요.');
           } else {
             prompt('아래 Apps Script 코드를 전체 복사(Ctrl+C)하세요:', code);
           }
         } catch (err) {
-          alert('코드 생성 실패: ' + err.message);
+          this.showAlertDialog('코드 생성 실패: ' + err.message);
         }
       });
     }
@@ -11287,10 +11300,10 @@ class MainApp {
         try {
           const data = await callAdminSheetsPost('/api/admin/sheets/push-all');
           await this.loadGoogleSheetsConfigAdmin();
-          alert(`✅ 시트 내보내기 완료!\n총 ${data.pushedCount || 0}명 처리 (기존 갱신 ${data.updatedCount || 0}명 / 신규 추가 ${data.appendedCount || 0}명)`);
+          this.showAlertDialog(`✅ 시트 내보내기 완료!\n총 ${data.pushedCount || 0}명 처리 (기존 갱신 ${data.updatedCount || 0}명 / 신규 추가 ${data.appendedCount || 0}명)`);
         } catch (err) {
           await this.loadGoogleSheetsConfigAdmin();
-          alert('❌ 시트 내보내기 실패: ' + err.message);
+          this.showAlertDialog('❌ 시트 내보내기 실패: ' + err.message);
         }
       });
     }
@@ -11302,10 +11315,10 @@ class MainApp {
           const data = await callAdminSheetsPost('/api/admin/sheets/sync-from-sheet');
           await this.loadGoogleSheetsConfigAdmin();
           this.loadSavedStudentsForEditor();
-          alert(`✅ 구글 시트 동기화 완료!\n• 시트 행: ${data.totalRows || 0}건\n• 신규 계정 생성: ${data.createdCount || 0}명\n• 계정 정보 갱신: ${data.updatedCount || 0}명\n• 진행상태 풀 복원: ${data.snapshotRestoredCount || 0}명\n• PIN 변경 반영: ${data.pinUpdatedCount || 0}명\n• PIN 초기화 반영: ${data.pinClearedCount || 0}명`);
+          this.showAlertDialog(`✅ 구글 시트 동기화 완료!\n• 시트 행: ${data.totalRows || 0}건\n• 신규 계정 생성: ${data.createdCount || 0}명\n• 계정 정보 갱신: ${data.updatedCount || 0}명\n• 진행상태 풀 복원: ${data.snapshotRestoredCount || 0}명\n• PIN 변경 반영: ${data.pinUpdatedCount || 0}명\n• PIN 초기화 반영: ${data.pinClearedCount || 0}명`);
         } catch (err) {
           await this.loadGoogleSheetsConfigAdmin();
-          alert('❌ 시트 가져오기 실패: ' + err.message);
+          this.showAlertDialog('❌ 시트 가져오기 실패: ' + err.message);
         }
       });
     }
@@ -11327,12 +11340,12 @@ class MainApp {
           const data = await res.json();
           if (res.ok && data && data.success) {
             this.applyAuthConfig(data);
-            alert(nextAllow ? '🆘 임시 비상 로그인(학번+이름)이 허용되었습니다.' : '🔐 @senedu.kr 이메일 + 4자리 PIN 필수 모드로 전환되었습니다.');
+            this.showAlertDialog(nextAllow ? '🆘 임시 비상 로그인(학번+이름)이 허용되었습니다.' : '🔐 @senedu.kr 이메일 + 4자리 PIN 필수 모드로 전환되었습니다.');
           } else {
-            alert((data && data.error) || '설정 변경 실패');
+            this.showAlertDialog((data && data.error) || '설정 변경 실패');
           }
         } catch (e) {
-          alert('설정 변경 중 오류: ' + e.message);
+          this.showAlertDialog('설정 변경 중 오류: ' + e.message);
         }
       });
     }
@@ -11354,12 +11367,12 @@ class MainApp {
           const data = await res.json();
           if (res.ok && data && data.success) {
             this.applyAuthConfig(data);
-            alert(nextRoster ? '📋 명단(Whitelist) 제한이 활성화되었습니다.' : '📋 명단 제한이 해제되어 자유 가입이 가능합니다.');
+            this.showAlertDialog(nextRoster ? '📋 명단(Whitelist) 제한이 활성화되었습니다.' : '📋 명단 제한이 해제되어 자유 가입이 가능합니다.');
           } else {
-            alert((data && data.error) || '설정 변경 실패');
+            this.showAlertDialog((data && data.error) || '설정 변경 실패');
           }
         } catch (e) {
-          alert('설정 변경 중 오류: ' + e.message);
+          this.showAlertDialog('설정 변경 중 오류: ' + e.message);
         }
       });
     }
@@ -11552,10 +11565,10 @@ class MainApp {
             this.loadSavedStudentsForEditor();
           }
         } else {
-          alert('삭제 실패: ' + (data.error || '알 수 없는 오류'));
+          this.showAlertDialog('삭제 실패: ' + (data.error || '알 수 없는 오류'));
         }
       })
-      .catch(err => alert('삭제 요청 중 오류가 발생했습니다.'));
+      .catch(err => this.showAlertDialog('삭제 요청 중 오류가 발생했습니다.'));
     }
   }
 
@@ -12640,7 +12653,7 @@ class MainApp {
     this.saveProgress();
 
     const reasonText = data.reason ? `\n\n💡 선생님 말씀: "${data.reason}"` : '';
-    alert(`🎁 [선생님 특별 선물 도착!]\n\n선생님께서 [${data.icon || '🎁'} ${data.name} x${data.count}개]를 지급해 주셨습니다!${reasonText}`);
+    this.showAlertDialog(`🎁 [선생님 특별 선물 도착!]\n\n선생님께서 [${data.icon || '🎁'} ${data.name} x${data.count}개]를 지급해 주셨습니다!${reasonText}`);
   }
 
   setGrantCount(n) {
@@ -13488,7 +13501,7 @@ class MainApp {
           if (window.AudioManager && window.AudioManager.playFanfare) {
             window.AudioManager.playFanfare();
           }
-          alert('🎉 [이벤트 신발 교환 완료!]\n\n[👟 삼디다스 실내화]를 획득하여 장착했습니다!\n이제 Shift 키를 누르면 가볍게 질주할 수 있습니다! 🏃💨');
+          this.showAlertDialog('🎉 [이벤트 신발 교환 완료!]\n\n[👟 삼디다스 실내화]를 획득하여 장착했습니다!\n이제 Shift 키를 누르면 가볍게 질주할 수 있습니다! 🏃💨');
           this.renderTitleExchangeModal();
         };
 
@@ -13843,7 +13856,7 @@ class MainApp {
         window.AudioManager.playFanfare();
       }
 
-      alert(
+      this.showAlertDialog(
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
@@ -13852,7 +13865,7 @@ class MainApp {
         "• 🌟 경험치 +50 EXP 획득!"
       );
     } else {
-      alert(noteStory);
+      this.showAlertDialog(noteStory);
     }
   }
 
@@ -14093,7 +14106,7 @@ class MainApp {
         window.AudioManager.playFanfare();
       }
 
-      alert(
+      this.showAlertDialog(
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
@@ -14102,7 +14115,7 @@ class MainApp {
         "• 🌟 경험치 +50 EXP 획득!"
       );
     } else {
-      alert(noteStory);
+      this.showAlertDialog(noteStory);
     }
   }
 
@@ -14146,7 +14159,7 @@ class MainApp {
         window.AudioManager.playFanfare();
       }
 
-      alert(
+      this.showAlertDialog(
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
@@ -14155,7 +14168,7 @@ class MainApp {
         "• 🌟 경험치 +50 EXP 획득!"
       );
     } else {
-      alert(noteStory);
+      this.showAlertDialog(noteStory);
     }
   }
 
@@ -14406,7 +14419,7 @@ class MainApp {
         '👨‍🏫'
       );
     } else {
-      alert('📖 [한강우 선생님 연구석]\n\n국어를 가르치시는 한강우 선생님의 자리입니다.\n책상 위에 국어 교재와 현대 문학 전집, 따뜻한 차 한 잔이 가지런히 정돈되어 있습니다.');
+      this.showAlertDialog('📖 [한강우 선생님 연구석]\n\n국어를 가르치시는 한강우 선생님의 자리입니다.\n책상 위에 국어 교재와 현대 문학 전집, 따뜻한 차 한 잔이 가지런히 정돈되어 있습니다.');
     }
   }
 
@@ -14423,7 +14436,7 @@ class MainApp {
         '👨‍🏫'
       );
     } else {
-      alert('📐 [이상대 선생님 연구석]\n\n1학년 1반 담임 이상대 수학선생님의 자리입니다.\n책상 위에 삼각자와 계산기, 수학 교재가 반듯하게 놓여 있습니다.');
+      this.showAlertDialog('📐 [이상대 선생님 연구석]\n\n1학년 1반 담임 이상대 수학선생님의 자리입니다.\n책상 위에 삼각자와 계산기, 수학 교재가 반듯하게 놓여 있습니다.');
     }
   }
 
@@ -14441,7 +14454,7 @@ class MainApp {
         '👩‍🔬'
       );
     } else {
-      alert('🧪 [졍경슉 선생님 연구석]\n\n1학년 5반 담임 졍경슉 과학선생님의 자리입니다.\n책상 위에 플라스크와 시험관, 현미경이 놓여 있습니다.');
+      this.showAlertDialog('🧪 [졍경슉 선생님 연구석]\n\n1학년 5반 담임 졍경슉 과학선생님의 자리입니다.\n책상 위에 플라스크와 시험관, 현미경이 놓여 있습니다.');
     }
   }
 
@@ -14459,7 +14472,7 @@ class MainApp {
         '👨‍🏫'
       );
     } else {
-      alert('🥁 [후니후니 선생님 연구석]\n\n1학년 4반 담임 후니후니 도덕선생님의 자리입니다.\n책상 위에 드럼스틱과 도덕 교재, 메트로놈이 놓여 있습니다.');
+      this.showAlertDialog('🥁 [후니후니 선생님 연구석]\n\n1학년 4반 담임 후니후니 도덕선생님의 자리입니다.\n책상 위에 드럼스틱과 도덕 교재, 메트로놈이 놓여 있습니다.');
     }
   }
 
@@ -14477,7 +14490,7 @@ class MainApp {
         '👩‍🏫'
       );
     } else {
-      alert('🧵 [오예슉 선생님 연구석]\n\n1학년 3반 담임 오예슉 가정선생님의 자리입니다.\n책상 위에 알록달록 실타래와 바늘꽂이, 맛있는 수제 디저트와 가정 교재가 아기자기하게 놓여 있습니다.');
+      this.showAlertDialog('🧵 [오예슉 선생님 연구석]\n\n1학년 3반 담임 오예슉 가정선생님의 자리입니다.\n책상 위에 알록달록 실타래와 바늘꽂이, 맛있는 수제 디저트와 가정 교재가 아기자기하게 놓여 있습니다.');
     }
   }
 
@@ -14698,7 +14711,7 @@ class MainApp {
         window.AudioManager.playFanfare();
       }
 
-      alert(
+      this.showAlertDialog(
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
@@ -14707,7 +14720,7 @@ class MainApp {
         "• 🌟 경험치 +50 EXP 획득!"
       );
     } else {
-      alert(noteStory);
+      this.showAlertDialog(noteStory);
     }
   }
 
@@ -14762,7 +14775,7 @@ class MainApp {
         window.AudioManager.playFanfare();
       }
 
-      alert(
+      this.showAlertDialog(
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
@@ -14771,7 +14784,7 @@ class MainApp {
         "• 🌟 경험치 +50 EXP 획득!"
       );
     } else {
-      alert(noteStory);
+      this.showAlertDialog(noteStory);
     }
   }
 
@@ -15132,7 +15145,7 @@ class MainApp {
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        alert('🔒 교사 인증이 만료되었습니다. 새로고침(F5) 후 교사로 다시 로그인해 주세요.');
+        this.showAlertDialog('🔒 교사 인증이 만료되었습니다. 새로고침(F5) 후 교사로 다시 로그인해 주세요.');
         return;
       }
       if (!res.ok || !data || !data.success) {
@@ -15143,7 +15156,7 @@ class MainApp {
       if (this.networkManager && this.networkManager.socket && this.networkManager.socket.connected) {
         this.networkManager.toggleServerState(nextOpen);
       } else {
-        alert('❌ 서버 상태를 변경할 수 없습니다: ' + (err && err.message ? err.message : '연결 끊김'));
+        this.showAlertDialog('❌ 서버 상태를 변경할 수 없습니다: ' + (err && err.message ? err.message : '연결 끊김'));
       }
     }
   }
@@ -15357,7 +15370,7 @@ class MainApp {
       startBtn.innerText = '입장하기 🚀';
     }
     const rejectTitle = isServerClosedReason ? '🔒 [서버 닫힘 안내]' : '🔐 [인증 세션 안내]';
-    alert(`${rejectTitle}\n\n${msg}`);
+    this.showAlertDialog(`${rejectTitle}\n\n${msg}`);
   }
 
   async onForceSaveAndExit(data) {
@@ -17418,7 +17431,7 @@ class MainApp {
           let wrongMsg = '⚠️ 오답이 있습니다! 교감선생님의 질문과 도서관·역사관 자료를 다시 확인해보세요.\n\n';
           if (q1Val !== '3') wrongMsg += '• 1번 문제 (설립자) 오답\n';
           if (q2Val !== '2') wrongMsg += '• 2번 문제 (숭실의 의미) 오답\n';
-          alert(wrongMsg);
+          this.showAlertDialog(wrongMsg);
         }
       });
     }
