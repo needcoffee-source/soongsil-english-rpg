@@ -33,14 +33,47 @@ test('WORLD_DATA.playground.timeCapsule exists at (27, 7)', () => {
   assert(WORLD_DATA.playground.timeCapsule.name.includes('선배들의 비밀 타임캡슐'));
 });
 
-test('WORLD_DATA.playground has 4 capsule clues with correct positions', () => {
+test('WORLD_DATA.playground has 4 capsule clues dispersed at adventure corners', () => {
   const worldCode = fs.readFileSync('public/js/world.js', 'utf8');
   eval(worldCode);
   const pg = WORLD_DATA.playground;
-  assert(pg.capsuleClue1 && pg.capsuleClue1.x === 10 && pg.capsuleClue1.y === 9 && pg.capsuleClue1.clueIndex === 1);
-  assert(pg.capsuleClue2 && pg.capsuleClue2.x === 21 && pg.capsuleClue2.y === 9 && pg.capsuleClue2.clueIndex === 2);
-  assert(pg.capsuleClue3 && pg.capsuleClue3.x === 33 && pg.capsuleClue3.y === 9 && pg.capsuleClue3.clueIndex === 3);
-  assert(pg.capsuleClue4 && pg.capsuleClue4.x === 44 && pg.capsuleClue4.y === 9 && pg.capsuleClue4.clueIndex === 4);
+  assert(pg.capsuleClue1 && pg.capsuleClue1.x === 8 && pg.capsuleClue1.y === 14 && pg.capsuleClue1.clueIndex === 1);
+  assert(pg.capsuleClue2 && pg.capsuleClue2.x === 6 && pg.capsuleClue2.y === 52 && pg.capsuleClue2.clueIndex === 2);
+  assert(pg.capsuleClue3 && pg.capsuleClue3.x === 84 && pg.capsuleClue3.y === 7 && pg.capsuleClue3.clueIndex === 3);
+  assert(pg.capsuleClue4 && pg.capsuleClue4.x === 62 && pg.capsuleClue4.y === 52 && pg.capsuleClue4.clueIndex === 4);
+});
+
+test('MainApp sequential relay unlock progression (A+B)', () => {
+  const mainJs = fs.readFileSync('public/js/main.js', 'utf8');
+  const startIdx = mainJs.indexOf('isCapsuleClueUnlocked(clueIndex)');
+  assert(startIdx !== -1, 'isCapsuleClueUnlocked method must exist');
+  const methodSrc = mainJs.slice(startIdx, mainJs.indexOf('handleCapsuleClue(clueData)'));
+  const fn = new Function('ctx', `const obj = { ${methodSrc} }; return obj.isCapsuleClueUnlocked.bind(ctx);`);
+
+  const state = { playerData: { timeCapsuleStarted: false, hasOpenedTimeCapsule: false, timeCapsuleClues: [false, false, false, false] } };
+  let isUnlocked = fn(state);
+  assert.strictEqual(isUnlocked(1), false);
+  assert.strictEqual(isUnlocked(2), false);
+
+  state.playerData.timeCapsuleStarted = true;
+  assert.strictEqual(isUnlocked(1), true);
+  assert.strictEqual(isUnlocked(2), false);
+
+  state.playerData.timeCapsuleClues[0] = true;
+  assert.strictEqual(isUnlocked(2), true);
+  assert.strictEqual(isUnlocked(3), false);
+
+  state.playerData.timeCapsuleClues[1] = true;
+  assert.strictEqual(isUnlocked(3), true);
+  assert.strictEqual(isUnlocked(4), false);
+
+  state.playerData.timeCapsuleClues[2] = true;
+  assert.strictEqual(isUnlocked(4), true);
+
+  // Legacy/completed state unlocks all
+  const legacyState = { playerData: { timeCapsuleStarted: false, hasOpenedTimeCapsule: true, timeCapsuleClues: [false, false, false, false] } };
+  isUnlocked = fn(legacyState);
+  assert(isUnlocked(1) && isUnlocked(2) && isUnlocked(3) && isUnlocked(4));
 });
 
 test('Bleachers elements spacing: no overlapping items', () => {

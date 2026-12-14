@@ -5968,6 +5968,7 @@ class MainApp {
           this.playerData.timeCapsuleUnlocked = !!(saved.timeCapsuleUnlocked || this.playerData.hasOpenedTimeCapsule);
           this.playerData.timeCapsuleRewardClaimed = !!(saved.timeCapsuleRewardClaimed || (studentId && localStorage.getItem('soongsil_time_capsule_claimed_' + studentId) === 'true'));
           this.playerData.timeCapsuleClues = Array.isArray(saved.timeCapsuleClues) ? saved.timeCapsuleClues : [false, false, false, false];
+          this.playerData.timeCapsuleStarted = !!(saved.timeCapsuleStarted || this.playerData.hasOpenedTimeCapsule || this.playerData.timeCapsuleClues.some(Boolean) || (studentId && localStorage.getItem('soongsil_time_capsule_started_' + studentId) === 'true'));
           this.playerData.virtuePhysiqueDone = !!saved.virtuePhysiqueDone;
           this.playerData.virtueMannerDone = !!saved.virtueMannerDone;
           this.playerData.virtueWisdomDone = !!saved.virtueWisdomDone;
@@ -6061,6 +6062,7 @@ class MainApp {
           this.playerData.timeCapsuleUnlocked = this.playerData.hasOpenedTimeCapsule;
           this.playerData.timeCapsuleRewardClaimed = (studentId && localStorage.getItem('soongsil_time_capsule_claimed_' + studentId) === 'true');
           this.playerData.timeCapsuleClues = [false, false, false, false];
+          this.playerData.timeCapsuleStarted = !!(this.playerData.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_started_' + studentId) === 'true'));
           this.playerData.hasClearedFirstBoss = !!(studentId && localStorage.getItem('soongsil_first_boss_cleared_' + studentId) === 'true');
           this.playerData.hasClearedDragonRaid = !!(studentId && localStorage.getItem('soongsil_dragon_cleared_' + studentId) === 'true');
           this.playerData.hasClearedCerberusRaid = !!(studentId && localStorage.getItem('soongsil_cerberus_cleared_' + studentId) === 'true');
@@ -12313,6 +12315,7 @@ class MainApp {
       timeCapsuleUnlocked: !!this.playerData.timeCapsuleUnlocked,
       timeCapsuleRewardClaimed: !!this.playerData.timeCapsuleRewardClaimed,
       timeCapsuleClues: Array.isArray(this.playerData.timeCapsuleClues) ? this.playerData.timeCapsuleClues : [false, false, false, false],
+      timeCapsuleStarted: !!this.playerData.timeCapsuleStarted,
       virtuePhysiqueDone: !!this.playerData.virtuePhysiqueDone,
       virtueMannerDone: !!this.playerData.virtueMannerDone,
       virtueWisdomDone: !!this.playerData.virtueWisdomDone,
@@ -12354,7 +12357,7 @@ class MainApp {
       data.isAccessory2Unlocked, data.hasReceivedSoongsilGift, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
-      data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed,
+      data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
       (data.timeCapsuleClues || []).join(','), data.virtuePhysiqueDone, data.virtueMannerDone, data.virtueWisdomDone,
       data.virtueWisdomLibrary, data.virtueWisdomMuseum, data.virtuesQuestCompleted, data.hasClearedFirstBoss,
       data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedClass704, data.hasCafeteriaKey,
@@ -12512,6 +12515,7 @@ class MainApp {
       localStorage.removeItem('soongsil_dev_note_5_' + studentId);
       localStorage.removeItem('soongsil_dev_note_library_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_opened_' + studentId);
+      localStorage.removeItem('soongsil_time_capsule_started_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_claimed_' + studentId);
       localStorage.removeItem('soongsil_first_boss_cleared_' + studentId);
       localStorage.removeItem('soongsil_dragon_cleared_' + studentId);
@@ -16838,6 +16842,15 @@ class MainApp {
   // 🕰️ 야외 스탠드 [2004년 선배들의 비밀 타임캡슐] 4단계 추리 퀘스트 시스템
   // =========================================================================
 
+  isCapsuleClueUnlocked(clueIndex) {
+    const idx = Number(clueIndex) || 1;
+    if (!this.playerData) return false;
+    const clues = Array.isArray(this.playerData.timeCapsuleClues) ? this.playerData.timeCapsuleClues : [false, false, false, false];
+    if (this.playerData.hasOpenedTimeCapsule || clues[idx - 1]) return true;
+    if (idx === 1) return !!(this.playerData.timeCapsuleStarted || clues.some(Boolean));
+    return !!clues[idx - 2];
+  }
+
   handleCapsuleClue(clueData) {
     if (!clueData) return;
     const clueIndex = clueData.clueIndex || 1;
@@ -16849,30 +16862,34 @@ class MainApp {
     if (!this.playerData.timeCapsuleClues) {
       this.playerData.timeCapsuleClues = [false, false, false, false];
     }
+    this.playerData.timeCapsuleStarted = true;
+    const sid = this.playerData.studentId || this.playerData.id;
+    if (sid) localStorage.setItem('soongsil_time_capsule_started_' + sid, 'true');
+
     const isFirstFind = !this.playerData.timeCapsuleClues[clueIndex - 1];
     this.playerData.timeCapsuleClues[clueIndex - 1] = true;
     this.saveProgress();
 
     const CLUE_STORIES = [
       {
-        title: '📜 [단서 1] 찢어진 스탠드 쪽지 (서쪽 축구 골대 뷰)',
+        title: '📜 [단서 1] 찢어진 스탠드 쪽지 (스탠드 서쪽 끝 구석)',
         icon: '⚽',
-        text: '우리가 구령대 앞 결승전에서 마지막 휘슬이 울릴 때까지 온 힘을 다해 몰아쳤던 그날!\n전광판에 새겨진 우리 숭실의 최종 득점 수... 바로 그 승리의 골 수가 [첫 번째 비밀번호]다!\n\n(💡 힌트: 축구대회 결승전 3:1 역전승의 숭실 득점 수 ➔ 첫 번째 자리: 3)'
+        text: '우리가 구령대 앞 결승전에서 마지막 휘슬이 울릴 때까지 온 힘을 다해 몰아쳤던 그날!\n전광판에 새겨진 우리 숭실의 최종 득점 수... 바로 그 승리의 골 수가 [첫 번째 비밀번호]다!\n\n(💡 힌트: 축구대회 결승전 3:1 역전승의 숭실 득점 수 ➔ 첫 번째 자리: 3)\n\n🧭 [다음 단서 힌트] 두 번째 쪽지는 축구장 남서쪽, 붉은 트랙 바깥 모래 구석에 숨겨 두었어!'
       },
       {
-        title: '📜 [단서 2] 빛바랜 응원 일기 (중앙 시계탑 뷰)',
+        title: '📜 [단서 2] 빛바랜 응원 일기 (축구장 남서쪽 트랙 바깥)',
         icon: '📣',
-        text: '체육대회 응원전 때 스탠드가 떠나가라 목청껏 교가를 부르며 단합했던 우리 반!\n담임선생님이 매점 아이스크림 30개를 쏘셨던 전설의 우리 학급 번호가 [두 번째 비밀번호]다!\n\n(💡 힌트: 타임캡슐 표시에 적힌 학급 ➔ 3학년 5반의 5 ➔ 두 번째 자리: 5)'
+        text: '체육대회 응원전 때 스탠드가 떠나가라 목청껏 교가를 부르며 단합했던 우리 반!\n담임선생님이 매점 아이스크림 30개를 쏘셨던 전설의 우리 학급 번호가 [두 번째 비밀번호]다!\n\n(💡 힌트: 타임캡슐 표시에 적힌 학급 ➔ 3학년 5반의 5 ➔ 두 번째 자리: 5)\n\n🧭 [다음 단서 힌트] 세 번째 쪽지는 농구장 너머, 급식실 앞 북동쪽 구석에 숨겨 두었어!'
       },
       {
-        title: '📜 [단서 3] 낡은 졸업 사진 쪽지 (나무 그늘 아래)',
+        title: '📜 [단서 3] 낡은 졸업 사진 쪽지 (농구장 북동쪽 구석)',
         icon: '🎓',
-        text: '우리가 스탠드에서 교복 단추를 던지며 눈물과 웃음으로 졸업했던 해, 2004년!\n4자리 연도에서 \'십의 자리\' 숫자가 [세 번째 비밀번호]다!\n\n(💡 힌트: 2004년의 십의 자리 ➔ 세 번째 자리: 0)'
+        text: '우리가 스탠드에서 교복 단추를 던지며 눈물과 웃음으로 졸업했던 해, 2004년!\n4자리 연도에서 \'십의 자리\' 숫자가 [세 번째 비밀번호]다!\n\n(💡 힌트: 2004년의 십의 자리 ➔ 세 번째 자리: 0)\n\n🧭 [다음 단서 힌트] 마지막 네 번째 쪽지는 풋살장 남쪽, 숭실역사관으로 향하는 모래 구석에 있어!'
       },
       {
-        title: '📜 [단서 4] 약속의 맹세 쪽지 (언덕길 바람 통로)',
+        title: '📜 [단서 4] 약속의 맹세 쪽지 (풋살장 남쪽 모래 구석)',
         icon: '🤝',
-        text: '20년 뒤 어른이 되어 다시 이 언덕길 스탠드에서 만나자고 손가락 걸었던 그 약속!\n2004년 연도의 마지막 \'일의 자리\' 숫자가 [네 번째 비밀번호]다!\n\n(💡 힌트: 2004년의 일의 자리 ➔ 네 번째 자리: 4)'
+        text: '20년 뒤 어른이 되어 다시 이 언덕길 스탠드에서 만나자고 손가락 걸었던 그 약속!\n2004년 연도의 마지막 \'일의 자리\' 숫자가 [네 번째 비밀번호]다!\n\n(💡 힌트: 2004년의 일의 자리 ➔ 네 번째 자리: 4)\n\n🎉 [모든 단서 수집 완료!] 이제 야외 스탠드 중앙의 2004 타임캡슐로 돌아가 비밀번호를 풀어 보자!'
       }
     ];
 
@@ -16886,7 +16903,11 @@ class MainApp {
 
     if (isFirstFind) {
       const foundCount = this.playerData.timeCapsuleClues.filter(Boolean).length;
-      this.showToast(`💡 [타임캡슐 단서 ${foundCount}/4] 발견! (단서 수첩에 기록되었습니다)`, 'success');
+      if (foundCount < 4) {
+        this.showToast(`🧭 [타임캡슐 단서 ${foundCount}/4 발견!] 다음 단서(${Math.min(4, clueIndex + 1)}번)가 운동장 어딘가에 나타났습니다!`, 'success');
+      } else {
+        this.showToast('🎉 [타임캡슐 단서 4/4 모두 발견!] 야외 스탠드 타임캡슐로 돌아가 자물쇠를 풀어보세요!', 'success');
+      }
     }
   }
 
@@ -16905,6 +16926,14 @@ class MainApp {
       return;
     }
 
+    if (!this.playerData.timeCapsuleStarted) {
+      this.playerData.timeCapsuleStarted = true;
+      const sid = this.playerData.studentId || this.playerData.id;
+      if (sid) localStorage.setItem('soongsil_time_capsule_started_' + sid, 'true');
+      this.saveProgress();
+      this.showToast('🧭 [타임캡슐 보물찾기 시작!] 1번 단서가 [야외 스탠드 서쪽 끝 구석]에 나타났습니다!', 'info');
+    }
+
     // 아직 자물쇠를 풀지 않았다면 다이얼 자물쇠 모달 오픈
     this.openTimeCapsuleLockModal();
   }
@@ -16921,19 +16950,31 @@ class MainApp {
     ];
 
     const clueTexts = ['1번: 골 수 (3)', '2번: 학급 (5)', '3번: 십의자리 (0)', '4번: 일의자리 (4)'];
+    const trackingHints = [
+      '🔎 1번 추적: 스탠드 서쪽 끝 구석',
+      '🔎 2번 추적: 축구장 남서쪽 트랙 바깥',
+      '🔎 3번 추적: 농구장 위 급식실 앞 구석',
+      '🔎 4번 추적: 풋살장 남쪽 모래 구석'
+    ];
     clueBadges.forEach((b, idx) => {
       if (!b) return;
       const isFound = !!(this.playerData.timeCapsuleClues && this.playerData.timeCapsuleClues[idx]);
+      const isUnlocked = this.isCapsuleClueUnlocked(idx + 1);
       if (isFound) {
         b.style.borderColor = '#10b981';
         b.style.background = 'rgba(16, 185, 129, 0.2)';
         b.style.color = '#34d399';
         b.innerHTML = '✅ ' + clueTexts[idx];
+      } else if (isUnlocked) {
+        b.style.borderColor = '#f59e0b';
+        b.style.background = 'rgba(245, 158, 11, 0.18)';
+        b.style.color = '#fde68a';
+        b.innerHTML = trackingHints[idx];
       } else {
         b.style.borderColor = '#475569';
         b.style.background = 'rgba(30, 41, 59, 0.5)';
         b.style.color = '#94a3b8';
-        b.innerHTML = '🔒 단서 ' + (idx + 1) + '번 미발견';
+        b.innerHTML = '🔒 ' + (idx + 1) + '번 · 이전 단서 해독 후 추적';
       }
     });
 

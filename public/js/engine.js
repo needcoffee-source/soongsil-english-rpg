@@ -1713,6 +1713,8 @@ class GameEngine {
           }
         }
         for (let i = 1; i <= 4; i++) {
+          const isClueUnlocked = (!window.MainApp || typeof window.MainApp.isCapsuleClueUnlocked !== 'function' || window.MainApp.isCapsuleClueUnlocked(i));
+          if (!isClueUnlocked) continue;
           const clue = pg['capsuleClue' + i];
           if (clue) {
             const clDist = Math.hypot((clue.x + 0.5) * 32 - this.player.x, (clue.y + 0.5) * 32 - this.player.y);
@@ -2298,6 +2300,8 @@ class GameEngine {
           }
         }
         for (let i = 1; i <= 4; i++) {
+          const isClueUnlocked = (!window.MainApp || typeof window.MainApp.isCapsuleClueUnlocked !== 'function' || window.MainApp.isCapsuleClueUnlocked(i));
+          if (!isClueUnlocked) continue;
           const clue = pg['capsuleClue' + i];
           if (clue) {
             const clX = (clue.x + 0.5) * 32;
@@ -7656,8 +7660,10 @@ class GameEngine {
       this.drawHighResTimeCapsule(tc.x * 32 + 16, tc.y * 32 + 16);
     }
 
-    // 10-E. 4 Bleacher Clue Notes (x: 10, 21, 33, 44, y: 9)
+    // 10-E. 4 Sequential Playground Relay Clue Notes (8,14 -> 6,52 -> 84,7 -> 62,52)
     for (let i = 1; i <= 4; i++) {
+      const isClueUnlocked = (!window.MainApp || typeof window.MainApp.isCapsuleClueUnlocked !== 'function' || window.MainApp.isCapsuleClueUnlocked(i));
+      if (!isClueUnlocked) continue;
       const clue = WORLD_DATA.playground && WORLD_DATA.playground['capsuleClue' + i];
       if (clue) {
         this.drawHighResCapsuleNote(clue.x * 32 + 16, clue.y * 32 + 16, i, clue.name);
@@ -19717,8 +19723,21 @@ class GameEngine {
     ctx.save();
 
     const t = Date.now() / 1000;
-    const bob = Math.sin(t * 2.5 + index * 1.2) * 2;
+    const isFound = !!(window.MainApp && window.MainApp.playerData && window.MainApp.playerData.timeCapsuleClues && window.MainApp.playerData.timeCapsuleClues[index - 1]);
+    const bob = isFound ? 0 : Math.sin(t * 2.5 + index * 1.2) * 2;
     const drawY = cy + bob;
+
+    if (isFound) {
+      ctx.globalAlpha = 0.52;
+    } else {
+      const aura = ctx.createRadialGradient(cx, cy, 3, cx, cy, 22);
+      aura.addColorStop(0, `rgba(250, 204, 21, ${(0.28 * (0.7 + 0.3 * Math.sin(t * 3 + index))).toFixed(3)})`);
+      aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Small shadow on bleacher wood
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';

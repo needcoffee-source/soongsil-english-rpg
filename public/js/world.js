@@ -1404,8 +1404,8 @@ const WORLD_DATA = {
       id: "capsule_clue_1",
       type: "capsule_clue",
       clueIndex: 1,
-      x: 10,
-      y: 9,
+      x: 8,
+      y: 14,
       name: "📜 [단서 1] 찢어진 스탠드 쪽지",
       prompt: "단서 쪽지 읽기"
     },
@@ -1413,8 +1413,8 @@ const WORLD_DATA = {
       id: "capsule_clue_2",
       type: "capsule_clue",
       clueIndex: 2,
-      x: 21,
-      y: 9,
+      x: 6,
+      y: 52,
       name: "📜 [단서 2] 빛바랜 응원 일기",
       prompt: "단서 쪽지 읽기"
     },
@@ -1422,8 +1422,8 @@ const WORLD_DATA = {
       id: "capsule_clue_3",
       type: "capsule_clue",
       clueIndex: 3,
-      x: 33,
-      y: 9,
+      x: 84,
+      y: 7,
       name: "📜 [단서 3] 낡은 졸업 사진 쪽지",
       prompt: "단서 쪽지 읽기"
     },
@@ -1431,8 +1431,8 @@ const WORLD_DATA = {
       id: "capsule_clue_4",
       type: "capsule_clue",
       clueIndex: 4,
-      x: 44,
-      y: 9,
+      x: 62,
+      y: 52,
       name: "📜 [단서 4] 약속의 맹세 쪽지",
       prompt: "단서 쪽지 읽기"
     },
