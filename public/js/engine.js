@@ -31,6 +31,22 @@ class GameEngine {
     // Camera
     this.camera = { x: 0, y: 0 };
 
+    // Cinematic Progressive Zoom-Out Telescope Mode (Full Campus Panorama)
+    this.telescope = {
+      active: false,
+      phase: 'idle', // 'idle' | 'zooming_out' | 'viewing' | 'zooming_in'
+      progress: 0,
+      x: 0,
+      y: 0,
+      startX: 0,
+      startY: 0,
+      targetX: 0,
+      targetY: 0,
+      zoom: 1,
+      fitZoom: 0.35,
+      onExitCallback: null
+    };
+
     // Player state (Unified to 남학생 A - Pokemon Trainer style)
     this.player = {
       x: 14 * 32,
@@ -163,6 +179,7 @@ class GameEngine {
   initTouchAndMouse() {
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.fade.active) return; // ignore clicks during fade
+      if (this.isTelescopeActive()) return;
       if (this.player.isFallen) return; // 기절 상태 시 터치 조작/이동 전면 차단
       if (window.MainApp && typeof window.MainApp.hasOpenModal === 'function' && window.MainApp.hasOpenModal()) return;
 
@@ -194,6 +211,87 @@ class GameEngine {
         }
       }
     });
+  }
+
+  isTelescopeActive() {
+    return !!(this.telescope && this.telescope.active);
+  }
+
+  enterTelescopeMode(opts = {}) {
+    const mapPxW = Math.max(1, this.getMapWidth()) * 32;
+    const mapPxH = Math.max(1, this.getMapHeight()) * 32;
+    const fitZoom = Math.max(0.30, Math.min(0.85, Math.min(this.width / mapPxW, this.height / mapPxH)));
+    const curCenterX = this.camera.x + this.width / 2;
+    const curCenterY = this.camera.y + this.height / 2;
+
+    this.resetInputState();
+    this.telescope.active = true;
+    this.telescope.phase = 'zooming_out';
+    this.telescope.progress = 0;
+    this.telescope.startX = curCenterX;
+    this.telescope.startY = curCenterY;
+    this.telescope.targetX = mapPxW / 2;
+    this.telescope.targetY = mapPxH / 2;
+    this.telescope.x = curCenterX;
+    this.telescope.y = curCenterY;
+    this.telescope.zoom = 1;
+    this.telescope.fitZoom = fitZoom;
+    this.telescope.onExitCallback = typeof opts.onExit === 'function' ? opts.onExit : null;
+  }
+
+  exitTelescopeMode(immediate = false) {
+    if (!this.telescope || !this.telescope.active) return;
+    if (immediate) {
+      const cb = this.telescope.onExitCallback;
+      this.telescope.active = false;
+      this.telescope.phase = 'idle';
+      this.telescope.progress = 0;
+      this.telescope.zoom = 1;
+      this.telescope.onExitCallback = null;
+      this.resetInputState();
+      if (typeof cb === 'function') {
+        try { cb(); } catch (e) {}
+      }
+      return;
+    }
+    if (this.telescope.phase !== 'zooming_in') {
+      this.telescope.startX = this.camera.x + this.width / 2;
+      this.telescope.startY = this.camera.y + this.height / 2;
+      this.telescope.phase = 'zooming_in';
+      this.resetInputState();
+    }
+  }
+
+  updateTelescopeCamera(stepScale = 1) {
+    if (!this.isTelescopeActive()) return;
+    const ts = this.telescope;
+    if (ts.phase === 'zooming_out') {
+      ts.progress = Math.min(1, ts.progress + 0.011 * stepScale);
+      if (ts.progress >= 1) {
+        ts.progress = 1;
+        ts.phase = 'viewing';
+      }
+    } else if (ts.phase === 'zooming_in') {
+      ts.progress = Math.max(0, ts.progress - 0.018 * stepScale);
+      if (ts.progress <= 0) {
+        const cb = ts.onExitCallback;
+        ts.active = false;
+        ts.phase = 'idle';
+        ts.progress = 0;
+        ts.zoom = 1;
+        ts.onExitCallback = null;
+        if (typeof cb === 'function') {
+          try { cb(); } catch (e) {}
+        }
+        return;
+      }
+    }
+
+    const p = ts.progress;
+    const t = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    ts.zoom = Math.pow(Math.max(0.25, ts.fitZoom || 0.35), t);
+    ts.x = ts.startX + (ts.targetX - ts.startX) * t;
+    ts.y = ts.startY + (ts.targetY - ts.startY) * t;
   }
 
   setDirectionInput(dir, active) {
@@ -352,6 +450,16 @@ class GameEngine {
     // If fading out or in hold, pause movement
     if (this.fade.active && this.fade.phase !== 'fade_in') {
       this.player.isMoving = false;
+      return;
+    }
+
+    // Wide-Angle Telescope Pan & Zoom Mode (keeps player stationary while exploring panorama)
+    if (this.isTelescopeActive()) {
+      this.player.isMoving = false;
+      this.updateTelescopeCamera(stepScale);
+      this.updateTeacherDashParticles();
+      this.updateShoeDashEffects();
+      this.updateDragonEffects();
       return;
     }
 
@@ -1020,6 +1128,9 @@ class GameEngine {
   }
 
   warpToRoom(roomId, roomName, x, y) {
+    if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
+      this.exitTelescopeMode(true);
+    }
     if (roomId && roomId.startsWith('playground') && roomId !== 'playground_gym') {
       roomId = 'playground';
     }
@@ -1081,6 +1192,9 @@ class GameEngine {
 
   // Teacher Instant Teleport (순간이동)
   teleportTo(floor, room, customX = null, customY = null) {
+    if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
+      this.exitTelescopeMode(true);
+    }
     this.triggerFadeWarp(() => {
       this.player.floor = parseInt(floor) || 7;
       if (this.player.isTeacher) {
@@ -1114,8 +1228,15 @@ class GameEngine {
         this.player.roomName = '숭실 운동장 (풋살장)';
         this.player.x = 74 * 32; // 인조잔디 풋살장 센터
         this.player.y = 40 * 32;
+      } else if (room === 'playground_hilltop') {
+        this.player.floor = 1;
+        this.player.room = 'playground_gym';
+        this.player.roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
+        this.player.x = 58 * 32;
+        this.player.y = 9.2 * 32;
       } else if (room === 'playground_gym') {
         const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
+        this.player.floor = 1;
         this.player.room = 'playground_gym';
         this.player.roomName = '🏛️ 숭실 체육관 & 주차장';
         this.player.x = 50 * 32;
@@ -1158,6 +1279,12 @@ class GameEngine {
         this.player.x = 30 * 32;
         this.player.y = 13 * 32;
         this.player.roomName = '🌟 진로상담실';
+      } else if (room === 'room_staff_office_meeting') {
+        this.player.floor = 6;
+        this.player.room = 'room_staff_office';
+        this.player.roomName = '☕ 교무실 소회의실';
+        this.player.x = 17 * 32;
+        this.player.y = 8 * 32;
       } else if (room === 'room_staff_office') {
         this.player.floor = 6;
         this.player.room = 'room_staff_office';
@@ -1167,14 +1294,14 @@ class GameEngine {
       } else if (room === 'room_cafeteria') {
         this.player.floor = 1;
         this.player.room = 'room_cafeteria';
-        this.player.x = 15 * 32;
-        this.player.y = 14 * 32;
+        this.player.x = 24 * 32;
+        this.player.y = 20 * 32;
         this.player.roomName = '🍱 숭실 급식실';
       } else if (room === 'room_gym') {
         this.player.floor = 1;
         this.player.room = 'room_gym';
-        this.player.x = 20 * 32;
-        this.player.y = 18 * 32;
+        this.player.x = 29 * 32;
+        this.player.y = 22 * 32;
         this.player.roomName = '🏀 체육관 실내 농구장';
       } else if (room === 'room_history') {
         this.player.floor = 0;
@@ -2556,6 +2683,10 @@ class GameEngine {
   }
 
   interact() {
+    if (this.isTelescopeActive()) {
+      this.exitTelescopeMode();
+      return;
+    }
     const peModal = document.getElementById('modal-pe-jump-challenge');
     if (peModal && !peModal.classList.contains('hidden')) return;
     const uphillModal = document.getElementById('modal-uphill-rush');
@@ -2616,6 +2747,10 @@ class GameEngine {
     this.ctx.save();
     this.ctx.scale(this.renderScale, this.renderScale);
     this.ctx.clearRect(0, 0, this.width, this.height);
+    if (this.isTelescopeActive()) {
+      this.ctx.fillStyle = '#0b1220';
+      this.ctx.fillRect(0, 0, this.width, this.height);
+    }
 
     this.ctx.save();
     let shakeDx = 0;
@@ -2627,7 +2762,14 @@ class GameEngine {
     } else if (this.dragonFx) {
       this.dragonFx.shakePower = 0;
     }
-    this.ctx.translate(-this.camera.x + shakeDx, -this.camera.y + shakeDy);
+    if (this.isTelescopeActive()) {
+      const z = Math.max(0.25, this.telescope.zoom || 0.48);
+      this.ctx.translate(this.width / 2 + shakeDx, this.height / 2 + shakeDy);
+      this.ctx.scale(z, z);
+      this.ctx.translate(-this.telescope.x, -this.telescope.y);
+    } else {
+      this.ctx.translate(-this.camera.x + shakeDx, -this.camera.y + shakeDy);
+    }
 
     // Defer world, NPC, material and guidance labels so they render in front of player nameplates
     this.deferredWorldLabels = [];
@@ -2746,6 +2888,11 @@ class GameEngine {
       window.CampusWeather.renderOutdoorOverlay(this.ctx, this.width, this.height, this._lastDtScale || 1);
     }
 
+    // 🔭 Wide Optical Telescope Frame Overlay
+    if (this.isTelescopeActive()) {
+      this.renderTelescopeOverlay();
+    }
+
     // ========================================================
     // RENDER POKEMON FADE TO BLACK (암전 오버레이)
     // ========================================================
@@ -2755,6 +2902,49 @@ class GameEngine {
     }
 
     this.ctx.restore();
+  }
+
+  renderTelescopeOverlay() {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const p = this.telescope ? (this.telescope.progress || 0) : 1;
+    const fade = Math.max(0.05, Math.min(1, p));
+    ctx.save();
+    ctx.globalAlpha = fade;
+
+    // Subtle corner optical vignette (keeps center panorama razor sharp)
+    const vig = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.42, cx, cy, Math.hypot(cx, cy));
+    vig.addColorStop(0, 'rgba(2, 6, 23, 0)');
+    vig.addColorStop(0.75, 'rgba(2, 6, 23, 0.14)');
+    vig.addColorStop(1, 'rgba(2, 6, 23, 0.62)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    // Precision optical brass + cyan inner reticle frame
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(16, 16, w - 32, h - 32);
+
+    // Corner viewfinder brackets
+    const br = 22;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    [
+      [16, 16 + br, 16, 16, 16 + br, 16],
+      [w - 16 - br, 16, w - 16, 16, w - 16, 16 + br],
+      [16, h - 16 - br, 16, h - 16, 16 + br, h - 16],
+      [w - 16 - br, h - 16, w - 16, h - 16, w - 16, h - 16 - br]
+    ].forEach(([x1, y1, x2, y2, x3, y3]) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+    });
+
+    ctx.restore();
   }
 
   /**
@@ -18143,14 +18333,38 @@ class GameEngine {
     // 3-E. Bottom Driving Aisles (local ty: 26..35): 아스팔트 주행 차로
     this.drawDrivingAisles(lowerW, lowerH);
 
-    // 3-F. East Exit Gate to Soccer Field (tx: 51..55, local ty: 28..32)
+    // 3-F. East Exit Gate to Soccer Field (tx: 51..56, local ty: 28..33) — Minimal dashed guides + single green chevron
     const exitX = 51 * 32;
     const exitY = 28 * 32;
-    const exitH = 4.5 * 32;
-    for (let i = 0; i < 5; i++) {
-      this.ctx.fillStyle = '#ffffff';
-      this.ctx.fillRect(exitX + i * 26 + 10, exitY + 8, 14, exitH - 16);
-    }
+    const exitEndX = lowerW * 32 - 6;
+    const exitBottomY = 32.8 * 32;
+    const arrowY = 31 * 32; // Aligns seamlessly with yellow dashed road centerline (26 + 10*0.5 = 31)
+
+    this.ctx.save();
+    // Subtle white dashed guide rails framing the exit lane
+    this.ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+    this.ctx.lineWidth = 2;
+    this.ctx.setLineDash([10, 8]);
+    this.ctx.beginPath();
+    this.ctx.moveTo(exitX, exitY + 8);
+    this.ctx.lineTo(exitEndX, exitY + 8);
+    this.ctx.moveTo(exitX, exitBottomY - 8);
+    this.ctx.lineTo(exitEndX, exitBottomY - 8);
+    this.ctx.stroke();
+    this.ctx.setLineDash([]);
+
+    // Single green directional chevron guiding into playground (no white chevrons)
+    const arrowCx = 54.6 * 32;
+    this.ctx.strokeStyle = '#4ade80';
+    this.ctx.lineWidth = 4;
+    this.ctx.lineCap = 'round';
+    this.ctx.lineJoin = 'round';
+    this.ctx.beginPath();
+    this.ctx.moveTo(arrowCx - 9, arrowY - 15);
+    this.ctx.lineTo(arrowCx + 8, arrowY);
+    this.ctx.lineTo(arrowCx - 9, arrowY + 15);
+    this.ctx.stroke();
+    this.ctx.restore();
     this.drawSharpLabel(exitX + 64, exitY - 14, '[운동장 ➡️]', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
       borderColor: '#22c55e',
@@ -18163,6 +18377,11 @@ class GameEngine {
 
     this._deferredLabelOffsetY = 0;
     this.ctx.restore();
+
+    // 3-G. Option A-1 Clean Boundary Fence & Open Playground Gate Pillars along tx = 56 (drawn above plaza & below hilltop wall/NPCs)
+    if (typeof this.drawGymPlazaPlaygroundBoundary === 'function') {
+      this.drawGymPlazaPlaygroundBoundary(mapH, yOffTiles);
+    }
 
     // 4. Lower Plaza NPCs & Quest Items (world coordinates)
     const gymData = WORLD_DATA.playground_gym;
@@ -19001,7 +19220,12 @@ class GameEngine {
     const walkW = mapW * 32 - startX;
     const walkH = 5 * 32;
 
-    // 1. Interlocking Concrete Paver Base (보도블록 바닥)
+    // 1. Interlocking Concrete Paver Base (보도블록 바닥) - clipped to tx < mapW (56)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(startX, walkY, walkW, walkH);
+    ctx.clip();
+
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(startX, walkY, walkW, walkH);
 
@@ -19013,10 +19237,12 @@ class GameEngine {
       }
     }
 
-    // Granite Curbs (Top and Bottom)
+    // Granite Curbs (Top, Bottom, and crisp East end-cap)
     ctx.fillStyle = '#64748b';
     ctx.fillRect(startX, walkY, walkW, 4);
     ctx.fillRect(startX, walkY + walkH - 4, walkW, 4);
+    ctx.fillRect(startX + walkW - 4, walkY, 4, walkH);
+    ctx.restore();
 
     // 2. 보라색 화단 (Purple Flower Beds)
     for (let tx of [13, 25, 37]) {
@@ -19167,7 +19393,7 @@ class GameEngine {
     ctx.setLineDash([16, 12]);
     ctx.beginPath();
     ctx.moveTo(startX, laneY + laneH * 0.5);
-    ctx.lineTo(mapW * 32 - 120, laneY + laneH * 0.5);
+    ctx.lineTo(mapW * 32 - 72, laneY + laneH * 0.5);
     ctx.stroke();
     ctx.setLineDash([]);
 

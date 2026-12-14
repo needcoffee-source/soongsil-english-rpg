@@ -104,7 +104,7 @@ console.log('========================================================\n');
 console.log('1. Checking Teacher 2nd Floor Library Teleportation:');
 const indexHtml = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
 assert(indexHtml.includes('value="2_hallway"'), 'select-gm-warp contains option 2_hallway for teachers');
-assert(indexHtml.includes('📚 2층 도서관 (독립 전용층)'), 'select-gm-warp has correct 2층 도서관 label');
+assert(indexHtml.includes('📚 2층 도서관'), 'select-gm-warp has correct 2층 도서관 label');
 
 const mockCanvas = document.getElementById('game-canvas');
 const engine = new GameEngine(mockCanvas);

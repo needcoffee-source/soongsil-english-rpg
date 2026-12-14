@@ -1,26 +1,30 @@
 // =========================================================================
-// 🗺️ 숭실 캠퍼스 SVG 미니맵 UI (v8 레이아웃 · 진행도 기반 ! 핀 자동 소거)
+// 🗺️ 숭실 캠퍼스 SVG 미니맵 UI (v9 레이아웃 · 언덕/광장 반영 · 진행도 기반 ! 핀 자동 소거)
 // =========================================================================
 (function () {
   const ZONES = {
-    gym:    { id: 'gym',    kind: 'building', minLv: 12, x: 14,  y: 48,  w: 82,  h: 218, rx: 8,  label: '체육관',     shortName: '체육관',     icon: '🏟️', sub: 'Lv.12+ 🔑',   accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.17)',  info: '체육관',                    route: '운동장 서남쪽 게이트 → 광장 → 정문' },
-    soccer: { id: 'soccer', kind: 'field',    minLv: 1,  x: 114, y: 46,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',  shortName: '⚽ 축구장',  sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장',                    route: '운동장 서쪽 구역' },
-    bb:     { id: 'bb',     kind: 'field',    minLv: 1,  x: 256, y: 46,  w: 126, h: 102, rx: 8,  label: '🏀 농구장',  shortName: '🏀 농구장',  sub: 'Lv.3~6',      accent: '#f97316', tint: 'rgba(249, 115, 22, 0.19)',  info: '농구장',                    route: '운동장 동북쪽 코트' },
-    ft:     { id: 'ft',     kind: 'field',    minLv: 1,  x: 256, y: 158, w: 126, h: 102, rx: 8,  label: '⚽ 풋살장',  shortName: '⚽ 풋살장',  sub: 'Lv.5~7',      accent: '#10b981', tint: 'rgba(16, 185, 129, 0.17)',  info: '풋살장',                    route: '운동장 동남쪽 구장' },
-    caf:    { id: 'caf',    kind: 'annex',    minLv: 10, x: 398, y: 46,  w: 74,  h: 32,  rx: 6,  label: '🍱 급식실',  shortName: '🍱 급식실',  sub: 'Lv.10+ 🔑',   accent: '#eab308', tint: 'rgba(234, 179, 8, 0.18)',   info: '학생 급식실',               route: '농구장 우측 상단 입구' },
-    hist:   { id: 'hist',   kind: 'annex',    minLv: 8,  x: 398, y: 228, w: 74,  h: 32,  rx: 6,  label: '🏛️ 역사관',  shortName: '🏛️ 역사관',  sub: 'Lv.8+',       accent: '#6366f1', tint: 'rgba(99, 102, 241, 0.20)',  info: '숭실역사관',                route: '풋살장 우측 하단 입구' },
+    hilltop:   { id: 'hilltop',   kind: 'hilltop',  minLv: 10, x: 14,  y: 18,  w: 374, h: 48,  rx: 8,  label: '🏔️ 언덕 위 (숭실고 · 별관 · 전망대)', shortName: '🏔️ 언덕 위', sub: 'Lv.10+ 🔭', accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.16)', info: '언덕 위 (숭실고 · 별관 · 전망대 망원경 · LED 안내판)', route: '체육관 광장 서쪽 언덕길 직진' },
+    gym:       { id: 'gym',       kind: 'building', minLv: 12, x: 14,  y: 86,  w: 82,  h: 108, rx: 8,  label: '체육관 실내', shortName: '🏀 체육관 실내', icon: '🏀', sub: 'Lv.12+ 🔑', accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.18)', info: '숭실 체육관 실내 (농구장 · 강연 무대)', route: '체육관 광장 → 정문 (열쇠 필요)' },
+    gym_plaza: { id: 'gym_plaza', kind: 'plaza',    minLv: 10, x: 14,  y: 202, w: 82,  h: 108, rx: 8,  label: '체육관 광장', shortName: '🚗 체육관 광장', icon: '🚗', sub: 'Lv.10+ 🏃', accent: '#0284c7', tint: 'rgba(2, 132, 199, 0.16)',  info: '체육관 광장 & 교직원 주차장',          route: '운동장 서남쪽 게이트' },
+    soccer:    { id: 'soccer',    kind: 'field',    minLv: 1,  x: 114, y: 94,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',   shortName: '⚽ 축구장',    sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장',                    route: '운동장 서쪽 구역' },
+    bb:        { id: 'bb',        kind: 'field',    minLv: 1,  x: 256, y: 94,  w: 126, h: 102, rx: 8,  label: '🏀 농구장',   shortName: '🏀 농구장',    sub: 'Lv.3~6',      accent: '#f97316', tint: 'rgba(249, 115, 22, 0.19)',  info: '농구장',                    route: '운동장 동북쪽 코트' },
+    ft:        { id: 'ft',        kind: 'field',    minLv: 1,  x: 256, y: 206, w: 126, h: 102, rx: 8,  label: '⚽ 풋살장',   shortName: '⚽ 풋살장',    sub: 'Lv.5~7',      accent: '#10b981', tint: 'rgba(16, 185, 129, 0.17)',  info: '풋살장',                    route: '운동장 동남쪽 구장' },
+    caf:       { id: 'caf',       kind: 'annex',    minLv: 10, x: 398, y: 94,  w: 74,  h: 32,  rx: 6,  label: '🍱 급식실',   shortName: '🍱 급식실',    sub: 'Lv.10+ 🔑',   accent: '#eab308', tint: 'rgba(234, 179, 8, 0.18)',   info: '학생 급식실',               route: '농구장 우측 상단 입구' },
+    hist:      { id: 'hist',      kind: 'annex',    minLv: 8,  x: 398, y: 276, w: 74,  h: 32,  rx: 6,  label: '🏛️ 역사관',   shortName: '🏛️ 역사관',    sub: 'Lv.8+',       accent: '#6366f1', tint: 'rgba(99, 102, 241, 0.20)',  info: '숭실역사관',                route: '풋살장 우측 하단 입구' },
 
-    f7:     { id: 'f7',     kind: 'floor',    minLv: 1,  x: 562, y: 44,  w: 178, h: 39,  rx: 6, badge: '7F', label: '📘 1학년',     shortName: '🏫 7층 복도', elevY: 63,  accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.14)',  info: '7층 1학년 구역',             route: '🛗 엘베 7F / 귀환 주문서' },
-    f6:     { id: 'f6',     kind: 'floor',    minLv: 1,  x: 562, y: 89,  w: 178, h: 39,  rx: 6, badge: '6F', label: '🏛️ 교무실',    shortName: '🏛️ 6층 복도', elevY: 108, accent: '#fbbf24', tint: 'rgba(251, 191, 36, 0.14)',  info: '6층 교무실',                 route: '🛗 엘베 6F → 교무실' },
-    f5:     { id: 'f5',     kind: 'floor',    minLv: 1,  x: 562, y: 134, w: 178, h: 39,  rx: 6, badge: '5F', label: '🌟 진로실',    shortName: '🌟 5층 복도', elevY: 153, accent: '#a78bfa', tint: 'rgba(167, 139, 250, 0.14)', info: '5층 진로상담실',             route: '🛗 엘베 5F → 진로상담실' },
-    f3:     { id: 'f3',     kind: 'floor',    minLv: 1,  x: 562, y: 179, w: 178, h: 39,  rx: 6, badge: '3F', label: '🏥 보건·Wee',  shortName: '🏥 3층 복도', elevY: 198, accent: '#fb7185', tint: 'rgba(251, 113, 133, 0.14)', info: '3층 보건실 · Wee클래스',     route: '🛗 엘베 3F' },
-    f2:     { id: 'f2',     kind: 'floor',    minLv: 1,  x: 562, y: 224, w: 178, h: 39,  rx: 6, badge: '2F', label: '📚 도서관',    shortName: '📚 2층 도서관', elevY: 243, accent: '#34d399', tint: 'rgba(52, 211, 153, 0.14)', info: '2층 도서관',                 route: '🛗 엘베 2F' }
+    f7:        { id: 'f7',        kind: 'floor',    minLv: 1,  x: 562, y: 92,  w: 178, h: 39,  rx: 6, badge: '7F', label: '📘 1학년',     shortName: '🏫 7층 복도',  elevY: 111, accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.14)',  info: '7층 1학년 구역',             route: '🛗 엘베 7F / 귀환 주문서' },
+    f6:        { id: 'f6',        kind: 'floor',    minLv: 1,  x: 562, y: 137, w: 178, h: 39,  rx: 6, badge: '6F', label: '🏛️ 교무실',    shortName: '🏛️ 6층 복도',  elevY: 156, accent: '#fbbf24', tint: 'rgba(251, 191, 36, 0.14)',  info: '6층 교무실',                 route: '🛗 엘베 6F → 교무실' },
+    f5:        { id: 'f5',        kind: 'floor',    minLv: 1,  x: 562, y: 182, w: 178, h: 39,  rx: 6, badge: '5F', label: '🌟 진로실',    shortName: '🌟 5층 복도',  elevY: 201, accent: '#a78bfa', tint: 'rgba(167, 139, 250, 0.14)', info: '5층 진로상담실',             route: '🛗 엘베 5F → 진로상담실' },
+    f3:        { id: 'f3',        kind: 'floor',    minLv: 1,  x: 562, y: 227, w: 178, h: 39,  rx: 6, badge: '3F', label: '🏥 보건·Wee',  shortName: '🏥 3층 복도',  elevY: 246, accent: '#fb7185', tint: 'rgba(251, 113, 133, 0.14)', info: '3층 보건실 · Wee클래스',     route: '🛗 엘베 3F' },
+    f2:        { id: 'f2',        kind: 'floor',    minLv: 1,  x: 562, y: 272, w: 178, h: 39,  rx: 6, badge: '2F', label: '📚 도서관',    shortName: '📚 2층 도서관', elevY: 291, accent: '#34d399', tint: 'rgba(52, 211, 153, 0.14)',  info: '2층 도서관',                 route: '🛗 엘베 2F' }
   };
 
   const PORTALS = [
-    { x: 101, y: 224, target: 'gym',  color: '#0ea5e9' },
-    { x: 394, y: 62,  target: 'caf',  color: '#eab308' },
-    { x: 394, y: 244, target: 'hist', color: '#6366f1' }
+    { x: 101, y: 256, target: 'gym_plaza', color: '#0284c7' },
+    { x: 55,  y: 198, target: 'gym',       color: '#0ea5e9' },
+    { x: 32,  y: 68,  target: 'hilltop',   color: '#38bdf8' },
+    { x: 394, y: 110, target: 'caf',       color: '#eab308' },
+    { x: 394, y: 292, target: 'hist',      color: '#6366f1' }
   ];
 
   const TELEPORT_TARGETS = {
@@ -146,7 +150,7 @@
     quest_jawsdong_cleanup: {
       returnZone: 'gym',
       objectives: {
-        jawsdong_ball: { zone: 'gym', label: '체육관 광장 농구공 회수' },
+        jawsdong_ball: { zone: 'gym_plaza', label: '체육관 광장 농구공 회수' },
         jawsdong_vests: { zone: 'gym', label: '실내 관람석 팀 조끼 회수' },
         jawsdong_sort: { zone: 'gym', label: '체육관 창고 선반 정돈' }
       }
@@ -165,7 +169,11 @@
     const p = app && app.engine && app.engine.player;
     if (!p) return 'f7';
     const r = p.room || '';
-    if (r === 'room_gym' || r === 'playground_gym') return 'gym';
+    if (r === 'room_gym') return 'gym';
+    if (r === 'playground_gym') {
+      const ty = (p.y || 0) / 32;
+      return ty < 14 ? 'hilltop' : 'gym_plaza';
+    }
     if (r === 'room_cafeteria') return 'caf';
     if (r === 'room_history' || r === 'room_secret_history') return 'hist';
     if (r === 'playground') {
@@ -278,10 +286,10 @@
     const isFromBld = from.kind === 'floor';
     const isToBld = to.kind === 'floor';
     const shaftX = 539;
-    const exitY = 250;
+    const exitY = 298;
     const bridgeMidX = 496;
     const pgDoorX = 390;
-    const pgDoorY = 151;
+    const pgDoorY = 199;
 
     const pts = [[a.cx, a.cy]];
     const waypoints = [];
@@ -292,22 +300,42 @@
     } else if (isFromBld && !isToBld) {
       pts.push([shaftX, from.elevY], [shaftX, exitY], [bridgeMidX, exitY], [bridgeMidX, pgDoorY], [pgDoorX, pgDoorY]);
       if (toId === 'caf') {
-        pts.push([pgDoorX, 62], [b.cx, b.cy]);
+        pts.push([pgDoorX, 110], [b.cx, b.cy]);
       } else if (toId === 'hist') {
-        pts.push([pgDoorX, 244], [b.cx, b.cy]);
+        pts.push([pgDoorX, 292], [b.cx, b.cy]);
+      } else if (toId === 'gym_plaza') {
+        pts.push([252, pgDoorY], [101, 256], [b.cx, b.cy]);
       } else if (toId === 'gym') {
-        pts.push([252, pgDoorY], [101, 224], [b.cx, b.cy]);
+        pts.push([252, pgDoorY], [101, 256], [55, 256], [55, 198], [b.cx, b.cy]);
+      } else if (toId === 'hilltop') {
+        pts.push([252, pgDoorY], [101, 256], [10, 256], [10, 42], [b.cx - 80, b.cy]);
       } else {
         pts.push([b.cx, b.cy]);
       }
       waypoints.push({ x: shaftX, y: from.elevY, num: '1' });
       waypoints.push({ x: pgDoorX, y: pgDoorY, num: '2' });
     } else if (!isFromBld && isToBld) {
+      if (fromId === 'hilltop') {
+        pts.push([10, 42], [10, 256], [101, 256]);
+      } else if (fromId === 'gym') {
+        pts.push([55, 198], [55, 256], [101, 256]);
+      }
       pts.push([pgDoorX, pgDoorY], [bridgeMidX, pgDoorY], [bridgeMidX, exitY], [shaftX, exitY], [shaftX, to.elevY], [b.cx, b.cy]);
       waypoints.push({ x: pgDoorX, y: pgDoorY, num: '1' });
       waypoints.push({ x: shaftX, y: to.elevY, num: '2' });
     } else {
-      pts.push([b.cx, b.cy]);
+      if ((fromId === 'hilltop' && toId !== 'hilltop') || (toId === 'hilltop' && fromId !== 'hilltop')) {
+        if (fromId === 'hilltop') {
+          pts.push([10, 42], [10, 256]);
+          if (toId !== 'gym_plaza') pts.push([101, 256]);
+          pts.push([b.cx, b.cy]);
+        } else {
+          if (fromId !== 'gym_plaza') pts.push([101, 256]);
+          pts.push([10, 256], [10, 42], [b.cx - 80, b.cy]);
+        }
+      } else {
+        pts.push([b.cx, b.cy]);
+      }
     }
 
     const trimmed = trimLastSegment(pts, to.kind === 'annex' ? 14 : 18);
@@ -317,6 +345,25 @@
   function renderZoneShellAndDeco(z, stroke, strokeW, dashAttr) {
     const cx = z.x + z.w / 2;
     const cy = z.y + z.h / 2;
+
+    if (z.id === 'hilltop') {
+      return `
+        <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${z.rx}" fill="${z.tint}" stroke="${stroke}" stroke-width="${strokeW}" ${dashAttr} />
+        <rect x="${z.x + 12}" y="${z.y + 8}" width="112" height="14" rx="2.5" fill="rgba(15, 23, 42, 0.55)" stroke="${z.accent}" stroke-width="0.9" opacity="0.65" />
+        <rect x="${z.x + 62}" y="${z.y + 4}" width="12" height="6" rx="1.5" fill="${z.accent}" opacity="0.55" />
+        <rect x="${z.x + 132}" y="${z.y + 8}" width="44" height="14" rx="2.5" fill="rgba(15, 23, 42, 0.45)" stroke="${z.accent}" stroke-width="0.9" opacity="0.55" />
+        <line x1="${z.x + 10}" y1="${z.y + z.h - 8}" x2="${z.x + z.w - 10}" y2="${z.y + z.h - 8}" stroke="${z.accent}" stroke-width="1" stroke-dasharray="4 3" opacity="0.45" />
+      `;
+    }
+
+    if (z.id === 'gym_plaza') {
+      return `
+        <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${z.rx}" fill="${z.tint}" stroke="${stroke}" stroke-width="${strokeW}" ${dashAttr} />
+        <rect x="${z.x + 10}" y="${z.y + 12}" width="14" height="22" rx="2" fill="none" stroke="${z.accent}" stroke-width="1" opacity="0.45" />
+        <rect x="${z.x + 28}" y="${z.y + 12}" width="14" height="22" rx="2" fill="none" stroke="${z.accent}" stroke-width="1" opacity="0.45" />
+        <rect x="${z.x + z.w - 22}" y="${z.y + 12}" width="12" height="26" rx="2.5" fill="${z.accent}" opacity="0.22" />
+      `;
+    }
 
     if (z.id === 'gym') {
       return `
@@ -440,13 +487,23 @@
         const cx = z.x + z.w / 2;
         const cy = z.y + z.h / 2;
 
-        if (z.id === 'gym') {
+        if (z.id === 'hilltop') {
           return `
             <g class="campus-zone-hit" data-zone="${z.id}" opacity="${groupOpacity}">
               ${shell}
-              <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-size="18">${z.icon}</text>
-              <text x="${cx}" y="${cy + 3}" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="800">${z.label}</text>
-              <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="600">${locked ? `🔒 Lv.${z.minLv}+` : z.sub}</text>
+              <text x="${z.x + 275}" y="${z.y + 22}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="800">${z.label}</text>
+              <text x="${z.x + 275}" y="${z.y + 38}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${locked ? `🔒 Lv.${z.minLv}+` : z.sub}</text>
+            </g>
+          `;
+        }
+
+        if (z.id === 'gym' || z.id === 'gym_plaza') {
+          return `
+            <g class="campus-zone-hit" data-zone="${z.id}" opacity="${groupOpacity}">
+              ${shell}
+              <text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="15">${z.icon}</text>
+              <text x="${cx}" y="${cy + 6}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="800">${z.label}</text>
+              <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${locked ? `🔒 Lv.${z.minLv}+` : z.sub}</text>
             </g>
           `;
         }
@@ -564,7 +621,7 @@
       }
 
       containerEl.innerHTML = `
-        <svg viewBox="0 0 760 286" class="campus-map-svg" role="img" aria-label="숭실 캠퍼스 미니맵">
+        <svg viewBox="0 0 760 338" class="campus-map-svg" role="img" aria-label="숭실 캠퍼스 미니맵">
           <defs>
             <marker id="${questMarkerId}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
@@ -574,23 +631,25 @@
             </marker>
           </defs>
 
-          <rect x="6" y="10" width="498" height="268" rx="14" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1" />
-          <rect x="106" y="36" width="284" height="234" rx="16" fill="rgba(15, 23, 42, 0.72)" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 3" />
-          <text x="116" y="29" fill="#94a3b8" font-size="12" font-weight="700">🌳 운동장</text>
+          <rect x="6" y="8" width="498" height="322" rx="14" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1" />
+          <path d="M 14 256 L 10 256 L 10 42 L 14 42" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" opacity="0.55" />
+          <line x1="55" y1="194" x2="55" y2="202" stroke="#0ea5e9" stroke-width="2.2" />
+          <rect x="106" y="84" width="284" height="234" rx="16" fill="rgba(15, 23, 42, 0.72)" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 3" />
+          <text x="116" y="77" fill="#94a3b8" font-size="12" font-weight="700">🌳 운동장</text>
 
-          <line x1="96" y1="224" x2="106" y2="224" stroke="#475569" stroke-width="2.2" />
-          <line x1="390" y1="62" x2="398" y2="62" stroke="#475569" stroke-width="2.2" />
-          <line x1="390" y1="244" x2="398" y2="244" stroke="#475569" stroke-width="2.2" />
-          <path d="M 390 151 L 496 151 L 496 250 L 524 250" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4 3" />
-          <text x="444" y="142" text-anchor="middle" fill="#94a3b8" font-size="12">본관 통로</text>
+          <line x1="96" y1="256" x2="106" y2="256" stroke="#475569" stroke-width="2.2" />
+          <line x1="390" y1="110" x2="398" y2="110" stroke="#475569" stroke-width="2.2" />
+          <line x1="390" y1="292" x2="398" y2="292" stroke="#475569" stroke-width="2.2" />
+          <path d="M 390 199 L 496 199 L 496 298 L 524 298" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="444" y="190" text-anchor="middle" fill="#94a3b8" font-size="12">본관 통로</text>
 
-          <polygon points="514,36 633,8 752,36" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
-          <text x="646" y="29" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700">🏫 본관</text>
-          <rect x="518" y="36" width="230" height="238" rx="8" fill="rgba(15, 23, 42, 0.72)" stroke="#475569" stroke-width="1.5" />
+          <polygon points="514,84 633,56 752,84" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+          <text x="646" y="77" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700">🏫 본관</text>
+          <rect x="518" y="84" width="230" height="238" rx="8" fill="rgba(15, 23, 42, 0.72)" stroke="#475569" stroke-width="1.5" />
 
-          <rect x="524" y="42" width="30" height="226" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3" />
-          <text x="539" y="60" text-anchor="middle" fill="#cbd5e1" font-size="13">🛗</text>
-          <line x1="539" y1="68" x2="539" y2="258" stroke="#475569" stroke-width="1.2" stroke-dasharray="2 3" />
+          <rect x="524" y="90" width="30" height="226" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3" />
+          <text x="539" y="108" text-anchor="middle" fill="#cbd5e1" font-size="13">🛗</text>
+          <line x1="539" y1="116" x2="539" y2="306" stroke="#475569" stroke-width="1.2" stroke-dasharray="2 3" />
 
           <g>${zonesHtml}</g>
           <g pointer-events="none">${portalsHtml}</g>

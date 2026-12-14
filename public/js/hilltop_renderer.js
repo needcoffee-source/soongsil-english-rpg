@@ -64,7 +64,7 @@
     const ph = (mapH - yOffTiles) * TILE;
     if (pw <= 0 || ph <= 0) return;
 
-    const PG_DX = 52;
+    const PG_DX = 54;
     const PG_DY = -4;
     const gx = (pgX) => (pgX + PG_DX) * TILE;
     const gy = (pgY) => (pgY + PG_DY) * TILE;
@@ -85,7 +85,7 @@
       }
     }
 
-    // 2. Tartan red running track (pg x 4..58, y 19..51 → gym x 56..110, y 15..47)
+    // 2. Tartan red running track (pg x 4..58, y 19..51 → gym x 58..112, y 15..47)
     const trackX = gx(4), trackY = gy(19), trackW = 54 * TILE, trackH = 32 * TILE;
     ctx.fillStyle = '#991b1b';
     ctx.beginPath(); ctx.roundRect(trackX, trackY, trackW, trackH, 48); ctx.fill();
@@ -98,7 +98,7 @@
       ctx.stroke();
     }
 
-    // 3. Natural grass pitch (pg x 7..55, y 22..48 → gym x 59..107, y 18..44)
+    // 3. Natural grass pitch (pg x 7..55, y 22..48 → gym x 61..109, y 18..44)
     const pitchX = gx(7), pitchY = gy(22), pitchW = 48 * TILE, pitchH = 26 * TILE;
     for (let sx = 0; sx < 48; sx += 4) {
       ctx.fillStyle = (sx / 4) % 2 === 0 ? '#15803d' : '#16a34a';
@@ -142,20 +142,94 @@
     ctx.fillRect(px, py, pw, 1.6 * TILE);
 
     ctx.restore();
+  }
 
-    // 6. Low boundary curb between playable Gym Plaza (tx < 56) and the playground view,
-    //    with a clean gap at the east exit gate rows (ty 42..47) so the crossing reads naturally
+  drawGymPlazaPlaygroundBoundary(mapH, yOffTiles) {
+    const ctx = this.ctx;
+    const TILE = 32;
+    const seamX = 56 * TILE;
+    const topY = yOffTiles * TILE;
+    const bottomY = mapH * TILE;
+    const gateTop = (yOffTiles + 28) * TILE;
+    const gateBottom = (yOffTiles + 32.8) * TILE;
+
     ctx.save();
-    const gapTop = (yOffTiles + 28) * TILE;
-    const gapBottom = (yOffTiles + 33) * TILE;
-    const segments = [[py, gapTop], [gapBottom, mapH * TILE]];
-    for (const [y0, y1] of segments) {
-      if (y1 <= y0) continue;
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(px, y0, 5, y1 - y0);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(px, y0, 2, y1 - y0);
+
+    // 1. Open exit gate transition apron (ty 42..46.8)
+    const apronH = gateBottom - gateTop;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(seamX - 6, gateTop, 24, apronH);
+    ctx.fillStyle = '#94a3b8';
+    for (let py = gateTop + 4; py < gateBottom - 4; py += 16) {
+      ctx.fillRect(seamX - 3, py, 14, 12);
     }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(seamX + 12, gateTop + 2, 4, apronH - 4);
+
+    // Subtle green entry chevron guiding into playground
+    const midGateY = (yOffTiles + 31) * TILE;
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.78)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(seamX + 1, midGateY - 7);
+    ctx.lineTo(seamX + 8, midGateY);
+    ctx.lineTo(seamX + 1, midGateY + 7);
+    ctx.stroke();
+
+    // 2. Blocked boundary segments: granite base + sleek campus steel safety fence + soft drop shadow
+    const segments = [[topY, gateTop], [gateBottom, bottomY]];
+    for (const [segY0, segY1] of segments) {
+      if (segY1 <= segY0) continue;
+      const segH = segY1 - segY0;
+
+      const sh = ctx.createLinearGradient(seamX, 0, seamX + 14, 0);
+      sh.addColorStop(0, 'rgba(15, 23, 42, 0.28)');
+      sh.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(seamX, segY0, 14, segH);
+
+      // Granite curb base
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(seamX - 5, segY0, 10, segH);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(seamX - 3, segY0, 6, segH);
+
+      // Campus dark-steel safety rail
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(seamX - 2, segY0, 4, segH);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(seamX - 1, segY0, 2, segH);
+
+      // Fence posts every 28px
+      for (let py = segY0 + 10; py <= segY1 - 10; py += 28) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(seamX - 4, py - 4, 8, 8);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(seamX - 2.5, py - 2.5, 5, 5);
+      }
+    }
+
+    // 3. Two campus gate bollards/pillars framing top & bottom of open entrance
+    for (const py of [gateTop, gateBottom]) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(seamX + 1, py + 5, 8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(seamX - 7, py - 7, 14, 14, 3);
+      ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(seamX - 5, py - 5, 10, 10, 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(seamX - 4, py - 1.5, 8, 3);
+    }
+
     ctx.restore();
   }
 

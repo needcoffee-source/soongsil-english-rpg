@@ -1133,6 +1133,20 @@ class MainApp {
     });
 
     window.addEventListener('keydown', (e) => {
+      // 🔭 망원경 전체 조망 모드 (ESC / SPACE 로 부드럽게 복귀)
+      if (this.engine && typeof this.engine.isTelescopeActive === 'function' && this.engine.isTelescopeActive()) {
+        if (e.key === 'Escape' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.closeTelescopeView();
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          return;
+        }
+      }
+
       // [ESC] 키로 모든 활성 모달 / 팝업 즉시 닫기 (전체화면 상태에서는 ESC 전파 차단)
       if (e.key === 'Escape') {
         if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
@@ -1734,6 +1748,10 @@ class MainApp {
         this.engine.warpToRoom('playground', '숭실 운동장', 4 * 32, 48 * 32);
       });
     } else if (target.type === 'hilltop_lock') {
+      if (target.id === 'hilltop_overlook_telescope') {
+        this.openTelescopeView();
+        return;
+      }
       this.showGameDialog(
         target.dialogTitle || target.name || '🔒 출입 통제',
         target.dialogBody || '현재 출입이 통제되어 있습니다.',
@@ -14852,6 +14870,33 @@ class MainApp {
 // =========================================================================
   // 🧭 PROGRESSION ROADMAP MODAL (진행 매뉴얼)
   // =========================================================================
+  openTelescopeView() {
+    if (!this.engine || typeof this.engine.enterTelescopeMode !== 'function') return;
+    const hud = document.getElementById('telescope-hud-bar');
+    if (hud && !hud._bound) {
+      hud._bound = true;
+      const btnClose = document.getElementById('btn-telescope-close');
+      if (btnClose) btnClose.addEventListener('click', () => this.closeTelescopeView());
+    }
+    if (hud) hud.classList.remove('hidden');
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.engine.enterTelescopeMode({
+      onExit: () => {
+        if (hud) hud.classList.add('hidden');
+      }
+    });
+  }
+
+  closeTelescopeView() {
+    const hud = document.getElementById('telescope-hud-bar');
+    if (hud) hud.classList.add('hidden');
+    if (this.engine && typeof this.engine.exitTelescopeMode === 'function') {
+      this.engine.exitTelescopeMode(false);
+    }
+  }
+
   openCampusMapModal() {
     const modal = document.getElementById('modal-campus-map');
     if (!modal) return;

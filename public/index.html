@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=340">
+  <link rel="manifest" href="/manifest.json?v=345">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=340">
+  <link rel="stylesheet" href="css/style.css?v=345">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -51,6 +51,17 @@
           <span>🎁</span>
           <span id="treasure-alert-text">비밀 보물상자가 학교 어딘가에 나타났습니다!</span>
           <span id="treasure-alert-timer" class="treasure-alert-timer">15:00</span>
+        </div>
+
+        <!-- Wide-Angle Hilltop Telescope Control HUD -->
+        <div id="telescope-hud-bar" class="telescope-hud-bar hidden">
+          <div class="telescope-hud-info">
+            <span class="telescope-hud-title">🔭 숭실 언덕 전망대 망원경</span>
+            <span class="telescope-hud-hint">“Every hill you climb gives you a wider view.”</span>
+          </div>
+          <div class="telescope-hud-actions">
+            <button id="btn-telescope-close" type="button" class="telescope-btn telescope-btn-close" title="망원경 닫기 (ESC / SPACE)">✕ 조망 종료</button>
+          </div>
         </div>
 
         <!-- Retro RPG Floating Quest Tracker (Top-Left HUD) -->
@@ -209,39 +220,45 @@
         <div class="gm-btn-grid">
           <button class="gm-btn" id="btn-gm-noclip">⚡ 공간돌파: OFF</button>
           <select class="gm-select" id="select-gm-warp">
-            <option value="">🚀 공간 이동 (워프 선택)</option>
-            <optgroup label="🏫 7층 — 1학년 구역">
-              <option value="7_hallway">🏫 7층 복도 (1학년 메인 복도)</option>
-              <option value="7_room_701">📝 1학년 1반 (노가다 채집실)</option>
-              <option value="7_room_702">👾 1학년 2반 (보스 레이드실)</option>
-              <option value="7_room_703">💻 1학년 3반 (컴퓨터실 · 산성비)</option>
-              <option value="7_room_704">🥁 1학년 4반 (도덕 드럼실)</option>
-              <option value="7_room_705">⚗️ 1학년 5반 (연금과학 연구실)</option>
+            <option value="">🚀 공간 이동</option>
+            <optgroup label="🏔️ 언덕 &amp; 체육관 구역">
+              <option value="0_playground_hilltop">🏔️ 언덕 위</option>
+              <option value="0_playground_gym">🚗 체육관 광장 &amp; 주차장</option>
+              <option value="0_room_gym">🏀 숭실 체육관 실내</option>
             </optgroup>
-            <optgroup label="🏛️ 6층 — 교무실 & 2학년 구역">
-              <option value="6_hallway">🏛️ 6층 복도</option>
-              <option value="6_room_staff_office">🏛️ 본관 교무실 (선생님 좌석)</option>
-            </optgroup>
-            <optgroup label="🌟 5층 — 진로 & 특별 구역">
-              <option value="5_hallway">🌟 5층 복도</option>
-              <option value="5_room_career">🌟 진로상담실 (진로 방탈출)</option>
-            </optgroup>
-            <optgroup label="🏥 3층 — 보건실 & Wee클래스">
-              <option value="3_hallway">🏥 3층 복도 (보건실 & Wee클래스)</option>
-              <option value="3_room_health">🏥 보건실 (Health Care)</option>
-              <option value="3_room_wee">🕊️ Wee클래스 (상담실)</option>
-            </optgroup>
-            <optgroup label="📚 2층 — 도서관 구역">
-              <option value="2_hallway">📚 2층 도서관 (독립 전용층)</option>
-            </optgroup>
-            <optgroup label="🌳 지상 — 운동장 & 역사관">
-              <option value="0_playground">🏃 숭실 대운동장 (중앙 광장)</option>
-              <option value="0_playground_gym">🏛️ 숭실 체육관 & 주차장</option>
+            <optgroup label="🌳 지상 — 운동장 · 급식실 · 역사관">
+              <option value="0_playground">🏃 숭실 운동장</option>
               <option value="0_playground_soccer">⚽ 운동장 축구장</option>
               <option value="0_playground_basketball">🏀 운동장 농구장</option>
               <option value="0_playground_futsal">🥅 운동장 풋살장</option>
-              <option value="0_room_history">🏛️ 숭실역사관 (독립운동 기념관)</option>
-              <option value="0_room_secret_history">🗝️ 역사관 비밀의 방 (이스터에그)</option>
+              <option value="0_room_cafeteria">🍱 학생 급식실</option>
+              <option value="0_room_history">🏛️ 숭실역사관</option>
+              <option value="0_room_secret_history">🗝️ 역사관 비밀의 방</option>
+            </optgroup>
+            <optgroup label="🏫 7층 — 1학년 구역">
+              <option value="7_hallway">🏫 7층 복도</option>
+              <option value="7_room_701">📝 1학년 1반</option>
+              <option value="7_room_702">👾 1학년 2반</option>
+              <option value="7_room_703">💻 1학년 3반</option>
+              <option value="7_room_704">🥁 1학년 4반</option>
+              <option value="7_room_705">⚗️ 1학년 5반</option>
+            </optgroup>
+            <optgroup label="🏛️ 6층 — 교무실 구역">
+              <option value="6_hallway">🏛️ 6층 복도</option>
+              <option value="6_room_staff_office">🏛️ 본관 교무실</option>
+              <option value="6_room_staff_office_meeting">☕ 교무실 소회의실</option>
+            </optgroup>
+            <optgroup label="🌟 5층 — 진로상담실">
+              <option value="5_hallway">🌟 5층 복도</option>
+              <option value="5_room_career">🌟 진로상담실</option>
+            </optgroup>
+            <optgroup label="🏥 3층 — 보건실 &amp; Wee클래스">
+              <option value="3_hallway">🏥 3층 복도</option>
+              <option value="3_room_health">🏥 보건실</option>
+              <option value="3_room_wee">🕊️ Wee클래스</option>
+            </optgroup>
+            <optgroup label="📚 2층 — 도서관">
+              <option value="2_hallway">📚 2층 도서관</option>
             </optgroup>
           </select>
           <button class="gm-btn teacher-admin-btn" id="btn-teacher">👩‍🏫 관제탑</button>
@@ -2981,25 +2998,25 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=340"></script>
-  <script src="js/dialog.js?v=340"></script>
+  <script src="js/audio.js?v=345"></script>
+  <script src="js/dialog.js?v=345"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=340"></script>
-  <script src="js/engine.js?v=340"></script>
-  <script src="js/hilltop_renderer.js?v=340"></script>
-  <script src="js/quiz.js?v=340"></script>
-  <script src="js/crafting.js?v=340"></script>
-  <script src="js/network.js?v=340"></script>
-  <script src="js/acid_rain.js?v=340"></script>
-  <script src="js/brawl_ball.js?v=340"></script>
-  <script src="js/uphill_rush.js?v=340"></script>
-  <script src="js/codex_data.js?v=340"></script>
-  <script src="js/quests_data.js?v=340"></script>
-  <script src="js/campus_map.js?v=340"></script>
-  <script src="js/weather.js?v=340"></script>
-  <script src="js/battle_mechanics.js?v=340"></script>
-  <script src="js/main.js?v=340"></script>
+  <script src="js/world.js?v=345"></script>
+  <script src="js/engine.js?v=345"></script>
+  <script src="js/hilltop_renderer.js?v=345"></script>
+  <script src="js/quiz.js?v=345"></script>
+  <script src="js/crafting.js?v=345"></script>
+  <script src="js/network.js?v=345"></script>
+  <script src="js/acid_rain.js?v=345"></script>
+  <script src="js/brawl_ball.js?v=345"></script>
+  <script src="js/uphill_rush.js?v=345"></script>
+  <script src="js/codex_data.js?v=345"></script>
+  <script src="js/quests_data.js?v=345"></script>
+  <script src="js/campus_map.js?v=345"></script>
+  <script src="js/weather.js?v=345"></script>
+  <script src="js/battle_mechanics.js?v=345"></script>
+  <script src="js/main.js?v=345"></script>
 
 </body>
 </html>
