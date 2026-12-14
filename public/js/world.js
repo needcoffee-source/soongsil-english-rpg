@@ -312,7 +312,7 @@ const WORLD_DATA = {
       { id: "hist_vitrine_3", type: "history_vitrine", vitrineIndex: 3, x: 24, y: 7, name: "🌱 [제3전시관] 1954 서울 재건관", prompt: "전시관 관람" },
       { id: "hist_vitrine_4", type: "history_vitrine", vitrineIndex: 4, x: 24, y: 13, name: "🌟 [제4전시관] 숭실의 위인관", prompt: "전시관 관람" },
       { id: "hist_craft_altar", type: "history_altar", x: 15, y: 4, name: "✨ 숭실 역사관 신비한 제단", prompt: "헤리티지 · 5티어 불멸 세트 제작" },
-      { id: "quest_library_book_history", type: "quest_library_book_hi", x: 10, y: 5, name: "📕 [대출도서] 숭실역사관에 놓인 고문서 도록", prompt: "고문서 도록 회수하기" },
+      { id: "quest_library_book_history", type: "quest_library_book_hi", x: 27, y: 4, name: "📕 [대출도서] 숭실역사관에 놓인 고문서 도록", prompt: "고문서 도록 회수하기" },
       { id: "mystery_letter_clue2", type: "mystery_letter_clue2", x: 15, y: 10, name: "🎧 [단서 2] 역사관 전시실 음성 기록", prompt: "목격자 음성 단서 듣기" }
     ],
     historyMonsters: [
@@ -1316,7 +1316,7 @@ const WORLD_DATA = {
     historyHall: {
       id: "entrance_history_hall",
       type: "history_hall",
-      x: 87,
+      x: 88.2,
       y: 52,
       name: "🏛️ 숭실역사관",
       prompt: "🏛️ 숭실역사관"

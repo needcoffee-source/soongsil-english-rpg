@@ -716,6 +716,8 @@ class GameEngine {
 
     if (this.player.room === 'playground') {
       if (window.BrawlBall && window.BrawlBall.isCollisionBlocked(this.player.x, this.player.y, x, y)) return true;
+      // West campus safety fence along tx = 2 (open gate at ty 47..51 leading to Gym Plaza)
+      if (tileX < 2 && !(tileY >= 47 && tileY <= 51)) return true;
       if (tileY >= curMapHeight - 1) return true; // bottom fence
       if (tileY <= 2) {
         // Top boundary: Elevator area (x: 78~82, y: 3) and Cafeteria door (x: 84~88, y: 3) are passable
@@ -1096,7 +1098,7 @@ class GameEngine {
     }
     if (this.player.room === 'room_history') {
       this._lastHistoryHallExitTime = Date.now() + 1500;
-      this.warpToRoom('playground', '숭실 운동장', 87 * 32, 51 * 32);
+      this.warpToRoom('playground', '숭실 운동장', 88 * 32, 52.3 * 32);
       return;
     }
     if (this.player.room === 'room_secret_history') {
@@ -7368,8 +7370,8 @@ class GameEngine {
     const pgCaf = (WORLD_DATA.playground && WORLD_DATA.playground.cafeteria) || { x: 86, y: 3 };
     this.drawHighResCafeteriaEntrance(pgCaf.x * 32, pgCaf.y * 32);
 
-    // 4-B. 숭실역사관 입구 (풋살장 우측 하단: x: 87, y: 52)
-    this.drawHighResHistoryEntrance(87 * 32, 52 * 32);
+    // 4-B. 숭실역사관 입구 (풋살장 우측 하단: x: 88.2, y: 52)
+    this.drawHighResHistoryEntrance(88.2 * 32, 52 * 32);
 
     // 4-C. 서쪽 숭실 체육관 & 주차장 진입 게이트 (트랙 서쪽 하단 x: 2, y: 48)
     this.drawHighResGymGate(2 * 32, 48 * 32);
@@ -8054,37 +8056,96 @@ class GameEngine {
   }
 
   // High-Res Cafeteria Entrance (학생 급식실 입구)
-  // 17. High-Res Soongsil History Hall Entrance (풋살장 우하단 야외 기념 아치문)
+  // 17. High-Res Soongsil History Hall Entrance (풋살장 우하단 정면형 미니멀 모던 입구)
   drawHighResHistoryEntrance(px, py) {
-    this.ctx.save();
+    const ctx = this.ctx;
+    const wId = window.CampusWeather && window.CampusWeather.currentWeatherId;
+    const isNight = (wId === 'starry' || wId === 'meteor' || wId === 'aurora' || wId === 'night');
+    ctx.save();
 
-    // Red carpet runner leading to entrance
-    this.ctx.fillStyle = 'rgba(185, 28, 28, 0.45)';
-    this.ctx.fillRect(px - 16, py - 4, 32, 36);
-    this.ctx.strokeStyle = '#f59e0b';
-    this.ctx.lineWidth = 1.2;
-    this.ctx.strokeRect(px - 16, py - 4, 32, 36);
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.20)';
+    ctx.beginPath();
+    ctx.roundRect(px - 42, py - 24, 84, 52, 6);
+    ctx.fill();
 
-    // Historic Granite & Marble Pillars
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.fillRect(px - 18, py - 18, 8, 32);
-    this.ctx.fillRect(px + 10, py - 18, 8, 32);
-    this.ctx.fillStyle = '#475569';
-    this.ctx.fillRect(px - 16, py - 16, 4, 28);
-    this.ctx.fillRect(px + 12, py - 16, 4, 28);
+    // 1. Refined Slate Front Entry Pad & Step (mid-tone granite)
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.roundRect(px - 38, py + 2, 76, 24, 4);
+    ctx.fill();
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.roundRect(px - 36, py + 4, 72, 20, 3);
+    ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(px - 34, py + 15, 68, 2); // crisp step highlight line
 
-    // Arch header with golden crest
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(px - 22, py - 24, 44, 8);
-    this.ctx.fillStyle = '#f59e0b';
-    this.ctx.fillRect(px - 20, py - 22, 40, 4);
+    // 2. Twin Warm-Gray Granite Side Pillars
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(px - 34, py - 24, 14, 30);
+    ctx.fillRect(px + 20, py - 24, 14, 30);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(px - 32, py - 22, 10, 26);
+    ctx.fillRect(px + 22, py - 22, 10, 26);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(px - 32, py - 22, 10, 3);
+    ctx.fillRect(px + 22, py - 22, 10, 3);
 
-    // Entrance gate aperture (deep dark portal)
-    this.ctx.fillStyle = '#090d16';
-    this.ctx.fillRect(px - 10, py - 16, 20, 24);
+    // 3. Sleek Slate Overhang Roof Canopy + Thin Warm Gold Trim
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(px - 40, py - 32, 80, 12, 3);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(px - 38, py - 31, 76, 3.5);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(px - 38, py - 22, 76, 2);
 
-    // Sharp badge label
-    this.drawSharpLabel(px, py - 36, '🏛️ 숭실역사관', {
+    // 4. Tinted Glass Double Doorway (cool slate daylight reflection / warm amber glow at night)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(px - 20, py - 20, 40, 26);
+    ctx.fillStyle = isNight ? 'rgba(217, 119, 6, 0.42)' : '#283b56';
+    ctx.fillRect(px - 18, py - 18, 36, 24);
+    // Subtle glass sheen & center mullion
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+    ctx.fillRect(px - 15, py - 16, 9, 20);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(px - 1, py - 18, 2, 24);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(px - 3.5, py - 8, 1.5, 5);
+    ctx.fillRect(px + 2, py - 8, 1.5, 5);
+
+    // 5. Twin Architectural Bollard Lights (OFF during day, warm glow ONLY at night)
+    for (const dx of [-30, 30]) {
+      const bx = px + dx;
+      const by = py + 18;
+      if (isNight) {
+        const pool = ctx.createRadialGradient(bx, by + 3, 2, bx, by + 3, 22);
+        pool.addColorStop(0, 'rgba(253, 224, 71, 0.44)');
+        pool.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 3, 22, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 4, 5.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(bx - 4, by - 12, 8, 16, 2);
+      ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(bx - 3, by - 12, 6, 2.5);
+      ctx.fillStyle = isNight ? '#fde68a' : '#94a3b8';
+      ctx.fillRect(bx - 3, by - 7.5, 6, 2.8);
+    }
+
+    // 6. Sharp badge label
+    this.drawSharpLabel(px, py - 44, '🏛️ 숭실역사관', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
       borderColor: '#f59e0b',
       textColor: '#fef08a',
@@ -8093,7 +8154,7 @@ class GameEngine {
       height: 22
     });
 
-    this.ctx.restore();
+    ctx.restore();
   }
 
   drawHighResCafeteriaEntrance(cx, cy) {
@@ -11206,7 +11267,7 @@ class GameEngine {
     this.ctx.fillRect(canopyX + 10, canopyY + canopyH, 6, sh - canopyH);
     this.ctx.fillRect(canopyX + canopyW - 16, canopyY + canopyH, 6, sh - canopyH);
 
-    this.drawSharpLabel(sx + sw / 2, sy - 18, '🏫 숭실 야외 스탠드 관람석', {
+    this.drawSharpLabel(sx + sw / 2, sy - 18, '🏫 야외 스탠드 관람석', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
       borderColor: '#fbbf24',
       textColor: '#fef08a',
@@ -14330,9 +14391,12 @@ class GameEngine {
     // 7. Far Left Wall Secret Room Easter Egg Doorway (x: 1, y: 10)
     this.drawHistorySecretDoor(1 * 32, 10 * 32);
 
-    // 8. Library Missing Book (숭실역사관 전시실 고문서 도록: x: 10, y: 5)
+    // 8. Library Missing Book (숭실역사관 전시실 고문서 도록: x: 27, y: 4 — 우측 상단 구석)
     if (!window.MainApp || typeof window.MainApp.isQuestLibBookHiCollected !== 'function' || !window.MainApp.isQuestLibBookHiCollected()) {
-      this.drawQuestLibraryBook(10 * 32, 5 * 32, 'red');
+      const histBook = (cr && cr.interactive) ? cr.interactive.find(i => i.id === 'quest_library_book_history') : null;
+      const hbx = histBook ? histBook.x : 27;
+      const hby = histBook ? histBook.y : 4;
+      this.drawQuestLibraryBook(hbx * 32, hby * 32, 'red');
     }
 
     // 9. Mystery Quest B Clue 2 (숭실역사관 전시실 음성 기록: x: 15, y: 10)
@@ -18199,84 +18263,176 @@ class GameEngine {
 
 
   // ========================================================
-  // 🚗 축구장 서쪽: 숭실 체육관 & 주차장 진입 게이트 (차단기 & 보행로)
+  // 🚗 축구장 서쪽: 숭실 체육관 & 주차장 진입 게이트 (A-1 경계 + 3안 유도선 통일)
   // ========================================================
   drawHighResGymGate(px, py) {
-    this.ctx.save();
+    const ctx = this.ctx;
+    const TILE = 32;
+    const mapH = this.getMapHeight();
+    const seamX = 2 * TILE; // exact 2-tile sandy clay buffer before track at tx = 4
+    const topY = 2 * TILE + 14; // right beneath top brick wall foundation
+    const bottomY = mapH * TILE;
+    const gateTop = 46.8 * TILE;
+    const gateBottom = 51.6 * TILE;
+    const centerY = 49.2 * TILE;
 
-    // 1. Asphalt Road Connection branching off West from Tartan Track (tx: 0..3.6, ty: 47..51)
-    // 세로로 2배 확장 (기존 72 -> 144, 현재 상단에서 아래방향으로만 확장)
-    const roadX = 0;
-    const roadW = Math.max(3.6 * 32, px + 24);
-    const roadY = py - 36;
-    const roadH = 144;
+    ctx.save();
 
-    this.ctx.fillStyle = '#1e293b'; // dark asphalt
-    this.ctx.fillRect(roadX, roadY, roadW, roadH);
+    // 1. West Parking Plaza Continuation (tx: 0 .. 2)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, topY, seamX, bottomY - topY);
 
-    // White safety lane lines & curbs
-    this.ctx.fillStyle = '#f8fafc';
-    this.ctx.fillRect(roadX, roadY, roadW, 3);
-    this.ctx.fillRect(roadX, roadY + roadH - 3, roadW, 3);
-
-    // 2. Yellow Zebra Pedestrian Crosswalk stripes (세로 2배로 확장된 도로 전체로 신장)
-    const stripeCount = 4;
-    for (let i = 0; i < stripeCount; i++) {
-      const zx = roadX + 10 + i * 22;
-      this.ctx.fillStyle = '#fef08a';
-      this.ctx.fillRect(zx, roadY + 6, 12, roadH - 12);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+    for (let ax = 0; ax < seamX; ax += 32) {
+      for (let ay = Math.ceil(topY / 32) * 32; ay < bottomY; ay += 32) {
+        ctx.fillRect(ax + 8, ay + 6, 1.5, 1.5);
+        ctx.fillRect(ax + 20, ay + 18, 1, 1);
+      }
     }
 
-    // 가운데 ~~교직원 전용 글씨는 요청에 따라 완전 삭제됨
+    // Matching promenade continuation (ty: 38.5 .. 43.5, clipped cleanly inside tx < 2)
+    const walkY = 38.5 * TILE;
+    const walkH = 5 * TILE;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, walkY, seamX, walkH);
+    ctx.clip();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, walkY, seamX, walkH);
+    ctx.fillStyle = '#cbd5e1';
+    for (let bx = 0; bx < seamX; bx += 24) {
+      for (let by = walkY; by < walkY + walkH; by += 16) {
+        ctx.fillRect(bx, by, 22, 14);
+      }
+    }
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(0, walkY, seamX, 4);
+    ctx.fillRect(0, walkY + walkH - 4, seamX, 4);
+    ctx.fillRect(seamX - 4, walkY, 4, walkH);
+    ctx.restore();
 
-    // 3. Boom Barrier / Parking Gate (차단기) on North curb
-    const bx = roadX + roadW - 18;
-    const by = roadY - 14;
+    // Driving aisle white shoulder lines (ty: 44.5 .. 54.0)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 44.5 * TILE + 4, seamX, 3);
+    ctx.fillRect(0, 54.0 * TILE - 6, seamX, 3);
 
-    // Heavy yellow steel housing post
-    this.ctx.fillStyle = '#eab308';
-    this.ctx.fillRect(bx, by, 12, 34);
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.fillRect(bx + 2, by + 4, 8, 7); // control box window
-    this.ctx.fillRect(bx + 2, by + 16, 8, 3);
-    this.ctx.fillRect(bx + 2, by + 23, 8, 3);
+    // Subtle white dashed exit lane guides
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(0, gateTop + 8);
+    ctx.lineTo(seamX - 6, gateTop + 8);
+    ctx.moveTo(0, gateBottom - 8);
+    ctx.lineTo(seamX - 6, gateBottom - 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Flashing Red LED Beacon on top
-    const now = Date.now();
-    const flashAlpha = 0.5 + Math.sin(now / 180) * 0.45;
-    this.ctx.fillStyle = 'rgba(239, 68, 68, ' + flashAlpha + ')';
-    this.ctx.beginPath();
-    this.ctx.arc(bx + 6, by - 4, 5, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#dc2626';
-    this.ctx.fillRect(bx + 4, by - 2, 4, 3);
+    // Extended yellow dashed centerline up to west green chevron
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.moveTo(0, centerY);
+    ctx.lineTo(seamX - 40, centerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Horizontal barrier arm (차단봉) extending across road
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.fillRect(bx - 32, by + 16, 32, 4);
-    // Red stripes on arm
-    this.ctx.fillStyle = '#dc2626';
-    for (let rx = bx - 30; rx < bx; rx += 9) {
-      this.ctx.fillRect(rx, by + 16, 4, 4);
+    // Single green directional chevron pointing WEST (‹)
+    const arrowCx = seamX - 22;
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(arrowCx + 9, centerY - 15);
+    ctx.lineTo(arrowCx - 8, centerY);
+    ctx.lineTo(arrowCx + 9, centerY + 15);
+    ctx.stroke();
+
+    // 2. Open Gate Transition Apron (gateTop .. gateBottom)
+    const apronH = gateBottom - gateTop;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(seamX - 6, gateTop, 24, apronH);
+    ctx.fillStyle = '#94a3b8';
+    for (let gy = gateTop + 4; gy < gateBottom - 4; gy += 16) {
+      ctx.fillRect(seamX - 3, gy, 14, 12);
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(seamX + 12, gateTop + 2, 4, apronH - 4);
+
+    // Subtle west-pointing green threshold chevron
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.78)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(seamX + 8, centerY - 7);
+    ctx.lineTo(seamX + 1, centerY);
+    ctx.lineTo(seamX + 8, centerY + 7);
+    ctx.stroke();
+
+    // 3. Blocked Fence Segments along tx = 2
+    const segments = [[topY, gateTop], [gateBottom, bottomY]];
+    for (const [segY0, segY1] of segments) {
+      if (segY1 <= segY0) continue;
+      const segH = segY1 - segY0;
+
+      const sh = ctx.createLinearGradient(seamX, 0, seamX + 14, 0);
+      sh.addColorStop(0, 'rgba(15, 23, 42, 0.28)');
+      sh.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(seamX, segY0, 14, segH);
+
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(seamX - 5, segY0, 10, segH);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(seamX - 3, segY0, 6, segH);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(seamX - 2, segY0, 4, segH);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(seamX - 1, segY0, 2, segH);
+
+      for (let fy = segY0 + 10; fy <= segY1 - 10; fy += 28) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(seamX - 4, fy - 4, 8, 8);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(seamX - 2.5, fy - 2.5, 5, 5);
+      }
     }
 
-    // 4. Direction Signpost (방향 표지판) - cleanly placed ABOVE road on sand
-    const signY = roadY - 42;
-    // Signpost pole
-    this.ctx.fillStyle = '#334155';
-    this.ctx.fillRect(px + 18, signY + 10, 4, roadY - (signY + 10));
+    // 4. Two Campus Gate Bollards/Pillars framing top & bottom of open entrance
+    for (const by of [gateTop, gateBottom]) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(seamX + 1, by + 5, 8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    this.drawSharpLabel(px + 20, signY, '🚗 [체육관 & 주차장]', {
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(seamX - 7, by - 7, 14, 14, 3);
+      ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(seamX - 5, by - 5, 10, 10, 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(seamX - 4, by - 1.5, 8, 3);
+    }
+
+    // 5. Clean Unified Label
+    this.drawSharpLabel(seamX + 26, gateTop - 16, '[⬅️ 체육관 & 주차장]', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
-      borderColor: '#f59e0b',
+      borderColor: '#22c55e',
       borderWidth: 2,
-      textColor: '#fef08a',
-      fontSize: 11,
-      paddingX: 10,
-      height: 20
+      textColor: '#86efac',
+      fontSize: 11.5,
+      paddingX: 12,
+      height: 22
     });
 
-    this.ctx.restore();
+    ctx.restore();
   }
 
   // ========================================================
