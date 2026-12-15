@@ -64,6 +64,7 @@ class NetworkManager {
         if (pd.studentAuthToken) joinPayload.studentAuthToken = pd.studentAuthToken;
         if (pd.teacherToken) joinPayload.teacherToken = pd.teacherToken;
         if (pd.equippedTitle !== undefined) joinPayload.equippedTitle = pd.equippedTitle;
+        if (pd.equippedCostume) joinPayload.equippedCostume = pd.equippedCostume;
       }
       if (this.engine && this.engine.player) {
         joinPayload.floor = this.engine.player.floor;
@@ -205,6 +206,12 @@ class NetworkManager {
     this.socket.on('player_gear_updated', ({ id, gear }) => {
       const p = this.engine.otherPlayers[id];
       if (p) p.gear = gear;
+    });
+
+    // 다른 학생이 코스튬을 바꾸면 외형 갱신
+    this.socket.on('player_costume_updated', ({ id, costume }) => {
+      const p = this.engine.otherPlayers[id];
+      if (p) p.equippedCostume = costume || null;
     });
 
     // 다른 학생이 호칭을 바꾸면 외형 갱신

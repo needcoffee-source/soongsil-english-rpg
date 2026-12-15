@@ -582,6 +582,8 @@ class MainApp {
         accessory2: null
       },
       isAccessory2Unlocked: false,
+      ownedCostumes: [],
+      equippedCostume: { head: null, outfit: null },
       hasReceivedSoongsilGift: false,
       hasTalkedGraduate: false,
       hasOpenedSecretLocker: false,
@@ -1814,6 +1816,20 @@ class MainApp {
         return;
       }
 
+      if (npc.id === 'npc_stylist_706') {
+        if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
+          window.RPGDialog.show(
+            '👗 1-6반 스타일리스트',
+            '어서 와! Lv.15 이상 모험가만 입장할 수 있는 [✨ 숭실 골드 코스튬 부티크]야!\n\n골드로 모자·안경과 스페셜 의상을 영구 소장하고, 전신 거울에서 자유롭게 갈아입을 수 있어! (전투 장비 스탯은 그대로 유지돼 ✨)',
+            '👗',
+            () => this.openCostumeBoutiqueModal('head')
+          );
+        } else {
+          this.openCostumeBoutiqueModal('head');
+        }
+        return;
+      }
+
       if (npc.id === 'npc_g1_helper' && this.playerData && !this.playerData.isTeacher && !this.playerData.hasTalkedGraduate) {
         this.playerData.hasTalkedGraduate = true;
         try {
@@ -2207,6 +2223,9 @@ class MainApp {
       );
     } else if (target.type === 'water_purifier') {
       this.handleWaterPurifier();
+    } else if (target.type === 'costume_boutique') {
+      const cat = (target.data && target.data.defaultCategory) || 'head';
+      this.openCostumeBoutiqueModal(cat);
     } else if (target.type === 'mirror') {
       this.handleMirrorInteraction();
     } else if (target.type === 'recycle_bin') {
@@ -6156,6 +6175,10 @@ class MainApp {
             this.playerData.equipment.accessory2 = null;
           }
           this.playerData.isAccessory2Unlocked = !!saved.isAccessory2Unlocked;
+          this.playerData.ownedCostumes = Array.isArray(saved.ownedCostumes) ? [...saved.ownedCostumes] : [];
+          this.playerData.equippedCostume = (saved.equippedCostume && typeof saved.equippedCostume === 'object')
+            ? { head: saved.equippedCostume.head || null, outfit: saved.equippedCostume.outfit || null }
+            : { head: null, outfit: null };
 
           // Filter out deleted items (용의 심장, 아이스 물약, 백호 수호 부적, 고목의 핵, 종강의 황금 월계관)
           const DELETED_IDS = ['item_dragon_heart', 'item_ice_potion', 'equip_tiger_amulet', 'item_golem_core', 'equip_laurel_crown'];
@@ -11027,6 +11050,8 @@ class MainApp {
           if (tabId === 'tab-students' && this.loadSavedStudentsForEditor) {
             this.loadSavedStudentsForEditor();
           }
+        } else if (tabId === 'tab-homework' && typeof this.loadHomeworkDashboardData === 'function') {
+          this.loadHomeworkDashboardData(true);
         }
       });
     });
@@ -11350,6 +11375,9 @@ class MainApp {
         }
         const all = data.students || {};
         this._allSavedStudentsData = all;
+        if (typeof this.renderHomeworkDashboard === 'function') {
+          this.renderHomeworkDashboard();
+        }
 
         const ids = Object.keys(all).sort();
         if (selectEditStudent) {
@@ -11827,6 +11855,244 @@ class MainApp {
     }
 
     this.initAdminLoginNoticeEditor();
+    this.initHomeworkDashboardAdmin();
+  }
+
+  // =========================================================================
+  // 📊 반별 20레벨 방학 과제 달성률 대시보드 (관제탑 전용)
+  // =========================================================================
+  initHomeworkDashboardAdmin() {
+    this._hwSelectedClass = 'all';
+    this._hwSelectedStatus = 'all';
+
+    const hwFilterSelect = document.getElementById('hw-status-filter');
+    if (hwFilterSelect && !hwFilterSelect._bound) {
+      hwFilterSelect._bound = true;
+      hwFilterSelect.addEventListener('change', () => {
+        this._hwSelectedStatus = hwFilterSelect.value || 'all';
+        this.renderHomeworkDashboard();
+      });
+    }
+
+    const btnHwRefresh = document.getElementById('btn-hw-refresh');
+    if (btnHwRefresh && !btnHwRefresh._bound) {
+      btnHwRefresh._bound = true;
+      btnHwRefresh.addEventListener('click', () => {
+        this.loadHomeworkDashboardData(true);
+      });
+    }
+
+    const btnHwExport = document.getElementById('btn-hw-export-csv');
+    if (btnHwExport && !btnHwExport._bound) {
+      btnHwExport._bound = true;
+      btnHwExport.addEventListener('click', () => {
+        this.exportHomeworkCsv();
+      });
+    }
+  }
+
+  _getNormalizedHomeworkStudents() {
+    const raw = this._allSavedStudentsData || {};
+    const now = Date.now();
+    const rows = [];
+    for (const [sid, rec] of Object.entries(raw)) {
+      if (!rec || sid === '교사' || rec.isTeacher) continue;
+      const cleanId = String(sid).trim();
+      const m = cleanId.match(/^10([1-6])\d{2}$/);
+      const clsKey = m ? m[1] : 'other';
+      const lv = Math.max(1, Number(rec.level) || 1);
+      const gold = Math.max(0, Number(rec.gold) || 0);
+      const updatedAt = Number(rec.updatedAt) || 0;
+      const daysAgo = updatedAt > 0 ? Math.max(0, Math.floor((now - updatedAt) / 86400000)) : 999;
+      rows.push({
+        id: cleanId,
+        clsKey,
+        clsLabel: clsKey === 'other' ? '기타' : `1-${clsKey}반`,
+        name: String(rec.name || '무명').trim(),
+        lv,
+        gold,
+        updatedAt,
+        daysAgo
+      });
+    }
+    rows.sort((a, b) => a.id.localeCompare(b.id, 'ko'));
+    return rows;
+  }
+
+  _getFilteredHomeworkRows(allRows, targetLevel = 20) {
+    return allRows.filter((s) => {
+      if (this._hwSelectedClass !== 'all' && s.clsKey !== this._hwSelectedClass) return false;
+      if (this._hwSelectedStatus === 'done') return s.lv >= targetLevel;
+      if (this._hwSelectedStatus === 'mid') return s.lv >= 10 && s.lv < targetLevel;
+      if (this._hwSelectedStatus === 'low') return s.lv < 10;
+      if (this._hwSelectedStatus === 'inactive') return s.daysAgo >= 3;
+      return true;
+    });
+  }
+
+  async loadHomeworkDashboardData(forceFetch = true) {
+    const tbody = document.getElementById('hw-student-tbody');
+    if (forceFetch) {
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:#94a3b8;">🔄 학생 과제 현황을 불러오는 중...</td></tr>';
+      }
+      try {
+        const res = await fetch('/api/admin/all-students-progress', { headers: this.getAdminHeaders() });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.success) {
+          this._allSavedStudentsData = data.students || {};
+        } else if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:#fca5a5;">❌ 데이터를 불러오지 못했습니다 (${this.escapeHtml((data && data.error) || String(res.status))})</td></tr>`;
+          return;
+        }
+      } catch (err) {
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:#fca5a5;">❌ 서버 연결 오류로 목록을 불러오지 못했습니다.</td></tr>';
+        }
+        return;
+      }
+    }
+    this.renderHomeworkDashboard();
+  }
+
+  renderHomeworkDashboard() {
+    const grid = document.getElementById('hw-class-grid');
+    const tbody = document.getElementById('hw-student-tbody');
+    if (!grid || !tbody) return;
+
+    const targetLevel = 20;
+    const allRows = this._getNormalizedHomeworkStudents();
+    const hasOther = allRows.some((s) => s.clsKey === 'other');
+    if (this._hwSelectedClass === 'other' && !hasOther) {
+      this._hwSelectedClass = 'all';
+    }
+
+    grid.innerHTML = '';
+    const appendClassCard = (key, title, subset) => {
+      const total = subset.length;
+      const done = subset.filter((s) => s.lv >= targetLevel).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const avg = total > 0 ? (subset.reduce((acc, s) => acc + s.lv, 0) / total).toFixed(1) : '0.0';
+      const barColor = pct >= 60 ? '#22c55e' : (pct >= 40 ? '#38bdf8' : '#f59e0b');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hw-class-card${this._hwSelectedClass === key ? ' active' : ''}`;
+      btn.innerHTML = `
+        <div class="hw-class-card-top">
+          <span>${this.escapeHtml(title)}</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="hw-class-bar-track">
+          <div class="hw-class-bar-fill" style="width:${pct}%; background:${this._hwSelectedClass === key ? '#fde047' : barColor};"></div>
+        </div>
+        <div class="hw-class-card-sub">
+          <span>${done}/${total}명</span>
+          <span>평균 ${avg}</span>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this._hwSelectedClass = key;
+        this.renderHomeworkDashboard();
+      });
+      grid.appendChild(btn);
+    };
+
+    appendClassCard('all', '전체', allRows);
+    for (let c = 1; c <= 6; c++) {
+      const k = String(c);
+      appendClassCard(k, `1-${c}반`, allRows.filter((s) => s.clsKey === k));
+    }
+    if (hasOther) {
+      appendClassCard('other', '기타', allRows.filter((s) => s.clsKey === 'other'));
+    }
+
+    const scopeRows = this._hwSelectedClass === 'all'
+      ? allRows
+      : allRows.filter((s) => s.clsKey === this._hwSelectedClass);
+    const doneCnt = scopeRows.filter((s) => s.lv >= targetLevel).length;
+    const donePct = scopeRows.length > 0 ? Math.round((doneCnt / scopeRows.length) * 100) : 0;
+    const avgLv = scopeRows.length > 0
+      ? (scopeRows.reduce((acc, s) => acc + s.lv, 0) / scopeRows.length).toFixed(1)
+      : '0.0';
+    const inactiveCnt = scopeRows.filter((s) => s.daysAgo >= 3).length;
+
+    const elTotal = document.getElementById('hw-kpi-total');
+    const elDone = document.getElementById('hw-kpi-done');
+    const elAvg = document.getElementById('hw-kpi-avg');
+    const elInactive = document.getElementById('hw-kpi-inactive');
+    if (elTotal) elTotal.innerText = `${scopeRows.length}명`;
+    if (elDone) elDone.innerText = `${doneCnt}명 (${donePct}%)`;
+    if (elAvg) elAvg.innerText = `Lv.${avgLv}`;
+    if (elInactive) elInactive.innerText = `${inactiveCnt}명`;
+
+    const filtered = this._getFilteredHomeworkRows(allRows, targetLevel);
+    tbody.innerHTML = '';
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:#94a3b8;">해당 조건에 맞는 학생 기록이 없습니다.</td></tr>';
+      return;
+    }
+
+    const formatLastSeen = (s) => {
+      if (!s.updatedAt) return '기록 없음';
+      if (s.daysAgo === 0) return '오늘';
+      if (s.daysAgo === 1) return '어제';
+      return `${s.daysAgo}일 전`;
+    };
+
+    filtered.forEach((s) => {
+      const pct = Math.min(100, Math.round((s.lv / targetLevel) * 100));
+      const isDone = s.lv >= targetLevel;
+      const pillHtml = isDone
+        ? '<span class="hw-status-pill hw-status-done">✅ 완료</span>'
+        : (s.daysAgo >= 3
+          ? '<span class="hw-status-pill hw-status-inactive">💤 독려</span>'
+          : `<span class="hw-status-pill hw-status-progress">⏳ ${pct}%</span>`);
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-family:monospace; color:#94a3b8; font-weight:700;">${this.escapeHtml(s.id)}</td>
+        <td style="font-weight:800; color:#f8fafc;">${this.escapeHtml(s.name)}</td>
+        <td style="font-family:monospace; font-weight:900; color:${isDone ? '#4ade80' : '#f8fafc'};">Lv.${s.lv}</td>
+        <td>
+          <span class="hw-prog-track"><span class="hw-prog-fill" style="width:${pct}%; background:${isDone ? '#22c55e' : '#38bdf8'};"></span></span>
+        </td>
+        <td style="color:${s.daysAgo >= 3 ? '#fbbf24' : '#94a3b8'}; font-weight:${s.daysAgo >= 3 ? '700' : '500'};">${formatLastSeen(s)}</td>
+        <td style="text-align:right;">${pillHtml}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  exportHomeworkCsv() {
+    const targetLevel = 20;
+    const allRows = this._getNormalizedHomeworkStudents();
+    const rows = this._getFilteredHomeworkRows(allRows, targetLevel);
+    if (rows.length === 0) {
+      this.showToast('⚠️ 내보낼 학생 데이터가 없습니다.', 'warning');
+      return;
+    }
+    const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['학번', '반', '이름', '현재레벨', '목표달성률(%)', '과제판정', '골드', '최근접속일'];
+    const lines = [header.map(csvEsc).join(',')];
+    rows.forEach((s) => {
+      const pct = Math.min(100, Math.round((s.lv / targetLevel) * 100));
+      const verdict = s.lv >= targetLevel ? '완료' : (s.daysAgo >= 3 ? '미접속 독려' : '진행 중');
+      const dateStr = s.updatedAt ? new Date(s.updatedAt).toLocaleDateString('ko-KR') : '기록 없음';
+      lines.push([s.id, s.clsLabel, s.name, `Lv.${s.lv}`, `${pct}%`, verdict, s.gold, dateStr].map(csvEsc).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    const clsTag = this._hwSelectedClass === 'all' ? '전체' : (this._hwSelectedClass === 'other' ? '기타' : `1-${this._hwSelectedClass}반`);
+    a.href = url;
+    a.download = `숭실중_과제달성률_${clsTag}_${ymd}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.showToast(`📥 [${clsTag}] ${rows.length}명 과제표 CSV 다운로드 완료!`, 'success');
   }
 
   syncAdminLoginNoticeEditor(notice) {
@@ -11880,6 +12146,404 @@ class MainApp {
       btn.style.background = isSel ? 'rgba(245, 158, 11, 0.24)' : '';
       btn.style.color = isSel ? '#fde68a' : '';
     });
+  }
+
+  // =========================================================================
+  // ✨ Lv.15 개방 1학년 6반 · 골드 코스튬 부티크 (모자 6종 · 의상 6종 · 오라/펫 잠금)
+  // =========================================================================
+  getCostumeCatalog() {
+    return {
+      head: [
+        { id: 'glasses_cool', cat: 'head', name: '🕶️ 시크 선글라스', price: 600, desc: '깔끔한 올블랙 선글라스' },
+        { id: 'hat_cap',      cat: 'head', name: '🧢 스트릿 볼캡',   price: 850, desc: '네이비·화이트 캐주얼 캡모자' },
+        { id: 'hat_headset',  cat: 'head', name: '🎧 게이밍 헤드셋', price: 1150, desc: '네온 블루 포인트 헤드셋' },
+        { id: 'hat_grad',     cat: 'head', name: '🎓 숭실 학사모',   price: 1450, desc: '황금 술 달린 우등생 학사모' },
+        { id: 'hat_fedora',   cat: 'head', name: '🤠 탐험가 중절모', price: 1750, desc: '모험가 감성 브라운 페도라' },
+        { id: 'hat_crown',    cat: 'head', name: '👑 황금 미니 왕관', price: 2400, desc: '부티크 최고급 반짝 왕관' }
+      ],
+      outfit: [
+        { id: 'out_soccer',   cat: 'outfit', name: '⚽ 숭실 축구부 저지', price: 900, desc: '화이트·블루 학교 축구 유니폼' },
+        { id: 'out_varsity',  cat: 'outfit', name: '🧥 숭실 과잠',       price: 1300, desc: '네이비·골드 캠퍼스 야구점퍼' },
+        { id: 'out_hoodie',   cat: 'outfit', name: '👕 스트릿 네온 후드', price: 1600, desc: '차콜·민트 라인 힙한 후드티' },
+        { id: 'out_labcoat',  cat: 'outfit', name: '🥼 천재 연구원 가운', price: 1900, desc: '화이트 랩코트 + 네이비 넥타이' },
+        { id: 'out_ninja',    cat: 'outfit', name: '🥷 다크 닌자 복장',   price: 2250, desc: '붉은 머플러 + 올블랙 닌자복' },
+        { id: 'out_royal',    cat: 'outfit', name: '🎩 로열 턱시도 정장', price: 2700, desc: '버건디·골드 최고급 정장' }
+      ]
+    };
+  }
+
+  findCostumeItemById(id) {
+    if (!id) return null;
+    const cat = this.getCostumeCatalog();
+    return cat.head.find(i => i.id === id) || cat.outfit.find(i => i.id === id) || null;
+  }
+
+  isCostumeOwned(id) {
+    if (!id) return false;
+    if (this.playerData && this.playerData.isTeacher) return true;
+    const list = (this.playerData && Array.isArray(this.playerData.ownedCostumes)) ? this.playerData.ownedCostumes : [];
+    return list.includes(id);
+  }
+
+  openCostumeBoutiqueModal(defaultCat = 'head') {
+    const modal = document.getElementById('modal-costume-boutique');
+    if (!modal) return;
+    const eq = (this.playerData && this.playerData.equippedCostume) || { head: null, outfit: null };
+    this._costumeCat = (defaultCat === 'outfit') ? 'outfit' : 'head';
+    this._costumePreview = { head: eq.head || null, outfit: eq.outfit || null };
+    this._costumeSelectedId = this._costumePreview[this._costumeCat] || null;
+    this._costumeDirIdx = 0; // 0: down, 1: left, 2: up, 3: right
+    this._costumeWalk = true;
+    this._costumeBusy = false;
+
+    this._bindCostumeBoutiqueEvents();
+    modal.classList.remove('hidden');
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.renderCostumeBoutiqueUI();
+    this._startCostumePreviewLoop();
+  }
+
+  closeCostumeBoutiqueModal() {
+    const modal = document.getElementById('modal-costume-boutique');
+    if (modal) modal.classList.add('hidden');
+    if (this._costumePreviewRaf) {
+      cancelAnimationFrame(this._costumePreviewRaf);
+      this._costumePreviewRaf = null;
+    }
+  }
+
+  _bindCostumeBoutiqueEvents() {
+    if (this._costumeEventsBound) return;
+    this._costumeEventsBound = true;
+
+    const btnClose = document.getElementById('btn-close-costume-x');
+    if (btnClose) btnClose.addEventListener('click', () => this.closeCostumeBoutiqueModal());
+
+    const btnRotate = document.getElementById('btn-costume-rotate');
+    if (btnRotate) {
+      btnRotate.addEventListener('click', () => {
+        this._costumeDirIdx = ((this._costumeDirIdx || 0) + 1) % 4;
+        if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
+      });
+    }
+
+    const btnWalk = document.getElementById('btn-costume-walk');
+    if (btnWalk) {
+      btnWalk.addEventListener('click', () => {
+        this._costumeWalk = !this._costumeWalk;
+        btnWalk.innerText = this._costumeWalk ? '🚶 걷기' : '🧍 정지';
+      });
+    }
+
+    const btnReset = document.getElementById('btn-costume-reset');
+    if (btnReset) {
+      btnReset.addEventListener('click', () => {
+        this._costumePreview = { head: null, outfit: null };
+        this._costumeSelectedId = null;
+        this.renderCostumeBoutiqueUI();
+        this._applyCostumeEquipToServer({ head: null, outfit: null });
+      });
+    }
+
+    const btnAction = document.getElementById('btn-costume-action');
+    if (btnAction) {
+      btnAction.addEventListener('click', () => this._handleCostumePrimaryAction());
+    }
+
+    document.querySelectorAll('.costume-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextCat = btn.getAttribute('data-cat') || 'head';
+        this._costumeCat = nextCat;
+        if (nextCat === 'aura' || nextCat === 'pet') {
+          if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
+          const label = nextCat === 'aura' ? '✨ 발밑 오라' : '🐾 미니 펫';
+          this.showToast(`🔒 [${label}] 업데이트 예정입니다!`, 'info');
+        }
+        this.renderCostumeBoutiqueUI();
+      });
+    });
+  }
+
+  renderCostumeBoutiqueUI() {
+    const goldEl = document.getElementById('costume-gold-display');
+    if (goldEl) goldEl.innerText = (Number(this.playerData && this.playerData.gold) || 0).toLocaleString();
+
+    const activeCat = this._costumeCat || 'head';
+    document.querySelectorAll('.costume-cat-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-cat') === activeCat);
+    });
+
+    const grid = document.getElementById('costume-item-grid');
+    const lockedPane = document.getElementById('costume-locked-pane');
+    const lockedTitle = document.getElementById('costume-locked-title');
+    const footerMsg = document.getElementById('costume-footer-msg');
+
+    const isLocked = (activeCat === 'aura' || activeCat === 'pet');
+    if (isLocked) {
+      if (grid) grid.classList.add('hidden');
+      if (lockedPane) lockedPane.classList.remove('hidden');
+      const label = activeCat === 'aura' ? '✨ 발밑 오라' : '🐾 따라다니는 미니 펫';
+      if (lockedTitle) lockedTitle.innerText = `🔒 [${label}] 업데이트 예정입니다!`;
+      if (footerMsg) footerMsg.innerHTML = `<span style="color:#fbbf24; font-weight:800;">🔒 [${label}] 기능은 추후 업데이트 예정입니다! 조금만 기다려 주세요 ✨</span>`;
+    } else {
+      if (grid) grid.classList.remove('hidden');
+      if (lockedPane) lockedPane.classList.add('hidden');
+      if (grid) {
+        const catalog = this.getCostumeCatalog();
+        const items = catalog[activeCat] || [];
+        const eq = (this.playerData && this.playerData.equippedCostume) || {};
+        grid.innerHTML = '';
+        items.forEach((item) => {
+          const owned = this.isCostumeOwned(item.id);
+          const isEq = eq[activeCat] === item.id;
+          const isPrev = this._costumePreview && this._costumePreview[activeCat] === item.id;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `costume-item-card${isPrev ? ' previewing' : ''}`;
+          const statusHtml = isEq
+            ? '<span class="costume-badge-equipped">착용 중</span>'
+            : (owned
+              ? '<span class="costume-badge-owned">보유</span>'
+              : `<span class="costume-price-tag">🪙 ${item.price.toLocaleString()}G</span>`);
+          card.innerHTML = `
+            <div class="costume-item-name">${this.escapeHtml(item.name)}</div>
+            <div class="costume-item-desc">${this.escapeHtml(item.desc)}</div>
+            <div class="costume-item-foot">
+              ${statusHtml}
+              <span style="color:#94a3b8; font-weight:700;">${isPrev ? '👀 시착 중' : '입어보기'}</span>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
+            if (!this._costumePreview) this._costumePreview = { head: null, outfit: null };
+            if (this._costumePreview[activeCat] === item.id) {
+              this._costumePreview[activeCat] = null;
+              this._costumeSelectedId = null;
+            } else {
+              this._costumePreview[activeCat] = item.id;
+              this._costumeSelectedId = item.id;
+            }
+            this.renderCostumeBoutiqueUI();
+          });
+          grid.appendChild(card);
+        });
+      }
+      if (footerMsg) {
+        footerMsg.innerHTML = '💡 카드를 클릭하면 전신 거울에 먼저 입어볼 수 있습니다. 전투 스탯은 그대로 유지되며, 같은 방 친구들에게도 실시간으로 보입니다!';
+      }
+    }
+
+    // Update mirror summary & primary action button
+    const prev = this._costumePreview || { head: null, outfit: null };
+    const headItem = this.findCostumeItemById(prev.head);
+    const outItem = this.findCostumeItemById(prev.outfit);
+    const summaryEl = document.getElementById('costume-equipped-summary');
+    if (summaryEl) {
+      summaryEl.innerHTML = `<div>👒 ${this.escapeHtml(headItem ? headItem.name : '없음')}</div><div>🧥 ${this.escapeHtml(outItem ? outItem.name : '기본 복장')}</div>`;
+    }
+
+    const selItem = this.findCostumeItemById(this._costumeSelectedId);
+    const unownedHead = (headItem && !this.isCostumeOwned(headItem.id)) ? headItem : null;
+    const unownedOut = (outItem && !this.isCostumeOwned(outItem.id)) ? outItem : null;
+    const buyTarget = (selItem && !this.isCostumeOwned(selItem.id)) ? selItem : (unownedHead || unownedOut);
+
+    const btnAction = document.getElementById('btn-costume-action');
+    const statusTag = document.getElementById('costume-preview-status-tag');
+    if (buyTarget) {
+      if (btnAction) {
+        btnAction.innerText = `🪙 ${buyTarget.price.toLocaleString()}G 구매`;
+        btnAction.style.background = '#facc15';
+        btnAction.style.color = '#0f172a';
+      }
+      if (statusTag) {
+        statusTag.innerText = '시착 중 (미보유)';
+        statusTag.style.borderColor = '#f59e0b';
+        statusTag.style.color = '#fde047';
+      }
+    } else {
+      if (btnAction) {
+        btnAction.innerText = '✅ 착용 적용';
+        btnAction.style.background = '#22c55e';
+        btnAction.style.color = '#052e16';
+      }
+      if (statusTag) {
+        statusTag.innerText = '보유 중 · 착용 가능';
+        statusTag.style.borderColor = '#4ade80';
+        statusTag.style.color = '#86efac';
+      }
+    }
+  }
+
+  async _handleCostumePrimaryAction() {
+    if (this._costumeBusy) return;
+    const prev = this._costumePreview || { head: null, outfit: null };
+    const headItem = this.findCostumeItemById(prev.head);
+    const outItem = this.findCostumeItemById(prev.outfit);
+    const selItem = this.findCostumeItemById(this._costumeSelectedId);
+    const unownedHead = (headItem && !this.isCostumeOwned(headItem.id)) ? headItem : null;
+    const unownedOut = (outItem && !this.isCostumeOwned(outItem.id)) ? outItem : null;
+    const buyTarget = (selItem && !this.isCostumeOwned(selItem.id)) ? selItem : (unownedHead || unownedOut);
+
+    if (buyTarget) {
+      const curGold = Number(this.playerData && this.playerData.gold) || 0;
+      if (!this.playerData.isTeacher && curGold < buyTarget.price) {
+        this.showToast(`🪙 골드가 부족합니다! (필요: ${buyTarget.price.toLocaleString()}G, 보유: ${curGold.toLocaleString()}G)`, 'warning');
+        return;
+      }
+      const ok = await this.confirmGameDialog(
+        '코스튬 구매 확인',
+        `[${buyTarget.name}]을(를) ${buyTarget.price.toLocaleString()}G에 영구 소장하시겠습니까?\n\n(구매 즉시 착용되며 언제든 자유롭게 갈아입을 수 있습니다 ✨)`,
+        '✨',
+        `🪙 ${buyTarget.price.toLocaleString()}G 구매`,
+        '취소'
+      );
+      if (!ok) return;
+
+      this._costumeBusy = true;
+      try {
+        if (this.canUseAuthoritativeServerApi()) {
+          await this.flushProgressSync();
+          const res = await fetch('/api/costume/buy', {
+            method: 'POST',
+            headers: this.getStudentAuthHeaders(),
+            body: JSON.stringify({
+              studentId: this.playerData.studentId,
+              costumeId: buyTarget.id
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data || !data.success) {
+            this.showToast((data && data.error) || '코스튬 구매에 실패했습니다.', 'error');
+            return;
+          }
+          if (typeof data.gold === 'number') {
+            this.playerData.gold = data.gold;
+            if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
+          }
+          if (Array.isArray(data.ownedCostumes)) this.playerData.ownedCostumes = data.ownedCostumes;
+          if (data.equippedCostume) this.playerData.equippedCostume = data.equippedCostume;
+        } else {
+          if (!this.playerData.isTeacher) {
+            this.playerData.gold = Math.max(0, curGold - buyTarget.price);
+            if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
+          }
+          if (!Array.isArray(this.playerData.ownedCostumes)) this.playerData.ownedCostumes = [];
+          if (!this.playerData.ownedCostumes.includes(buyTarget.id)) this.playerData.ownedCostumes.push(buyTarget.id);
+          this.playerData.equippedCostume = {
+            ...(this.playerData.equippedCostume || { head: null, outfit: null }),
+            [buyTarget.cat]: buyTarget.id
+          };
+          this.saveProgress(true);
+        }
+        this._syncCostumeToSocket();
+        if (window.AudioManager && window.AudioManager.playFanfare) window.AudioManager.playFanfare();
+        this.showToast(`🎉 [${buyTarget.name}] 영구 해금 & 즉시 착용 완료!`, 'success');
+        this.renderCostumeBoutiqueUI();
+      } finally {
+        this._costumeBusy = false;
+      }
+      return;
+    }
+
+    const nextEquip = {
+      head: (prev.head && this.isCostumeOwned(prev.head)) ? prev.head : null,
+      outfit: (prev.outfit && this.isCostumeOwned(prev.outfit)) ? prev.outfit : null
+    };
+    await this._applyCostumeEquipToServer(nextEquip);
+  }
+
+  async _applyCostumeEquipToServer(nextEquip) {
+    this.playerData.equippedCostume = {
+      head: nextEquip && nextEquip.head ? nextEquip.head : null,
+      outfit: nextEquip && nextEquip.outfit ? nextEquip.outfit : null
+    };
+    if (this.canUseAuthoritativeServerApi()) {
+      try {
+        const res = await fetch('/api/costume/equip', {
+          method: 'POST',
+          headers: this.getStudentAuthHeaders(),
+          body: JSON.stringify({
+            studentId: this.playerData.studentId,
+            equippedCostume: this.playerData.equippedCostume
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.success && data.equippedCostume) {
+          this.playerData.equippedCostume = data.equippedCostume;
+        }
+      } catch (_) {}
+    } else {
+      this.saveProgress(true);
+    }
+    this._syncCostumeToSocket();
+    if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
+    this.showToast('✨ 코스튬 코디가 적용되었습니다!', 'success');
+    this.renderCostumeBoutiqueUI();
+  }
+
+  _syncCostumeToSocket() {
+    const sock = this.networkManager && this.networkManager.socket;
+    if (sock && sock.connected && this.playerData) {
+      sock.emit('player_costume_update', this.playerData.equippedCostume || { head: null, outfit: null });
+    }
+  }
+
+  _startCostumePreviewLoop() {
+    if (this._costumePreviewRaf) cancelAnimationFrame(this._costumePreviewRaf);
+    const dirs = ['down', 'left', 'up', 'right'];
+    const drawFrame = (now) => {
+      const modal = document.getElementById('modal-costume-boutique');
+      if (!modal || modal.classList.contains('hidden')) {
+        this._costumePreviewRaf = null;
+        return;
+      }
+      const canvas = document.getElementById('costume-preview-canvas');
+      if (canvas && this.engine && typeof this.engine.getCharacterSprite === 'function') {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          // Red carpet boutique pedestal
+          ctx.fillStyle = '#312e81';
+          ctx.fillRect(0, 142, canvas.width, 42);
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(24, 144, canvas.width - 48, 36);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(24, 144, canvas.width - 48, 2);
+          ctx.fillRect(24, 178, canvas.width - 48, 2);
+
+          // Floor shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.beginPath();
+          ctx.ellipse(canvas.width / 2, 152, 26, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const frame = this._costumeWalk ? (Math.floor(now / 170) % 4) : 0;
+          const dir = dirs[(this._costumeDirIdx || 0) % 4];
+          const gearSrc = (this.engine.player && this.engine.player.gear) || {};
+          const spr = this.engine.getCharacterSprite({
+            dir,
+            frame,
+            teacher: false, // 학생 코스튬 시착 프리뷰 (교사도 실제 학생 착용 모습 확인 가능)
+            blink: false,
+            ko: false,
+            hairColor: (this.playerData && !this.playerData.isTeacher && this.playerData.hairColor) || 'black',
+            outfitColor: (this.playerData && !this.playerData.isTeacher && this.playerData.outfitColor) || 'red',
+            gear: gearSrc,
+            costume: this._costumePreview || { head: null, outfit: null }
+          });
+          if (spr) {
+            ctx.imageSmoothingEnabled = false;
+            const drawW = 24 * 3.8;
+            const drawH = 32 * 3.8;
+            ctx.drawImage(spr, Math.round((canvas.width - drawW) / 2), Math.round(154 - drawH + 14), drawW, drawH);
+          }
+        }
+      }
+      this._costumePreviewRaf = requestAnimationFrame(drawFrame);
+    };
+    this._costumePreviewRaf = requestAnimationFrame(drawFrame);
   }
 
   initAdminLoginNoticeEditor() {
@@ -12895,6 +13559,8 @@ class MainApp {
       inventory: this.playerData.inventory,
       equipment: this.playerData.equipment,
       isAccessory2Unlocked: !!this.playerData.isAccessory2Unlocked,
+      ownedCostumes: Array.isArray(this.playerData.ownedCostumes) ? this.playerData.ownedCostumes : [],
+      equippedCostume: this.playerData.equippedCostume || { head: null, outfit: null },
       hairColor: this.playerData.hairColor,
       outfitColor: this.playerData.outfitColor,
       hasReceivedSoongsilGift: !!this.playerData.hasReceivedSoongsilGift,
@@ -12956,7 +13622,7 @@ class MainApp {
     const invSig = (data.inventory || []).map(i => `${i && i.item}:${(i && i.count) || 0}`).join(',');
     return [
       data.level, data.exp, data.gold, data.hp, data.isFallen, invSig, JSON.stringify(data.equipment),
-      data.isAccessory2Unlocked, data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
+      data.isAccessory2Unlocked, (data.ownedCostumes || []).join(','), JSON.stringify(data.equippedCostume || {}), data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
       data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,

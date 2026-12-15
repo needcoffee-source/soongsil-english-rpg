@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=356">
+  <link rel="manifest" href="/manifest.json?v=357">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=356">
+  <link rel="stylesheet" href="css/style.css?v=357">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -248,6 +248,7 @@
               <option value="7_room_703">💻 1학년 3반</option>
               <option value="7_room_704">🥁 1학년 4반</option>
               <option value="7_room_705">⚗️ 1학년 5반</option>
+              <option value="7_room_706">✨ 1학년 6반 (코스튬)</option>
             </optgroup>
             <optgroup label="🏛️ 6층 — 교무실 구역">
               <option value="6_hallway">🏛️ 6층 복도</option>
@@ -1857,6 +1858,7 @@
           <button class="tab-btn" data-tab="tab-chat">💬 채팅 · 긴급공지</button>
           <button class="tab-btn" data-tab="tab-broadcast">📋 로그인 공지</button>
           <button class="tab-btn" data-tab="tab-students">👥 학생 관리</button>
+          <button class="tab-btn" data-tab="tab-homework">📊 과제 달성률</button>
         </div>
 
         <div class="tab-pane active" id="tab-boss-raid">
@@ -2327,6 +2329,71 @@
             </div>
           </div>
         </div>
+
+        <!-- 📊 Tab 6: 반별 20레벨 방학 과제 달성률 대시보드 -->
+        <div class="tab-pane hidden" id="tab-homework">
+          <div class="quiz-manage-box hw-dashboard-box">
+            <div class="hw-header-row">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h4 style="margin:0; color:#f8fafc;">📊 반별 방학 과제 달성률</h4>
+                <span class="hw-target-pill">목표 Lv.20</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <select id="hw-status-filter" class="hw-filter-select">
+                  <option value="all">전체 상태</option>
+                  <option value="done">🎉 20레벨 달성</option>
+                  <option value="mid">⏳ 진행 중 (10~19Lv)</option>
+                  <option value="low">⚠️ 분발 필요 (1~9Lv)</option>
+                  <option value="inactive">💤 3일+ 미접속</option>
+                </select>
+                <button type="button" id="btn-hw-refresh" class="btn-secondary" style="font-size:11.5px; padding:5px 10px; cursor:pointer;">🔄 갱신</button>
+                <button type="button" id="btn-hw-export-csv" class="btn-secondary" style="font-size:11.5px; font-weight:800; padding:5px 11px; background:#15803d; border-color:#4ade80; color:#ffffff; cursor:pointer;">📥 과제표 (.csv)</button>
+              </div>
+            </div>
+
+            <div class="hw-kpi-grid">
+              <div class="hw-kpi-card">
+                <span class="hw-kpi-label">전체 등록 학생</span>
+                <strong id="hw-kpi-total" class="hw-kpi-value">0명</strong>
+              </div>
+              <div class="hw-kpi-card">
+                <span class="hw-kpi-label">🎉 Lv.20 달성</span>
+                <strong id="hw-kpi-done" class="hw-kpi-value" style="color:#4ade80;">0명 (0%)</strong>
+              </div>
+              <div class="hw-kpi-card">
+                <span class="hw-kpi-label">📈 평균 레벨</span>
+                <strong id="hw-kpi-avg" class="hw-kpi-value" style="color:#38bdf8;">Lv.0.0</strong>
+              </div>
+              <div class="hw-kpi-card">
+                <span class="hw-kpi-label">💤 3일+ 미접속</span>
+                <strong id="hw-kpi-inactive" class="hw-kpi-value" style="color:#fbbf24;">0명</strong>
+              </div>
+            </div>
+
+            <div id="hw-class-grid" class="hw-class-grid"></div>
+
+            <div class="hw-table-wrap">
+              <table class="hw-table">
+                <thead>
+                  <tr>
+                    <th>학번</th>
+                    <th>이름</th>
+                    <th>현재 레벨</th>
+                    <th>진행도</th>
+                    <th>최근 접속</th>
+                    <th style="text-align:right;">과제 판정</th>
+                  </tr>
+                </thead>
+                <tbody id="hw-student-tbody">
+                  <tr><td colspan="6" style="text-align:center; padding:18px; color:#94a3b8;">데이터를 불러오는 중...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="hw-footer-note" style="font-size:11.5px; color:#94a3b8; margin-top:8px;">
+              💡 반 카드를 클릭하면 해당 반만 필터링되며, [📥 과제표 (.csv)] 버튼으로 현재 필터 기준 명단을 엑셀 파일로 바로 내려받을 수 있습니다.
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2339,6 +2406,69 @@
         <button class="btn-modal-close" id="btn-close-weather-x">✕</button>
       </div>
       <div class="modal-body" id="weather-modal-body" style="padding: 14px 16px;"></div>
+    </div>
+  </div>
+
+  <!-- ✨ Modal: Classroom 1-6 Gold Costume Boutique (Lv.15 개방) -->
+  <div id="modal-costume-boutique" class="modal-overlay hidden" style="z-index: 156;">
+    <div class="modal-card costume-modal-card">
+      <div class="modal-header costume-modal-header">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h3 style="margin:0; font-size:16px; color:#fef08a;">✨ 1학년 6반 · 골드 코스튬 부티크</h3>
+          <span class="costume-lv-pill">Lv.15 해금</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="costume-gold-pill">🪙 <span id="costume-gold-display">0</span>G</span>
+          <button type="button" class="btn-modal-close" id="btn-close-costume-x">✕</button>
+        </div>
+      </div>
+      <div class="modal-body costume-modal-body">
+        <div class="costume-body-grid">
+          <!-- Left: Live Dressing Mirror -->
+          <div class="costume-mirror-col">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <span style="font-size:12px; font-weight:800; color:#7dd3fc;">🪞 전신 거울</span>
+              <div style="display:flex; gap:4px;">
+                <button type="button" id="btn-costume-rotate" class="costume-mini-btn" title="방향 회전">🔄 회전</button>
+                <button type="button" id="btn-costume-walk" class="costume-mini-btn" title="걷기 모션 전환">🚶 걷기</button>
+              </div>
+            </div>
+            <div class="costume-mirror-stage">
+              <canvas id="costume-preview-canvas" width="180" height="184"></canvas>
+              <span id="costume-preview-status-tag" class="costume-preview-tag">착용 중</span>
+            </div>
+            <div id="costume-equipped-summary" class="costume-equipped-summary"></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <button type="button" id="btn-costume-reset" class="btn-secondary" style="font-size:12px; padding:7px 8px; cursor:pointer;">🔄 기본 복장</button>
+              <button type="button" id="btn-costume-action" class="btn-primary" style="font-size:12px; padding:7px 8px; background:#facc15; color:#0f172a; font-weight:900; cursor:pointer;">✅ 착용 적용</button>
+            </div>
+          </div>
+
+          <!-- Right: Category Tabs & Item Shelf -->
+          <div class="costume-shelf-col">
+            <div class="costume-tabs" id="costume-cat-tabs">
+              <button type="button" class="costume-cat-btn active" data-cat="head">👒 모자·안경 (6)</button>
+              <button type="button" class="costume-cat-btn" data-cat="outfit">🧥 스페셜 의상 (6)</button>
+              <button type="button" class="costume-cat-btn locked" data-cat="aura">🔒 발밑 오라</button>
+              <button type="button" class="costume-cat-btn locked" data-cat="pet">🔒 미니 펫</button>
+            </div>
+
+            <div id="costume-item-grid" class="costume-item-grid"></div>
+
+            <div id="costume-locked-pane" class="costume-locked-pane hidden">
+              <div style="font-size:32px;">🔒</div>
+              <div id="costume-locked-title" style="font-size:14px; font-weight:900; color:#fef08a;">업데이트 예정입니다!</div>
+              <div style="font-size:12px; color:#cbd5e1; max-width:300px; line-height:1.55;">
+                추후 업데이트에서 공개될 예정입니다. 지금은 <strong>👒 모자·안경</strong>과 <strong>🧥 스페셜 의상</strong>으로 나만의 스타일을 꾸며보세요!
+              </div>
+            </div>
+
+            <div id="costume-footer-msg" class="costume-footer-msg">
+              💡 카드를 클릭하면 전신 거울에 먼저 입어볼 수 있습니다. 전투 스탯은 그대로 유지되며, 같은 방 친구들에게도 실시간으로 보입니다!
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3090,25 +3220,25 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=356"></script>
-  <script src="js/dialog.js?v=356"></script>
+  <script src="js/audio.js?v=357"></script>
+  <script src="js/dialog.js?v=357"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=356"></script>
-  <script src="js/engine.js?v=356"></script>
-  <script src="js/hilltop_renderer.js?v=356"></script>
-  <script src="js/quiz.js?v=356"></script>
-  <script src="js/crafting.js?v=356"></script>
-  <script src="js/network.js?v=356"></script>
-  <script src="js/acid_rain.js?v=356"></script>
-  <script src="js/brawl_ball.js?v=356"></script>
-  <script src="js/uphill_rush.js?v=356"></script>
-  <script src="js/codex_data.js?v=356"></script>
-  <script src="js/quests_data.js?v=356"></script>
-  <script src="js/campus_map.js?v=356"></script>
-  <script src="js/weather.js?v=356"></script>
-  <script src="js/battle_mechanics.js?v=356"></script>
-  <script src="js/main.js?v=356"></script>
+  <script src="js/world.js?v=357"></script>
+  <script src="js/engine.js?v=357"></script>
+  <script src="js/hilltop_renderer.js?v=357"></script>
+  <script src="js/quiz.js?v=357"></script>
+  <script src="js/crafting.js?v=357"></script>
+  <script src="js/network.js?v=357"></script>
+  <script src="js/acid_rain.js?v=357"></script>
+  <script src="js/brawl_ball.js?v=357"></script>
+  <script src="js/uphill_rush.js?v=357"></script>
+  <script src="js/codex_data.js?v=357"></script>
+  <script src="js/quests_data.js?v=357"></script>
+  <script src="js/campus_map.js?v=357"></script>
+  <script src="js/weather.js?v=357"></script>
+  <script src="js/battle_mechanics.js?v=357"></script>
+  <script src="js/main.js?v=357"></script>
 
 </body>
 </html>

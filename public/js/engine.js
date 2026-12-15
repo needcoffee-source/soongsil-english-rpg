@@ -917,6 +917,16 @@ class GameEngine {
     return false;
   }
 
+  isRoomLockedForPlayer(r) {
+    if (!r || !r.locked) return false;
+    if (this.player && this.player.isTeacher) return false;
+    if (r.requiredLevel && r.requiredLevel > 0) {
+      const lv = (window.MainApp && window.MainApp.playerData && Number(window.MainApp.playerData.level)) || (this.player && Number(this.player.level)) || 1;
+      return lv < r.requiredLevel;
+    }
+    return true;
+  }
+
   getCurrentClassroomData() {
     if (this.player.room === 'room_cafeteria' && WORLD_DATA.classroom_cafeteria) return WORLD_DATA.classroom_cafeteria;
     if (this.player.room === 'room_gym' && WORLD_DATA.classroom_gym) return WORLD_DATA.classroom_gym;
@@ -983,24 +993,17 @@ class GameEngine {
               return;
             }
           }
-          if (r.locked) {
-            if (this.player.isTeacher) {
-              this.triggerFadeWarp(() => {
-                this.warpToRoom(r.id, r.name, r.targetX * 32, r.targetY * 32);
-              });
-              return;
-            } else {
-              this.player.y = (r.doorY + 1.2) * 32;
-              if (!this._lastLockedDoorNotice || Date.now() - this._lastLockedDoorNotice > 1500) {
-                this._lastLockedDoorNotice = Date.now();
-                if (this.onLockedDoorCallback) {
-                  this.onLockedDoorCallback(r);
-                } else {
-                  alert("🚪 [" + r.name + "]\n\n\"" + (r.lockMessage || "지금은 스포츠(체육) 시간입니다. 타반 학생은 출입금지입니다! ⚽") + "\"");
-                }
+          if (this.isRoomLockedForPlayer(r)) {
+            this.player.y = (r.doorY + 1.2) * 32;
+            if (!this._lastLockedDoorNotice || Date.now() - this._lastLockedDoorNotice > 1500) {
+              this._lastLockedDoorNotice = Date.now();
+              if (this.onLockedDoorCallback) {
+                this.onLockedDoorCallback(r);
+              } else {
+                alert("🚪 [" + r.name + "]\n\n\"" + (r.lockMessage || "지금은 스포츠(체육) 시간입니다. 타반 학생은 출입금지입니다! ⚽") + "\"");
               }
-              return;
             }
+            return;
           }
           this.triggerFadeWarp(() => {
             this.warpToRoom(r.id, r.name, r.targetX * 32, r.targetY * 32);
@@ -1459,7 +1462,7 @@ class GameEngine {
         // Locked Classroom Doors in Hallway
         if (floorData.rooms) {
           for (const r of floorData.rooms) {
-            if (r.locked) {
+            if (this.isRoomLockedForPlayer(r)) {
               const dDist = Math.hypot(r.doorX * 32 - this.player.x, (r.doorY + 0.5) * 32 - this.player.y);
               if (dDist < 54 && dDist < minDist) {
                 closest = {
@@ -2236,7 +2239,7 @@ class GameEngine {
           };
         }
         for (const r of (floorData.rooms || [])) {
-          if (r.locked && Math.hypot(r.doorX * 32 - x, (r.doorY + 0.5) * 32 - y) < 48) {
+          if (this.isRoomLockedForPlayer(r) && Math.hypot(r.doorX * 32 - x, (r.doorY + 0.5) * 32 - y) < 48) {
             return {
               type: 'locked_door',
               data: r,
@@ -3387,7 +3390,10 @@ class GameEngine {
     this.ctx.fillRect(px + 28, py + 34, 1, 14);
 
     // Class Nameplate Plaque mounted above door
-    let doorTitle = r.locked ? `🚪 ${r.name} 🔒` : `🚪 ${r.name}`;
+    const doorLocked = this.isRoomLockedForPlayer(r);
+    let doorTitle = doorLocked
+      ? (r.requiredLevel ? `✨ ${r.name} (Lv.${r.requiredLevel} 🔒)` : `🚪 ${r.name} 🔒`)
+      : (r.id === 'room_706' ? `✨ ${r.name} 부티크` : `🚪 ${r.name}`);
     let isLowHp = false;
     if (r.id === 'room_702' && !this.player.isTeacher && this.player.hp !== undefined && this.player.maxHp) {
       if ((this.player.hp / this.player.maxHp) < 0.7) {
@@ -3395,10 +3401,11 @@ class GameEngine {
         isLowHp = true;
       }
     }
+    const isBoutiqueOpen = (r.id === 'room_706' && !doorLocked);
     this.drawSharpLabel(px + 16, py + 4, doorTitle, {
-      bgColor: (r.locked || isLowHp) ? '#450a0a' : '#1e1b4b',
-      borderColor: (r.locked || isLowHp) ? '#f87171' : '#f59e0b',
-      textColor: (r.locked || isLowHp) ? '#fecaca' : '#fef08a',
+      bgColor: (doorLocked || isLowHp) ? '#450a0a' : (isBoutiqueOpen ? '#3b0764' : '#1e1b4b'),
+      borderColor: (doorLocked || isLowHp) ? '#f87171' : (isBoutiqueOpen ? '#facc15' : '#f59e0b'),
+      textColor: (doorLocked || isLowHp) ? '#fecaca' : '#fef08a',
       fontSize: 13,
       paddingX: 11,
       height: 22
@@ -7165,6 +7172,8 @@ class GameEngine {
           this.drawHighResMarbleFloor(tx, ty);
         } else if (this.player.room === 'room_705') {
           this.drawHighResAlchemyFloor(tx, ty);
+        } else if (this.player.room === 'room_706') {
+          this.drawCostumeBoutiqueFloor(tx, ty);
         } else if (this.player.room === 'room_cafeteria') {
           this.drawCafeteriaFloorTile(tx, ty);
         } else if (this.player.room === 'room_gym') {
@@ -7196,7 +7205,7 @@ class GameEngine {
     } else if (isCareerRoom) {
       this.drawHighResLockers(4, 17, 6);
       this.drawHighResLockers(50, 17, 6);
-    } else if (this.player.room === 'room_history' || this.player.room === 'room_705' || this.player.room === 'room_secret_history' || this.player.room === 'room_health' || this.player.room === 'room_wee' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') {
+    } else if (this.player.room === 'room_history' || this.player.room === 'room_705' || this.player.room === 'room_706' || this.player.room === 'room_secret_history' || this.player.room === 'room_health' || this.player.room === 'room_wee' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') {
       // Museum, Alchemy Lab, Health Room, Wee Class, and Cafeteria have custom atmospheric layouts without standard school lockers
     } else {
       this.drawHighResLockers(3, 17, 5);
@@ -7242,6 +7251,9 @@ class GameEngine {
     } else if (this.player.room === 'room_705') {
       // === 1학년 5반: 졍경슉 선생님의 신비한 연금과학 연구실 ===
       this.renderAlchemyLabClassroom(cr);
+    } else if (this.player.room === 'room_706') {
+      // === 1학년 6반: Lv.15 개방 숭실 골드 코스튬 부티크 ===
+      this.renderCostumeBoutiqueClassroom(cr);
     } else if (this.player.room === 'room_career') {
       // === 5층 대형 진로실: 진로 방탈출 6대 단서 & 직업 패시브 아카데미 ===
       this.renderCareerEscapeRoom(cr);
@@ -7286,8 +7298,8 @@ class GameEngine {
       }
     }
 
-    // 8-C. Classroom NPCs (e.g. 1학년 3반 오예슉 선생님, 1학년 5반 졍경슉 선생님)
-    if (cr.npcs && cr.npcs.length > 0) {
+    // 8-C. Classroom NPCs (e.g. 1학년 3반 오예슉 선생님, 1학년 5반 졍경슉 선생님; 1학년 6반 스타일리스트는 전용 렌더러 사용)
+    if (this.player.room !== 'room_706' && cr.npcs && cr.npcs.length > 0) {
       for (const npc of cr.npcs) {
         const px = npc.x * 32;
         const py = npc.y * 32;
@@ -8528,7 +8540,40 @@ class GameEngine {
 
   // Paints one character frame onto an offscreen context in grid units (1 unit = 1 game px)
   paintCharacter(g, o) {
-    const P = this.getCharacterPalette(o.teacher, o.hairColor, o.outfitColor);
+    const P = Object.assign({}, this.getCharacterPalette(o.teacher, o.hairColor, o.outfitColor));
+    const costume = (!o.teacher && o.costume && typeof o.costume === 'object') ? o.costume : {};
+    const cHead = costume.head || null;
+    const cOutfit = costume.outfit || null;
+    const hasCostumeOutfit = !!cOutfit;
+
+    // 스페셜 의상 코스튬 팔레트 덮어쓰기 (전투 스탯 유지, 외형 전용)
+    if (cOutfit === 'out_soccer') {
+      P.jacket = '#f8fafc'; P.jacketHi = '#ffffff'; P.jacketShade = '#cbd5e1';
+      P.sleeve = '#2563eb'; P.sleeveShade = '#1d4ed8';
+      P.inner = '#2563eb'; P.pants = '#1d4ed8'; P.pantsShade = '#1e3a8a';
+    } else if (cOutfit === 'out_varsity') {
+      P.jacket = '#1e3a8a'; P.jacketHi = '#3b82f6'; P.jacketShade = '#172554';
+      P.sleeve = '#f8fafc'; P.sleeveShade = '#cbd5e1';
+      P.inner = '#facc15'; P.pants = '#1e293b'; P.pantsShade = '#0f172a';
+    } else if (cOutfit === 'out_hoodie') {
+      P.jacket = '#18181b'; P.jacketHi = '#3f3f46'; P.jacketShade = '#09090b';
+      P.sleeve = '#27272a'; P.sleeveShade = '#18181b';
+      P.inner = '#2dd4bf'; P.pants = '#1e293b'; P.pantsShade = '#0f172a';
+    } else if (cOutfit === 'out_labcoat') {
+      P.jacket = '#f8fafc'; P.jacketHi = '#ffffff'; P.jacketShade = '#cbd5e1';
+      P.sleeve = '#f1f5f9'; P.sleeveShade = '#cbd5e1';
+      P.inner = '#1e40af'; P.pants = '#334155'; P.pantsShade = '#1e293b';
+    } else if (cOutfit === 'out_ninja') {
+      P.jacket = '#18181b'; P.jacketHi = '#27272a'; P.jacketShade = '#09090b';
+      P.sleeve = '#09090b'; P.sleeveShade = '#000000';
+      P.inner = '#ef4444'; P.pants = '#09090b'; P.pantsShade = '#000000';
+    } else if (cOutfit === 'out_royal') {
+      P.jacket = '#881337'; P.jacketHi = '#be123c'; P.jacketShade = '#4c0519';
+      P.sleeve = '#9f1239'; P.sleeveShade = '#4c0519';
+      P.inner = '#fcd34d'; P.pants = '#1e1b2e'; P.pantsShade = '#0f0d1a';
+    }
+    const sleeveC = P.sleeve || P.jacket;
+    const sleeveShadeC = P.sleeveShade || P.jacketShade;
     const S = { skin: '#fcd5b0', skinShade: '#e8a87c', blush: '#f9a8a8', eye: '#1e1b2e' };
     const W = {
       wood:     { blade: '#e3b778', hi: '#f5d7a1', shade: '#a0703c', guard: '#6b4423', hilt: '#3f2a14' },
@@ -8571,6 +8616,83 @@ class GameEngine {
       r(cx - 1, 6, 1, 1, S.eye); r(cx + 1, 6, 1, 1, S.eye);
       r(cx, 7, 1, 1, S.eye);
       r(cx - 1, 8, 1, 1, S.eye); r(cx + 1, 8, 1, 1, S.eye);
+    };
+
+    const drawCostumeHead = (side, front) => {
+      if (!cHead) return;
+      if (cHead === 'glasses_cool') {
+        if (side) {
+          r(3, 6, 4, 2, '#0f172a');
+          r(4, 6, 2, 1, '#38bdf8');
+          r(7, 7, 3, 1, '#0f172a');
+        } else if (front) {
+          r(3, 6, 4, 2, '#0f172a'); r(9, 6, 4, 2, '#0f172a');
+          r(7, 7, 2, 1, '#0f172a');
+          r(4, 6, 2, 1, '#38bdf8'); r(10, 6, 2, 1, '#38bdf8');
+        }
+        return;
+      }
+      if (cHead === 'hat_cap') {
+        if (side) {
+          r(5, 0, 7, 1, '#1e3a8a'); r(4, 1, 8, 2, '#1e3a8a');
+          r(5, 1, 3, 2, '#f8fafc');
+          r(1, 3, 9, 1, '#1d4ed8'); r(9, 3, 3, 1, '#172554');
+        } else {
+          r(5, 0, 6, 1, '#1e3a8a'); r(4, 1, 8, 1, '#1e3a8a'); r(3, 2, 10, 1, '#1e3a8a');
+          if (front) { r(6, 1, 4, 2, '#f8fafc'); r(2, 3, 12, 1, '#1d4ed8'); }
+          else { r(3, 3, 10, 1, '#1e3a8a'); r(6, 3, 4, 1, '#f8fafc'); }
+        }
+      } else if (cHead === 'hat_headset') {
+        if (side) {
+          r(6, -1, 5, 1, '#38bdf8'); r(8, 0, 2, 5, '#0284c7');
+          r(7, 5, 4, 4, '#0f172a'); r(8, 6, 2, 2, '#22d3ee');
+        } else {
+          r(4, -1, 8, 1, '#38bdf8');
+          r(3, 0, 1, 5, '#38bdf8'); r(12, 0, 1, 5, '#38bdf8');
+          r(2, 5, 2, 4, '#0f172a'); r(12, 5, 2, 4, '#0f172a');
+          r(2, 6, 1, 2, '#22d3ee'); r(13, 6, 1, 2, '#22d3ee');
+        }
+      } else if (cHead === 'hat_grad') {
+        // 뚜렷한 숭실 학사모 (밝은 은빛 챙 + 금색 머리띠 + 황금 술)
+        if (side) {
+          r(4, 1, 8, 2, '#1e293b');
+          r(4, 3, 8, 1, '#facc15');
+          r(1, -1, 13, 2, '#0f172a');
+          r(2, -2, 11, 1, '#cbd5e1');
+          r(7, -2, 2, 1, '#fde047');
+          r(12, 0, 2, 5, '#facc15'); r(12, 4, 2, 2, '#fde047');
+        } else {
+          r(4, 1, 8, 2, '#1e293b');
+          r(4, 3, 8, 1, '#facc15');
+          r(1, -1, 14, 2, '#0f172a');
+          r(4, -2, 8, 1, '#0f172a');
+          r(6, -3, 4, 1, '#cbd5e1');
+          r(2, -1, 12, 1, '#cbd5e1');
+          r(7, -2, 2, 1, '#fde047');
+          r(13, 0, 1, 5, '#facc15');
+          r(12, 4, 3, 2, '#fde047');
+        }
+      } else if (cHead === 'hat_fedora') {
+        if (side) {
+          r(5, -2, 6, 2, '#78350f'); r(4, 0, 8, 2, '#78350f');
+          r(4, 1, 8, 1, '#f59e0b');
+          r(2, 2, 12, 1, '#451a03');
+        } else {
+          r(5, -2, 6, 2, '#78350f'); r(4, 0, 8, 2, '#78350f');
+          r(4, 1, 8, 1, '#f59e0b');
+          r(1, 2, 14, 1, '#451a03');
+        }
+      } else if (cHead === 'hat_crown') {
+        if (side) {
+          r(4, 1, 8, 2, '#facc15'); r(4, 2, 8, 1, '#ca8a04');
+          r(4, -1, 2, 2, '#fde047'); r(7, -2, 2, 3, '#fde047'); r(10, -1, 2, 2, '#fde047');
+          r(7, 1, 2, 1, '#ef4444');
+        } else {
+          r(4, 1, 8, 2, '#facc15'); r(4, 2, 8, 1, '#ca8a04');
+          r(4, -1, 2, 2, '#fde047'); r(7, -2, 2, 3, '#fde047'); r(10, -1, 2, 2, '#fde047');
+          if (front) { r(7, 1, 2, 1, '#ef4444'); r(5, 1, 1, 1, '#38bdf8'); r(10, 1, 1, 1, '#38bdf8'); }
+        }
+      }
     };
 
     const drawHelmet = (side) => {
@@ -8693,8 +8815,8 @@ class GameEngine {
       }
 
       // Arms (팔 흔들기)
-      r(2, 12 + lDy, 2, 5, P.jacket); r(2, 12 + lDy, 1, 5, P.jacketShade); r(2, 17 + lDy, 2, 1, S.skin);
-      r(12, 12 + rDy, 2, 5, P.jacket); r(13, 12 + rDy, 1, 5, P.jacketShade); r(12, 17 + rDy, 2, 1, S.skin);
+      r(2, 12 + lDy, 2, 5, sleeveC); r(2, 12 + lDy, 1, 5, sleeveShadeC); r(2, 17 + lDy, 2, 1, S.skin);
+      r(12, 12 + rDy, 2, 5, sleeveC); r(13, 12 + rDy, 1, 5, sleeveShadeC); r(12, 17 + rDy, 2, 1, S.skin);
 
       // Torso
       r(4, 11, 8, 7, P.jacket);
@@ -8706,14 +8828,27 @@ class GameEngine {
           // 여성 교사: 화이트 이너 블라우스 + 골드 펜던트
           r(6, 11, 4, 2, P.inner);
           r(7, 12, 2, 1, P.accent);
+        } else if (cOutfit === 'out_soccer') {
+          r(5, 11, 1, 7, '#2563eb'); r(10, 11, 1, 7, '#2563eb');
+          r(7, 13, 2, 2, '#facc15');
+        } else if (cOutfit === 'out_hoodie') {
+          r(6, 11, 4, 2, '#2dd4bf'); r(4, 16, 8, 1, '#2dd4bf');
+        } else if (cOutfit === 'out_labcoat') {
+          r(7, 11, 2, 6, '#e2e8f0'); r(7, 12, 2, 4, '#1e40af');
+        } else if (cOutfit === 'out_ninja') {
+          r(4, 11, 8, 2, '#ef4444'); r(4, 15, 8, 1, '#71717a');
+        } else if (cOutfit === 'out_royal') {
+          r(6, 11, 4, 3, '#f8fafc'); r(7, 12, 2, 1, '#fcd34d'); r(7, 15, 2, 2, '#fcd34d');
         } else {
           r(6, 11, 4, 1, P.inner);
           r(7, 12, 2, 2, P.inner);
         }
+      } else if (cOutfit === 'out_ninja') {
+        r(4, 11, 8, 2, '#ef4444'); r(11, 12, 3, 2, '#ef4444');
       }
 
-      // Armor plate (장비 착용 시)
-      if (gear.armor) {
+      // Armor plate (장비 착용 시 · 스페셜 의상 코스튬 미착용 시)
+      if (gear.armor && !hasCostumeOutfit) {
         const a = A[gear.armor] || A.wood;
         if (a) {
           r(5, 12, 6, 5, a.base); r(5, 12, 6, 1, a.hi); r(5, 16, 6, 1, a.shade);
@@ -8747,8 +8882,8 @@ class GameEngine {
         }
       }
 
-      // Shoulder pads (장비 착용 시)
-      if (gear.armor) {
+      // Shoulder pads (장비 착용 시 · 스페셜 의상 코스튬 미착용 시)
+      if (gear.armor && !hasCostumeOutfit) {
         const a = A[gear.armor] || A.wood;
         if (a) {
           if (gear.armor === 'bronze') {
@@ -8821,13 +8956,18 @@ class GameEngine {
         }
       }
 
-      // Headwear (투구 > 남학생 모자 / 교사는 긴머리 유지)
-      if (gear.helmet) {
+      // Headwear (코스튬 모자 > 투구 > 남학생 기본 모자 / 선글라스는 안면 위 덧씌움)
+      if (cHead && cHead !== 'glasses_cool') {
+        drawCostumeHead(false, front);
+      } else if (gear.helmet) {
         drawHelmet(false);
       } else if (!o.teacher) {
         r(5, 0, 6, 1, P.cap); r(4, 1, 8, 1, P.cap); r(3, 2, 10, 1, P.cap);
         if (front) { r(6, 1, 4, 2, P.capAccent); r(2, 3, 12, 1, P.capShade); }
         else { r(3, 3, 10, 1, P.cap); r(6, 3, 4, 1, P.capShade); }
+      }
+      if (cHead === 'glasses_cool') {
+        drawCostumeHead(false, front);
       }
 
       // Weapon (캐릭터의 오른손)
@@ -8898,7 +9038,7 @@ class GameEngine {
     r(5, 11, 1, 2, P.inner);
     if (o.teacher) r(5, 12, 1, 1, P.accent);
 
-    if (gear.armor) {
+    if (gear.armor && !hasCostumeOutfit) {
       const a = A[gear.armor] || A.wood;
       if (a) {
         r(5, 12, 4, 5, a.base); r(5, 12, 4, 1, a.hi); r(5, 16, 4, 1, a.shade);
@@ -8939,21 +9079,26 @@ class GameEngine {
       r(6, 9, 1, 1, S.blush);
       r(4, 9, 1, 1, S.skinShade);
 
-      if (!gear.helmet) {
+      if (!gear.helmet && (!cHead || cHead === 'glasses_cool')) {
         r(6, 0, 5, 1, P.cap); r(5, 1, 7, 1, P.cap); r(4, 2, 8, 1, P.cap);
         r(5, 1, 3, 2, P.capAccent);
         r(1, 3, 8, 1, P.capShade); r(9, 3, 3, 1, P.cap);
       }
     }
 
-    if (gear.helmet) {
+    if (cHead && cHead !== 'glasses_cool') {
+      drawCostumeHead(true, false);
+    } else if (gear.helmet) {
       drawHelmet(true);
+    }
+    if (cHead === 'glasses_cool') {
+      drawCostumeHead(true, false);
     }
 
     // Near arm (앞쪽 팔 흔들기)
     const hx = 7 + aDx;
-    r(hx, 12, 2, 5, P.jacket); r(hx + 1, 12, 1, 5, P.jacketShade);
-    if (gear.armor) {
+    r(hx, 12, 2, 5, sleeveC); r(hx + 1, 12, 1, 5, sleeveShadeC);
+    if (gear.armor && !hasCostumeOutfit) {
       const a = A[gear.armor] || A.wood;
       if (a) {
         if (gear.armor === 'bronze' || gear.armor === 'heritage' || gear.armor === 'immortal') {
@@ -8990,10 +9135,12 @@ class GameEngine {
   // Builds (or reuses) an outlined sprite canvas for the given look
   getCharacterSprite(opts) {
     const gr = opts.gear || {};
+    const cs = (!opts.teacher && opts.costume) ? opts.costume : {};
     const key = [
       opts.dir, opts.frame, opts.teacher ? 1 : 0, opts.blink ? 1 : 0, opts.ko ? 1 : 0,
       opts.hairColor || 'black', opts.outfitColor || 'red',
-      gr.weapon || '-', gr.helmet || '-', gr.armor || '-', gr.shoes || '-', gr.accessory || '-'
+      gr.weapon || '-', gr.helmet || '-', gr.armor || '-', gr.shoes || '-', gr.accessory || '-',
+      cs.head || '-', cs.outfit || '-'
     ].join('|');
 
     if (!this.spriteCache) this.spriteCache = new Map();
@@ -9224,6 +9371,9 @@ class GameEngine {
     this.ctx.save();
     this.ctx.imageSmoothingEnabled = false;
     try {
+      const resolvedCostume = (!isTeacher)
+        ? (isLocal ? (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.equippedCostume) : p.equippedCostume)
+        : null;
       const sprite = this.getCharacterSprite({
         dir: isFallen ? 'down' : (p.direction || 'down'),
         frame: isFallen ? 0 : frame,
@@ -9232,7 +9382,8 @@ class GameEngine {
         ko: isFallen,
         hairColor: p.hairColor || 'black',
         outfitColor: p.outfitColor || 'red',
-        gear: resolvedGear
+        gear: resolvedGear,
+        costume: resolvedCostume
       });
 
       if (isFallen) {
@@ -15650,6 +15801,192 @@ class GameEngine {
       this.ctx.moveTo(px + 6, py + 16);
       this.ctx.lineTo(px + 26, py + 16);
       this.ctx.stroke();
+    }
+  }
+
+  drawCostumeBoutiqueFloor(tx, ty) {
+    const px = tx * 32;
+    const py = ty * 32;
+    const alt = (tx + ty) % 2 === 0;
+    this.ctx.fillStyle = alt ? '#1e1b4b' : '#262259';
+    this.ctx.fillRect(px, py, 32, 32);
+    this.ctx.strokeStyle = 'rgba(250, 204, 21, 0.08)';
+    this.ctx.lineWidth = 1;
+    this.ctx.strokeRect(px + 0.5, py + 0.5, 31, 31);
+  }
+
+  renderCostumeBoutiqueClassroom(cr) {
+    const ctx = this.ctx;
+    const now = Date.now();
+
+    // 1. Back Wall Boutique Signboard (✨ 숭실 골드 코스튬 부티크 ✨)
+    const signX = 9 * 32;
+    const signY = 1 * 32 + 10;
+    const signW = 12 * 32;
+    const signH = 44;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(signX, signY, signW, signH);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(signX, signY, signW, signH);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(signX + 4, signY + 4, signW - 8, signH - 8);
+    ctx.font = '900 16px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('✨ SOONGSIL GOLD BOUTIQUE · 1-6반 ✨', signX + signW / 2, signY + signH / 2);
+
+    // 2. Central Crimson Red Carpet Runway (x: 13..17, y: 6..16)
+    const rx = 13 * 32 + 8;
+    const ry = 6 * 32;
+    const rw = 4 * 32 - 16;
+    const rh = 11 * 32;
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(rx + 6, ry + 4, rw - 12, rh - 8);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx + 3, ry + 2, rw - 6, rh - 4);
+
+    // Runway Spotlight Glows
+    [7.5, 11, 14.5].forEach((gy) => {
+      const sp = ctx.createRadialGradient(15 * 32 + 16, gy * 32, 6, 15 * 32 + 16, gy * 32, 46);
+      sp.addColorStop(0, 'rgba(254, 240, 138, 0.16)');
+      sp.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = sp;
+      ctx.beginPath();
+      ctx.arc(15 * 32 + 16, gy * 32, 46, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 3. Gold-Framed Full-Length Dressing Mirror (x: 15, y: 5)
+    const mx = 14 * 32 + 8;
+    const my = 3 * 32 + 10;
+    const mw = 80;
+    const mh = 76;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(mx + 4, my + mh - 2, mw, 10);
+    ctx.fillStyle = '#ca8a04';
+    ctx.fillRect(mx, my, mw, mh);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(mx + 2, my + 2, mw - 4, mh - 4);
+    const mGrad = ctx.createLinearGradient(mx + 8, my + 8, mx + mw - 8, my + mh - 8);
+    mGrad.addColorStop(0, '#bae6fd');
+    mGrad.addColorStop(0.5, '#e0f2fe');
+    mGrad.addColorStop(1, '#7dd3fc');
+    ctx.fillStyle = mGrad;
+    ctx.fillRect(mx + 7, my + 7, mw - 14, mh - 14);
+    const shimmer = ((now / 18) % (mw + 40)) - 20;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(mx + 7, my + 7, mw - 14, mh - 14);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(mx + shimmer, my + 7);
+    ctx.lineTo(mx + shimmer + 14, my + 7);
+    ctx.lineTo(mx + shimmer - 8, my + mh - 7);
+    ctx.lineTo(mx + shimmer - 22, my + mh - 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    this.drawSharpLabel(15 * 32 + 16, my - 10, '🪞 전신 거울 · 부티크', {
+      bgColor: 'rgba(15, 23, 42, 0.94)',
+      borderColor: '#facc15',
+      textColor: '#fef08a',
+      fontSize: 12,
+      paddingX: 10,
+      height: 21
+    });
+
+    // 4. Showcase Pedestals (Left: Headwear, Right: Outfits)
+    const drawShowcase = (tx, ty, title, icon, accent) => {
+      const sx = tx * 32 - 22;
+      const sy = ty * 32 - 18;
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(tx * 32 + 16, ty * 32 + 34, 34, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx, sy + 24, 76, 26);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx, sy + 24, 76, 26);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
+      ctx.fillRect(sx + 6, sy - 10, 64, 36);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(sx + 6, sy - 10, 64, 36);
+      const bob = Math.sin(now / 360) * 3;
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icon, tx * 32 + 16, sy + 9 + bob);
+      this.drawSharpLabel(tx * 32 + 16, sy - 22, title, {
+        bgColor: 'rgba(15, 23, 42, 0.92)',
+        borderColor: accent,
+        textColor: '#f8fafc',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    };
+    drawShowcase(7, 10, '👒 모자·안경 (6종)', '🎓', '#38bdf8');
+    drawShowcase(23, 10, '🧥 스페셜 의상 (6종)', '🧥', '#facc15');
+
+    // 5. Locked Future Zones (Coming Soon Teaser Pedestals in Back Corners)
+    const drawLockedPedestal = (tx, ty, label) => {
+      const sx = tx * 32 - 14;
+      const sy = ty * 32 - 8;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(sx, sy, 60, 32);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(sx, sy, 60, 32);
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔒', tx * 32 + 16, sy + 16);
+      this.drawSharpLabel(tx * 32 + 16, sy - 12, label, {
+        bgColor: 'rgba(15, 23, 42, 0.88)',
+        borderColor: '#64748b',
+        textColor: '#cbd5e1',
+        fontSize: 10.5,
+        paddingX: 8,
+        height: 18
+      });
+    };
+    drawLockedPedestal(5, 14, '🔒 발밑 오라 (예정)');
+    drawLockedPedestal(25, 14, '🔒 미니 펫 (예정)');
+
+    // 6. Stylist NPC (x: 10, y: 5)
+    if (Array.isArray(cr.npcs)) {
+      for (const npc of cr.npcs) {
+        const npx = npc.x * 32;
+        const npy = npc.y * 32;
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(npx + 16, npy + 26, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#7e22ce';
+        ctx.beginPath();
+        ctx.arc(npx + 16, npy + 12, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(npx + 8, npy + 18, 16, 14);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(npx + 12, npy + 19, 8, 3);
+        this.drawSharpLabel(npx + 16, npy + 40, `👗 ${npc.name}`, {
+          bgColor: 'rgba(88, 28, 135, 0.94)',
+          borderColor: '#e879f9',
+          textColor: '#fef08a',
+          fontSize: 12,
+          paddingX: 9,
+          height: 20
+        });
+      }
     }
   }
 

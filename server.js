@@ -1864,6 +1864,18 @@ app.post('/api/save-progress', (req, res) => {
     )
   );
 
+  const serverOwnedCostumes = Array.isArray(existingRecord.ownedCostumes)
+    ? existingRecord.ownedCostumes.filter(id => hasOwn(SERVER_COSTUME_CATALOG, id))
+    : [];
+  const nextOwnedCostumes = isTeacherHttp && Array.isArray(cleanProgress.ownedCostumes)
+    ? Array.from(new Set(cleanProgress.ownedCostumes.filter(id => hasOwn(SERVER_COSTUME_CATALOG, id))))
+    : serverOwnedCostumes;
+  const nextEquippedCostume = sanitizeEquippedCostume(
+    cleanProgress.equippedCostume !== undefined ? cleanProgress.equippedCostume : existingRecord.equippedCostume,
+    nextOwnedCostumes,
+    isTeacherRecord || isTeacherHttp
+  );
+
   all[sid] = {
     ...existingRecord,
     ...cleanProgress,
@@ -1880,6 +1892,8 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
     ...(mergedQuests ? { quests: mergedQuests } : {}),
     ...(Array.isArray(sanitizedInventory) ? { inventory: sanitizedInventory } : {}),
+    ownedCostumes: nextOwnedCostumes,
+    equippedCostume: nextEquippedCostume,
     isTeacher: isTeacherRecord,
     ...(sanitizedEquipment ? { equipment: sanitizedEquipment } : {}),
     ...(existingRecord.email ? { email: existingRecord.email } : {}),
@@ -3699,6 +3713,41 @@ const SERVER_STORE_BUY_ITEMS = {
   'item_teleport_scroll': { id: 'item_teleport_scroll', name: '순간이동 주문서', icon: '📜', price: 300, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' } }
 };
 
+// ✨ Lv.15 개방 1학년 6반 골드 코스튬 부티크 공식 카탈로그 (순수 외형 · 50G/100G 단위)
+const COSTUME_MIN_LEVEL = 15;
+const SERVER_COSTUME_CATALOG = {
+  // 모자 · 안경 (6종)
+  glasses_cool: { id: 'glasses_cool', cat: 'head', name: '🕶️ 시크 선글라스', price: 600, desc: '깔끔한 올블랙 선글라스' },
+  hat_cap:      { id: 'hat_cap',      cat: 'head', name: '🧢 스트릿 볼캡',   price: 850, desc: '네이비·화이트 캐주얼 캡모자' },
+  hat_headset:  { id: 'hat_headset',  cat: 'head', name: '🎧 게이밍 헤드셋', price: 1150, desc: '네온 블루 포인트 헤드셋' },
+  hat_grad:     { id: 'hat_grad',     cat: 'head', name: '🎓 숭실 학사모',   price: 1450, desc: '황금 술 달린 우등생 학사모' },
+  hat_fedora:   { id: 'hat_fedora',   cat: 'head', name: '🤠 탐험가 중절모', price: 1750, desc: '모험가 감성 브라운 페도라' },
+  hat_crown:    { id: 'hat_crown',    cat: 'head', name: '👑 황금 미니 왕관', price: 2400, desc: '부티크 최고급 반짝 왕관' },
+  // 스페셜 의상 (6종)
+  out_soccer:   { id: 'out_soccer',   cat: 'outfit', name: '⚽ 숭실 축구부 저지', price: 900, desc: '화이트·블루 학교 축구 유니폼' },
+  out_varsity:  { id: 'out_varsity',  cat: 'outfit', name: '🧥 숭실 과잠',       price: 1300, desc: '네이비·골드 캠퍼스 야구점퍼' },
+  out_hoodie:   { id: 'out_hoodie',   cat: 'outfit', name: '👕 스트릿 네온 후드', price: 1600, desc: '차콜·민트 라인 힙한 후드티' },
+  out_labcoat:  { id: 'out_labcoat',  cat: 'outfit', name: '🥼 천재 연구원 가운', price: 1900, desc: '화이트 랩코트 + 네이비 넥타이' },
+  out_ninja:    { id: 'out_ninja',    cat: 'outfit', name: '🥷 다크 닌자 복장',   price: 2250, desc: '붉은 머플러 + 올블랙 닌자복' },
+  out_royal:    { id: 'out_royal',    cat: 'outfit', name: '🎩 로열 턱시도 정장', price: 2700, desc: '버건디·골드 최고급 정장' }
+};
+
+function sanitizeEquippedCostume(raw, ownedList = null, allowAll = false) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const ownedSet = Array.isArray(ownedList) ? new Set(ownedList) : null;
+  const pick = (id, expectedCat) => {
+    if (!id || typeof id !== 'string') return null;
+    const item = SERVER_COSTUME_CATALOG[id];
+    if (!item || item.cat !== expectedCat) return null;
+    if (!allowAll && ownedSet && !ownedSet.has(id)) return null;
+    return id;
+  };
+  return {
+    head: pick(src.head, 'head'),
+    outfit: pick(src.outfit, 'outfit')
+  };
+}
+
 const SERVER_ITEM_SELL_PRICES = {
   'item_wood': 1, 'item_herb': 1, 'item_forsythia': 2, 'item_ginkgo': 3,
   'item_basketball_leather': 2, 'item_futsal_leather': 2, 'item_boss_leather': 15, 'item_bronze_heart': 30,
@@ -4008,6 +4057,125 @@ function syncActivePlayerAfterMutation(studentId, record, opts = {}) {
     broadcastStudentList();
   }
 }
+
+app.post('/api/costume/buy', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  const costumeId = String(body.costumeId || '').trim();
+  const item = SERVER_COSTUME_CATALOG[costumeId];
+  if (!item) {
+    return res.status(404).json({ success: false, error: '존재하지 않는 코스튬입니다.' });
+  }
+
+  const all = getStudentsProgress() || {};
+  const record = all[auth.studentId];
+  if (!record) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const pLevel = Math.max(1, Number(record.level) || 1);
+  if (!auth.isTeacher && pLevel < COSTUME_MIN_LEVEL) {
+    return res.status(403).json({ success: false, error: `🔒 Lv.${COSTUME_MIN_LEVEL} 달성 시 1-6반 골드 코스튬을 구매할 수 있습니다! (현재: Lv.${pLevel})` });
+  }
+
+  const owned = Array.isArray(record.ownedCostumes)
+    ? Array.from(new Set(record.ownedCostumes.filter(id => hasOwn(SERVER_COSTUME_CATALOG, id))))
+    : [];
+
+  if (owned.includes(costumeId)) {
+    const equippedCostume = sanitizeEquippedCostume(
+      { ...(record.equippedCostume || {}), [item.cat]: costumeId },
+      owned,
+      auth.isTeacher
+    );
+    record.ownedCostumes = owned;
+    record.equippedCostume = equippedCostume;
+    record.updatedAt = Date.now();
+    saveStudentsProgress(all, true);
+    return res.json({
+      success: true,
+      alreadyOwned: true,
+      gold: Math.max(0, Math.floor(Number(record.gold) || 0)),
+      ownedCostumes: owned,
+      equippedCostume,
+      purchasedItem: item
+    });
+  }
+
+  const curGold = Math.max(0, Math.floor(Number(record.gold) || 0));
+  if (!auth.isTeacher && curGold < item.price) {
+    return res.status(400).json({ success: false, error: `🪙 골드가 부족합니다! (필요: ${item.price.toLocaleString()}G, 보유: ${curGold.toLocaleString()}G)` });
+  }
+
+  const nextGold = auth.isTeacher ? curGold : (curGold - item.price);
+  owned.push(costumeId);
+  const nextEquipped = sanitizeEquippedCostume(
+    { ...(record.equippedCostume || {}), [item.cat]: costumeId },
+    owned,
+    auth.isTeacher
+  );
+
+  record.gold = nextGold;
+  record.ownedCostumes = owned;
+  record.equippedCostume = nextEquipped;
+  record.updatedAt = Date.now();
+  saveStudentsProgress(all, true);
+  scheduleSheetStudentSync(auth.studentId);
+
+  const activeSockets = Object.values(players).filter(p => p.studentId === auth.studentId);
+  for (const activeStudent of activeSockets) {
+    activeStudent.gold = nextGold;
+    activeStudent.equippedCostume = nextEquipped;
+    const roomKey = `server_${activeStudent.grade}_f${activeStudent.floor}_${activeStudent.room}`;
+    io.to(roomKey).emit('player_costume_updated', { id: activeStudent.id, costume: nextEquipped });
+  }
+  if (activeSockets.length > 0) broadcastStudentList();
+
+  return res.json({
+    success: true,
+    gold: nextGold,
+    ownedCostumes: owned,
+    equippedCostume: nextEquipped,
+    purchasedItem: item
+  });
+});
+
+app.post('/api/costume/equip', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  const all = getStudentsProgress() || {};
+  const record = all[auth.studentId];
+  if (!record) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const owned = Array.isArray(record.ownedCostumes)
+    ? Array.from(new Set(record.ownedCostumes.filter(id => hasOwn(SERVER_COSTUME_CATALOG, id))))
+    : [];
+  const nextEquipped = sanitizeEquippedCostume(body.equippedCostume, owned, auth.isTeacher);
+
+  record.ownedCostumes = owned;
+  record.equippedCostume = nextEquipped;
+  record.updatedAt = Date.now();
+  saveStudentsProgress(all, true);
+
+  const activeSockets = Object.values(players).filter(p => p.studentId === auth.studentId);
+  for (const activeStudent of activeSockets) {
+    activeStudent.equippedCostume = nextEquipped;
+    const roomKey = `server_${activeStudent.grade}_f${activeStudent.floor}_${activeStudent.room}`;
+    io.to(roomKey).emit('player_costume_updated', { id: activeStudent.id, costume: nextEquipped });
+  }
+
+  return res.json({
+    success: true,
+    ownedCostumes: owned,
+    equippedCostume: nextEquipped
+  });
+});
 
 app.post('/api/craft', (req, res) => {
   const body = parseJsonBody(req.body);
@@ -4670,6 +4838,11 @@ io.on('connection', (socket) => {
       hairColor: ['black', 'brown', 'blonde'].includes(data.hairColor) ? data.hairColor : 'black',
       outfitColor: ['red', 'blue', 'green'].includes(data.outfitColor) ? data.outfitColor : 'red',
       gear: sanitizeGear(data.gear),
+      equippedCostume: sanitizeEquippedCostume(
+        data.equippedCostume,
+        savedRec && savedRec.ownedCostumes,
+        isVerifiedTeacher
+      ),
       equippedTitle: typeof data.equippedTitle === 'string' ? data.equippedTitle.slice(0, 30) : null,
       inventory: []
     };
@@ -4742,6 +4915,17 @@ io.on('connection', (socket) => {
     player.gear = sanitizeGear(gear);
     const currentRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.to(currentRoom).emit('player_gear_updated', { id: socket.id, gear: player.gear });
+  });
+
+  // Equipped costume visual sync (1-6반 코스튬 외형 실시간 동기화)
+  socket.on('player_costume_update', (costume) => {
+    const player = players[socket.id];
+    if (!player) return;
+    const allRecs = getStudentsProgress() || {};
+    const rec = player.studentId ? allRecs[player.studentId] : null;
+    player.equippedCostume = sanitizeEquippedCostume(costume, rec && rec.ownedCostumes, !!player.isTeacher);
+    const currentRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
+    socket.to(currentRoom).emit('player_costume_updated', { id: socket.id, costume: player.equippedCostume });
   });
 
   // Level-up celebration visual sync (레벨업 황금 빛기둥 연출 같은 방 브로드캐스트)

@@ -4897,6 +4897,439 @@ button.modal-seg-tab:hover {
 
 /* 태블릿·터치스크린(디벗·키보드 커버 등)에서도 단축키 배지를 항상 표시 */
 
+/* ========================================================
+   TEACHER CONTROL TOWER — HOMEWORK PROGRESS DASHBOARD TAB
+   ======================================================== */
+.hw-dashboard-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hw-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #334155;
+}
+.hw-target-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+}
+.hw-filter-select {
+  background: #18181b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hw-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.hw-kpi-card {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hw-kpi-label {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.hw-kpi-value {
+  font-size: 16px;
+  font-weight: 900;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+.hw-class-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.hw-class-card {
+  background: #0f172a;
+  border: 1.5px solid #334155;
+  border-radius: 8px;
+  padding: 7px 8px;
+  color: #e2e8f0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.hw-class-card:hover {
+  border-color: #60a5fa;
+  background: #1e293b;
+}
+.hw-class-card.active {
+  background: rgba(37, 99, 235, 0.25);
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+.hw-class-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.hw-class-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.hw-class-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.hw-class-card-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.hw-class-card.active .hw-class-card-sub {
+  color: #dbeafe;
+}
+.hw-table-wrap {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0f172a;
+}
+.hw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.hw-table thead th {
+  position: sticky;
+  top: 0;
+  background: #1e293b;
+  color: #94a3b8;
+  font-weight: 700;
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid #334155;
+  z-index: 1;
+}
+.hw-table tbody td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+  color: #e2e8f0;
+}
+.hw-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.hw-prog-track {
+  width: 92px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+.hw-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.hw-status-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hw-status-done {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+.hw-status-inactive {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+.hw-status-progress {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(125, 211, 252, 0.4);
+}
+@media (max-width: 720px) {
+  .hw-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hw-class-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ========================================================
+   CLASSROOM 1-6 GOLD COSTUME BOUTIQUE MODAL (Lv.15)
+   ======================================================== */
+.costume-modal-card {
+  max-width: 720px;
+  width: 95%;
+  background: #0f172a;
+  border: 2.5px solid #facc15;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.72);
+}
+.costume-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.88), rgba(15, 23, 42, 0.96));
+  border-bottom: 1.5px solid rgba(250, 204, 21, 0.45);
+}
+.costume-lv-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #fde047;
+}
+.costume-gold-pill {
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid #f59e0b;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+.costume-modal-body {
+  padding: 14px 16px;
+}
+.costume-body-grid {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.costume-mirror-col {
+  background: #18181b;
+  border: 1.5px solid #334155;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.costume-mini-btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.costume-mini-btn:hover {
+  background: #334155;
+}
+.costume-mirror-stage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid #475569;
+  background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#costume-preview-canvas {
+  width: 180px;
+  height: 184px;
+  display: block;
+  image-rendering: pixelated;
+}
+.costume-preview-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #64748b;
+  color: #fde047;
+}
+.costume-equipped-summary {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 7px 9px;
+  line-height: 1.5;
+  min-height: 44px;
+}
+.costume-shelf-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.costume-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.costume-cat-btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1.5px solid #475569;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.costume-cat-btn.active {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+.costume-cat-btn.locked {
+  opacity: 0.78;
+  color: #94a3b8;
+}
+.costume-cat-btn.locked.active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #f59e0b;
+  color: #fde047;
+}
+.costume-item-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 256px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.costume-item-card {
+  background: #18181b;
+  border: 1.5px solid #334155;
+  border-radius: 10px;
+  padding: 9px 10px;
+  text-align: left;
+  color: #f8fafc;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.costume-item-card:hover {
+  border-color: #60a5fa;
+  background: #1e293b;
+}
+.costume-item-card.previewing {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+.costume-item-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.costume-item-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+.costume-item-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.costume-badge-equipped {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+  font-weight: 800;
+}
+.costume-badge-owned {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+  font-weight: 800;
+}
+.costume-price-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 900;
+  color: #facc15;
+}
+.costume-locked-pane {
+  flex: 1;
+  min-height: 220px;
+  border-radius: 12px;
+  border: 1.5px dashed #475569;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px;
+  gap: 8px;
+}
+.costume-locked-pane.hidden {
+  display: none;
+}
+.costume-footer-msg {
+  font-size: 11.5px;
+  color: #94a3b8;
+  padding-top: 8px;
+  border-top: 1px solid #334155;
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .costume-body-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .roadmap-tab-row {
   display: flex;
   gap: 8px;
