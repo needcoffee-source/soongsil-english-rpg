@@ -64,7 +64,15 @@ class GameEngine {
       animFrame: 0,
       animTimer: 0,
       isTeacher: false,
-      noclip: false
+      noclip: false,
+      aftereffectUntil: 0
+    };
+
+    // KO & Revive Visual Effects (기절 충격 플래시/흔들림 & 후유증 회복 파티클)
+    this.koFx = {
+      flashAlpha: 0,
+      shakePower: 0,
+      healParticles: []
     };
 
     // Easter Egg Visual Effects in Gym Plaza
@@ -483,6 +491,12 @@ class GameEngine {
       this.triggerLibraryShh();
     }
 
+    const hasAftereffect = !this.player.isTeacher && !!(this.player.aftereffectUntil && Date.now() < this.player.aftereffectUntil);
+    if (hasAftereffect && this.player.isDashing) {
+      this.player.isDashing = false;
+      this.player.speed = 3.2;
+    }
+
     let dx = 0;
     let dy = 0;
 
@@ -503,7 +517,8 @@ class GameEngine {
 
       const brawlSpeed = (window.BrawlBall && Date.now() < window.BrawlBall.speedBuffUntil) ? 1.35 : 1.0;
       const weatherSpeed = (window.CampusWeather && typeof window.CampusWeather.getSpeedMult === 'function') ? window.CampusWeather.getSpeedMult() : 1.0;
-      const speedMult = brawlSpeed * weatherSpeed;
+      const aftereffectSpeed = hasAftereffect ? 0.75 : 1.0;
+      const speedMult = brawlSpeed * weatherSpeed * aftereffectSpeed;
       const nextX = this.player.x + dx * this.player.speed * speedMult * stepScale;
       const nextY = this.player.y + dy * this.player.speed * speedMult * stepScale;
 
@@ -2768,6 +2783,13 @@ class GameEngine {
     } else if (this.dragonFx) {
       this.dragonFx.shakePower = 0;
     }
+    if (this.koFx && this.koFx.shakePower > 0.2) {
+      shakeDx += (Math.random() - 0.5) * this.koFx.shakePower * 1.4;
+      shakeDy += (Math.random() - 0.5) * this.koFx.shakePower * 1.4;
+      this.koFx.shakePower = Math.max(0, this.koFx.shakePower * 0.86 - 0.15);
+    } else if (this.koFx) {
+      this.koFx.shakePower = 0;
+    }
     if (this.isTelescopeActive()) {
       const z = Math.max(0.25, this.telescope.zoom || 0.48);
       this.ctx.translate(this.width / 2 + shakeDx, this.height / 2 + shakeDy);
@@ -2815,6 +2837,26 @@ class GameEngine {
 
     // Render Local Player
     this.renderPlayer(this.player, true);
+
+    // Render Heal Burst Particles (후유증 해제 회복 스파클)
+    if (this.koFx && this.koFx.healParticles && this.koFx.healParticles.length > 0) {
+      const dtScale = this._lastDtScale || 1;
+      for (let i = this.koFx.healParticles.length - 1; i >= 0; i--) {
+        const pt = this.koFx.healParticles[i];
+        pt.x += pt.vx * dtScale;
+        pt.y += pt.vy * dtScale;
+        pt.life -= 0.028 * dtScale;
+        if (pt.life <= 0) {
+          this.koFx.healParticles.splice(i, 1);
+          continue;
+        }
+        this.ctx.save();
+        this.ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+        this.ctx.fillStyle = pt.color;
+        this.ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        this.ctx.restore();
+      }
+    }
 
     // Render Ancient Bronze Dragon Foreground Effects (충격파, 강림 파편, 브레스 화염)
     this.renderDragonForegroundEffects();
@@ -2899,6 +2941,23 @@ class GameEngine {
       this.renderTelescopeOverlay();
     }
 
+    // 💀 기절 암전 비네팅 & 피격 순간 붉은 충격 플래시
+    if (this.player && this.player.isFallen) {
+      const vig = this.ctx.createRadialGradient(
+        this.width / 2, this.height / 2, Math.min(this.width, this.height) * 0.22,
+        this.width / 2, this.height / 2, Math.max(this.width, this.height) * 0.65
+      );
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(2, 6, 23, 0.58)');
+      this.ctx.fillStyle = vig;
+      this.ctx.fillRect(0, 0, this.width, this.height);
+    }
+    if (this.koFx && this.koFx.flashAlpha > 0.01) {
+      this.ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(0.85, this.koFx.flashAlpha).toFixed(3)})`;
+      this.ctx.fillRect(0, 0, this.width, this.height);
+      this.koFx.flashAlpha = Math.max(0, this.koFx.flashAlpha - 0.032 * (this._lastDtScale || 1));
+    }
+
     // ========================================================
     // RENDER POKEMON FADE TO BLACK (암전 오버레이)
     // ========================================================
@@ -2908,6 +2967,31 @@ class GameEngine {
     }
 
     this.ctx.restore();
+  }
+
+  triggerKoFx() {
+    if (!this.koFx) this.koFx = { flashAlpha: 0, shakePower: 0, healParticles: [] };
+    this.koFx.flashAlpha = 0.68;
+    this.koFx.shakePower = 12;
+  }
+
+  spawnHealBurst(wx, wy) {
+    if (!this.koFx) this.koFx = { flashAlpha: 0, shakePower: 0, healParticles: [] };
+    const cx = (typeof wx === 'number') ? wx : (this.player ? this.player.x + 12 : 0);
+    const cy = (typeof wy === 'number') ? wy : (this.player ? this.player.y : 0);
+    for (let i = 0; i < 18; i++) {
+      const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
+      const spd = 1.0 + Math.random() * 1.9;
+      this.koFx.healParticles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 0.7,
+        life: 1,
+        color: i % 2 === 0 ? '#4ade80' : '#fef08a',
+        size: 3 + Math.random() * 2.5
+      });
+    }
   }
 
   renderTelescopeOverlay() {
@@ -9161,6 +9245,52 @@ class GameEngine {
           this.ctx.fillRect(sx - 1, sy - 2, 2, 4);
           this.ctx.fillRect(sx - 2, sy - 1, 4, 2);
         }
+
+        // 👻 유체이탈 꼬마 영혼 (같은 방 친구들 화면에도 표시)
+        const ghostX = px + 12 + Math.sin(now / 700 + seed) * 5;
+        const ghostY = py - 24 - Math.sin(now / 420 + seed) * 7;
+        const ghostAlpha = 0.72 + Math.sin(now / 300 + seed) * 0.14;
+        this.ctx.save();
+        const aura = this.ctx.createRadialGradient(ghostX, ghostY, 2, ghostX, ghostY, 20);
+        aura.addColorStop(0, 'rgba(186, 230, 253, 0.52)');
+        aura.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        this.ctx.fillStyle = aura;
+        this.ctx.beginPath();
+        this.ctx.arc(ghostX, ghostY, 20, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        this.ctx.globalAlpha = ghostAlpha;
+        this.ctx.fillStyle = '#e0f2fe';
+        this.ctx.beginPath();
+        this.ctx.arc(ghostX, ghostY - 2, 8.5, Math.PI, 0);
+        this.ctx.lineTo(ghostX + 8.5, ghostY + 7.5);
+        const wave = Math.sin(now / 180 + seed) * 1.8;
+        this.ctx.lineTo(ghostX + 4.2, ghostY + 5 + wave);
+        this.ctx.lineTo(ghostX, ghostY + 8.5 - wave);
+        this.ctx.lineTo(ghostX - 4.2, ghostY + 5 + wave);
+        this.ctx.lineTo(ghostX - 8.5, ghostY + 7.5);
+        this.ctx.closePath();
+        this.ctx.fill();
+        this.ctx.strokeStyle = '#7dd3fc';
+        this.ctx.lineWidth = 1.1;
+        this.ctx.stroke();
+
+        this.ctx.fillStyle = '#0f172a';
+        this.ctx.fillRect(ghostX - 4.2, ghostY - 3, 2, 2.6);
+        this.ctx.fillRect(ghostX + 2.2, ghostY - 3, 2, 2.6);
+        this.ctx.beginPath();
+        this.ctx.arc(ghostX, ghostY + 1.8, 1.6, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        for (let i = 0; i < 3; i++) {
+          const wt = ((now / 1000) + i * 0.33 + seed * 0.1) % 1;
+          const wy = py + 2 - wt * 28;
+          const wx = px + 12 + Math.sin(wt * 6 + i) * 5;
+          this.ctx.globalAlpha = (1 - wt) * 0.6;
+          this.ctx.fillStyle = '#bae6fd';
+          this.ctx.fillRect(wx - 1.2, wy - 1.2, 2.4, 2.4);
+        }
+        this.ctx.restore();
       } else {
         // 2배 크기에 맞춘 안정적인 발밑 타원 그림자
         this.ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
@@ -9279,29 +9409,61 @@ class GameEngine {
     }
     this.ctx.restore();
 
+    const hasAftereffect = !isFallen && !isTeacher && !!(p.aftereffectUntil && now < p.aftereffectUntil);
+    if (hasAftereffect) {
+      // 🤕 기절 후유증 어지럼 링 + 땀방울
+      this.ctx.save();
+      this.ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)';
+      this.ctx.lineWidth = 1.4;
+      this.ctx.beginPath();
+      this.ctx.ellipse(px + 12, py - 21, 13, 4.2, 0, 0, Math.PI * 2);
+      this.ctx.stroke();
+      for (let i = 0; i < 2; i++) {
+        const a = now / 260 + i * Math.PI;
+        const sx = px + 12 + Math.cos(a) * 13;
+        const sy = py - 21 + Math.sin(a) * 4.2;
+        this.ctx.fillStyle = i === 0 ? '#e879f9' : '#fde047';
+        this.ctx.beginPath();
+        this.ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+      const dropY = py - 11 + ((now / 45) % 8);
+      this.ctx.fillStyle = '#38bdf8';
+      this.ctx.beginPath();
+      this.ctx.arc(px + 25, dropY, 2.2, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.restore();
+    }
+
     // Nameplate & Crown (2배 캐릭터 높이에 맞춰 머리 위로 배치)
     const name = p.name || '학생';
     const plateY = py - 32;
     const title = p.equippedTitle;
-    const displayName = isFallen ? `💀 [기절] ${name}` : (title ? `[${title}] ${name}` : name);
+    const displayName = isFallen
+      ? `💀 [기절] ${name}`
+      : (hasAftereffect ? `🤕 ${title ? `[${title}] ` : ''}${name}` : (title ? `[${title}] ${name}` : name));
     const brawlTeam = (this.player.room === 'playground' && window.BrawlBall && typeof window.BrawlBall.getPlayerTeam === 'function')
       ? window.BrawlBall.getPlayerTeam(p, isLocal)
       : null;
     const finalDisplayName = brawlTeam ? `${brawlTeam === 'blue' ? '🔵' : '🔴'} ${displayName}` : displayName;
     const plateBgColor = isFallen
       ? 'rgba(153, 27, 27, 0.96)'
-      : (brawlTeam === 'blue'
-        ? 'rgba(30, 58, 138, 0.96)'
-        : (brawlTeam === 'red'
-          ? 'rgba(153, 27, 27, 0.96)'
-          : (isTeacher ? 'rgba(180, 83, 9, 0.96)' : (isLocal ? 'rgba(185, 28, 28, 0.96)' : 'rgba(15, 23, 42, 0.92)'))));
+      : (hasAftereffect
+        ? 'rgba(88, 28, 135, 0.94)'
+        : (brawlTeam === 'blue'
+          ? 'rgba(30, 58, 138, 0.96)'
+          : (brawlTeam === 'red'
+            ? 'rgba(153, 27, 27, 0.96)'
+            : (isTeacher ? 'rgba(180, 83, 9, 0.96)' : (isLocal ? 'rgba(185, 28, 28, 0.96)' : 'rgba(15, 23, 42, 0.92)')))));
     const plateBorderColor = isFallen
       ? '#f87171'
-      : (brawlTeam === 'blue'
-        ? '#60a5fa'
-        : (brawlTeam === 'red'
-          ? '#f87171'
-          : (isTeacher ? '#fde047' : (isLocal ? '#fca5a5' : '#94a3b8'))));
+      : (hasAftereffect
+        ? '#c084fc'
+        : (brawlTeam === 'blue'
+          ? '#60a5fa'
+          : (brawlTeam === 'red'
+            ? '#f87171'
+            : (isTeacher ? '#fde047' : (isLocal ? '#fca5a5' : '#94a3b8')))));
 
     this.drawSharpLabel(px + 12, plateY, finalDisplayName, {
       bgColor: plateBgColor,

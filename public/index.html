@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=353">
+  <link rel="manifest" href="/manifest.json?v=354">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=353">
+  <link rel="stylesheet" href="css/style.css?v=354">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -112,6 +112,13 @@
         <!-- Interaction Prompt (SPACE hint) -->
         <div id="interaction-prompt" class="hidden">
           <span class="key-badge">SPACE</span> <span id="prompt-text">대화하기</span>
+        </div>
+
+        <!-- Fallen Aftereffect Debuff Badge (기절 후유증 30초) -->
+        <div id="aftereffect-hud-badge" class="aftereffect-hud-badge hidden">
+          <span>🤕 기절 후유증</span>
+          <span id="aftereffect-timer-text" class="aftereffect-timer">0:30</span>
+          <span class="aftereffect-hint">달리기 불가 · 이속 -25% (보건실·정수기·물약 즉시 해제)</span>
         </div>
 
         <!-- Fallen Respawn Floating Banner (기절 상태 복도 부활 바) -->
@@ -3083,25 +3090,25 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=353"></script>
-  <script src="js/dialog.js?v=353"></script>
+  <script src="js/audio.js?v=354"></script>
+  <script src="js/dialog.js?v=354"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=353"></script>
-  <script src="js/engine.js?v=353"></script>
-  <script src="js/hilltop_renderer.js?v=353"></script>
-  <script src="js/quiz.js?v=353"></script>
-  <script src="js/crafting.js?v=353"></script>
-  <script src="js/network.js?v=353"></script>
-  <script src="js/acid_rain.js?v=353"></script>
-  <script src="js/brawl_ball.js?v=353"></script>
-  <script src="js/uphill_rush.js?v=353"></script>
-  <script src="js/codex_data.js?v=353"></script>
-  <script src="js/quests_data.js?v=353"></script>
-  <script src="js/campus_map.js?v=353"></script>
-  <script src="js/weather.js?v=353"></script>
-  <script src="js/battle_mechanics.js?v=353"></script>
-  <script src="js/main.js?v=353"></script>
+  <script src="js/world.js?v=354"></script>
+  <script src="js/engine.js?v=354"></script>
+  <script src="js/hilltop_renderer.js?v=354"></script>
+  <script src="js/quiz.js?v=354"></script>
+  <script src="js/crafting.js?v=354"></script>
+  <script src="js/network.js?v=354"></script>
+  <script src="js/acid_rain.js?v=354"></script>
+  <script src="js/brawl_ball.js?v=354"></script>
+  <script src="js/uphill_rush.js?v=354"></script>
+  <script src="js/codex_data.js?v=354"></script>
+  <script src="js/quests_data.js?v=354"></script>
+  <script src="js/campus_map.js?v=354"></script>
+  <script src="js/weather.js?v=354"></script>
+  <script src="js/battle_mechanics.js?v=354"></script>
+  <script src="js/main.js?v=354"></script>
 
 </body>
 </html>

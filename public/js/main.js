@@ -1153,6 +1153,12 @@ class MainApp {
         return;
       }
 
+      if (!isTeacher && this.isFallenAftereffectActive && this.isFallenAftereffectActive()) {
+        const remSec = Math.max(1, Math.ceil((this.playerData.aftereffectUntil - Date.now()) / 1000));
+        this.showToast(`🤕 기절 후유증 중에는 달릴 수 없습니다! (${remSec}초 남음 · 보건실·정수기·물약으로 즉시 해제)`, 'warning');
+        return;
+      }
+
       const now = Date.now();
       if (!isTeacher && now < this.dashState.cooldownEndTime) {
         const remainingSec = ((this.dashState.cooldownEndTime - now) / 1000).toFixed(1);
@@ -2329,6 +2335,10 @@ class MainApp {
     this.playerData.isFallen = false;
     this.saveProgress();
     this.updateHpBar();
+    const hadAftereffect = this.isFallenAftereffectActive();
+    if (hadAftereffect) {
+      this.clearFallenAftereffect(true);
+    }
 
     if (window.AudioManager && typeof window.AudioManager.playLevelUp === 'function') {
       window.AudioManager.playLevelUp();
@@ -3714,7 +3724,8 @@ class MainApp {
       return;
     }
 
-    if (this.playerData.hp >= this.playerData.maxHp) {
+    const hadAftereffect = this.isFallenAftereffectActive();
+    if (this.playerData.hp >= this.playerData.maxHp && !hadAftereffect) {
       this.showToast('🚰 이미 체력이 100% 가득 차 있어 물을 마실 필요가 없습니다!', 'info');
       return;
     }
@@ -3727,6 +3738,9 @@ class MainApp {
 
     this.updateHpBar();
     this.saveProgress();
+    if (hadAftereffect) {
+      this.clearFallenAftereffect(true);
+    }
 
     if (this.engine && typeof this.engine.addFloatingText === 'function') {
       const px = this.engine.player ? this.engine.player.x + 16 : undefined;
@@ -6940,12 +6954,107 @@ class MainApp {
 
   updateFallenBannerUI() {
     const banner = document.getElementById('fallen-respawn-banner');
-    if (!banner) return;
+    const wrapper = document.getElementById('canvas-wrapper');
     const isFallen = !!(this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0));
+    if (wrapper) {
+      wrapper.classList.toggle('player-fallen', isFallen);
+    }
+    if (!banner) return;
     if (isFallen) {
       banner.classList.remove('hidden');
     } else {
       banner.classList.add('hidden');
+    }
+  }
+
+  isFallenAftereffectActive() {
+    return !!(
+      this.playerData &&
+      !this.playerData.isTeacher &&
+      this.playerData.aftereffectUntil &&
+      Date.now() < this.playerData.aftereffectUntil
+    );
+  }
+
+  triggerPlayerFallenEffects() {
+    if (this.engine && typeof this.engine.triggerKoFx === 'function') {
+      this.engine.triggerKoFx();
+    }
+    if (window.AudioManager && typeof window.AudioManager.playKO === 'function') {
+      window.AudioManager.playKO();
+    } else if (window.AudioManager && typeof window.AudioManager.playHit === 'function') {
+      window.AudioManager.playHit();
+    }
+    this.updateFallenBannerUI();
+  }
+
+  updateFallenAftereffectUI() {
+    const badge = document.getElementById('aftereffect-hud-badge');
+    const timerEl = document.getElementById('aftereffect-timer-text');
+    if (!this.isFallenAftereffectActive()) {
+      if (badge) badge.classList.add('hidden');
+      if (this._aftereffectTimer) {
+        clearInterval(this._aftereffectTimer);
+        this._aftereffectTimer = null;
+      }
+      if (this.playerData) this.playerData.aftereffectUntil = 0;
+      if (this.engine && this.engine.player) this.engine.player.aftereffectUntil = 0;
+      return;
+    }
+    const remSec = Math.max(0, Math.ceil((this.playerData.aftereffectUntil - Date.now()) / 1000));
+    if (timerEl) {
+      const m = Math.floor(remSec / 60);
+      const s = String(remSec % 60).padStart(2, '0');
+      timerEl.innerText = `${m}:${s}`;
+    }
+    if (badge) badge.classList.remove('hidden');
+  }
+
+  applyFallenAftereffect(durationMs = 30000) {
+    if (!this.playerData || this.playerData.isTeacher) return;
+    const until = Date.now() + Math.max(1000, durationMs);
+    this.playerData.aftereffectUntil = until;
+    if (this.engine && this.engine.player) {
+      this.engine.player.aftereffectUntil = until;
+      if (this.engine.player.isDashing) {
+        this.engine.setDashing(false);
+      }
+    }
+    if (this.dashState && this.dashState.isDashing && typeof this.stopDash === 'function') {
+      this.stopDash(false);
+    }
+    this.updateFallenAftereffectUI();
+    if (this._aftereffectTimer) clearInterval(this._aftereffectTimer);
+    this._aftereffectTimer = setInterval(() => {
+      if (!this.isFallenAftereffectActive()) {
+        this.clearFallenAftereffect(false);
+      } else {
+        this.updateFallenAftereffectUI();
+      }
+    }, 500);
+    const secLabel = Math.round(durationMs / 1000);
+    this.showToast(`🤕 기절 후유증 (${secLabel}초) — 이동속도 -25% · 달리기 불가 (보건실·정수기·물약으로 즉시 해제!)`, 'warning');
+  }
+
+  clearFallenAftereffect(showHealFeedback = false) {
+    const wasActive = !!(this.playerData && this.playerData.aftereffectUntil && Date.now() < this.playerData.aftereffectUntil);
+    if (this.playerData) this.playerData.aftereffectUntil = 0;
+    if (this.engine && this.engine.player) this.engine.player.aftereffectUntil = 0;
+    if (this._aftereffectTimer) {
+      clearInterval(this._aftereffectTimer);
+      this._aftereffectTimer = null;
+    }
+    const badge = document.getElementById('aftereffect-hud-badge');
+    if (badge) badge.classList.add('hidden');
+
+    if (showHealFeedback && wasActive) {
+      if (this.engine && typeof this.engine.spawnHealBurst === 'function') {
+        this.engine.spawnHealBurst(this.engine.player.x + 12, this.engine.player.y);
+      }
+      if (this.engine && typeof this.engine.addFloatingText === 'function') {
+        this.engine.addFloatingText('✨ 후유증 회복!', this.engine.player.x + 12, this.engine.player.y - 28, '#4ade80', 16);
+      }
+      this.showToast('✨ 기절 후유증이 완전히 회복되었습니다!', 'success');
     }
   }
 
@@ -7031,6 +7140,7 @@ class MainApp {
 
     // 체력이 0이 되어 탈진한 경우 안전하게 복도로 귀환
     if (this.playerData.hp <= 0) {
+      this.triggerPlayerFallenEffects();
       if (this.quizManager && this.quizManager.modal) {
         this.quizManager.closeQuiz();
       }
@@ -7197,6 +7307,9 @@ class MainApp {
     }
     this.updateHpBar();
     this.saveProgress();
+    if (this.isFallenAftereffectActive()) {
+      this.clearFallenAftereffect(true);
+    }
 
     if (window.AudioManager && typeof window.AudioManager.playPotion === 'function') {
       window.AudioManager.playPotion();
@@ -8800,13 +8913,12 @@ class MainApp {
       this.engine.player.isFallen = true;
       this.updateHpBar();
       this.updateBossRaidUI();
+      this.saveProgress(true);
 
       if (this.networkManager.socket) {
         this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
       }
-      if (window.AudioManager) {
-        window.AudioManager.playHit();
-      }
+      this.triggerPlayerFallenEffects();
       if (logEl) {
         logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(50%)를 기다릴 수 있습니다.</span>`;
       }
@@ -9497,6 +9609,7 @@ class MainApp {
         this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
       }
       this.saveProgress(true);
+      this.triggerPlayerFallenEffects();
       if (this._fieldDefeatTimer) {
         clearTimeout(this._fieldDefeatTimer);
         this._fieldDefeatTimer = null;
@@ -10120,6 +10233,10 @@ class MainApp {
       }, { force: true });
     }
 
+    if (!this.playerData.isTeacher) {
+      this.applyFallenAftereffect(30000);
+    }
+
     if (this.networkManager.socket) {
       this.networkManager.socket.emit('player_respawn_hallway');
     }
@@ -10732,6 +10849,7 @@ class MainApp {
 
     this.playerData.isFallen = false;
     this.engine.player.isFallen = false;
+    this.clearFallenAftereffect(false);
     this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.5));
     this.updateHpBar();
     this.updateBossRaidUI();

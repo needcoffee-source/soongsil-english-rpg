@@ -178,6 +178,42 @@ body, html {
 }
 
 /* Fallen Respawn Banner (기절 상태 복도 부활 바) */
+#game-canvas {
+  transition: filter 0.35s ease;
+}
+#canvas-wrapper.player-fallen #game-canvas {
+  filter: grayscale(0.78) contrast(1.04) brightness(0.86);
+}
+.aftereffect-hud-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: rgba(59, 7, 100, 0.9);
+  border: 1.5px solid rgba(192, 132, 252, 0.85);
+  color: #f3e8ff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  max-width: calc(100% - 20px);
+}
+.aftereffect-hud-badge .aftereffect-timer {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #fde047;
+  font-weight: 900;
+}
+.aftereffect-hud-badge .aftereffect-hint {
+  font-weight: 600;
+  font-size: 11px;
+  color: #d8b4fe;
+}
 .fallen-respawn-banner {
   position: absolute;
   bottom: 24px;
@@ -3558,8 +3594,8 @@ button.modal-seg-tab:hover {
     transform: scale(0.86);
     transform-origin: bottom right;
   }
-  body:not(.gamepad-hidden) #interaction-prompt,
-  body:not(.gamepad-hidden) .fallen-respawn-banner {
+  #canvas-wrapper:not(.gamepad-hidden) #interaction-prompt,
+  #canvas-wrapper:not(.gamepad-hidden) .fallen-respawn-banner {
     bottom: 158px;
     max-width: calc(100% - 24px);
     flex-wrap: wrap;
@@ -4688,8 +4724,8 @@ button.modal-seg-tab:hover {
     height: 30px;
     font-size: 14px;
   }
-  body:not(.gamepad-hidden) #interaction-prompt,
-  body:not(.gamepad-hidden) .fallen-respawn-banner {
+  #canvas-wrapper:not(.gamepad-hidden) #interaction-prompt,
+  #canvas-wrapper:not(.gamepad-hidden) .fallen-respawn-banner {
     max-width: calc(100% - 300px);
     flex-wrap: wrap;
     justify-content: center;
