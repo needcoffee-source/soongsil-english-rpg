@@ -8361,6 +8361,12 @@ class GameEngine {
         paddingX: 9,
         height: 20
       });
+
+      const app = window.MainApp;
+      const pData = app && app.playerData;
+      if (pData && !pData.isTeacher && !pData.hasReceivedSoongsilGift) {
+        this.drawFloatingQuestMarker(px + 16, py - 32, 'available');
+      }
     }
   }
 
@@ -8385,7 +8391,13 @@ class GameEngine {
       this.ctx.fill();
       this.ctx.fillRect(px + 8, py + 18, 16, 14);
 
-      if (npc.id === 'npc_student_worried') {
+      if (npc.id === 'npc_g1_helper') {
+        const app = window.MainApp;
+        const pData = app && app.playerData;
+        if (pData && !pData.isTeacher && !pData.hasTalkedGraduate) {
+          this.drawFloatingQuestMarker(px + 16, py - 18, 'available');
+        }
+      } else if (npc.id === 'npc_student_worried') {
         const app = window.MainApp;
         const q = (app && app.playerData && app.playerData.quests) ? app.playerData.quests['quest_kwimjinsyong_career'] : null;
         if (q && q.status === 'in_progress' && q.guidebookCollected && !q.studentComforted) {

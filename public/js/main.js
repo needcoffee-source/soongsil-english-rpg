@@ -583,6 +583,7 @@ class MainApp {
       },
       isAccessory2Unlocked: false,
       hasReceivedSoongsilGift: false,
+      hasTalkedGraduate: false,
       hasOpenedSecretLocker: false,
       hasCheckedMirror: false,
       hasOpenedLostBox: false,
@@ -1813,10 +1814,22 @@ class MainApp {
         return;
       }
 
+      if (npc.id === 'npc_g1_helper' && this.playerData && !this.playerData.isTeacher && !this.playerData.hasTalkedGraduate) {
+        this.playerData.hasTalkedGraduate = true;
+        try {
+          if (this.playerData.studentId) {
+            localStorage.setItem('soongsil_talked_graduate_' + this.playerData.studentId, 'true');
+          }
+        } catch (e) {}
+        this.saveProgress();
+      }
+
       if (!npc.dialogue) return;
       if (window.RPGDialog) {
-        const icon = (npc.name && (npc.name.includes('오예슉') || npc.name.includes('오예숙'))) ? '👩‍🏫' : '💬';
-        window.RPGDialog.show(`💬 ${npc.name}`, npc.dialogue, icon);
+        const icon = npc.id === 'npc_g1_helper'
+          ? '🎓'
+          : ((npc.name && (npc.name.includes('오예슉') || npc.name.includes('오예숙'))) ? '👩‍🏫' : '💬');
+        window.RPGDialog.show(`${icon} ${npc.name}`, npc.dialogue, icon);
       } else {
         alert(`💬 [${npc.name}]\n\n"${npc.dialogue}"`);
       }
@@ -6157,6 +6170,7 @@ class MainApp {
           if (saved.hairColor) selectedHair = saved.hairColor;
           if (saved.outfitColor) selectedOutfit = saved.outfitColor;
           this.playerData.hasReceivedSoongsilGift = !!(saved.hasReceivedSoongsilGift || (studentId && localStorage.getItem('soongsil_gift_' + studentId) === 'true'));
+          this.playerData.hasTalkedGraduate = !!(saved.hasTalkedGraduate || (studentId && localStorage.getItem('soongsil_talked_graduate_' + studentId) === 'true'));
           this.playerData.hasOpenedSecretLocker = !!(saved.hasOpenedSecretLocker || (studentId && localStorage.getItem('soongsil_secret_locker_' + studentId) === 'true'));
           this.playerData.hasCheckedMirror = !!(saved.hasCheckedMirror || (studentId && localStorage.getItem('soongsil_mirror_' + studentId) === 'true'));
           this.playerData.hasOpenedLostBox = !!(saved.hasOpenedLostBox || (studentId && localStorage.getItem('soongsil_lost_box_' + studentId) === 'true'));
@@ -6251,6 +6265,7 @@ class MainApp {
           console.log(`[Storage] 학생(${studentId}) 누적 영구 데이터 복구 완료: Lv.${this.playerData.level}, ${this.playerData.gold}G, 인벤토리 ${this.playerData.inventory.length}종, 호칭: ${this.playerData.equippedTitle || '없음'}, 1차골렘클리어: ${this.playerData.hasClearedFirstBoss}, 704클리어: ${this.playerData.hasClearedClass704}`);
         } else {
           this.playerData.hasReceivedSoongsilGift = (studentId && localStorage.getItem('soongsil_gift_' + studentId) === 'true');
+          this.playerData.hasTalkedGraduate = (studentId && localStorage.getItem('soongsil_talked_graduate_' + studentId) === 'true');
           this.playerData.hasOpenedSecretLocker = (studentId && localStorage.getItem('soongsil_secret_locker_' + studentId) === 'true');
           this.playerData.hasCheckedMirror = (studentId && localStorage.getItem('soongsil_mirror_' + studentId) === 'true');
           this.playerData.hasOpenedLostBox = (studentId && localStorage.getItem('soongsil_lost_box_' + studentId) === 'true');
@@ -12796,6 +12811,7 @@ class MainApp {
       hairColor: this.playerData.hairColor,
       outfitColor: this.playerData.outfitColor,
       hasReceivedSoongsilGift: !!this.playerData.hasReceivedSoongsilGift,
+      hasTalkedGraduate: !!this.playerData.hasTalkedGraduate,
       hasOpenedSecretLocker: !!this.playerData.hasOpenedSecretLocker,
       hasCheckedMirror: !!this.playerData.hasCheckedMirror,
       hasOpenedLostBox: !!this.playerData.hasOpenedLostBox,
@@ -12853,7 +12869,7 @@ class MainApp {
     const invSig = (data.inventory || []).map(i => `${i && i.item}:${(i && i.count) || 0}`).join(',');
     return [
       data.level, data.exp, data.gold, data.hp, data.isFallen, invSig, JSON.stringify(data.equipment),
-      data.isAccessory2Unlocked, data.hasReceivedSoongsilGift, data.hasOpenedSecretLocker, data.hasCheckedMirror,
+      data.isAccessory2Unlocked, data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
       data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
