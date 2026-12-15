@@ -3717,7 +3717,7 @@ const SERVER_STORE_BUY_ITEMS = {
 const COSTUME_MIN_LEVEL = 15;
 const SERVER_COSTUME_CATALOG = {
   // 모자 · 안경 (6종)
-  glasses_cool: { id: 'glasses_cool', cat: 'head', name: '🕶️ 시크 선글라스', price: 600, desc: '깔끔한 올블랙 선글라스' },
+  glasses_cool: { id: 'glasses_cool', cat: 'head', name: '🕶️ 시크 선글라스', price: 800, desc: '깔끔한 올블랙 선글라스' },
   hat_cap:      { id: 'hat_cap',      cat: 'head', name: '🧢 스트릿 볼캡',   price: 850, desc: '네이비·화이트 캐주얼 캡모자' },
   hat_headset:  { id: 'hat_headset',  cat: 'head', name: '🎧 게이밍 헤드셋', price: 1150, desc: '네온 블루 포인트 헤드셋' },
   hat_grad:     { id: 'hat_grad',     cat: 'head', name: '🎓 숭실 학사모',   price: 1450, desc: '황금 술 달린 우등생 학사모' },
