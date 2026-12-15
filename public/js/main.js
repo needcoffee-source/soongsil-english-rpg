@@ -6885,6 +6885,7 @@ class MainApp {
       if (this.hudAtk) this.hudAtk.innerText = 9999;
       if (this.hudDef) this.hudDef.innerText = 9999;
       this.updateHpBar();
+      this.updateInventoryEquipBadge();
       return;
     }
 
@@ -6952,6 +6953,90 @@ class MainApp {
     if (this.hudDef) this.hudDef.innerText = this.playerData.def;
     this.updateHpBar();
     this.syncStatsToServer();
+    this.updateInventoryEquipBadge();
+  }
+
+  getUpgradeableEquipCount() {
+    if (!this.playerData || this.playerData.isTeacher) return 0;
+    const inv = Array.isArray(this.playerData.inventory) ? this.playerData.inventory : [];
+    const eq = this.playerData.equipment || {};
+    const playerLv = this.playerData.level || 1;
+    const catalog = window.ALL_GAME_ITEMS || {};
+
+    const getEquipScore = (itemId, fallbackStats, slot) => {
+      const cMeta = (catalog[itemId] && catalog[itemId].meta) || {};
+      const st = cMeta.stats || fallbackStats || {};
+      return (st.atk || 0) + (st.def || 0) + (st.hp || 0) + (slot === 'shoes' ? 50 : 0);
+    };
+
+    const equippedIds = new Set();
+    Object.values(eq).forEach((cur) => {
+      if (cur && cur.item) equippedIds.add(cur.item);
+    });
+
+    const upgradeSlots = new Set();
+    let accessoryUpgradeCount = 0;
+    const acc1 = eq.accessory || null;
+    const acc2Unlocked = !!this.playerData.isAccessory2Unlocked;
+    const acc2 = acc2Unlocked ? (eq.accessory2 || null) : null;
+    const emptyAccSlots = (!acc1 ? 1 : 0) + (acc2Unlocked && !acc2 ? 1 : 0);
+    const equippedAccScores = [];
+    if (acc1 && acc1.item) equippedAccScores.push(getEquipScore(acc1.item, acc1.stats, 'accessory'));
+    if (acc2Unlocked && acc2 && acc2.item) equippedAccScores.push(getEquipScore(acc2.item, acc2.stats, 'accessory'));
+    const minAccScore = equippedAccScores.length > 0 ? Math.min(...equippedAccScores) : -1;
+
+    for (const entry of inv) {
+      if (!entry || !entry.item || (entry.count || 0) <= 0) continue;
+      if (entry.item === 'equip_elevator_pass') continue;
+      if (equippedIds.has(entry.item)) continue;
+
+      const canon = catalog[entry.item];
+      const meta = (canon && canon.meta) || {};
+      const itemType = meta.type || entry.type;
+      const slot = meta.slot || entry.slot;
+      if (itemType !== 'equipment' || !slot) continue;
+      if (!['weapon', 'helmet', 'armor', 'shoes', 'accessory'].includes(slot)) continue;
+
+      const reqLv = meta.requiredLevel || 0;
+      if (reqLv > playerLv) continue;
+
+      const score = getEquipScore(entry.item, entry.stats, slot);
+      if (slot === 'accessory') {
+        if (emptyAccSlots > 0 || (minAccScore >= 0 && score > minAccScore)) {
+          accessoryUpgradeCount++;
+        }
+      } else {
+        const cur = eq[slot];
+        if (!cur || !cur.item) {
+          upgradeSlots.add(slot);
+        } else {
+          const curScore = getEquipScore(cur.item, cur.stats, slot);
+          if (score > curScore) {
+            upgradeSlots.add(slot);
+          }
+        }
+      }
+    }
+
+    const maxAccSlots = acc2Unlocked ? 2 : 1;
+    return upgradeSlots.size + Math.min(maxAccSlots, accessoryUpgradeCount);
+  }
+
+  updateInventoryEquipBadge() {
+    const btn = document.getElementById('btn-inventory');
+    const badge = document.getElementById('inv-equip-badge');
+    if (!btn || !badge) return;
+    const count = this.getUpgradeableEquipCount();
+    if (count > 0) {
+      badge.innerText = `⬆️ ${count}`;
+      badge.classList.remove('hidden');
+      btn.classList.add('has-equip-upgrade');
+      btn.title = `가방 열기/닫기 (I) — 착용 가능한 새/상위 장비 ${count}종 있음!`;
+    } else {
+      badge.classList.add('hidden');
+      btn.classList.remove('has-equip-upgrade');
+      btn.title = '가방 열기/닫기 (I)';
+    }
   }
 
   updateHpBar() {
@@ -12316,6 +12401,7 @@ class MainApp {
         }
       }
     }
+    this.updateInventoryEquipBadge();
     this.saveProgress();
   }
 
@@ -12333,6 +12419,7 @@ class MainApp {
         this.recalcCombatStats();
       }
     }
+    this.updateInventoryEquipBadge();
     this.saveProgress();
   }
 
