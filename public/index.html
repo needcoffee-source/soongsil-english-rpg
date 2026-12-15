@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=349">
+  <link rel="manifest" href="/manifest.json?v=351">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=349">
+  <link rel="stylesheet" href="css/style.css?v=351">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -291,11 +291,32 @@
 
   <!-- ================= MODALS ================= -->
 
+  <!-- 0. Pre-Login Notice Modal (B안 · 접속 시 선노출 → 확인 후 로그인) -->
+  <div id="modal-login-notice" class="modal-overlay hidden" style="z-index: 260;">
+    <div id="login-notice-card" class="modal-card" style="max-width: 600px; width: 94%; border: 2px solid #f59e0b; background: #0f172a; overflow: hidden;">
+      <div id="login-notice-header" class="modal-header" style="display: flex; align-items: center; justify-content: flex-start; padding: 12px 18px; background: linear-gradient(135deg, rgba(180, 83, 9, 0.35), rgba(15, 23, 42, 0.95)); border-bottom: 1.5px solid rgba(245, 158, 11, 0.45);">
+        <span id="login-notice-badge" style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid #f59e0b;">📢 공지사항</span>
+      </div>
+      <div class="modal-body" style="padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 12px;">
+        <h3 id="login-notice-title" style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc; line-height: 1.4;">🏫 숭실중학교 영어 RPG에 오신 것을 환영합니다!</h3>
+        <div id="login-notice-body" style="background: rgba(30, 41, 59, 0.72); border: 1px solid #334155; border-radius: 10px; padding: 14px; font-size: 13px; color: #e2e8f0; line-height: 1.6; white-space: pre-line; max-height: 240px; overflow-y: auto;"></div>
+      </div>
+      <div class="modal-footer" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; background: rgba(2, 6, 23, 0.6); border-top: 1px solid #1e293b;">
+        <label id="login-notice-hide-label" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; cursor: pointer; user-select: none;">
+          <input type="checkbox" id="check-login-notice-hide-today" style="accent-color: #f59e0b; width: 15px; height: 15px; cursor: pointer;">
+          <span>오늘 하루 보지 않기</span>
+        </label>
+        <button id="btn-login-notice-confirm" type="button" class="btn-primary" style="padding: 9px 18px; font-size: 13px; font-weight: 800; margin-left: auto; cursor: pointer;">확인했습니다 · 로그인하러 가기 🚀</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 1. Login / Server Selection Modal -->
   <div id="modal-login" class="modal-overlay">
     <div class="modal-card login-card">
-      <div class="modal-header">
-        <h2>🏫 숭실중학교 영어 RPG</h2>
+      <div class="modal-header" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <h2 style="margin:0;">🏫 숭실중학교 영어 RPG</h2>
+        <button type="button" id="btn-open-login-notice" style="font-size:12px; font-weight:800; padding:5px 10px; border-radius:8px; background:rgba(245, 158, 11, 0.16); color:#fde68a; border:1px solid rgba(245, 158, 11, 0.55); cursor:pointer; white-space:nowrap;">📢 공지 보기</button>
       </div>
       <div class="modal-body">
         <!-- Teacher Notice Banner (교사 로그인 모드 시 표시) -->
@@ -1823,8 +1844,8 @@
         <div class="teacher-tab-row">
           <button class="tab-btn active" data-tab="tab-boss-raid">👾 보스레이드</button>
           <button class="tab-btn" data-tab="tab-item-grant">🎁 학생 지급</button>
-          <button class="tab-btn" data-tab="tab-chat">💬 실시간 채팅</button>
-          <button class="tab-btn" data-tab="tab-broadcast">📢 전체 공지</button>
+          <button class="tab-btn" data-tab="tab-chat">💬 채팅 · 긴급공지</button>
+          <button class="tab-btn" data-tab="tab-broadcast">📋 로그인 공지</button>
           <button class="tab-btn" data-tab="tab-students">👥 학생 관리</button>
         </div>
 
@@ -2020,21 +2041,17 @@
         </div>
 
         <div class="tab-pane hidden" id="tab-chat">
-          <div class="admin-chat-list" id="admin-chat-logs"></div>
-        </div>
-
-        <div class="tab-pane hidden" id="tab-broadcast">
-          <div class="broadcast-box">
+          <div class="broadcast-box" style="padding:14px 16px; gap:10px; margin-bottom:10px;">
             <div class="broadcast-header-row">
-              <label for="input-broadcast" style="font-size:15px; font-weight:800; color:#f8fafc; display:flex; align-items:center; gap:6px;">
-                📢 전교생 실시간 긴급 공지사항 & 전원 소환
+              <label for="input-broadcast" style="font-size:14px; font-weight:800; color:#f8fafc; display:flex; flex-direction:row; align-items:center; gap:6px;">
+                🚀 전교생 실시간 긴급 공지사항 & 전원 소환
               </label>
               <span style="font-size:12px; color:#94a3b8;">전체 접속 중인 학생 화면 중앙에 즉시 팝업 배너로 전송됩니다</span>
             </div>
-            
-            <textarea id="input-broadcast" rows="3" class="broadcast-textarea" placeholder="학생들에게 전달할 공지사항을 입력하세요... (예: 지금 모두 1학년 2반으로 집결하세요! 보스전이 시작됩니다!)"></textarea>
 
-            <div class="broadcast-footer-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <textarea id="input-broadcast" rows="2" class="broadcast-textarea" style="min-height:60px !important; padding:10px 12px !important;" placeholder="학생들에게 전달할 공지사항을 입력하세요... (예: 지금 모두 1학년 2반으로 집결하세요! 보스전이 시작됩니다!)"></textarea>
+
+            <div class="broadcast-footer-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
               <div class="preset-pill-group">
                 <span style="font-size:12px; color:#94a3b8; font-weight:700;">빠른 문구:</span>
                 <button type="button" class="btn-preset-pill" onclick="document.getElementById('input-broadcast').value='📢 지금 모두 1학년 2반으로 집결하세요! 보스전이 시작됩니다!'">2반 집결</button>
@@ -2042,14 +2059,80 @@
                 <button type="button" class="btn-preset-pill" onclick="document.getElementById('input-broadcast').value='🎉 오늘 영어 RPG 수업 퀘스트 모두 수고 많았습니다!'">수고 인사</button>
               </div>
 
-              <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
-                <button id="btn-summon-all-now" type="button" class="btn-secondary" style="background:linear-gradient(135deg, #78350f, #b45309); border:1.5px solid #f59e0b; color:#fef08a; padding:10px 18px; font-size:14px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(180,83,9,0.35); border-radius:8px;" title="현재 교사 위치로 모든 학생을 즉시 집결 소환합니다 (위의 공지가 입력되어 있다면 공지도 함께 팝업 표출)">
+              <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+                <button id="btn-summon-all-now" type="button" class="btn-secondary" style="background:linear-gradient(135deg, #78350f, #b45309); border:1.5px solid #f59e0b; color:#fef08a; padding:8px 14px; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(180,83,9,0.35); border-radius:8px;" title="현재 교사 위치로 모든 학생을 즉시 집결 소환합니다 (위의 공지가 입력되어 있다면 공지도 함께 팝업 표출)">
                   🌀 교사 위치로 전원 소환
                 </button>
 
-                <button id="btn-send-broadcast" class="btn-primary" style="padding:10px 22px; font-size:14px; font-weight:800; background:linear-gradient(135deg, #2563eb, #3b82f6); box-shadow:0 4px 12px rgba(37,99,235,0.4); cursor:pointer; border-radius:8px;" title="학생 이동 없이 화면 중앙 배너로 공지사항만 전송합니다">
+                <button id="btn-send-broadcast" class="btn-primary" style="padding:8px 18px; font-size:13px; font-weight:800; background:linear-gradient(135deg, #2563eb, #3b82f6); box-shadow:0 4px 12px rgba(37,99,235,0.4); cursor:pointer; border-radius:8px;" title="학생 이동 없이 화면 중앙 배너로 공지사항만 전송합니다">
                   🚀 긴급 공지 전송
                 </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="quiz-manage-box" style="padding:12px 14px; background:rgba(15, 23, 42, 0.78);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <span style="font-size:13.5px; font-weight:800; color:#e2e8f0;">💬 실시간 학생 채팅 로그</span>
+              <span style="font-size:11.5px; font-weight:700; color:#4ade80;">● 실시간 모니터링 중</span>
+            </div>
+            <div class="admin-chat-list" id="admin-chat-logs" style="height:220px;"></div>
+          </div>
+        </div>
+
+        <div class="tab-pane hidden" id="tab-broadcast">
+          <!-- Login Pre-Notice Live Editor Card -->
+          <div id="admin-login-notice-card" class="quiz-manage-box" style="margin-top:0; border:1.5px solid #334155; background:rgba(15, 23, 42, 0.88);">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid #334155;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:15px; font-weight:800; color:#f8fafc;">📋 로그인 전 공지사항 설정</span>
+                <span style="font-size:12px; color:#94a3b8;">학생 접속 시 로그인 창보다 먼저 띄울 공지</span>
+              </div>
+              <label style="display:inline-flex; flex-direction:row; align-items:center; gap:6px; font-size:12.5px; font-weight:800; color:#e2e8f0; cursor:pointer; white-space:nowrap;">
+                <input type="checkbox" id="admin-login-notice-enabled" checked style="accent-color:#f59e0b; width:15px; height:15px; cursor:pointer; margin:0;">
+                <span>공지 팝업 활성화</span>
+              </label>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <div style="font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:6px;">배지 말머리 선택</div>
+                <div id="admin-notice-badge-group" style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" class="admin-notice-badge-pill btn-secondary" data-badge="📢 공지사항" style="font-size:12px; font-weight:700; padding:6px 12px; cursor:pointer;">📢 공지사항</button>
+                  <button type="button" class="admin-notice-badge-pill btn-secondary" data-badge="🎉 이벤트" style="font-size:12px; font-weight:700; padding:6px 12px; cursor:pointer;">🎉 이벤트</button>
+                  <button type="button" class="admin-notice-badge-pill btn-secondary" data-badge="🔧 점검 안내" style="font-size:12px; font-weight:700; padding:6px 12px; cursor:pointer;">🔧 점검 안내</button>
+                </div>
+              </div>
+
+              <div id="admin-notice-maint-box" class="hidden" style="background:rgba(30, 41, 59, 0.85); border:1.5px solid #38bdf8; border-radius:8px; padding:10px 12px; display:none; flex-direction:column; gap:6px;">
+                <label for="admin-notice-maint-time" style="font-size:12px; font-weight:800; color:#bae6fd; display:block;">⏰ 점검 시간만 입력하세요 (제목·안내문 자동 완성)</label>
+                <input type="text" id="admin-notice-maint-time" placeholder="예: 12월 16일(화) 16:00 ~ 16:30" style="width:100%; box-sizing:border-box; padding:7px 10px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#f8fafc; font-size:12.5px;">
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" class="admin-maint-preset btn-preset-pill" data-preset="오늘 16:00 ~ 16:30">오늘 16:00 ~ 16:30</button>
+                  <button type="button" class="admin-maint-preset btn-preset-pill" data-preset="오늘 17:00 ~ 17:30">오늘 17:00 ~ 17:30</button>
+                  <button type="button" class="admin-maint-preset btn-preset-pill" data-preset="내일 08:30 ~ 09:00">내일 08:30 ~ 09:00</button>
+                </div>
+              </div>
+
+              <div>
+                <label for="admin-notice-title" style="display:block; font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:4px;">공지 제목</label>
+                <input type="text" id="admin-notice-title" maxlength="120" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#090d16; color:#f8fafc; font-size:13px;">
+              </div>
+
+              <div>
+                <label for="admin-notice-body" style="display:block; font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:4px;">공지 내용 (줄바꿈 지원)</label>
+                <textarea id="admin-notice-body" rows="4" maxlength="2000" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#090d16; color:#f8fafc; font-size:12.5px; line-height:1.5; resize:vertical;"></textarea>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:4px;">
+                <label style="display:inline-flex; flex-direction:row; align-items:center; gap:6px; font-size:12px; color:#cbd5e1; cursor:pointer; white-space:nowrap;">
+                  <input type="checkbox" id="admin-notice-bump-version" checked style="accent-color:#f59e0b; width:14px; height:14px; cursor:pointer; margin:0;">
+                  <span>🔔 새 공지로 다시 띄우기 <span style="color:#94a3b8;">('오늘 하루 보지 않기' 학생에게도 재노출)</span></span>
+                </label>
+                <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+                  <button type="button" id="btn-admin-notice-preview" class="btn-secondary" style="padding:8px 14px; font-size:12.5px; font-weight:800; cursor:pointer;">👁️ 미리보기</button>
+                  <button type="button" id="btn-admin-notice-save" class="btn-primary" style="padding:8px 18px; font-size:13px; font-weight:800; background:linear-gradient(135deg, #d97706, #b45309); border:1.5px solid #fbbf24; cursor:pointer;">💾 저장 및 즉시 반영</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2997,25 +3080,25 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=349"></script>
-  <script src="js/dialog.js?v=349"></script>
+  <script src="js/audio.js?v=351"></script>
+  <script src="js/dialog.js?v=351"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=349"></script>
-  <script src="js/engine.js?v=349"></script>
-  <script src="js/hilltop_renderer.js?v=349"></script>
-  <script src="js/quiz.js?v=349"></script>
-  <script src="js/crafting.js?v=349"></script>
-  <script src="js/network.js?v=349"></script>
-  <script src="js/acid_rain.js?v=349"></script>
-  <script src="js/brawl_ball.js?v=349"></script>
-  <script src="js/uphill_rush.js?v=349"></script>
-  <script src="js/codex_data.js?v=349"></script>
-  <script src="js/quests_data.js?v=349"></script>
-  <script src="js/campus_map.js?v=349"></script>
-  <script src="js/weather.js?v=349"></script>
-  <script src="js/battle_mechanics.js?v=349"></script>
-  <script src="js/main.js?v=349"></script>
+  <script src="js/world.js?v=351"></script>
+  <script src="js/engine.js?v=351"></script>
+  <script src="js/hilltop_renderer.js?v=351"></script>
+  <script src="js/quiz.js?v=351"></script>
+  <script src="js/crafting.js?v=351"></script>
+  <script src="js/network.js?v=351"></script>
+  <script src="js/acid_rain.js?v=351"></script>
+  <script src="js/brawl_ball.js?v=351"></script>
+  <script src="js/uphill_rush.js?v=351"></script>
+  <script src="js/codex_data.js?v=351"></script>
+  <script src="js/quests_data.js?v=351"></script>
+  <script src="js/campus_map.js?v=351"></script>
+  <script src="js/weather.js?v=351"></script>
+  <script src="js/battle_mechanics.js?v=351"></script>
+  <script src="js/main.js?v=351"></script>
 
 </body>
 </html>

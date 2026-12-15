@@ -659,6 +659,8 @@ class MainApp {
     this.initTeacherAdmin();
     this.initQuestTracker();
     this.initServerStatusMonitor();
+    this.initLoginNoticeUI();
+    this.loadLoginNotice();
     this.recalcCombatStats();
   }
 
@@ -803,6 +805,171 @@ class MainApp {
     };
 
     probeServer();
+  }
+
+  buildMaintenanceNoticeBody(timeText) {
+    const t = String(timeText || '').trim() || '추후 공지';
+    return (
+      '보다 안정적인 학습 환경과 기능 업데이트를 위해 아래 시간 동안 서버 점검이 진행됩니다.\n\n' +
+      '• 점검 시간: ' + t + '\n' +
+      '• 점검 중에는 접속 및 학습 기록 저장이 일시 중단됩니다.\n' +
+      '• 점검 시작 5분 전에는 진행 중인 학습을 마무리해 주세요.\n\n' +
+      '점검 완료 후 더욱 쾌적한 환경으로 찾아뵙겠습니다!'
+    );
+  }
+
+  getLoginNoticePalette(badge) {
+    const b = String(badge || '');
+    if (b.includes('이벤트')) {
+      return { border: '#22c55e', bg: 'rgba(34, 197, 94, 0.22)', text: '#bbf7d0', grad: 'rgba(21, 128, 61, 0.35)' };
+    }
+    if (b.includes('점검')) {
+      return { border: '#38bdf8', bg: 'rgba(56, 189, 248, 0.22)', text: '#bae6fd', grad: 'rgba(2, 132, 199, 0.35)' };
+    }
+    return { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.22)', text: '#fde68a', grad: 'rgba(180, 83, 9, 0.35)' };
+  }
+
+  getTodayDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  isLoginNoticeHiddenToday(version) {
+    try {
+      const raw = localStorage.getItem('soongsil_login_notice_hide');
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.date === this.getTodayDateKey() && Number(parsed.version) === Number(version));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  setLoginNoticeHiddenToday(version) {
+    try {
+      localStorage.setItem('soongsil_login_notice_hide', JSON.stringify({
+        date: this.getTodayDateKey(),
+        version: Math.max(1, Math.floor(Number(version) || 1))
+      }));
+    } catch (_) {}
+  }
+
+  renderLoginNoticeModal(notice, opts = {}) {
+    const n = notice || this.loginNotice || {
+      enabled: true,
+      badge: '📢 공지사항',
+      title: '🏫 숭실중학교 영어 RPG에 오신 것을 환영합니다!',
+      body: '',
+      version: 1
+    };
+    const card = document.getElementById('login-notice-card');
+    const header = document.getElementById('login-notice-header');
+    const badgeEl = document.getElementById('login-notice-badge');
+    const titleEl = document.getElementById('login-notice-title');
+    const bodyEl = document.getElementById('login-notice-body');
+    const hideLabel = document.getElementById('login-notice-hide-label');
+    const hideCheck = document.getElementById('check-login-notice-hide-today');
+    const confirmBtn = document.getElementById('btn-login-notice-confirm');
+
+    const pal = this.getLoginNoticePalette(n.badge);
+    if (card) card.style.borderColor = pal.border;
+    if (header) {
+      header.style.background = `linear-gradient(135deg, ${pal.grad}, rgba(15, 23, 42, 0.95))`;
+      header.style.borderBottomColor = pal.border;
+    }
+    if (badgeEl) {
+      badgeEl.innerText = n.badge || '📢 공지사항';
+      badgeEl.style.background = pal.bg;
+      badgeEl.style.color = pal.text;
+      badgeEl.style.borderColor = pal.border;
+    }
+    if (titleEl) titleEl.innerText = n.title || '공지사항';
+    if (bodyEl) bodyEl.innerText = n.body || '';
+    if (hideCheck) hideCheck.checked = false;
+    if (hideLabel) hideLabel.style.display = opts.previewOnly ? 'none' : 'flex';
+    if (confirmBtn) {
+      confirmBtn.innerText = opts.previewOnly ? '미리보기 닫기' : '확인했습니다 · 로그인하러 가기 🚀';
+    }
+    this._loginNoticePreviewOnly = !!opts.previewOnly;
+    this._loginNoticeRenderingVersion = Math.max(1, Math.floor(Number(n.version) || 1));
+  }
+
+  openLoginNoticeModal(notice = null, opts = {}) {
+    const modal = document.getElementById('modal-login-notice');
+    if (!modal) return;
+    this.renderLoginNoticeModal(notice || this.loginNotice, opts);
+    modal.classList.remove('hidden');
+  }
+
+  closeLoginNoticeModal() {
+    const modal = document.getElementById('modal-login-notice');
+    if (modal) modal.classList.add('hidden');
+    if (!this._loginNoticePreviewOnly) {
+      const hideCheck = document.getElementById('check-login-notice-hide-today');
+      if (hideCheck && hideCheck.checked) {
+        const ver = this._loginNoticeRenderingVersion || (this.loginNotice && this.loginNotice.version) || 1;
+        this.setLoginNoticeHiddenToday(ver);
+      }
+    }
+    this._loginNoticePreviewOnly = false;
+  }
+
+  initLoginNoticeUI() {
+    const btnConfirm = document.getElementById('btn-login-notice-confirm');
+    if (btnConfirm && !btnConfirm._bound) {
+      btnConfirm._bound = true;
+      btnConfirm.addEventListener('click', () => {
+        if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
+        this.closeLoginNoticeModal();
+      });
+    }
+
+    const btnOpen = document.getElementById('btn-open-login-notice');
+    if (btnOpen && !btnOpen._bound) {
+      btnOpen._bound = true;
+      btnOpen.addEventListener('click', () => {
+        if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
+        this.openLoginNoticeModal(this.loginNotice);
+      });
+    }
+  }
+
+  async loadLoginNotice() {
+    try {
+      const res = await fetch('/api/login-notice', { method: 'GET', cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data || !data.notice) return;
+      this.loginNotice = data.notice;
+      if (typeof this.syncAdminLoginNoticeEditor === 'function') {
+        this.syncAdminLoginNoticeEditor(this.loginNotice);
+      }
+
+      const loginModal = document.getElementById('modal-login');
+      const isAtLoginScreen = Boolean(loginModal && !loginModal.classList.contains('hidden'));
+      if (isAtLoginScreen && this.loginNotice.enabled && !this.isLoginNoticeHiddenToday(this.loginNotice.version)) {
+        this.openLoginNoticeModal(this.loginNotice);
+      }
+    } catch (_) {}
+  }
+
+  onLoginNoticeUpdated(notice) {
+    if (!notice) return;
+    this.loginNotice = notice;
+    if (typeof this.syncAdminLoginNoticeEditor === 'function') {
+      this.syncAdminLoginNoticeEditor(notice);
+    }
+    const loginModal = document.getElementById('modal-login');
+    const noticeModal = document.getElementById('modal-login-notice');
+    const isAtLoginScreen = Boolean(loginModal && !loginModal.classList.contains('hidden'));
+    if (isAtLoginScreen && notice.enabled && !this.isLoginNoticeHiddenToday(notice.version)) {
+      this.openLoginNoticeModal(notice);
+    } else if (!notice.enabled && noticeModal && !noticeModal.classList.contains('hidden') && !this._loginNoticePreviewOnly) {
+      noticeModal.classList.add('hidden');
+    }
   }
 
   applyAuthConfig(data = {}) {
@@ -11398,6 +11565,181 @@ class MainApp {
           }
         } catch (e) {
           this.showAlertDialog('설정 변경 중 오류: ' + e.message);
+        }
+      });
+    }
+
+    this.initAdminLoginNoticeEditor();
+  }
+
+  syncAdminLoginNoticeEditor(notice) {
+    const n = notice || this.loginNotice;
+    if (!n) return;
+    const enabledEl = document.getElementById('admin-login-notice-enabled');
+    const titleEl = document.getElementById('admin-notice-title');
+    const bodyEl = document.getElementById('admin-notice-body');
+    const maintInput = document.getElementById('admin-notice-maint-time');
+    const maintBox = document.getElementById('admin-notice-maint-box');
+
+    this._adminSelectedNoticeBadge = n.badge || '📢 공지사항';
+    if (!this._adminNoticeDrafts) {
+      const defaultMaint = n.maintTime || '16:00 ~ 16:30';
+      this._adminNoticeDrafts = {
+        '📢 공지사항': {
+          title: '🏫 숭실중학교 영어 RPG에 오신 것을 환영합니다!',
+          body: '안녕하세요, 숭실중학교 학생 여러분! 😊\n\n• 숭실 캠퍼스 곳곳을 탐험하며 1학년 영어 교과 어휘·문장·듣기를 재미있게 복습해 보세요.\n• 학번(5자리), 이름, 학교 이메일(@senedu.kr), 4자리 개인 PIN으로 로그인하면 학습 기록이 자동 저장됩니다.\n• 오늘도 즐겁고 알찬 영어 모험을 시작해 볼까요?'
+        },
+        '🎉 이벤트': {
+          title: '🎉 겨울방학 영어 탐구 챌린지 안내',
+          body: '• 방학 동안 교과서 핵심 문장과 어휘를 즐겁게 복습해 보세요!\n• 20단계(Lv.20) 달성 시 자동으로 학습 인증이 기록됩니다.'
+        },
+        '🔧 점검 안내': {
+          title: '🔧 서버 정기 점검 안내',
+          body: this.buildMaintenanceNoticeBody(defaultMaint)
+        }
+      };
+    }
+    this._adminNoticeDrafts[this._adminSelectedNoticeBadge] = {
+      title: n.title || '',
+      body: n.body || ''
+    };
+
+    if (enabledEl) enabledEl.checked = !!n.enabled;
+    if (maintInput) maintInput.value = n.maintTime || '16:00 ~ 16:30';
+    if (titleEl) titleEl.value = n.title || '';
+    if (bodyEl) bodyEl.value = n.body || '';
+    if (maintBox) {
+      maintBox.classList.toggle('hidden', this._adminSelectedNoticeBadge !== '🔧 점검 안내');
+      maintBox.style.display = (this._adminSelectedNoticeBadge === '🔧 점검 안내') ? 'flex' : 'none';
+    }
+    this.updateAdminNoticeBadgePills();
+  }
+
+  updateAdminNoticeBadgePills() {
+    const activeBadge = this._adminSelectedNoticeBadge || '📢 공지사항';
+    document.querySelectorAll('.admin-notice-badge-pill').forEach((btn) => {
+      const isSel = btn.getAttribute('data-badge') === activeBadge;
+      btn.style.borderColor = isSel ? '#f59e0b' : '';
+      btn.style.background = isSel ? 'rgba(245, 158, 11, 0.24)' : '';
+      btn.style.color = isSel ? '#fde68a' : '';
+    });
+  }
+
+  initAdminLoginNoticeEditor() {
+    const enabledEl = document.getElementById('admin-login-notice-enabled');
+    const titleEl = document.getElementById('admin-notice-title');
+    const bodyEl = document.getElementById('admin-notice-body');
+    const maintBox = document.getElementById('admin-notice-maint-box');
+    const maintInput = document.getElementById('admin-notice-maint-time');
+    const bumpEl = document.getElementById('admin-notice-bump-version');
+    const btnPreview = document.getElementById('btn-admin-notice-preview');
+    const btnSave = document.getElementById('btn-admin-notice-save');
+
+    if (this.loginNotice) {
+      this.syncAdminLoginNoticeEditor(this.loginNotice);
+    }
+
+    document.querySelectorAll('.admin-notice-badge-pill').forEach((btn) => {
+      if (btn._bound) return;
+      btn._bound = true;
+      btn.addEventListener('click', () => {
+        if (!this._adminNoticeDrafts) this.syncAdminLoginNoticeEditor(this.loginNotice || {});
+        const prevBadge = this._adminSelectedNoticeBadge || '📢 공지사항';
+        if (this._adminNoticeDrafts && titleEl && bodyEl) {
+          this._adminNoticeDrafts[prevBadge] = {
+            title: titleEl.value,
+            body: bodyEl.value
+          };
+        }
+        const nextBadge = btn.getAttribute('data-badge') || '📢 공지사항';
+        this._adminSelectedNoticeBadge = nextBadge;
+        const draft = (this._adminNoticeDrafts && this._adminNoticeDrafts[nextBadge]) || { title: '', body: '' };
+        if (titleEl) titleEl.value = draft.title;
+        if (bodyEl) bodyEl.value = draft.body;
+        if (maintBox) {
+          maintBox.classList.toggle('hidden', nextBadge !== '🔧 점검 안내');
+          maintBox.style.display = (nextBadge === '🔧 점검 안내') ? 'flex' : 'none';
+        }
+        this.updateAdminNoticeBadgePills();
+      });
+    });
+
+    const applyMaintTimeTemplate = (val) => {
+      if (titleEl) titleEl.value = '🔧 서버 정기 점검 안내';
+      if (bodyEl) bodyEl.value = this.buildMaintenanceNoticeBody(val);
+      if (this._adminNoticeDrafts) {
+        this._adminNoticeDrafts['🔧 점검 안내'] = {
+          title: titleEl ? titleEl.value : '🔧 서버 정기 점검 안내',
+          body: bodyEl ? bodyEl.value : ''
+        };
+      }
+    };
+
+    if (maintInput && !maintInput._bound) {
+      maintInput._bound = true;
+      maintInput.addEventListener('input', () => applyMaintTimeTemplate(maintInput.value));
+    }
+
+    document.querySelectorAll('.admin-maint-preset').forEach((btn) => {
+      if (btn._bound) return;
+      btn._bound = true;
+      btn.addEventListener('click', () => {
+        const preset = btn.getAttribute('data-preset') || '';
+        if (maintInput) maintInput.value = preset;
+        applyMaintTimeTemplate(preset);
+      });
+    });
+
+    if (btnPreview && !btnPreview._bound) {
+      btnPreview._bound = true;
+      btnPreview.addEventListener('click', () => {
+        const previewNotice = {
+          enabled: enabledEl ? enabledEl.checked : true,
+          badge: this._adminSelectedNoticeBadge || '📢 공지사항',
+          title: titleEl ? titleEl.value.trim() : '',
+          body: bodyEl ? bodyEl.value.trim() : '',
+          version: (this.loginNotice && this.loginNotice.version) || 1
+        };
+        this.openLoginNoticeModal(previewNotice, { previewOnly: true });
+      });
+    }
+
+    if (btnSave && !btnSave._bound) {
+      btnSave._bound = true;
+      btnSave.addEventListener('click', async () => {
+        const payload = {
+          enabled: enabledEl ? enabledEl.checked : true,
+          badge: this._adminSelectedNoticeBadge || '📢 공지사항',
+          title: titleEl ? titleEl.value.trim() : '',
+          body: bodyEl ? bodyEl.value.trim() : '',
+          maintTime: maintInput ? maintInput.value.trim() : '',
+          bumpVersion: bumpEl ? bumpEl.checked : false
+        };
+        if (payload.enabled && (!payload.title || !payload.body)) {
+          this.showAlertDialog('공지 제목과 내용을 모두 입력해 주세요.');
+          return;
+        }
+        try {
+          const res = await fetch('/api/admin/login-notice', {
+            method: 'POST',
+            headers: this.getAdminHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.success && data.notice) {
+            this.loginNotice = data.notice;
+            this.syncAdminLoginNoticeEditor(data.notice);
+            this.showToast(
+              data.notice.enabled
+                ? '📢 로그인 전 공지사항이 저장되어 즉시 반영되었습니다!'
+                : '🔕 로그인 전 공지 팝업이 비활성화되었습니다.',
+              'success'
+            );
+          } else {
+            this.showAlertDialog((data && data.error) || '공지 저장에 실패했습니다.');
+          }
+        } catch (e) {
+          this.showAlertDialog('공지 저장 중 오류: ' + e.message);
         }
       });
     }

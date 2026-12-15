@@ -132,6 +132,12 @@ class NetworkManager {
       }
     });
 
+    this.socket.on('login_notice_updated', (notice) => {
+      if (window.MainApp && typeof window.MainApp.onLoginNoticeUpdated === 'function') {
+        window.MainApp.onLoginNoticeUpdated(notice);
+      }
+    });
+
     this.socket.on('campus_weather_update', (data) => {
       if (window.CampusWeather && typeof window.CampusWeather.applyServerState === 'function') {
         const shouldAnnounce = Boolean(this._hasReceivedWeather);

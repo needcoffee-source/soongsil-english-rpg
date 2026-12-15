@@ -592,6 +592,7 @@ const PROGRESS_FILE = path.join(DATA_DIR, 'students_progress.json');
 const DELETED_FILE = path.join(DATA_DIR, 'deleted_students.json');
 const PLANT_FILE = path.join(DATA_DIR, 'plant_progress.json');
 const SERVER_STATE_FILE = path.join(DATA_DIR, 'server_state.json');
+const LOGIN_NOTICE_FILE = path.join(DATA_DIR, 'login_notice.json');
 const ROSTER_FILE = path.join(DATA_DIR, 'student_roster.json');
 const SHEETS_CONFIG_FILE = path.join(DATA_DIR, 'google_sheets_config.json');
 const DAILY_CHAMPIONS_FILE = path.join(DATA_DIR, 'daily_chat_champions.json');
@@ -954,6 +955,60 @@ if (fs.existsSync(SERVER_STATE_FILE)) {
     if (sData.updatedBy) serverGateState.updatedBy = sData.updatedBy;
   } catch (e) {
     console.error('[Server State Load Error]', e);
+  }
+}
+
+// 📢 Pre-Login Notice State (Persistent · Teacher Editable)
+const ALLOWED_LOGIN_NOTICE_BADGES = ['📢 공지사항', '🎉 이벤트', '🔧 점검 안내'];
+let loginNoticeState = {
+  enabled: true,
+  badge: '📢 공지사항',
+  title: '🏫 숭실중학교 영어 RPG에 오신 것을 환영합니다!',
+  body: '안녕하세요, 숭실중학교 학생 여러분! 😊\n\n• 숭실 캠퍼스 곳곳을 탐험하며 1학년 영어 교과 어휘·문장·듣기를 재미있게 복습해 보세요.\n• 학번(5자리), 이름, 학교 이메일(@senedu.kr), 4자리 개인 PIN으로 로그인하면 학습 기록이 자동 저장됩니다.\n• 오늘도 즐겁고 알찬 영어 모험을 시작해 볼까요?',
+  maintTime: '16:00 ~ 16:30',
+  version: 1,
+  updatedAt: Date.now(),
+  updatedBy: '교사'
+};
+
+if (fs.existsSync(LOGIN_NOTICE_FILE)) {
+  try {
+    const nData = JSON.parse(fs.readFileSync(LOGIN_NOTICE_FILE, 'utf8'));
+    if (nData && typeof nData === 'object') {
+      if (typeof nData.enabled === 'boolean') loginNoticeState.enabled = nData.enabled;
+      if (ALLOWED_LOGIN_NOTICE_BADGES.includes(nData.badge)) loginNoticeState.badge = nData.badge;
+      if (typeof nData.title === 'string' && nData.title.trim()) loginNoticeState.title = nData.title.trim().slice(0, 120);
+      if (typeof nData.body === 'string' && nData.body.trim()) loginNoticeState.body = nData.body.trim().slice(0, 2000);
+      if (typeof nData.maintTime === 'string' && nData.maintTime.trim()) loginNoticeState.maintTime = nData.maintTime.trim().slice(0, 80);
+      if (Number.isFinite(Number(nData.version)) && Number(nData.version) >= 1) {
+        loginNoticeState.version = Math.floor(Number(nData.version));
+      }
+      if (nData.updatedAt) loginNoticeState.updatedAt = nData.updatedAt;
+      if (typeof nData.updatedBy === 'string' && nData.updatedBy) loginNoticeState.updatedBy = nData.updatedBy;
+    }
+  } catch (e) {
+    console.error('[Login Notice Load Error]', e);
+  }
+}
+
+function getPublicLoginNoticePayload() {
+  return {
+    enabled: !!loginNoticeState.enabled,
+    badge: ALLOWED_LOGIN_NOTICE_BADGES.includes(loginNoticeState.badge) ? loginNoticeState.badge : '📢 공지사항',
+    title: loginNoticeState.title || '',
+    body: loginNoticeState.body || '',
+    maintTime: loginNoticeState.maintTime || '16:00 ~ 16:30',
+    version: Math.max(1, Math.floor(Number(loginNoticeState.version) || 1)),
+    updatedAt: loginNoticeState.updatedAt || Date.now(),
+    updatedBy: loginNoticeState.updatedBy || '교사'
+  };
+}
+
+function saveLoginNoticeState() {
+  try {
+    writeJsonAtomicSync(LOGIN_NOTICE_FILE, loginNoticeState);
+  } catch (e) {
+    console.error('[Login Notice Save Error]', e);
   }
 }
 
@@ -1958,6 +2013,39 @@ app.post('/api/admin/restore-progress', requireTeacherHttp, (req, res) => {
 
 app.get('/api/server-status', (req, res) => {
   res.json(getPublicServerGatePayload());
+});
+
+app.get('/api/login-notice', (req, res) => {
+  res.json({ success: true, notice: getPublicLoginNoticePayload() });
+});
+
+app.post('/api/admin/login-notice', requireTeacherHttp, (req, res) => {
+  const body = parseJsonBody(req.body);
+  if (typeof body.enabled === 'boolean') {
+    loginNoticeState.enabled = body.enabled;
+  }
+  if (typeof body.badge === 'string' && ALLOWED_LOGIN_NOTICE_BADGES.includes(body.badge.trim())) {
+    loginNoticeState.badge = body.badge.trim();
+  }
+  if (typeof body.title === 'string') {
+    loginNoticeState.title = body.title.trim().slice(0, 120);
+  }
+  if (typeof body.body === 'string') {
+    loginNoticeState.body = body.body.trim().slice(0, 2000);
+  }
+  if (typeof body.maintTime === 'string') {
+    loginNoticeState.maintTime = body.maintTime.trim().slice(0, 80);
+  }
+  if (body.bumpVersion === true) {
+    loginNoticeState.version = Math.max(1, Math.floor(Number(loginNoticeState.version) || 1)) + 1;
+  }
+  loginNoticeState.updatedAt = Date.now();
+  loginNoticeState.updatedBy = '교사';
+  saveLoginNoticeState();
+
+  const payload = getPublicLoginNoticePayload();
+  io.emit('login_notice_updated', payload);
+  return res.json({ success: true, notice: payload });
 });
 
 app.get('/api/weather', (req, res) => {
