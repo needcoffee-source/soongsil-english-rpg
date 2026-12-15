@@ -7012,6 +7012,13 @@ class MainApp {
       penalty = Math.max(1, Math.round(penalty * 0.9));
     }
     this.playerData.hp = Math.max(0, this.playerData.hp - penalty);
+    if (this.playerData.hp <= 0) {
+      this.playerData.hp = 0;
+      this.playerData.isFallen = true;
+      if (this.engine && this.engine.player) {
+        this.engine.player.isFallen = true;
+      }
+    }
     this.updateHpBar();
 
     const equipHp = document.getElementById('equip-total-hp');
@@ -7019,26 +7026,11 @@ class MainApp {
       equipHp.innerText = `${this.playerData.hp} / ${this.playerData.maxHp}`;
     }
 
-    // 자연 회복 시 매 3초마다 서버를 폭격하지 않도록 로컬 스냅샷만 갱신하고,
-    // 체력이 가득 찬 시점에만 기존 변경 감지(dirty-check)로 조용히 동기화합니다.
-    try {
-      const sid = this.playerData.studentId;
-      if (sid && sid !== '교사') {
-        const snapshot = { ...(JSON.parse(localStorage.getItem('soongsil_save_' + sid) || '{}')), hp: this.playerData.hp, maxHp: this.playerData.maxHp, updatedAt: Date.now() };
-        localStorage.setItem('soongsil_save_' + sid, JSON.stringify(snapshot));
-      }
-    } catch (_) {}
-    if (this.playerData.hp >= this.playerData.maxHp) {
-      this.saveProgress(false);
-    }
+    // 퀴즈 오답 피격 시 재접속 만피 꼼수 방지를 위해 로컬 및 서버에 즉시 동기화
+    this.saveProgress(true);
 
     // 체력이 0이 되어 탈진한 경우 안전하게 복도로 귀환
     if (this.playerData.hp <= 0) {
-      this.playerData.hp = 0;
-      this.playerData.isFallen = true;
-      this.engine.player.isFallen = true;
-      this.updateHpBar();
-
       if (this.quizManager && this.quizManager.modal) {
         this.quizManager.closeQuiz();
       }
@@ -7755,6 +7747,7 @@ class MainApp {
 
   startBossTimerLoop() {
     if (this.bossTimerInterval) clearInterval(this.bossTimerInterval);
+    this.updateBossRaidTimerOnly();
     this.bossTimerInterval = setInterval(() => {
       if (this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
         this.updateBossRaidTimerOnly();
@@ -7834,7 +7827,8 @@ class MainApp {
           rewardGold: 100,
           rewardExp: 200,
           isWeakened: useWeaknessScroll,
-          expiresAt: Date.now() + 180 * 1000
+          durationSec: 60,
+          expiresAt: Date.now() + 60 * 1000
         };
 
         this.bossState.currentHp = finalHp;
@@ -7900,7 +7894,22 @@ class MainApp {
         return;
       }
 
-      startLeatherGolemRaidWithScroll(false);
+      const warnText = "가죽 골렘의 외피가 매우 단단해 [📜 골렘 연화 비책] 없이는 60초 안에 쓰러뜨리기 어렵습니다.\n\n💡 나무 장비 3종(검·투구·갑옷)을 모두 착용한 뒤, 복도의 한강우 선생님께 말을 걸어 비책을 받아보세요!\n\n비책 없이 그대로 도전하시겠습니까?";
+      if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+        window.RPGDialog.confirm(
+          '⚠️ 가죽 골렘 경고',
+          warnText,
+          '⚠️',
+          () => startLeatherGolemRaidWithScroll(false),
+          null,
+          '⚔️ 그냥 도전',
+          '🔙 준비하고 오기'
+        );
+        return;
+      }
+      if (confirm(warnText)) {
+        startLeatherGolemRaidWithScroll(false);
+      }
       return;
     }
 
@@ -8024,16 +8033,20 @@ class MainApp {
       const sec = totalSec % 60;
       timerText.innerText = `⏱️ 남은 시간: ${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
       if (timerBar) {
-        if (totalSec <= 30) {
+        const urgentThreshold = (raidCfg.durationSec && raidCfg.durationSec <= 60) ? 15 : 30;
+        if (totalSec <= urgentThreshold) {
           timerBar.classList.add('urgent');
         } else {
           timerBar.classList.remove('urgent');
         }
       }
       if (raidCfg.mode === 'solo' && remainingMs <= 0 && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+        const limitLabel = (raidCfg.durationSec && raidCfg.durationSec < 120)
+          ? `${raidCfg.durationSec}초`
+          : `${Math.round((raidCfg.durationSec || 180) / 60)}분`;
         this.closeBossRaidModal({ resetMechanics: true });
         if (window.AudioManager) window.AudioManager.playHit();
-        this.showGameDialog('솔로 레이드 시간 초과', '3분 제한 시간이 초과되어 보스전에서 물러났습니다!', '⏳');
+        this.showGameDialog('솔로 레이드 시간 초과', `${limitLabel} 제한 시간이 초과되어 보스전에서 물러났습니다!`, '⏳');
       }
     } else {
       timerText.innerText = '⏱️ 남은 시간: 03:00';

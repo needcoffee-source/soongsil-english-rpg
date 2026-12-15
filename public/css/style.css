@@ -4820,13 +4820,7 @@ button.modal-seg-tab:hover {
   pointer-events: none;
 }
 
-@media (hover: none) and (pointer: coarse) {
-  .kbd-hint,
-  .btn-sound-toggle[data-kbd]::after,
-  #interaction-prompt .key-badge {
-    display: none;
-  }
-}
+/* 태블릿·터치스크린(디벗·키보드 커버 등)에서도 단축키 배지를 항상 표시 */
 
 .roadmap-tab-row {
   display: flex;
