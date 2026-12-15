@@ -5633,11 +5633,28 @@ class MainApp {
       studentEmailInput.addEventListener('keydown', handleLoginEnter);
     }
     const studentPinInput = document.getElementById('input-student-pin');
+    const studentPinToggleBtn = document.getElementById('btn-toggle-student-pin');
+    const setStudentPinVisible = (visible) => {
+      if (!studentPinInput) return;
+      studentPinInput.type = visible ? 'text' : 'password';
+      if (studentPinToggleBtn) {
+        studentPinToggleBtn.innerText = visible ? '🙈 숨김' : '👁️ 보기';
+        studentPinToggleBtn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        studentPinToggleBtn.classList.toggle('is-visible', !!visible);
+      }
+    };
     if (studentPinInput) {
       studentPinInput.addEventListener('input', () => {
         studentPinInput.value = studentPinInput.value.replace(/\D/g, '').slice(0, 4);
       });
       studentPinInput.addEventListener('keydown', handleLoginEnter);
+    }
+    if (studentPinToggleBtn && studentPinInput) {
+      studentPinToggleBtn.addEventListener('click', () => {
+        const nextVisible = studentPinInput.type === 'password';
+        setStudentPinVisible(nextVisible);
+        studentPinInput.focus();
+      });
     }
 
     // 캐릭터 커스터마이징 (머리색 3종, 옷 색상 3종 & 실시간 미리보기)
@@ -5831,6 +5848,10 @@ class MainApp {
         const grade = parseInt(document.querySelector('input[name="server-grade"]:checked').value) || 1;
 
         if (!isTeacher) {
+          if (startBtn) {
+            startBtn.disabled = true;
+            startBtn.innerText = '🔐 로그인 확인 중...';
+          }
           try {
             const gateRes = await fetch('/api/server-status', { method: 'GET', cache: 'no-store' });
             if (gateRes.ok) {
@@ -6076,6 +6097,11 @@ class MainApp {
         } catch (e) {}
 
         // 학생 세이브 데이터 복구 (서버 & 로컬 이중 동기화)
+        if (startBtn) {
+          startBtn.disabled = true;
+          startBtn.innerText = '🎒 학습 기록 불러오는 중...';
+        }
+        setStudentPinVisible(false);
         const saved = await this.getBestProgress(studentId);
         if (saved) {
           name = saved.name || name;

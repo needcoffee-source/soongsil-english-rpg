@@ -804,6 +804,10 @@ body, html {
 .btn-primary:active {
   background: #1d4ed8;
 }
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
 
 .btn-secondary {
   background: #4b5563;
@@ -891,6 +895,54 @@ body, html {
   white-space: nowrap;
   flex-shrink: 0;
   user-select: none;
+}
+.pin-input-wrap {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  background: #27272a;
+  border: 1px solid #52525b;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+.pin-input-wrap:focus-within {
+  border-color: #38bdf8;
+}
+.input-group .pin-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+}
+.pin-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  background: #18181b;
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: none;
+  border-left: 1px solid #3f3f46;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.pin-toggle-btn:hover {
+  background: #27272a;
+  color: #f8fafc;
+}
+.pin-toggle-btn.is-visible {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
 }
 
 .server-options {

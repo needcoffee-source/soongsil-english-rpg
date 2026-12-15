@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=351">
+  <link rel="manifest" href="/manifest.json?v=352">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=351">
+  <link rel="stylesheet" href="css/style.css?v=352">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -347,7 +347,10 @@
         </div>
         <div class="input-group" id="group-student-pin">
           <label for="input-student-pin">4자리 개인 PIN</label>
-          <input type="password" id="input-student-pin" placeholder="숫자 4자리 (최초 접속 시 설정)" maxlength="4" inputmode="numeric" autocomplete="off">
+          <div class="pin-input-wrap">
+            <input type="password" id="input-student-pin" placeholder="숫자 4자리 (최초 접속 시 설정)" maxlength="4" inputmode="numeric" autocomplete="off">
+            <button type="button" id="btn-toggle-student-pin" class="pin-toggle-btn" aria-label="PIN 표시/숨기기" aria-pressed="false" title="입력한 PIN 보기/숨기기">👁️ 보기</button>
+          </div>
           <div id="student-pin-mode-badge" style="font-size:11px; line-height:1.3; color:#94a3b8;"></div>
         </div>
         <div class="input-group">
@@ -3080,25 +3083,25 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=351"></script>
-  <script src="js/dialog.js?v=351"></script>
+  <script src="js/audio.js?v=352"></script>
+  <script src="js/dialog.js?v=352"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=351"></script>
-  <script src="js/engine.js?v=351"></script>
-  <script src="js/hilltop_renderer.js?v=351"></script>
-  <script src="js/quiz.js?v=351"></script>
-  <script src="js/crafting.js?v=351"></script>
-  <script src="js/network.js?v=351"></script>
-  <script src="js/acid_rain.js?v=351"></script>
-  <script src="js/brawl_ball.js?v=351"></script>
-  <script src="js/uphill_rush.js?v=351"></script>
-  <script src="js/codex_data.js?v=351"></script>
-  <script src="js/quests_data.js?v=351"></script>
-  <script src="js/campus_map.js?v=351"></script>
-  <script src="js/weather.js?v=351"></script>
-  <script src="js/battle_mechanics.js?v=351"></script>
-  <script src="js/main.js?v=351"></script>
+  <script src="js/world.js?v=352"></script>
+  <script src="js/engine.js?v=352"></script>
+  <script src="js/hilltop_renderer.js?v=352"></script>
+  <script src="js/quiz.js?v=352"></script>
+  <script src="js/crafting.js?v=352"></script>
+  <script src="js/network.js?v=352"></script>
+  <script src="js/acid_rain.js?v=352"></script>
+  <script src="js/brawl_ball.js?v=352"></script>
+  <script src="js/uphill_rush.js?v=352"></script>
+  <script src="js/codex_data.js?v=352"></script>
+  <script src="js/quests_data.js?v=352"></script>
+  <script src="js/campus_map.js?v=352"></script>
+  <script src="js/weather.js?v=352"></script>
+  <script src="js/battle_mechanics.js?v=352"></script>
+  <script src="js/main.js?v=352"></script>
 
 </body>
 </html>
