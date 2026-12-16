@@ -1820,7 +1820,7 @@ class MainApp {
         if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
           window.RPGDialog.show(
             '👗 1-6반 스타일리스트',
-            '어서 와! Lv.15 이상 모험가만 입장할 수 있는 [✨ 숭실 골드 코스튬 부티크]야!\n\n골드로 모자·안경과 스페셜 의상을 영구 소장하고, 전신 거울에서 자유롭게 갈아입을 수 있어! (전투 장비 스탯은 그대로 유지돼 ✨)',
+            '어서 와! Lv.15 이상 모험가만 입장할 수 있는 [✨ 1학년 6반 · 코스튬 상점]이야!\n\n골드로 모자·안경과 스페셜 의상을 영구 소장하고, 전신 거울에서 자유롭게 갈아입을 수 있어! (전투 장비 스탯은 그대로 유지돼 ✨)',
             '👗',
             () => this.openCostumeBoutiqueModal('head')
           );
@@ -12159,7 +12159,7 @@ class MainApp {
         { id: 'hat_headset',  cat: 'head', name: '🎧 게이밍 헤드셋', price: 1150, desc: '네온 블루 포인트 헤드셋' },
         { id: 'hat_grad',     cat: 'head', name: '🎓 숭실 학사모',   price: 1450, desc: '황금 술 달린 우등생 학사모' },
         { id: 'hat_fedora',   cat: 'head', name: '🤠 탐험가 중절모', price: 1750, desc: '모험가 감성 브라운 페도라' },
-        { id: 'hat_crown',    cat: 'head', name: '👑 황금 미니 왕관', price: 2400, desc: '부티크 최고급 반짝 왕관' }
+        { id: 'hat_crown',    cat: 'head', name: '👑 황금 미니 왕관', price: 2400, desc: '코스튬 상점 최고급 반짝 왕관' }
       ],
       outfit: [
         { id: 'out_soccer',   cat: 'outfit', name: '⚽ 숭실 축구부 저지', price: 900, desc: '화이트·블루 학교 축구 유니폼' },

@@ -141,7 +141,7 @@ const WORLD_DATA = {
         { id: "room_703", name: "1학년 3반", doorX: 30, doorY: 5, targetX: 15, targetY: 14 },
         { id: "room_704", name: "1학년 4반", doorX: 37, doorY: 5, targetX: 15, targetY: 14, locked: false },
         { id: "room_705", name: "1학년 5반", doorX: 43, doorY: 5, targetX: 15, targetY: 14, locked: false },
-        { id: "room_706", name: "1학년 6반", doorX: 49, doorY: 5, targetX: 15, targetY: 14, locked: true, requiredLevel: 15, lockMessage: "🔒 Lv.15 달성 시 [✨ 1학년 6반 · 골드 코스튬 부티크]가 개방됩니다!\n(골드로 모자·안경·스페셜 의상을 영구 소장할 수 있어요)" }
+        { id: "room_706", name: "1학년 6반", doorX: 49, doorY: 5, targetX: 15, targetY: 14, locked: true, requiredLevel: 15, lockMessage: "🔒 Lv.15 달성 시 [✨ 1학년 6반 · 코스튬 상점]이 개방됩니다!\n(골드로 모자·안경·스페셜 의상을 영구 소장할 수 있어요)" }
       ],
       elevator: { x: 56, y: 3 },
       interactive: [
@@ -1110,15 +1110,15 @@ const WORLD_DATA = {
     ]
   },
 
-  // 1학년 6반: Lv.15 개방 숭실 골드 코스튬 부티크
+  // 1학년 6반: Lv.15 개방 숭실 골드 코스튬 상점
   classroom_706: {
-    name: "1학년 6반 · 골드 코스튬 부티크",
+    name: "1학년 6반 · 코스튬 상점",
     exitDoor: { x: 15, y: 17 },
     blackboard: null,
     teacherDesk: null,
     desks: [],
     interactive: [
-      { id: "boutique_mirror_706", type: "costume_boutique", defaultCategory: "head", x: 15, y: 5, name: "🪞 전신 거울 (코스튬 부티크)", prompt: "코스튬 입어보기 & 구매하기 ✨" },
+      { id: "boutique_mirror_706", type: "costume_boutique", defaultCategory: "head", x: 15, y: 5, name: "🪞 전신 거울 (코스튬 상점)", prompt: "코스튬 입어보기 & 구매하기 ✨" },
       { id: "boutique_case_head", type: "costume_boutique", defaultCategory: "head", x: 7, y: 10, name: "👒 모자·안경 쇼케이스", prompt: "모자·안경 구경하기" },
       { id: "boutique_case_outfit", type: "costume_boutique", defaultCategory: "outfit", x: 23, y: 10, name: "🧥 스페셜 의상 쇼케이스", prompt: "스페셜 의상 구경하기" }
     ],
@@ -1129,7 +1129,7 @@ const WORLD_DATA = {
         x: 10,
         y: 5,
         avatar: "stylist",
-        dialogue: "어서 와! Lv.15 이상 모험가만 입장할 수 있는 [✨ 1학년 6반 · 골드 코스튬 부티크]야!"
+        dialogue: "어서 와! Lv.15 이상 모험가만 입장할 수 있는 [✨ 1학년 6반 · 코스튬 상점]이야!"
       }
     ]
   },

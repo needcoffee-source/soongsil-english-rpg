@@ -3713,7 +3713,7 @@ const SERVER_STORE_BUY_ITEMS = {
   'item_teleport_scroll': { id: 'item_teleport_scroll', name: '순간이동 주문서', icon: '📜', price: 300, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' } }
 };
 
-// ✨ Lv.15 개방 1학년 6반 골드 코스튬 부티크 공식 카탈로그 (순수 외형 · 50G/100G 단위)
+// ✨ Lv.15 개방 1학년 6반 골드 코스튬 상점 공식 카탈로그 (순수 외형 · 50G/100G 단위)
 const COSTUME_MIN_LEVEL = 15;
 const SERVER_COSTUME_CATALOG = {
   // 모자 · 안경 (6종)
@@ -3722,7 +3722,7 @@ const SERVER_COSTUME_CATALOG = {
   hat_headset:  { id: 'hat_headset',  cat: 'head', name: '🎧 게이밍 헤드셋', price: 1150, desc: '네온 블루 포인트 헤드셋' },
   hat_grad:     { id: 'hat_grad',     cat: 'head', name: '🎓 숭실 학사모',   price: 1450, desc: '황금 술 달린 우등생 학사모' },
   hat_fedora:   { id: 'hat_fedora',   cat: 'head', name: '🤠 탐험가 중절모', price: 1750, desc: '모험가 감성 브라운 페도라' },
-  hat_crown:    { id: 'hat_crown',    cat: 'head', name: '👑 황금 미니 왕관', price: 2400, desc: '부티크 최고급 반짝 왕관' },
+  hat_crown:    { id: 'hat_crown',    cat: 'head', name: '👑 황금 미니 왕관', price: 2400, desc: '코스튬 상점 최고급 반짝 왕관' },
   // 스페셜 의상 (6종)
   out_soccer:   { id: 'out_soccer',   cat: 'outfit', name: '⚽ 숭실 축구부 저지', price: 900, desc: '화이트·블루 학교 축구 유니폼' },
   out_varsity:  { id: 'out_varsity',  cat: 'outfit', name: '🧥 숭실 과잠',       price: 1300, desc: '네이비·골드 캠퍼스 야구점퍼' },

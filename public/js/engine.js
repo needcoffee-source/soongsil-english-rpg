@@ -3393,7 +3393,7 @@ class GameEngine {
     const doorLocked = this.isRoomLockedForPlayer(r);
     let doorTitle = doorLocked
       ? (r.requiredLevel ? `✨ ${r.name} (Lv.${r.requiredLevel} 🔒)` : `🚪 ${r.name} 🔒`)
-      : (r.id === 'room_706' ? `✨ ${r.name} 부티크` : `🚪 ${r.name}`);
+      : (r.id === 'room_706' ? `✨ ${r.name}` : `🚪 ${r.name}`);
     let isLowHp = false;
     if (r.id === 'room_702' && !this.player.isTeacher && this.player.hp !== undefined && this.player.maxHp) {
       if ((this.player.hp / this.player.maxHp) < 0.7) {
@@ -7193,8 +7193,9 @@ class GameEngine {
     const isWeeRoom = (this.player.room === 'room_wee');
     const isCafeteria = (this.player.room === 'room_cafeteria');
     const isGymRoom = (this.player.room === 'room_gym');
+    const isCostumeRoom = (this.player.room === 'room_706');
     const centerTileX = isStaffOffice ? 45 : (isCareerRoom ? 30 : ((isHealthRoom || isWeeRoom) ? 10 : 15));
-    if (!isStaffOffice && !isHistoryRoom && !isSecretHistory && !isCafeteria && !isGymRoom) {
+    if (!isStaffOffice && !isHistoryRoom && !isSecretHistory && !isCafeteria && !isGymRoom && !isCostumeRoom) {
       this.drawHighResBlackboard(cr, centerTileX);
       this.drawHighResWallClock(centerTileX * 32, 16);
     }
@@ -7252,7 +7253,7 @@ class GameEngine {
       // === 1학년 5반: 졍경슉 선생님의 신비한 연금과학 연구실 ===
       this.renderAlchemyLabClassroom(cr);
     } else if (this.player.room === 'room_706') {
-      // === 1학년 6반: Lv.15 개방 숭실 골드 코스튬 부티크 ===
+      // === 1학년 6반: Lv.15 개방 숭실 골드 코스튬 상점 ===
       this.renderCostumeBoutiqueClassroom(cr);
     } else if (this.player.room === 'room_career') {
       // === 5층 대형 진로실: 진로 방탈출 6대 단서 & 직업 패시브 아카데미 ===
@@ -15810,7 +15811,7 @@ class GameEngine {
     const alt = (tx + ty) % 2 === 0;
     this.ctx.fillStyle = alt ? '#1e1b4b' : '#262259';
     this.ctx.fillRect(px, py, 32, 32);
-    this.ctx.strokeStyle = 'rgba(250, 204, 21, 0.08)';
+    this.ctx.strokeStyle = 'rgba(192, 132, 252, 0.09)';
     this.ctx.lineWidth = 1;
     this.ctx.strokeRect(px + 0.5, py + 0.5, 31, 31);
   }
@@ -15818,83 +15819,188 @@ class GameEngine {
   renderCostumeBoutiqueClassroom(cr) {
     const ctx = this.ctx;
     const now = Date.now();
+    const T = 32;
+    const cx = 15 * T + 16;
 
-    // 1. Back Wall Boutique Signboard (✨ 숭실 골드 코스튬 부티크 ✨)
-    const signX = 9 * 32;
-    const signY = 1 * 32 + 10;
-    const signW = 12 * 32;
-    const signH = 44;
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(signX, signY, signW, signH);
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(signX, signY, signW, signH);
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+    // 0. Royal Violet Wainscoting Back Wall & Gold Molding (covers standard wall tiles y: 0..3)
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 3 * T);
+    wallGrad.addColorStop(0, '#1a103c');
+    wallGrad.addColorStop(1, '#2e1a66');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(T, 0, 28 * T, 3 * T);
+    for (let wx = 1; wx < 29; wx += 2) {
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.2)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(wx * T + 4, 14, 2 * T - 8, 3 * T - 24);
+    }
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(T, 3 * T - 5, 28 * T, 2);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(T, 3 * T - 3, 28 * T, 3);
+
+    // Ornate Gold & Lavender Floor Perimeter Inlay
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1.5 * T, 3.6 * T, 27 * T, 13.6 * T);
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.22)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(signX + 4, signY + 4, signW - 8, signH - 8);
+    ctx.strokeRect(1.7 * T, 3.8 * T, 26.6 * T, 13.2 * T);
+
+    // 1. Back Wall Neon-Gold Signboard (✨ 1학년 6반 · 코스튬 상점 ✨)
+    const signX = 9.5 * T;
+    const signY = 18;
+    const signW = 12 * T;
+    const signH = 42;
+    ctx.fillStyle = '#140c2e';
+    ctx.beginPath();
+    ctx.roundRect(signX, signY, signW, signH, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(signX + 4, signY + 4, signW - 8, signH - 8, 7);
+    ctx.stroke();
     ctx.font = '900 16px "Pretendard", "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#fef08a';
-    ctx.fillText('✨ SOONGSIL GOLD BOUTIQUE · 1-6반 ✨', signX + signW / 2, signY + signH / 2);
+    ctx.fillText('✨ 1학년 6반 · 코스튬 상점 ✨', cx, signY + signH / 2 + 1);
 
-    // 2. Central Crimson Red Carpet Runway (x: 13..17, y: 6..16)
-    const rx = 13 * 32 + 8;
-    const ry = 6 * 32;
-    const rw = 4 * 32 - 16;
-    const rh = 11 * 32;
-    ctx.fillStyle = '#7f1d1d';
+    // 2. Royal Purple Velvet Runway (x: 13.5..17.5, y: 6.2..16.8) + Gold Stanchion Ropes
+    const rx = 13.5 * T;
+    const ry = 6.2 * T;
+    const rw = 4 * T;
+    const rh = 10.6 * T;
+    const runGrad = ctx.createLinearGradient(rx, ry, rx + rw, ry);
+    runGrad.addColorStop(0, '#4c1d95');
+    runGrad.addColorStop(0.5, '#6d28d9');
+    runGrad.addColorStop(1, '#4c1d95');
+    ctx.fillStyle = runGrad;
     ctx.fillRect(rx, ry, rw, rh);
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(rx + 6, ry + 4, rw - 12, rh - 8);
     ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(rx + 3, ry + 2, rw - 6, rh - 4);
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(rx + 4, ry + 2, rw - 8, rh - 4);
 
-    // Runway Spotlight Glows
-    [7.5, 11, 14.5].forEach((gy) => {
-      const sp = ctx.createRadialGradient(15 * 32 + 16, gy * 32, 6, 15 * 32 + 16, gy * 32, 46);
-      sp.addColorStop(0, 'rgba(254, 240, 138, 0.16)');
-      sp.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    // Pulsing Ceiling Spotlights along Runway
+    [8, 11.5, 15].forEach((gy, idx) => {
+      const pulse = 0.14 + Math.sin(now / 520 + idx * 1.4) * 0.05;
+      const sp = ctx.createRadialGradient(cx, gy * T, 4, cx, gy * T, 52);
+      sp.addColorStop(0, `rgba(243, 232, 255, ${(pulse + 0.08).toFixed(3)})`);
+      sp.addColorStop(0.55, `rgba(192, 132, 252, ${pulse.toFixed(3)})`);
+      sp.addColorStop(1, 'rgba(192, 132, 252, 0)');
       ctx.fillStyle = sp;
       ctx.beginPath();
-      ctx.arc(15 * 32 + 16, gy * 32, 46, 0, Math.PI * 2);
+      ctx.arc(cx, gy * T, 52, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // 3. Gold-Framed Full-Length Dressing Mirror (x: 15, y: 5)
-    const mx = 14 * 32 + 8;
-    const my = 3 * 32 + 10;
-    const mw = 80;
-    const mh = 76;
+    // Gold Stanchions & Draped Velvet Ropes flanking Runway
+    [rx - 14, rx + rw + 14].forEach((px) => {
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 3;
+      for (let py = 7.5 * T; py < 15.5 * T; py += 2.6 * T) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.quadraticCurveTo(px + (px < cx ? -4 : 4), py + 1.3 * T, px, py + 2.6 * T);
+        ctx.stroke();
+      }
+      for (let py = 7.5 * T; py <= 15.5 * T; py += 2.6 * T) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(px, py + 8, 6, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(px - 2, py - 10, 4, 18);
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(px, py - 11, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 3. Elevated Circular Marble VIP Dressing Podium in front of Mirror
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(mx + 4, my + mh - 2, mw, 10);
+    ctx.beginPath();
+    ctx.ellipse(cx, 6.2 * T + 5, 84, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3b0764';
+    ctx.beginPath();
+    ctx.ellipse(cx, 6.1 * T, 82, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = '#4c1d95';
+    ctx.beginPath();
+    ctx.ellipse(cx, 6.0 * T, 72, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(233, 213, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 4. Grand Arched Hollywood-Bulb Full-Length Dressing Mirror (x: 15, y: 5)
+    const mw = 86;
+    const mh = 84;
+    const mx = cx - mw / 2;
+    const my = 2.85 * T;
     ctx.fillStyle = '#ca8a04';
-    ctx.fillRect(mx, my, mw, mh);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(mx + 2, my + 2, mw - 4, mh - 4);
+    ctx.beginPath();
+    ctx.arc(cx, my + 24, mw / 2, Math.PI, 0);
+    ctx.lineTo(mx + mw, my + mh);
+    ctx.lineTo(mx, my + mh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
     const mGrad = ctx.createLinearGradient(mx + 8, my + 8, mx + mw - 8, my + mh - 8);
-    mGrad.addColorStop(0, '#bae6fd');
-    mGrad.addColorStop(0.5, '#e0f2fe');
+    mGrad.addColorStop(0, '#c4b5fd');
+    mGrad.addColorStop(0.45, '#f5f3ff');
     mGrad.addColorStop(1, '#7dd3fc');
     ctx.fillStyle = mGrad;
-    ctx.fillRect(mx + 7, my + 7, mw - 14, mh - 14);
-    const shimmer = ((now / 18) % (mw + 40)) - 20;
+    ctx.beginPath();
+    ctx.arc(cx, my + 26, mw / 2 - 8, Math.PI, 0);
+    ctx.lineTo(mx + mw - 8, my + mh - 7);
+    ctx.lineTo(mx + 8, my + mh - 7);
+    ctx.closePath();
+    ctx.fill();
+
+    const shimmer = ((now / 16) % (mw + 50)) - 25;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(mx + 7, my + 7, mw - 14, mh - 14);
+    ctx.arc(cx, my + 26, mw / 2 - 8, Math.PI, 0);
+    ctx.lineTo(mx + mw - 8, my + mh - 7);
+    ctx.lineTo(mx + 8, my + mh - 7);
+    ctx.closePath();
     ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
     ctx.beginPath();
-    ctx.moveTo(mx + shimmer, my + 7);
-    ctx.lineTo(mx + shimmer + 14, my + 7);
-    ctx.lineTo(mx + shimmer - 8, my + mh - 7);
-    ctx.lineTo(mx + shimmer - 22, my + mh - 7);
+    ctx.moveTo(mx + shimmer, my);
+    ctx.lineTo(mx + shimmer + 16, my);
+    ctx.lineTo(mx + shimmer - 12, my + mh);
+    ctx.lineTo(mx + shimmer - 28, my + mh);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-    this.drawSharpLabel(15 * 32 + 16, my - 10, '🪞 전신 거울 · 부티크', {
-      bgColor: 'rgba(15, 23, 42, 0.94)',
+
+    const bulbPts = [
+      [mx + 4, my + 30], [mx + 4, my + 50], [mx + 4, my + 70],
+      [mx + mw - 4, my + 30], [mx + mw - 4, my + 50], [mx + mw - 4, my + 70],
+      [cx - 25, my + 8], [cx, my + 1], [cx + 25, my + 8]
+    ];
+    bulbPts.forEach(([bx, by], i) => {
+      const bGlow = 0.72 + Math.sin(now / 300 + i) * 0.25;
+      ctx.fillStyle = `rgba(254, 240, 138, ${bGlow.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    this.drawSharpLabel(cx, my - 10, '🪞 전신 거울 · 코스튬 착용', {
+      bgColor: 'rgba(15, 10, 36, 0.94)',
       borderColor: '#facc15',
       textColor: '#fef08a',
       fontSize: 12,
@@ -15902,31 +16008,219 @@ class GameEngine {
       height: 21
     });
 
-    // 4. Showcase Pedestals (Left: Headwear, Right: Outfits)
-    const drawShowcase = (tx, ty, title, icon, accent) => {
-      const sx = tx * 32 - 22;
-      const sy = ty * 32 - 18;
+    // Flanking Golden Floor Lamps on Stage
+    [11.8 * T, 19.2 * T].forEach((lx) => {
+      const ly = 4.2 * T;
+      const glow = ctx.createRadialGradient(lx, ly - 10, 4, lx, ly - 10, 42);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.34)');
+      glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx, ly - 10, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(lx - 2, ly - 12, 4, 28);
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly + 16, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(lx - 10, ly - 6);
+      ctx.lineTo(lx - 6, ly - 20);
+      ctx.lineTo(lx + 6, ly - 20);
+      ctx.lineTo(lx + 10, ly - 6);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // 5. Upper-Left: Designer Clothing Rack (행거)
+    const rackX = 3.2 * T;
+    const rackY = 3.2 * T;
+    const rackW = 5.4 * T;
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(rackX + 4, rackY + 38, rackW - 8, 8);
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(rackX, rackY + 40);
+    ctx.lineTo(rackX, rackY + 6);
+    ctx.lineTo(rackX + rackW, rackY + 6);
+    ctx.lineTo(rackX + rackW, rackY + 40);
+    ctx.stroke();
+    ['#2563eb', '#9333ea', '#ef4444', '#f8fafc', '#10b981', '#1e293b'].forEach((col, i) => {
+      const hx = rackX + 18 + i * 26;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(hx - 1, rackY + 6, 2, 6);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.roundRect(hx - 9, rackY + 12, 18, 22, 3);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // 6. Mid-Left: Velvet Curtain Fitting Room Booth (피팅룸)
+    const fx = 1.8 * T;
+    const fy = 6.2 * T;
+    const fw = 2.6 * T;
+    const fh = 2.3 * T;
+    ctx.fillStyle = '#1e1042';
+    ctx.fillRect(fx, fy, fw, fh);
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(fx, fy, fw, fh);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#7e22ce' : '#9333ea';
+      ctx.fillRect(fx + 2 + i * 7, fy + 2, 7, fh - 4);
+      ctx.fillRect(fx + fw - 9 - i * 7, fy + 2, 7, fh - 4);
+    }
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(fx - 2, fy - 2, fw + 4, 4);
+    this.drawSharpLabel(fx + fw / 2, fy - 12, '✨ 피팅룸', {
+      bgColor: 'rgba(15, 10, 36, 0.90)',
+      borderColor: '#c084fc',
+      textColor: '#e9d5ff',
+      fontSize: 10.5,
+      paddingX: 8,
+      height: 18
+    });
+
+    // 7. Upper-Right: 3 Mini Costume Mannequins
+    [
+      { x: 22.0 * T, body: '#1d4ed8', trim: '#facc15', hat: '#facc15' },
+      { x: 24.4 * T, body: '#7c3aed', trim: '#f8fafc', hat: '#1e293b' },
+      { x: 26.8 * T, body: '#dc2626', trim: '#fef08a', hat: '#f8fafc' }
+    ].forEach((m) => {
+      const my0 = 3.8 * T;
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath();
-      ctx.ellipse(tx * 32 + 16, ty * 32 + 34, 34, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(m.x, my0 + 26, 13, 5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(sx, sy + 24, 76, 26);
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(m.x - 2, my0 + 12, 4, 14);
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.ellipse(m.x, my0 + 25, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = m.body;
+      ctx.beginPath();
+      ctx.roundRect(m.x - 10, my0 - 6, 20, 20, 4);
+      ctx.fill();
+      ctx.fillStyle = m.trim;
+      ctx.fillRect(m.x - 2, my0 - 6, 4, 20);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(m.x, my0 - 13, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = m.hat;
+      ctx.fillRect(m.x - 7, my0 - 20, 14, 4);
+    });
+
+    // 8. Mid-Right: Royal Purple Velvet VIP Lounge Sofa & Marble Coffee Table
+    const sx0 = 23.4 * T;
+    const sy0 = 6.4 * T;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(sx0 + 4, sy0 + 4, 122, 40);
+    ctx.fillStyle = '#6b21a8';
+    ctx.beginPath();
+    ctx.roundRect(sx0, sy0, 122, 36, 10);
+    ctx.fill();
+    ctx.fillStyle = '#7e22ce';
+    ctx.beginPath();
+    ctx.roundRect(sx0 + 10, sy0 + 10, 102, 22, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(sx0, sy0, 122, 36, 10);
+    ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(sx0 + 16, sy0 + 13, 12, 12);
+    ctx.fillRect(sx0 + 94, sy0 + 13, 12, 12);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.ellipse(sx0 + 61, sy0 + 54, 28, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 9. Illuminated Crystal-Dome Showcases (Left: Headwear, Right: Outfits)
+    const drawShowcase = (tx, ty, title, accent, kind) => {
+      const scx = tx * T + 16;
+      const scy = ty * T + 8;
+      const sg = ctx.createRadialGradient(scx, scy + 18, 6, scx, scy + 18, 56);
+      sg.addColorStop(0, kind === 'head' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(250, 204, 21, 0.22)');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(scx, scy + 18, 56, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1e1042';
+      ctx.beginPath();
+      ctx.roundRect(scx - 42, scy + 8, 84, 30, 8);
+      ctx.fill();
       ctx.strokeStyle = accent;
       ctx.lineWidth = 2;
-      ctx.strokeRect(sx, sy + 24, 76, 26);
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
-      ctx.fillRect(sx + 6, sy - 10, 64, 36);
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(sx + 6, sy - 10, 64, 36);
+      ctx.stroke();
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(scx - 34, scy + 13, 68, 10);
+
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.14)';
+      ctx.beginPath();
+      ctx.arc(scx, scy - 6, 34, Math.PI, 0);
+      ctx.lineTo(scx + 34, scy + 10);
+      ctx.lineTo(scx - 34, scy + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.52)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
       const bob = Math.sin(now / 360) * 3;
-      ctx.font = '22px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(icon, tx * 32 + 16, sy + 9 + bob);
-      this.drawSharpLabel(tx * 32 + 16, sy - 22, title, {
-        bgColor: 'rgba(15, 23, 42, 0.92)',
+      if (kind === 'head') {
+        // Sharp Graduation Cap + Cool Sunglasses Display
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(scx, scy - 26 + bob);
+        ctx.lineTo(scx + 18, scy - 18 + bob);
+        ctx.lineTo(scx, scy - 10 + bob);
+        ctx.lineTo(scx - 18, scy - 18 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(scx + 13, scy - 18 + bob, 2.5, 11);
+        ctx.beginPath();
+        ctx.arc(scx + 14.2, scy - 7 + bob, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(scx - 13, scy - 2 + bob, 11, 7);
+        ctx.fillRect(scx + 2, scy - 2 + bob, 11, 7);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(scx - 11, scy + bob, 4, 2);
+        ctx.fillRect(scx + 4, scy + bob, 4, 2);
+      } else {
+        // Royal Navy & Gold Coat Outfit Display
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath();
+        ctx.roundRect(scx - 15, scy - 20 + bob, 30, 26, 5);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(scx - 17, scy - 20 + bob, 7, 5);
+        ctx.fillRect(scx + 10, scy - 20 + bob, 7, 5);
+        ctx.fillRect(scx - 3, scy - 18 + bob, 6, 22);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(scx - 15, scy - 20 + bob, 30, 26);
+      }
+      this.drawSharpLabel(scx, scy - 46, title, {
+        bgColor: 'rgba(15, 10, 36, 0.92)',
         borderColor: accent,
         textColor: '#f8fafc',
         fontSize: 11.5,
@@ -15934,24 +16228,33 @@ class GameEngine {
         height: 20
       });
     };
-    drawShowcase(7, 10, '👒 모자·안경 (6종)', '🎓', '#38bdf8');
-    drawShowcase(23, 10, '🧥 스페셜 의상 (6종)', '🧥', '#facc15');
+    drawShowcase(7, 10, '👒 모자·안경 (6종)', '#38bdf8', 'head');
+    drawShowcase(23, 10, '🧥 스페셜 의상 (6종)', '#facc15', 'outfit');
 
-    // 5. Locked Future Zones (Coming Soon Teaser Pedestals in Back Corners)
+    // 10. Frosted-Crystal Teaser Pedestals (Coming Soon: Aura & Mini Pet)
     const drawLockedPedestal = (tx, ty, label) => {
-      const sx = tx * 32 - 14;
-      const sy = ty * 32 - 8;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(sx, sy, 60, 32);
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(sx, sy, 60, 32);
-      ctx.font = '15px sans-serif';
+      const px = tx * T + 16;
+      const py = ty * T + 8;
+      ctx.fillStyle = '#140c2e';
+      ctx.beginPath();
+      ctx.roundRect(px - 32, py + 4, 64, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.beginPath();
+      ctx.arc(px, py + 4, 22, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+      ctx.stroke();
+      ctx.font = '14px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🔒', tx * 32 + 16, sy + 16);
-      this.drawSharpLabel(tx * 32 + 16, sy - 12, label, {
-        bgColor: 'rgba(15, 23, 42, 0.88)',
+      ctx.fillText('🔒', px, py - 4);
+      this.drawSharpLabel(px, py - 28, label, {
+        bgColor: 'rgba(15, 10, 36, 0.88)',
         borderColor: '#64748b',
         textColor: '#cbd5e1',
         fontSize: 10.5,
@@ -15962,23 +16265,43 @@ class GameEngine {
     drawLockedPedestal(5, 14, '🔒 발밑 오라 (예정)');
     drawLockedPedestal(25, 14, '🔒 미니 펫 (예정)');
 
-    // 6. Stylist NPC (x: 10, y: 5)
+    // 11. Ambient Golden-Lavender Sparkle Motes
+    for (let i = 0; i < 14; i++) {
+      const mx0 = ((i * 67 + now * 0.015) % 860) + 50;
+      const my0 = 112 + ((i * 53 + Math.sin(now / 900 + i) * 16) % 390);
+      const alpha = 0.20 + Math.sin(now / 400 + i * 2) * 0.16;
+      ctx.fillStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${alpha.toFixed(2)})` : `rgba(216, 180, 254, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(mx0, my0, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 12. Upgraded Pixel Stylist NPC with Chic Beret (x: 10, y: 5)
     if (Array.isArray(cr.npcs)) {
+      const bob = Math.sin(now / 380) * 1.5;
       for (const npc of cr.npcs) {
-        const npx = npc.x * 32;
-        const npy = npc.y * 32;
-        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        const npx = npc.x * T + 16;
+        const npy = npc.y * T + 16;
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
         ctx.beginPath();
-        ctx.ellipse(npx + 16, npy + 26, 12, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(npx, npy + 14, 12, 5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#7e22ce';
-        ctx.beginPath();
-        ctx.arc(npx + 16, npy + 12, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(npx + 8, npy + 18, 16, 14);
+        ctx.fillRect(npx - 9, npy - 2 + bob, 18, 15);
         ctx.fillStyle = '#facc15';
-        ctx.fillRect(npx + 12, npy + 19, 8, 3);
-        this.drawSharpLabel(npx + 16, npy + 40, `👗 ${npc.name}`, {
+        ctx.fillRect(npx - 2, npy - 1 + bob, 4, 13);
+        ctx.fillStyle = '#fde6c8';
+        ctx.fillRect(npx - 8, npy - 15 + bob, 16, 13);
+        ctx.fillStyle = '#3b0764';
+        ctx.fillRect(npx - 9, npy - 18 + bob, 18, 7);
+        ctx.fillStyle = '#c084fc';
+        ctx.beginPath();
+        ctx.ellipse(npx, npy - 19 + bob, 11, 4, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(npx - 4, npy - 10 + bob, 2.2, 2.2);
+        ctx.fillRect(npx + 2, npy - 10 + bob, 2.2, 2.2);
+        this.drawSharpLabel(npx, npy + 26, `👗 ${npc.name}`, {
           bgColor: 'rgba(88, 28, 135, 0.94)',
           borderColor: '#e879f9',
           textColor: '#fef08a',
