@@ -799,7 +799,7 @@ const WORLD_DATA = {
         atk: 65,
         def: 26,
         counterDmg: 58,
-        goldReward: 55,
+        goldReward: 50,
         expReward: 135,
         respawnSec: 15
       },
@@ -821,7 +821,7 @@ const WORLD_DATA = {
         atk: 65,
         def: 26,
         counterDmg: 58,
-        goldReward: 55,
+        goldReward: 50,
         expReward: 135,
         respawnSec: 15
       },
@@ -843,7 +843,7 @@ const WORLD_DATA = {
         atk: 65,
         def: 26,
         counterDmg: 58,
-        goldReward: 55,
+        goldReward: 50,
         expReward: 135,
         respawnSec: 15
       },
@@ -865,7 +865,7 @@ const WORLD_DATA = {
         atk: 70,
         def: 30,
         counterDmg: 65,
-        goldReward: 65,
+        goldReward: 50,
         expReward: 155,
         respawnSec: 18
       },
@@ -887,7 +887,7 @@ const WORLD_DATA = {
         atk: 80,
         def: 34,
         counterDmg: 75,
-        goldReward: 95,
+        goldReward: 50,
         expReward: 220,
         respawnSec: 25
       }
@@ -1365,7 +1365,7 @@ const WORLD_DATA = {
         atk: 86,
         def: 36,
         counterDmg: 72,
-        goldReward: 110,
+        goldReward: 50,
         expReward: 240,
         respawnSec: 15
       },
@@ -1388,7 +1388,7 @@ const WORLD_DATA = {
         atk: 90,
         def: 38,
         counterDmg: 76,
-        goldReward: 125,
+        goldReward: 50,
         expReward: 265,
         respawnSec: 15
       },
@@ -1411,7 +1411,7 @@ const WORLD_DATA = {
         atk: 94,
         def: 40,
         counterDmg: 82,
-        goldReward: 140,
+        goldReward: 50,
         expReward: 300,
         respawnSec: 18
       },
@@ -1434,7 +1434,7 @@ const WORLD_DATA = {
         atk: 98,
         def: 43,
         counterDmg: 88,
-        goldReward: 165,
+        goldReward: 50,
         expReward: 340,
         respawnSec: 18
       },
@@ -1457,7 +1457,7 @@ const WORLD_DATA = {
         atk: 104,
         def: 46,
         counterDmg: 94,
-        goldReward: 190,
+        goldReward: 50,
         expReward: 390,
         respawnSec: 20
       },
@@ -1480,7 +1480,7 @@ const WORLD_DATA = {
         atk: 112,
         def: 50,
         counterDmg: 102,
-        goldReward: 250,
+        goldReward: 50,
         expReward: 480,
         respawnSec: 25
       }

@@ -129,8 +129,8 @@ const ALL_GAME_ITEMS = {
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
 
   // 8. 100주년 기념관 언덕길 (Lv.15~20) 전리품
-  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료' } },
-  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 120G 획득' } }
+  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료' } },
+  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득' } }
 
 };
 
@@ -186,12 +186,12 @@ const ITEM_SELL_PRICES = {
   'item_stainless_shard': 10,
   'equip_immortal_shoes': 50, // 5티어 불멸의 에어 농구화 매각가
   'equip_victory_medal': 200, // 제작비 1000G -> 20% = 200G
-  'item_golden_laurel': 5, // 체육관 실내 농구장 Lv.15 재료
-  'item_centennial_marble': 35, // 100주년 기념관 언덕 재료 매각가
-  'item_centennial_coin': 120, // 100주년 기념관 언덕 환금 주화 매각가
+  'item_golden_laurel': 10, // 체육관 실내 농구장 Lv.15 재료
+  'item_centennial_marble': 15, // 100주년 기념관 언덕 재료 매각가
+  'item_centennial_coin': 150, // 100주년 기념관 언덕 환금 주화 매각가
 
   // 7. 최상위 엔드 레이드 전리품 & 퀘스트 아이템(매각 불가)
-  'equip_omr_wand': 20,
+  'equip_omr_wand': 100,
   'equip_vintage_armband': 0, // 2004년 유물 장신구 (매각 불가)
   'equip_elevator_pass': 0, // 작동권 매점 판매 불가 (퀘스트 핵심 아이템)
   'item_golem_weakness_scroll': 0,
@@ -10075,15 +10075,18 @@ class MainApp {
     // 2. Drops based on field court
     if (mob.court === 'cafeteria') {
       if (!mob.isStudent) {
-        const essenceCount = Math.floor(Math.random() * 2) + 1; // 1~2개
-        this.addItem('item_nutrition_essence', '정제된 영양의 정수', essenceCount, '🍱', {
-          type: 'material',
-          effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료'
-        });
-        dropsList.push(`🍱 정제된 영양의 정수 x${essenceCount}개`);
+        // 1. 정제된 영양의 정수 (65% 확률, 1~2개)
+        if (Math.random() * 100 < 65) {
+          const essenceCount = Math.floor(Math.random() * 2) + 1; // 1~2개
+          this.addItem('item_nutrition_essence', '정제된 영양의 정수', essenceCount, '🍱', {
+            type: 'material',
+            effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료'
+          });
+          dropsList.push(`🍱 정제된 영양의 정수 x${essenceCount}개`);
+        }
 
-        // 40% chance for stainless shard
-        if (Math.random() * 100 < 40) {
+        // 2. 특수 강화 스텐 조각 (35% 확률)
+        if (Math.random() * 100 < 35) {
           this.addItem('item_stainless_shard', '특수 강화 스텐 조각', 1, '✨', {
             type: 'material',
             effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료'
@@ -10091,8 +10094,8 @@ class MainApp {
           dropsList.push('✨ 특수 강화 스텐 조각 1개 (행운 전리품!)');
         }
 
-        // 15% chance for random potion (빨간 / 주홍 / 맑은 물약)
-        if (Math.random() * 100 < 15) {
+        // 3. 빨간 / 주홍 / 맑은 물약 (20% 확률)
+        if (Math.random() * 100 < 20) {
           const potRoll = Math.floor(Math.random() * 3);
           if (potRoll === 0) {
             this.addItem('item_red_potion', '빨간 물약', 1, '🧪', {
@@ -10145,8 +10148,8 @@ class MainApp {
         }
       }
     } else if (mob.court === 'gym') {
-      // 1. Lv.15 장신구 제작 재료 (일반 45% 1개 / 엘리트 60% 1~2개, 완제품 미드랍)
-      const laurelRate = mob.type === 'elite' ? 60 : 45;
+      // 1. Lv.15 장신구 제작 재료 (일반 35% 1개 / 엘리트 50% 1~2개, 완제품 미드랍)
+      const laurelRate = mob.type === 'elite' ? 50 : 35;
       if (Math.random() * 100 < laurelRate) {
         const laurelCount = mob.type === 'elite' ? (Math.floor(Math.random() * 2) + 1) : 1;
         this.addItem('item_golden_laurel', '황금 월계수 잎', laurelCount, '🏵️', {
@@ -10156,8 +10159,8 @@ class MainApp {
         dropsList.push(`🏵️ 황금 월계수 잎 x${laurelCount}개 (특별 전리품!)`);
       }
 
-      // 2. 초소형 경험치 물약 (50% 확률)
-      if (Math.random() * 100 < 50) {
+      // 2. 초소형 경험치 물약 (25% 확률)
+      if (Math.random() * 100 < 25) {
         this.addItem('item_tiny_exp_potion', '초소형 경험치 물약', 1, '🧪', {
           type: 'consumable',
           slot: 'consumable',
@@ -10167,19 +10170,23 @@ class MainApp {
         dropsList.push('🧪 초소형 경험치 물약 1개 (추가 전리품!)');
       }
 
-      // 3. 맑은 물약 (높은 확률: 일반 45% / 엘리트 65%)
-      if (Math.random() * 100 < (mob.type === 'elite' ? 65 : 45)) {
-        this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', {
-          type: 'consumable',
-          slot: 'consumable',
-          heal: 40,
-          effect: '사용 시 체력 +40 대량 즉시 회복'
-        });
-        dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
+      // 3. 빨간 / 주홍 / 맑은 물약 랜덤 1종 (20% 확률)
+      if (Math.random() * 100 < 20) {
+        const gymPotRoll = Math.floor(Math.random() * 3);
+        if (gymPotRoll === 0) {
+          this.addItem('item_red_potion', '빨간 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
+          dropsList.push('🧪 빨간 물약 1개 (추가 전리품!)');
+        } else if (gymPotRoll === 1) {
+          this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+          dropsList.push('🧪 주홍 물약 1개 (추가 전리품!)');
+        } else {
+          this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력 +40 대량 즉시 회복' });
+          dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
+        }
       }
 
-      // 4. 5티어 신발 완제품 (10~15% 확률: 일반 10% / 엘리트 15%) — 엘릭서는 제작 전용으로 드랍 삭제
-      const shoeDropRate = mob.type === 'elite' ? 15 : 10;
+      // 4. 5티어 신발 완제품 (일반 5% / 엘리트 10%) — 엘릭서는 제작 전용으로 드랍 삭제
+      const shoeDropRate = mob.type === 'elite' ? 10 : 5;
       if (Math.random() * 100 < shoeDropRate) {
         this.addItem('equip_immortal_shoes', '불멸의 에어 농구화', 1, '👟', {
           type: 'equipment',
@@ -10211,39 +10218,55 @@ class MainApp {
       const isElite = mob.type === 'elite';
       const isAdv = mob.type === 'advanced';
 
-      // 1. 백년 대리석 조각 (100%: 일반 1~2 / 상급 1~3 / 정예 2~4)
-      const marbleCount = isElite
-        ? (Math.floor(Math.random() * 3) + 2)
-        : (isAdv ? (Math.floor(Math.random() * 3) + 1) : (Math.floor(Math.random() * 2) + 1));
-      this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', {
-        type: 'material',
-        effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료'
-      });
-      dropsList.push(`🏛️ 백년 대리석 조각 x${marbleCount}개`);
+      // 1. 백년 대리석 조각 (65% 확률: 일반 1~2 / 상급 1~3 / 정예 2~4)
+      if (Math.random() * 100 < 65) {
+        const marbleCount = isElite
+          ? (Math.floor(Math.random() * 3) + 2)
+          : (isAdv ? (Math.floor(Math.random() * 3) + 1) : (Math.floor(Math.random() * 2) + 1));
+        this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', {
+          type: 'material',
+          effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료'
+        });
+        dropsList.push(`🏛️ 백년 대리석 조각 x${marbleCount}개`);
+      }
 
-      // 2. 백년 기념 주화 (일반 5% / 상급 10% / 정예 15% — 120G 환금템)
+      // 2. 백년 기념 주화 (일반 5% / 상급 10% / 정예 15% — 150G 환금템)
       const coinRate = isElite ? 15 : (isAdv ? 10 : 5);
       if (Math.random() * 100 < coinRate) {
         this.addItem('item_centennial_coin', '백년 기념 주화', 1, '💰', {
           type: 'material',
-          effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 120G 획득'
+          effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득'
         });
-        dropsList.push('💰 백년 기념 주화 1개 (희귀 환금 전리품! 120G)');
+        dropsList.push('💰 백년 기념 주화 1개 (희귀 환금 전리품! 150G)');
       }
 
-      // 3. 맑은 물약 (일반 45% / 상급 55% / 정예 65%)
-      const clearPotRate = isElite ? 65 : (isAdv ? 55 : 45);
-      if (Math.random() * 100 < clearPotRate) {
-        this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', {
+      // 3. 빨간 / 주홍 / 맑은 물약 랜덤 1종 (20% 확률)
+      if (Math.random() * 100 < 20) {
+        const memPotRoll = Math.floor(Math.random() * 3);
+        if (memPotRoll === 0) {
+          this.addItem('item_red_potion', '빨간 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
+          dropsList.push('🧪 빨간 물약 1개 (추가 전리품!)');
+        } else if (memPotRoll === 1) {
+          this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+          dropsList.push('🧪 주홍 물약 1개 (추가 전리품!)');
+        } else {
+          this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력 +40 대량 즉시 회복' });
+          dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
+        }
+      }
+
+      // 4. 초소형 경험치 물약 (+50 EXP, 25% 확률)
+      if (Math.random() * 100 < 25) {
+        this.addItem('item_tiny_exp_potion', '초소형 경험치 물약', 1, '🧪', {
           type: 'consumable',
           slot: 'consumable',
-          heal: 40,
-          effect: '사용 시 체력 +40 대량 즉시 회복'
+          expGain: 50,
+          effect: '사용 시 경험치 +50 상승'
         });
-        dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
+        dropsList.push('🧪 초소형 경험치 물약 1개 (추가 전리품!)');
       }
 
-      // 4. 주문서류 랜덤 드랍 (일반 10% / 상급 15% / 정예 20%)
+      // 5. 주문서류 랜덤 드랍 (일반 10% / 상급 15% / 정예 20%)
       const scrollRate = isElite ? 20 : (isAdv ? 15 : 10);
       if (Math.random() * 100 < scrollRate) {
         const scrollPool = [
@@ -10261,12 +10284,15 @@ class MainApp {
         dropsList.push(`📜 ${pick.name} 1개 (희귀 주문서 획득!)`);
       }
     } else if (mob.court === 'history') {
-      const essenceCount = Math.floor(Math.random() * 2) + 1; // 1~2개
-      this.addItem('item_history_essence', '🏛️ 숭실 역사의 정수', essenceCount, '🏛️', {
-        type: 'material',
-        effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료'
-      });
-      dropsList.push(`🏛️ 숭실 역사의 정수 x${essenceCount}개`);
+      // 1. 숭실 역사의 정수 (70% 확률, 1~2개)
+      if (Math.random() * 100 < 70) {
+        const essenceCount = Math.floor(Math.random() * 2) + 1; // 1~2개
+        this.addItem('item_history_essence', '🏛️ 숭실 역사의 정수', essenceCount, '🏛️', {
+          type: 'material',
+          effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료'
+        });
+        dropsList.push(`🏛️ 숭실 역사의 정수 x${essenceCount}개`);
+      }
 
       // 35% chance to drop unyielding stone
       if (Math.random() * 100 < 35) {
@@ -10277,8 +10303,19 @@ class MainApp {
         dropsList.push('💎 꺾이지 않는 사명석 1개 (행운 전리품!)');
       }
 
-      // 15% chance for random potion (빨간 / 주홍 물약)
-      if (Math.random() * 100 < 15) {
+      // 4티어 1897 숭실 헤리티지 부츠 (5% 희귀 신발 드랍!)
+      if (Math.random() * 100 < 5) {
+        this.addItem('equip_heritage_boots', '1897 숭실 헤리티지 부츠', 1, '👟', {
+          type: 'equipment',
+          slot: 'shoes',
+          stats: { atk: 6, def: 6, hp: 15 },
+          effect: '4티어 신발'
+        });
+        dropsList.push('👟 1897 숭실 헤리티지 부츠 (4티어 희귀 신발 획득!)');
+      }
+
+      // 18% chance for random potion (빨간 / 주홍 물약)
+      if (Math.random() * 100 < 18) {
         const potRoll = Math.floor(Math.random() * 2);
         if (potRoll === 0) {
           this.addItem('item_red_potion', '빨간 물약', 1, '🧪', {
@@ -10299,12 +10336,26 @@ class MainApp {
         }
       }
     } else if (mob.court === 'futsal') {
-      const fLeatherCount = Math.floor(Math.random() * ((mob.leatherMax || 3) - (mob.leatherMin || 1) + 1)) + (mob.leatherMin || 1);
-      this.addItem('item_futsal_leather', '탄력있는 풋살공 가죽', fLeatherCount, '⚽', {
-        type: 'material',
-        effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료'
-      });
-      dropsList.push(`⚽ 탄력있는 풋살공 가죽 x${fLeatherCount}개`);
+      // 탄력있는 풋살공 가죽 (75% 확률)
+      if (Math.random() * 100 < 75) {
+        const fLeatherCount = Math.floor(Math.random() * ((mob.leatherMax || 3) - (mob.leatherMin || 1) + 1)) + (mob.leatherMin || 1);
+        this.addItem('item_futsal_leather', '탄력있는 풋살공 가죽', fLeatherCount, '⚽', {
+          type: 'material',
+          effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료'
+        });
+        dropsList.push(`⚽ 탄력있는 풋살공 가죽 x${fLeatherCount}개`);
+      }
+
+      // 빨간 물약 (+10 HP, 15% 확률)
+      if (Math.random() * 100 < 15) {
+        this.addItem('item_red_potion', '빨간 물약', 1, '🧪', {
+          type: 'consumable',
+          slot: 'consumable',
+          heal: 10,
+          effect: '체력 +10 회복'
+        });
+        dropsList.push('🧪 빨간 물약 1개 (추가 전리품!)');
+      }
 
       // Forsythia Petal (20% drop rate for futsal monsters)
       if (Math.random() * 100 < 20) {
@@ -10350,13 +10401,26 @@ class MainApp {
         dropsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
       }
     } else {
-      // Basketball Court Standard Drops
-      const leatherCount = Math.floor(Math.random() * ((mob.leatherMax || 2) - (mob.leatherMin || 1) + 1)) + (mob.leatherMin || 1);
-      this.addItem('item_basketball_leather', '농구공 가죽 조각', leatherCount, '🏀', {
-        type: 'material',
-        effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료'
-      });
-      dropsList.push(`🏀 농구공 가죽 조각 x${leatherCount}개`);
+      // Basketball Court Standard Drops (75% 확률)
+      if (Math.random() * 100 < 75) {
+        const leatherCount = Math.floor(Math.random() * ((mob.leatherMax || 2) - (mob.leatherMin || 1) + 1)) + (mob.leatherMin || 1);
+        this.addItem('item_basketball_leather', '농구공 가죽 조각', leatherCount, '🏀', {
+          type: 'material',
+          effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료'
+        });
+        dropsList.push(`🏀 농구공 가죽 조각 x${leatherCount}개`);
+      }
+
+      // 빨간 물약 (+10 HP, 15% 확률)
+      if (Math.random() * 100 < 15) {
+        this.addItem('item_red_potion', '빨간 물약', 1, '🧪', {
+          type: 'consumable',
+          slot: 'consumable',
+          heal: 10,
+          effect: '체력 +10 회복'
+        });
+        dropsList.push('🧪 빨간 물약 1개 (추가 전리품!)');
+      }
 
       // Forsythia Petal (20% drop rate for basketball monsters)
       if (Math.random() * 100 < 20) {
@@ -10396,7 +10460,7 @@ class MainApp {
         let extraMat = { id: 'item_basketball_leather', name: '농구공 가죽 조각', icon: '🏀', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' };
         if (mob.court === 'cafeteria') extraMat = { id: 'item_nutrition_essence', name: '정제된 영양의 정수', icon: '🍱', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' };
         else if (mob.court === 'gym') extraMat = { id: 'item_golden_laurel', name: '황금 월계수 잎', icon: '🏵️', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' };
-        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🏛️', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료' };
+        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🏛️', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료' };
         else if (mob.court === 'history') extraMat = { id: 'item_history_essence', name: '🏛️ 숭실 역사의 정수', icon: '🏛️', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' };
         else if (mob.court === 'futsal') extraMat = { id: 'item_futsal_leather', name: '탄력있는 풋살공 가죽', icon: '⚽', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' };
         this.addItem(extraMat.id, extraMat.name, 1, extraMat.icon, { type: 'material', effect: extraMat.effect });

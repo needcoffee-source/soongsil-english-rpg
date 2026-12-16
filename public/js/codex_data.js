@@ -515,7 +515,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '4티어 신발',
     tierColor: '#6366f1',
     effect: '공격력 +6, 방어력 +6, 체력 +15',
-    source: '기말고사 파멸신 레이드 토벌 시 획득'
+    source: '숭실역사관 몬스터 (5%) · 기말고사 파멸신 레이드'
   },
   {
     id: 'equip_immortal_shoes',
@@ -619,8 +619,8 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'material',
     tierBadge: 'Lv.15~20 전리품',
     tierColor: '#cbd5e1',
-    effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료',
-    source: '100주년 기념관 언덕길 몬스터 (100% 드랍)'
+    effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료',
+    source: '100주년 기념관 언덕길 몬스터 (65% 드랍)'
   },
   {
     id: 'item_centennial_coin',
@@ -629,7 +629,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'material',
     tierBadge: '희귀 환금템',
     tierColor: '#eab308',
-    effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 120G 획득',
+    effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득',
     source: '100주년 기념관 언덕길 몬스터 (일반 5% / 상급 10% / 정예 15%)'
   }
 ];
