@@ -2974,8 +2974,8 @@ let bossRaidEvent = {
   level: 10,
   mode: 'coop',       // 'coop' (협동 공유 체력) or 'solo' (개인별 레이드)
   unitFilter: 'ALL',  // 'ALL', 'L1', 'L2', 'L3', 'L4'
-  maxHp: 2000,
-  currentHp: 2000,
+  maxHp: 3500,
+  currentHp: 3500,
   atk: 30,
   def: 14,
   rewardGold: 50,

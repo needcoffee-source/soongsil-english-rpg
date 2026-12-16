@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=362">
+  <link rel="manifest" href="/manifest.json?v=363">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=362">
+  <link rel="stylesheet" href="css/style.css?v=363">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -61,6 +61,36 @@
           </div>
           <div class="telescope-hud-actions">
             <button id="btn-telescope-close" type="button" class="telescope-btn telescope-btn-close" title="망원경 닫기 (ESC / SPACE)">✕ 조망 종료</button>
+          </div>
+        </div>
+
+        <!-- 🔭 Sky Shelter West-to-East Auto Panoramic Telescope Overlay -->
+        <div id="modal-sky-panorama" class="modal-overlay hidden" style="z-index: 9400; background: rgba(2, 6, 23, 0.92); backdrop-filter: blur(6px); padding: 14px;">
+          <div style="position: relative; width: min(1160px, 96vw); aspect-ratio: 16 / 9; max-height: 88vh; border-radius: 18px; overflow: hidden; border: 2px solid rgba(245, 158, 11, 0.65); box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.28) inset; background: #020617;">
+            <canvas id="sky-panorama-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div style="position: absolute; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none;">
+              <div style="background: rgba(8, 13, 25, 0.84); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
+                <span>🏯 하늘쉼터 전망 망원경</span>
+                <span style="opacity:0.35;">|</span>
+                <span id="sky-panorama-compass" style="color:#fbbf24; font-family: ui-monospace, monospace;">E 090° · 동쪽 정면</span>
+              </div>
+              <div id="sky-panorama-dir" style="background: rgba(8, 13, 25, 0.84); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;">
+                🎞️ 좌 → 우 자동 감상
+              </div>
+            </div>
+            <div style="position: absolute; bottom: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none;">
+              <div style="background: rgba(8, 13, 25, 0.85); border: 1px solid rgba(148, 163, 184, 0.35); padding: 6px 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 10px; font-size: 11.5px; color: #cbd5e1; font-weight: 700;">
+                <span>북동(좌)</span>
+                <div style="position: relative; width: 96px; height: 5px; background: rgba(148, 163, 184, 0.25); border-radius: 999px; overflow: hidden;">
+                  <div id="sky-panorama-dot" style="position: absolute; top: 0; left: 36px; width: 24px; height: 5px; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #fbbf24);"></div>
+                </div>
+                <span>남동(우)</span>
+              </div>
+              <div style="display: inline-flex; align-items: center; gap: 8px; pointer-events: auto;">
+                <button id="btn-sky-panorama-labels" type="button" class="active" style="background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.55); color: #e0f2fe; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;">🏷️ 랜드마크 ON</button>
+                <button id="btn-sky-panorama-close" type="button" class="btn-modal-close" style="background: rgba(220, 38, 38, 0.90); border: 1px solid rgba(252, 165, 165, 0.6); color: #ffffff; padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;">✕ 조망 종료 (ESC)</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1872,8 +1902,8 @@
               <label style="flex:1; font-size:12px; color:#fca5a5;">보스 프리셋 선택
                 <select id="admin-boss-preset">
                   <option value="golem">🪵 가죽 골렘 (1학년 2반 1:1 솔로 상시 개방 · HP 2000 / ATK 35 / DEF 14)</option>
-                  <option value="dragon">🐲 고대 청동 드래곤 (운동장 천연잔디 축구장 · HP 5000 / ATK 60 / DEF 20)</option>
-                  <option value="demon">😈 중간고사 대마왕 (축구장 서쪽 골대 · 20인 협동 8턴 · HP 7500 / ATK 86 / DEF 28 · 300G / 600 EXP)</option>
+                  <option value="dragon">🐲 고대 청동 드래곤 (운동장 천연잔디 축구장 · HP 3500 / ATK 60 / DEF 20)</option>
+                  <option value="demon">😈 중간고사 대마왕 (축구장 서쪽 골대 · 20인 협동 8턴 · HP 6500 / ATK 86 / DEF 28 · 300G / 600 EXP)</option>
                   <option value="cerberus">🐕 수행평가 3두마수 케르베로스 (축구장 서쪽 골대 · 30인 권장 · HP 8000 / ATK 93 / DEF 28 · 200G / 400 EXP)</option>
                   <option value="final_god">💀 기말고사 파멸신 (축구장 서쪽 골대 · 25~30인 협동 · HP 10000 / ATK 105 / DEF 35 · 400G / 800 EXP)</option>
                   <option value="sloth_titan">🦥 방학 직전 나태신 (축구장 서쪽 골대 · HP 15000 / ATK 120 / DEF 35)</option>
@@ -2024,6 +2054,10 @@
                     <option value="item_golden_laurel">🏵️ 황금 월계수 잎 (Lv.15 장신구 제작 재료)</option>
                     <option value="equip_victory_medal">🏅 승리의 월계관 메달 (Lv.15 장신구 · ATK +20, DEF +5, HP +30)</option>
                     <option value="equip_omr_wand">🖊️ 컴싸 마법봉 (ATK +45, DEF +5, HP +30)</option>
+                  </optgroup>
+                  <optgroup label="🏛️ 100주년 기념관 언덕 (Lv.15~20)">
+                    <option value="item_centennial_marble">🏛️ 백년 대리석 조각 (재료 · 매각 15G)</option>
+                    <option value="item_centennial_coin">💰 백년 기념 주화 (희귀 환금 · 매각 150G)</option>
                   </optgroup>
                 </select>
               </label>
@@ -3221,26 +3255,27 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=362"></script>
-  <script src="js/dialog.js?v=362"></script>
+  <script src="js/audio.js?v=363"></script>
+  <script src="js/dialog.js?v=363"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=362"></script>
-  <script src="js/engine.js?v=362"></script>
-  <script src="js/hilltop_renderer.js?v=362"></script>
-  <script src="js/memorial_renderer.js?v=362"></script>
-  <script src="js/quiz.js?v=362"></script>
-  <script src="js/crafting.js?v=362"></script>
-  <script src="js/network.js?v=362"></script>
-  <script src="js/acid_rain.js?v=362"></script>
-  <script src="js/brawl_ball.js?v=362"></script>
-  <script src="js/uphill_rush.js?v=362"></script>
-  <script src="js/codex_data.js?v=362"></script>
-  <script src="js/quests_data.js?v=362"></script>
-  <script src="js/campus_map.js?v=362"></script>
-  <script src="js/weather.js?v=362"></script>
-  <script src="js/battle_mechanics.js?v=362"></script>
-  <script src="js/main.js?v=362"></script>
+  <script src="js/world.js?v=363"></script>
+  <script src="js/engine.js?v=363"></script>
+  <script src="js/hilltop_renderer.js?v=363"></script>
+  <script src="js/memorial_renderer.js?v=363"></script>
+  <script src="js/sky_panorama.js?v=363"></script>
+  <script src="js/quiz.js?v=363"></script>
+  <script src="js/crafting.js?v=363"></script>
+  <script src="js/network.js?v=363"></script>
+  <script src="js/acid_rain.js?v=363"></script>
+  <script src="js/brawl_ball.js?v=363"></script>
+  <script src="js/uphill_rush.js?v=363"></script>
+  <script src="js/codex_data.js?v=363"></script>
+  <script src="js/quests_data.js?v=363"></script>
+  <script src="js/campus_map.js?v=363"></script>
+  <script src="js/weather.js?v=363"></script>
+  <script src="js/battle_mechanics.js?v=363"></script>
+  <script src="js/main.js?v=363"></script>
 
 </body>
 </html>

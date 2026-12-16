@@ -534,8 +534,8 @@ window.BOSS_CONFIG = {
   level: 10,
   mode: 'coop',
   unitFilter: 'ALL',
-  maxHp: 2000,
-  currentHp: 2000,
+  maxHp: 3500,
+  currentHp: 3500,
   atk: 30,
   def: 14,
   rewardGold: 50,
@@ -1315,6 +1315,20 @@ class MainApp {
     });
 
     window.addEventListener('keydown', (e) => {
+      // 🔭 하늘쉼터 서→동 자동 파노라마 망원경 모드 (ESC / SPACE 로 즉시 종료)
+      if (window.SkyShelterPanorama && typeof window.SkyShelterPanorama.isOpen === 'function' && window.SkyShelterPanorama.isOpen()) {
+        if (e.key === 'Escape' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.closeSkyShelterPanorama();
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          return;
+        }
+      }
+
       // 🔭 망원경 전체 조망 모드 (ESC / SPACE 로 부드럽게 복귀)
       if (this.engine && typeof this.engine.isTelescopeActive === 'function' && this.engine.isTelescopeActive()) {
         if (e.key === 'Escape' || e.key === ' ') {
@@ -1669,7 +1683,9 @@ class MainApp {
 
     // Check for standard close button
     const closeBtn = topModal.querySelector('.btn-modal-close, [id^="btn-close-"], .btn-close, #btn-recycle-quiz-close, #btn-close-rpg-dialog');
-    if (topModal.id === 'modal-revive-offer' && typeof this.declineReviveOffer === 'function') {
+    if (topModal.id === 'modal-sky-panorama' && window.SkyShelterPanorama) {
+      try { window.SkyShelterPanorama.close(); } catch (e) {}
+    } else if (topModal.id === 'modal-revive-offer' && typeof this.declineReviveOffer === 'function') {
       try { this.declineReviveOffer(); } catch (e) {}
     } else if (closeBtn) {
       closeBtn.click();
@@ -2017,6 +2033,31 @@ class MainApp {
           : '시원한 언덕 바람이 부는 하늘쉼터입니다.\n이미 체력이 가득 차 있어 상쾌하게 다음 모험을 이어갈 수 있습니다! ✨',
         '🏯'
       );
+    } else if (target.type === 'memorial_sky_telescope') {
+      this.openSkyShelterPanorama();
+    } else if (target.type === 'memorial_gazebo_warp_npc') {
+      const npcName = target.name || '🧭 쉼터 안내인';
+      const doWarp7F = () => {
+        this.engine.triggerFadeWarp(() => {
+          this.engine.player.floor = 7;
+          const f7 = WORLD_DATA.floors && WORLD_DATA.floors[7];
+          this.engine.warpToRoom('hallway', f7 ? f7.name : '7층 복도', 15 * 32, 10 * 32);
+        });
+        this.showToast('🌀 하늘쉼터에서 7층 복도로 순간이동했습니다!', 'success');
+      };
+      if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+        window.RPGDialog.confirm(
+          npcName,
+          '가파른 100주년 언덕길을 올라오느라 고생 많았어!\n\n지금 바로 🏫 7층 복도로 편하게 순간이동해 줄까?',
+          '🧭',
+          () => doWarp7F(),
+          null,
+          '7층 복도로 이동 🌀',
+          '더 둘러보기'
+        );
+      } else {
+        doWarp7F();
+      }
     } else if (target.type === 'memorial_hall_entrance') {
       this.showGameDialog(
         '🏛️ 숭실 100주년 기념관 정문',
@@ -11269,14 +11310,14 @@ class MainApp {
           expEl.value = 100;
         } else if (val === 'dragon') {
           nameEl.value = '🐲 고대 청동 드래곤';
-          hpEl.value = 5000;
+          hpEl.value = 3500;
           atkEl.value = 60;
           defEl.value = 20;
           goldEl.value = 120;
           expEl.value = 250;
         } else if (val === 'demon') {
           nameEl.value = '😈 중간고사 대마왕';
-          hpEl.value = 7500;
+          hpEl.value = 6500;
           atkEl.value = 86;
           defEl.value = 28;
           goldEl.value = 300;
@@ -12864,6 +12905,65 @@ class MainApp {
     }
   }
 
+  formatRoomKoreanName(room, short = false) {
+    if (!room || room === 'hallway') return '복도';
+    const fullMap = {
+      playground: '숭실 운동장',
+      playground_gym: '체육관 광장 · 언덕 위',
+      playground_memorial: '100주년 기념관 언덕',
+      room_gym: '숭실 체육관 실내',
+      room_cafeteria: '학생 급식실',
+      room_history: '숭실역사관',
+      room_secret_history: '역사관 비밀의 방',
+      room_health: '보건실',
+      room_wee: 'Wee클래스',
+      room_career: '진로상담실',
+      room_staff_office: '교무실',
+      room_701: '1학년 1반',
+      room_702: '1학년 2반',
+      room_703: '1학년 3반',
+      room_704: '1학년 4반',
+      room_705: '1학년 5반',
+      room_706: '1학년 6반',
+      room_501: '2학년 1반',
+      room_502: '2학년 2반',
+      room_503: '2학년 3반',
+      room_505: '3학년 5반',
+      room_506: '3학년 6반',
+      room_204: '2학년 4반',
+      room_205: '2학년 5반',
+      room_206: '2학년 6반'
+    };
+    const shortMap = {
+      playground: '운동장',
+      playground_gym: '체육관 광장',
+      playground_memorial: '100주년 언덕',
+      room_gym: '체육관',
+      room_cafeteria: '급식실',
+      room_history: '역사관',
+      room_secret_history: '비밀 서고',
+      room_health: '보건실',
+      room_wee: 'Wee클래스',
+      room_career: '진로실',
+      room_staff_office: '교무실',
+      room_701: '1-1',
+      room_702: '1-2',
+      room_703: '1-3',
+      room_704: '1-4',
+      room_705: '1-5',
+      room_706: '1-6',
+      room_501: '2-1',
+      room_502: '2-2',
+      room_503: '2-3',
+      room_505: '3-5',
+      room_506: '3-6',
+      room_204: '2-4',
+      room_205: '2-5',
+      room_206: '2-6'
+    };
+    return (short ? shortMap[room] : fullMap[room]) || fullMap[room] || room;
+  }
+
   renderTeacherStudentList(list = []) {
     const container = document.getElementById('admin-student-list');
     const badge = document.getElementById('admin-student-count-badge');
@@ -12876,7 +12976,7 @@ class MainApp {
       list.forEach(std => {
         const opt = document.createElement('option');
         opt.value = std.id;
-        const loc = std.room === 'hallway' ? '복도' : (std.room === 'room_701' ? '1반' : (std.room === 'room_702' ? '2반' : (std.room === 'room_703' ? '3반' : (std.room === 'room_704' ? '4반' : (std.room === 'room_705' ? '5반' : (std.room === 'room_706' ? '6반' : std.room))))));
+        const loc = this.formatRoomKoreanName(std.room, true);
         opt.innerText = `👤 [${std.studentId}] ${std.name} (${loc})`;
         grantTargetSelect.appendChild(opt);
       });
@@ -12905,7 +13005,7 @@ class MainApp {
       row.style.border = '1px solid #27272a';
       row.style.borderRadius = '6px';
 
-      const locName = std.room === 'hallway' ? '1학년 복도' : (std.room === 'room_701' ? '1학년 1반' : (std.room === 'room_702' ? '1학년 2반' : (std.room === 'room_703' ? '1학년 3반' : (std.room === 'room_704' ? '1학년 4반' : (std.room === 'room_705' ? '1학년 5반' : (std.room === 'room_706' ? '1학년 6반' : std.room))))));
+      const locName = this.formatRoomKoreanName(std.room, false);
       const muteStatus = std.isMuted
         ? '<span style="color:#ef4444; font-size:11px; font-weight:bold; margin-left:6px;">[채팅금지중]</span>'
         : '<span style="color:#22c55e; font-size:11px; margin-left:6px;">[정상]</span>';
@@ -16358,6 +16458,29 @@ class MainApp {
     if (hud) hud.classList.add('hidden');
     if (this.engine && typeof this.engine.exitTelescopeMode === 'function') {
       this.engine.exitTelescopeMode(false);
+    }
+  }
+
+  openSkyShelterPanorama() {
+    if (!window.SkyShelterPanorama || typeof window.SkyShelterPanorama.open !== 'function') return;
+    if (this.engine && typeof this.engine.resetInputState === 'function') {
+      this.engine.resetInputState();
+    }
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    window.SkyShelterPanorama.open({
+      onClose: () => {
+        if (this.engine && typeof this.engine.resetInputState === 'function') {
+          this.engine.resetInputState();
+        }
+      }
+    });
+  }
+
+  closeSkyShelterPanorama() {
+    if (window.SkyShelterPanorama && typeof window.SkyShelterPanorama.close === 'function') {
+      window.SkyShelterPanorama.close();
     }
   }
 

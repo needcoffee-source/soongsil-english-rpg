@@ -607,6 +607,83 @@
       height: 23
     });
 
+    // 4B. 🧭 하늘쉼터 7층 복도 순간이동 NPC (이름 추후 확정 가능)
+    const memNpc = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.teleportNpc;
+    if (memNpc) {
+      const nx = memNpc.x * 32;
+      const ny = memNpc.y * 32;
+      const nbob = Math.sin(now / 360) * 1.8;
+      // Soft azure portal aura under NPC feet
+      const pAura = ctx.createRadialGradient(nx, ny + 14, 3, nx, ny + 14, 24);
+      pAura.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
+      pAura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = pAura;
+      ctx.beginPath(); ctx.arc(nx, ny + 14, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath(); ctx.ellipse(nx, ny + 15, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Traveler cloak & scarf
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(nx - 9, ny - 1 + nbob, 18, 15);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(nx - 8, ny - 1 + nbob, 16, 3);
+      // Head, hair & cap
+      ctx.fillStyle = '#fde6c8';
+      ctx.fillRect(nx - 8, ny - 14 + nbob, 16, 13);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(nx - 9, ny - 17 + nbob, 18, 6);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(nx - 10, ny - 18 + nbob, 20, 3);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(nx - 4, ny - 9 + nbob, 2.2, 2.2);
+      ctx.fillRect(nx + 2, ny - 9 + nbob, 2.2, 2.2);
+      engine.drawSharpLabel(nx, ny + 28, `${memNpc.name || '🧭 쉼터 안내인'} (7층 이동)`, {
+        bgColor: 'rgba(12, 74, 110, 0.94)',
+        borderColor: '#38bdf8',
+        textColor: '#e0f2fe',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    // 4C. 🔭 하늘쉼터 전망 망원경 (서쪽 → 동쪽 캠퍼스 자동 전경 감상)
+    const skyScope = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.skyTelescope;
+    if (skyScope) {
+      const tx = skyScope.x * 32;
+      const ty = skyScope.y * 32;
+      // Stone overlook circular base platform
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 8, 22, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 6, 17, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+      ctx.beginPath(); ctx.ellipse(tx + 2, ty + 7, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Pedestal stand
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(tx - 3, ty - 11, 6, 17);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(tx - 5, ty + 3, 10, 4);
+      // Brass telescope barrel pointing EAST (right) with gentle glint
+      ctx.save();
+      ctx.translate(tx, ty - 13);
+      ctx.rotate(-0.10);
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath(); ctx.roundRect(-10, -4.2, 23, 8.4, 3); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-6, -3.2, 15, 2.4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(13, 0, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      engine.drawSharpLabel(tx, ty + 28, '🔭 전경 망원경 (동쪽 뷰)', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#f59e0b',
+        textColor: '#fef08a',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
     // Right-Side 5-Stall Parking Lot next to 하늘쉼터
     drawParkingRow(564, 482, 38, 38, 5, false, [
       { slot: 1, color: '#e2e8f0' }, { slot: 3, color: '#0ea5e9' }
@@ -915,8 +992,9 @@
     ctx.font = '800 12px "Pretendard", "Malgun Gothic", sans-serif';
     const w = ctx.measureText(label).width + 26;
     const h = 26;
+    const hasAftereffect = !engine.player.isTeacher && !!(engine.player.aftereffectUntil && Date.now() < engine.player.aftereffectUntil);
     const x = Math.round((engine.width - w) / 2);
-    const y = 54;
+    const y = hasAftereffect ? 82 : 54;
     ctx.fillStyle = onHill ? 'rgba(124, 45, 18, 0.88)' : 'rgba(15, 23, 42, 0.78)';
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 13);

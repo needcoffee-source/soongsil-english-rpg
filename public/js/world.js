@@ -1329,6 +1329,22 @@ const WORLD_DATA = {
       name: "🏯 하늘쉼터",
       prompt: "하늘쉼터에서 휴식하기 (HP 100% 회복)"
     },
+    teleportNpc: {
+      id: "memorial_gazebo_warp_npc",
+      type: "memorial_gazebo_warp_npc",
+      x: 37.6,
+      y: 36.8,
+      name: "🧭 쉼터 안내인",
+      prompt: "7층 복도로 순간이동하기"
+    },
+    skyTelescope: {
+      id: "memorial_sky_telescope",
+      type: "memorial_sky_telescope",
+      x: 37.6,
+      y: 40.2,
+      name: "🔭 하늘쉼터 전망 망원경",
+      prompt: "동쪽 캠퍼스 전경 자동 감상하기"
+    },
     hallEntrance: {
       id: "memorial_hall_entrance",
       type: "memorial_hall_entrance",
@@ -1499,7 +1515,7 @@ const WORLD_DATA = {
       title: "숭실 운동장 천연잔디 축구장 수호룡",
       prompt: "청동 드래곤 레이드",
       level: 15,
-      maxHp: 5000,
+      maxHp: 3500,
       atk: 60,
       def: 20
     },

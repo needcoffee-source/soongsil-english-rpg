@@ -399,12 +399,36 @@ class GameEngine {
     this.fade.onMidpoint = onMidpoint;
   }
 
+  cancel3DTiltWarp() {
+    if (this.tiltWarp && this.tiltWarp.active) {
+      this.tiltWarp.active = false;
+      this.tiltWarp.streakIntensity = 0;
+      this.tiltWarp.onMidpoint = null;
+    }
+    if (this.fade && !this.fade.active) {
+      this.fade.alpha = 0;
+    }
+    if (this.canvas && this.canvas.style) {
+      this.canvas.style.transform = '';
+    }
+    const wrap = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('canvas-wrapper') : null;
+    if (wrap && wrap.classList) wrap.classList.remove('tilt-warp-active');
+  }
+
   // ========================================================
   // 🎥 3D LOW-ANGLE ROTATE & TILT-UP CAMERA TRANSITION (A안 · 2.0초 · 노 크로스페이드)
   // ========================================================
   trigger3DTiltWarp(direction, onMidpoint, bannerMeta = {}) {
     if (this.fade.active || (this.tiltWarp && this.tiltWarp.active)) return;
     if (window.AudioManager) window.AudioManager.playSelect();
+    // Clear held movement keys immediately so player never bounces back across the portal
+    if (this.keys) {
+      this.keys.up = false;
+      this.keys.down = false;
+      this.keys.left = false;
+      this.keys.right = false;
+    }
+    this._tiltWarpLockUntil = Date.now() + 2400;
     const isEnter = (direction !== 'exit');
     this.tiltWarp = {
       active: true,
@@ -449,9 +473,20 @@ class GameEngine {
     } else {
       if (!tw.swapped) {
         tw.swapped = true;
-        if (typeof tw.onMidpoint === 'function') {
-          tw.onMidpoint();
-          tw.onMidpoint = null;
+        this._insideTiltMidpoint = true;
+        try {
+          if (typeof tw.onMidpoint === 'function') {
+            tw.onMidpoint();
+            tw.onMidpoint = null;
+          }
+        } finally {
+          this._insideTiltMidpoint = false;
+        }
+        if (this.keys) {
+          this.keys.up = false;
+          this.keys.down = false;
+          this.keys.left = false;
+          this.keys.right = false;
         }
         this.teacherDashParticles = [];
         this.shoeDashParticles = [];
@@ -480,6 +515,12 @@ class GameEngine {
       tw.active = false;
       tw.streakIntensity = 0;
       this.fade.alpha = 0;
+      if (this.keys) {
+        this.keys.up = false;
+        this.keys.down = false;
+        this.keys.left = false;
+        this.keys.right = false;
+      }
       if (this.canvas && this.canvas.style) {
         this.canvas.style.transform = '';
       }
@@ -1159,7 +1200,7 @@ class GameEngine {
     } else if (this.player.room === 'playground_gym') {
       const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
       // Stepping on west hilltop portal leading up to 100th Anniversary Memorial Hill (tx <= 2, ty 6..8, Lv.15+)
-      if (tileX <= 2 && tileY >= 6 && tileY <= 8) {
+      if (tileX <= 2 && tileY >= 6 && tileY <= 8 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
         const pLv = Number((window.MainApp && window.MainApp.playerData && window.MainApp.playerData.level) || this.player.level) || 1;
         const isTeacher = !!(this.player.isTeacher || (window.MainApp && window.MainApp.playerData && (window.MainApp.playerData.isTeacher || window.MainApp.playerData.studentId === '교사')));
         if (pLv < 15 && !isTeacher) {
@@ -1187,7 +1228,7 @@ class GameEngine {
       }
     } else if (this.player.room === 'playground_memorial') {
       // Stepping on bottom return road leading back to 숭실고 앞길 · 체육관 언덕
-      if (tileY >= 48 && tileX >= 23 && tileX <= 31) {
+      if (tileY >= 48 && tileX >= 23 && tileX <= 31 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
         this.trigger3DTiltWarp('exit', () => {
           this.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
         });
@@ -1286,6 +1327,12 @@ class GameEngine {
     if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
       this.exitTelescopeMode(true);
     }
+    if (window.SkyShelterPanorama && typeof window.SkyShelterPanorama.isOpen === 'function' && window.SkyShelterPanorama.isOpen()) {
+      window.SkyShelterPanorama.close();
+    }
+    if (!this._insideTiltMidpoint && this.tiltWarp && this.tiltWarp.active) {
+      this.cancel3DTiltWarp();
+    }
     if (roomId && roomId.startsWith('playground') && roomId !== 'playground_gym' && roomId !== 'playground_memorial') {
       roomId = 'playground';
     }
@@ -1349,6 +1396,12 @@ class GameEngine {
   teleportTo(floor, room, customX = null, customY = null) {
     if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
       this.exitTelescopeMode(true);
+    }
+    if (window.SkyShelterPanorama && typeof window.SkyShelterPanorama.isOpen === 'function' && window.SkyShelterPanorama.isOpen()) {
+      window.SkyShelterPanorama.close();
+    }
+    if (!this._insideTiltMidpoint && this.tiltWarp && this.tiltWarp.active) {
+      this.cancel3DTiltWarp();
     }
     this.triggerFadeWarp(() => {
       this.player.floor = parseInt(floor) || 7;
@@ -1637,6 +1690,8 @@ class GameEngine {
           }
         }
         const memSpots = [
+          { obj: memData.skyTelescope, radius: 74 },
+          { obj: memData.teleportNpc, radius: 74 },
           { obj: memData.gazeboRest, radius: 108 },
           { obj: memData.hallEntrance, radius: 96 },
           { obj: memData.skybridge9f, radius: 84 },
@@ -2625,6 +2680,8 @@ class GameEngine {
           }
         }
         const memSpots = [
+          { obj: memData.skyTelescope, radius: 78 },
+          { obj: memData.teleportNpc, radius: 78 },
           { obj: memData.gazeboRest, radius: 112 },
           { obj: memData.hallEntrance, radius: 100 },
           { obj: memData.skybridge9f, radius: 86 },
@@ -5727,7 +5784,7 @@ class GameEngine {
     // Boss Nameplate (청동 & 청록 녹청 하이테크 네임플레이트)
     const isRaidActive = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active);
     const bName = isRaidActive ? (window.BOSS_CONFIG.name || boss.name) : (boss.name || '🐉 숭실 청동 드래곤');
-    const bMaxHp = isRaidActive ? (window.BOSS_CONFIG.maxHp || 5000) : (boss.maxHp || 5000);
+    const bMaxHp = isRaidActive ? (window.BOSS_CONFIG.maxHp || 3500) : (boss.maxHp || 3500);
     const bCurHp = isRaidActive ? (window.BOSS_CONFIG.currentHp ?? bMaxHp) : bMaxHp;
     const labelText = isRaidActive
       ? `🔥 ${bName} (HP ${bCurHp}/${bMaxHp})`
@@ -6065,7 +6122,7 @@ class GameEngine {
     // 9. Boss Nameplate (교사 설정 및 레이드 상태 표시)
     const isRaidActive = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active);
     const bName = isRaidActive ? (window.BOSS_CONFIG.name || boss.name) : (boss.name || '😈 중간고사 대마왕');
-    const bMaxHp = isRaidActive ? (window.BOSS_CONFIG.maxHp || 7500) : (boss.maxHp || 7500);
+    const bMaxHp = isRaidActive ? (window.BOSS_CONFIG.maxHp || 6500) : (boss.maxHp || 6500);
     const bCurHp = isRaidActive ? (window.BOSS_CONFIG.currentHp ?? bMaxHp) : bMaxHp;
     const labelText = isRaidActive
       ? `🔥 ${bName} (HP ${bCurHp}/${bMaxHp})`
@@ -7845,7 +7902,7 @@ class GameEngine {
     this.drawHighResGoalPost(pitchX, midY - 60, true);
 
     // Soccer Field West Label
-    this.drawSharpLabel(pitchX + penW, midY + 54, '⚽ 숭실 천연잔디 축구장', {
+    this.drawSharpLabel(pitchX + penW, midY + 54, '⚽ 천연잔디 축구장', {
       bgColor: 'rgba(21, 128, 61, 0.94)',
       borderColor: '#86efac',
       textColor: '#ffffff',
@@ -7946,7 +8003,7 @@ class GameEngine {
     this.drawHighResBasketballHoop(bCourtX + bCourtW - 28, bMidY, false);
 
     // Basketball Court Center Label
-    this.drawSharpLabel(bMidX, bMidY + 44, '🏀 숭실 야외 농구장', {
+    this.drawSharpLabel(bMidX, bMidY + 44, '🏀 야외 농구장', {
       bgColor: 'rgba(2, 132, 199, 0.94)',
       borderColor: '#7dd3fc',
       textColor: '#ffffff',
@@ -12051,7 +12108,7 @@ class GameEngine {
     this.drawHighResGoalPost(fx, fMidY - 45, true);
     this.drawHighResGoalPost(fx + fw, fMidY - 45, false);
 
-    this.drawSharpLabel(fMidX, fMidY + 44, '⚽ 숭실 인조잔디 풋살장', {
+    this.drawSharpLabel(fMidX, fMidY + 44, '⚽ 인조잔디 풋살장', {
       bgColor: 'rgba(5, 150, 105, 0.94)',
       borderColor: '#6ee7b7',
       textColor: '#ffffff',
@@ -22576,7 +22633,7 @@ class GameEngine {
     drawHoop(17 * 32 + 16, true);
     drawHoop(41 * 32 + 16, false);
 
-    this.drawSharpLabel(midX, 4.4 * 32, '🏀 숭실 실내 농구 코트', {
+    this.drawSharpLabel(midX, 4.4 * 32, '🏀 실내 농구 코트', {
       bgColor: '#1e3a8a',
       borderColor: '#facc15',
       textColor: '#ffffff',

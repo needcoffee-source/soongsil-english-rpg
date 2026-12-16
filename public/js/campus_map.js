@@ -311,14 +311,18 @@
       } else if (toId === 'gym') {
         pts.push([252, pgDoorY], [101, 256], [55, 256], [55, 198], [b.cx, b.cy]);
       } else if (toId === 'hilltop') {
-        pts.push([252, pgDoorY], [101, 256], [10, 256], [10, 42], [b.cx - 80, b.cy]);
+        pts.push([252, pgDoorY], [101, 256], [10, 256], [10, 42], [b.cx, b.cy]);
+      } else if (toId === 'memorial') {
+        pts.push([252, pgDoorY], [101, 256], [10, 256], [10, 42], [166, 42], [b.cx, b.cy]);
       } else {
         pts.push([b.cx, b.cy]);
       }
       waypoints.push({ x: shaftX, y: from.elevY, num: '1' });
       waypoints.push({ x: pgDoorX, y: pgDoorY, num: '2' });
     } else if (!isFromBld && isToBld) {
-      if (fromId === 'hilltop') {
+      if (fromId === 'memorial') {
+        pts.push([166, 42], [10, 42], [10, 256], [101, 256]);
+      } else if (fromId === 'hilltop') {
         pts.push([10, 42], [10, 256], [101, 256]);
       } else if (fromId === 'gym') {
         pts.push([55, 198], [55, 256], [101, 256]);
@@ -327,15 +331,20 @@
       waypoints.push({ x: pgDoorX, y: pgDoorY, num: '1' });
       waypoints.push({ x: shaftX, y: to.elevY, num: '2' });
     } else {
-      if ((fromId === 'hilltop' && toId !== 'hilltop') || (toId === 'hilltop' && fromId !== 'hilltop')) {
-        if (fromId === 'hilltop') {
-          pts.push([10, 42], [10, 256]);
-          if (toId !== 'gym_plaza') pts.push([101, 256]);
-          pts.push([b.cx, b.cy]);
-        } else {
-          if (fromId !== 'gym_plaza') pts.push([101, 256]);
-          pts.push([10, 256], [10, 42], [b.cx - 80, b.cy]);
-        }
+      const isFromUpper = (fromId === 'hilltop' || fromId === 'memorial');
+      const isToUpper = (toId === 'hilltop' || toId === 'memorial');
+      if (isFromUpper && isToUpper) {
+        pts.push([166, 42], [b.cx, b.cy]);
+      } else if (isFromUpper && !isToUpper) {
+        if (fromId === 'memorial') pts.push([166, 42]);
+        pts.push([10, 42], [10, 256]);
+        if (toId !== 'gym_plaza') pts.push([101, 256]);
+        pts.push([b.cx, b.cy]);
+      } else if (!isFromUpper && isToUpper) {
+        if (fromId !== 'gym_plaza') pts.push([101, 256]);
+        pts.push([10, 256], [10, 42]);
+        if (toId === 'memorial') pts.push([166, 42]);
+        pts.push([b.cx, b.cy]);
       } else {
         pts.push([b.cx, b.cy]);
       }
