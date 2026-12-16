@@ -3659,8 +3659,10 @@ const TREASURE_SPAWN_SPOTS = [
   { id: 'lib_west',  floor: 2, room: 'hallway',          x: 6,  y: 13, label: '2층 도서관 서가' },
   { id: 'lib_east',  floor: 2, room: 'hallway',          x: 14, y: 14, label: '2층 도서관 열람석' },
   { id: 'pg_mid',    floor: 1, room: 'playground',       x: 30, y: 38, label: '숭실 야외 운동장' },
+  { id: 'pg_stands', floor: 1, room: 'playground',       x: 16, y: 16, label: '야외 스탠드 관람석' },
   { id: 'pg_bball',  floor: 1, room: 'playground',       x: 72, y: 18, label: '야외 농구장 옆' },
-  { id: 'pg_futsal', floor: 1, room: 'playground',       x: 72, y: 40, label: '야외 풋살장 옆' }
+  { id: 'pg_futsal', floor: 1, room: 'playground',       x: 72, y: 40, label: '야외 풋살장 옆' },
+  { id: 'gym_plaza', floor: 1, room: 'playground_gym',   x: 44, y: 40, label: '체육관 광장' }
 ];
 
 let activeTreasureChest = null;
@@ -3810,15 +3812,101 @@ app.post('/api/treasure/claim', (req, res) => {
   const claimedChest = activeTreasureChest;
   activeTreasureChest.active = false;
 
-  const goldGained = 80;
-  const baseExp = 60;
-  record.gold = Math.min(9999999, (Number(record.gold) || 0) + goldGained);
-  const expGained = applyServerExpAndLevelUp(record, baseExp);
-  record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
-  const wonGem = Math.random() < 0.10;
-  if (wonGem) {
-    addServerInventoryItem(record.inventory, 'item_soongsil_secret_gem', '신비한 마력 조각', 1, '💎');
+  // 기본 확정 보상: 200G + 200 EXP
+  const baseGold = 200;
+  const baseExp = 200;
+
+  // 등급별 선물 원판 서버 권위 추첨 (일반 50% · 고급 30% · 희귀 15% · 전설 5%)
+  const roll = Math.random() * 100;
+  let wheel;
+  if (roll < 5) {
+    // 🌟 전설 (5%): 신비한 마력 조각 1개 + 순간이동 주문서 1장
+    wheel = {
+      sliceIndex: 7,
+      tier: 'legend',
+      tierBadge: '🌟 전설 선물!!',
+      rewardText: '💎 신비한 마력 조각 1개 + 📜 순간이동 주문서 1장!',
+      bonusGold: 0,
+      bonusExp: 0,
+      wonGem: true,
+      items: [
+        { item: 'item_soongsil_secret_gem', name: '신비한 마력 조각', count: 1, icon: '💎' },
+        { item: 'item_teleport_scroll', name: '순간이동 주문서', count: 1, icon: '📜' }
+      ]
+    };
+  } else if (roll < 20) {
+    // ✨ 희귀 (15%): 황금 보따리 (+300G · +200 EXP)
+    wheel = {
+      sliceIndex: 3,
+      tier: 'rare',
+      tierBadge: '✨ 희귀 선물!',
+      rewardText: '💰 황금 보따리! (+300G · +200 EXP)',
+      bonusGold: 300,
+      bonusExp: 200,
+      wonGem: false,
+      items: []
+    };
+  } else if (roll < 50) {
+    // 고급 (30%): 순간이동 주문서 1장 (15%) 또는 보너스 골드 +150G (15%)
+    if (Math.random() < 0.5) {
+      wheel = {
+        sliceIndex: 1,
+        tier: 'uncommon',
+        tierBadge: '고급 선물',
+        rewardText: '📜 순간이동 주문서 1장 획득!',
+        bonusGold: 0,
+        bonusExp: 0,
+        wonGem: false,
+        items: [{ item: 'item_teleport_scroll', name: '순간이동 주문서', count: 1, icon: '📜' }]
+      };
+    } else {
+      wheel = {
+        sliceIndex: 5,
+        tier: 'uncommon',
+        tierBadge: '고급 선물',
+        rewardText: '🪙 보너스 골드 +150G 획득!',
+        bonusGold: 150,
+        bonusExp: 0,
+        wonGem: false,
+        items: []
+      };
+    }
+  } else {
+    // 일반 (50%): 맑은 물약 2개 (25%) 또는 초소형 경험치 물약 2개 (25%)
+    if (Math.random() < 0.5) {
+      wheel = {
+        sliceIndex: Math.random() < 0.5 ? 0 : 4,
+        tier: 'common',
+        tierBadge: '일반 선물',
+        rewardText: '🧪 맑은 물약 2개 획득!',
+        bonusGold: 0,
+        bonusExp: 0,
+        wonGem: false,
+        items: [{ item: 'item_clear_potion', name: '맑은 물약', count: 2, icon: '🧪' }]
+      };
+    } else {
+      wheel = {
+        sliceIndex: Math.random() < 0.5 ? 2 : 6,
+        tier: 'common',
+        tierBadge: '일반 선물',
+        rewardText: '✨ 초소형 경험치 물약 2개 (+100 EXP) 획득!',
+        bonusGold: 0,
+        bonusExp: 0,
+        wonGem: false,
+        items: [{ item: 'item_tiny_exp_potion', name: '초소형 경험치 물약', count: 2, icon: '✨' }]
+      };
+    }
   }
+
+  const goldGained = baseGold + (wheel.bonusGold || 0);
+  const totalBaseExp = baseExp + (wheel.bonusExp || 0);
+  record.gold = Math.min(9999999, (Number(record.gold) || 0) + goldGained);
+  const expGained = applyServerExpAndLevelUp(record, totalBaseExp);
+  record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
+  for (const it of wheel.items) {
+    addServerInventoryItem(record.inventory, it.item, it.name, it.count, it.icon);
+  }
+  const wonGem = !!wheel.wonGem;
   record.updatedAt = Date.now();
 
   saveStudentsProgress(all);
@@ -3833,7 +3921,9 @@ app.post('/api/treasure/claim', (req, res) => {
   }
 
   const winnerName = String(record.name || '학생');
-  const gemNote = wonGem ? ' (💎 신비한 마력 조각 획득!)' : '';
+  const tierNote = (wheel.tier === 'legend' || wheel.tier === 'rare')
+    ? ` (${wheel.tierBadge} ${wheel.rewardText})`
+    : ` (${wheel.tierBadge})`;
   if (io && typeof io.emit === 'function') {
     io.emit('treasure_chest_claimed', {
       chestId: claimedChest.chestId,
@@ -3841,22 +3931,28 @@ app.post('/api/treasure/claim', (req, res) => {
       winnerName,
       winnerStudentId: auth.studentId,
       wonGem,
-      gemName: '신비한 마력 조각'
+      gemName: '신비한 마력 조각',
+      tier: wheel.tier,
+      tierBadge: wheel.tierBadge,
+      rewardText: wheel.rewardText
     });
     io.emit('treasure_chest_update', { active: false, serverNow: Date.now() });
     io.emit('chat_message', {
       system: true,
-      message: `🎉 [비밀 보물상자 발견!] ${winnerName} 학생이 ${claimedChest.hourLabel} 보물상자를 가장 먼저 찾아냈습니다!${gemNote}`
+      message: `🎉 [비밀 보물상자 발견!] ${winnerName} 학생이 ${claimedChest.hourLabel} 보물상자를 가장 먼저 찾아냈습니다!${tierNote}`
     });
   }
 
-  console.log(`[TreasureChest] Claimed by ${winnerName}(${auth.studentId}) at ${claimedChest.label} | wonGem=${wonGem}`);
+  console.log(`[TreasureChest] Claimed by ${winnerName}(${auth.studentId}) at ${claimedChest.label} | tier=${wheel.tier} | gold=${goldGained} | exp=${expGained}`);
   res.json({
     success: true,
+    baseGold,
+    baseExp,
     goldGained,
     expGained,
     wonGem,
     gemName: '신비한 마력 조각',
+    wheel,
     progress: sanitizeStudentProgressForPublic(record)
   });
 });

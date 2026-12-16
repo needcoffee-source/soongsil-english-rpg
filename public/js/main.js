@@ -1685,6 +1685,8 @@ class MainApp {
     const closeBtn = topModal.querySelector('.btn-modal-close, [id^="btn-close-"], .btn-close, #btn-recycle-quiz-close, #btn-close-rpg-dialog');
     if (topModal.id === 'modal-sky-panorama' && window.SkyShelterPanorama) {
       try { window.SkyShelterPanorama.close(); } catch (e) {}
+    } else if (topModal.id === 'modal-treasure-wheel' && window.TreasureGiftWheel) {
+      try { window.TreasureGiftWheel.close(); } catch (e) {}
     } else if (topModal.id === 'modal-revive-offer' && typeof this.declineReviveOffer === 'function') {
       try { this.declineReviveOffer(); } catch (e) {}
     } else if (closeBtn) {
@@ -18339,8 +18341,10 @@ class MainApp {
     if (mySid && info.winnerStudentId && mySid === String(info.winnerStudentId)) {
       return;
     }
-    const gemNote = info.wonGem ? ` (💎 ${info.gemName || '신비한 마력 조각'} 획득!)` : '';
-    this.showToast(`🎉 [${info.winnerName || '학생'}] 님이 비밀 보물상자를 가장 먼저 찾았습니다!${gemNote}`, 'info');
+    const extraNote = (info.tier === 'legend' || info.tier === 'rare')
+      ? ` (${info.tierBadge || ''} ${info.rewardText || ''})`
+      : (info.wonGem ? ` (💎 ${info.gemName || '신비한 마력 조각'} 획득!)` : '');
+    this.showToast(`🎉 [${info.winnerName || '학생'}] 님이 비밀 보물상자를 가장 먼저 찾았습니다!${extraNote}`, 'info');
   }
 
   handleTreasureChestInteraction(chest) {
@@ -18352,11 +18356,15 @@ class MainApp {
     }
 
     if (this.playerData.isTeacher) {
-      this.showGameDialog(
-        '👑 교사 확인',
-        `"비밀 보물상자(${tc.hourLabel || ''})가 정상 배치되어 있습니다!\n교사 계정은 비밀 보물상자를 소모하지 않습니다."`,
-        '🎁'
-      );
+      if (window.TreasureGiftWheel && typeof window.TreasureGiftWheel.open === 'function') {
+        window.TreasureGiftWheel.open({ previewMode: true });
+      } else {
+        this.showGameDialog(
+          '👑 교사 확인',
+          `"비밀 보물상자(${tc.hourLabel || ''})가 정상 배치되어 있습니다!\n교사 계정은 비밀 보물상자를 소모하지 않습니다."`,
+          '🎁'
+        );
+      }
       return;
     }
 
@@ -18416,31 +18424,31 @@ class MainApp {
       this.updatePlayerNameDisplay();
       if (typeof this.updateStatsUI === 'function') this.updateStatsUI();
 
-      if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
-        window.AudioManager.playFanfare();
-      }
       this.onTreasureChestUpdate({ active: false });
 
-      const rewardLine = `🪙 +${data.goldGained || 80}G · 🌟 +${data.expGained || 60} EXP`;
-      const shardIconHtml = (typeof window.renderItemIconHtml === 'function')
-        ? window.renderItemIconHtml('item_soongsil_secret_gem', '💎')
-        : '💎';
-      const gemHtml = data.wonGem
-        ? `<br><span style="color:#0284c7; font-weight:900;">${shardIconHtml} [10% 행운!] ${this.escapeHtml(data.gemName || '신비한 마력 조각')}을 획득했습니다!</span>`
-        : '';
+      // 봉인 해제 퀴즈 창을 닫고 바로 선물 원판 팝업 오픈!
+      const quizModal = document.getElementById('modal-career-clue');
+      if (quizModal) quizModal.classList.add('hidden');
 
-      if (feedEl && feedTextEl) {
-        feedEl.classList.remove('hidden');
-        feedEl.style.borderColor = '#22c55e';
-        feedEl.style.background = '#f0fdf4';
-        feedTextEl.innerHTML = `🎉 <b>비밀 보물상자 발견 완료!</b><br><span style="color:#15803d; font-weight:800;">${rewardLine}</span>${gemHtml}`;
+      const rewardLine = `🪙 +${data.goldGained || 200}G · ✨ +${data.expGained || 200} EXP`;
+      if (window.TreasureGiftWheel && typeof window.TreasureGiftWheel.open === 'function') {
+        window.TreasureGiftWheel.open({
+          serverData: data,
+          onDone: () => {
+            this.showToast(
+              data.wheel && data.wheel.rewardText
+                ? `🎁 보물상자 획득 완료! (${rewardLine} · ${data.wheel.rewardText})`
+                : `🎁 보물상자 보상 획득! (${rewardLine})`,
+              'success'
+            );
+          }
+        });
+      } else {
+        if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+          window.AudioManager.playFanfare();
+        }
+        this.showToast(`🎁 보물상자 보상 획득! (${rewardLine})`, 'success');
       }
-      this.showToast(
-        data.wonGem
-          ? `💎 대박! ${rewardLine} + 신비한 마력 조각 획득!`
-          : `🎁 보물상자 보상 획득! (${rewardLine})`,
-        'success'
-      );
     } catch (err) {
       this.showToast('잠시 연결이 불안정해 보물상자 보상을 받지 못했습니다.', 'error');
     } finally {

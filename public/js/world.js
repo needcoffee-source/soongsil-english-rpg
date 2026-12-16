@@ -149,9 +149,9 @@ const WORLD_DATA = {
       interactive: [
         { id: "board_leaderboard", type: "leaderboard", x: 3, y: 6, name: "랭킹보드", prompt: "랭킹보드 확인" },
         { id: "mirror_hallway", type: "mirror", x: 56, y: 16, name: "🪞 복도 전신 거울", prompt: "외모 단정 체크" },
-        { id: "craft_equip_7", type: "craft", category: "equipment", x: 9, y: 14, name: "장비 제작대", prompt: "장비 제작하기" },
-        { id: "craft_potion_7", type: "craft", category: "potion", x: 21, y: 14, name: "소비품 제작대", prompt: "소비품(포션·주문서) 제작하기" },
-        { id: "craft_accessory_7", type: "craft", category: "accessory", x: 35, y: 14, name: "장신구 세공대", prompt: "장신구 세공하기" },
+        { id: "craft_equip_7", type: "craft", category: "equipment", x: 6, y: 14, name: "장비 제작대", prompt: "장비 제작하기" },
+        { id: "craft_potion_7", type: "craft", category: "potion", x: 12, y: 14, name: "소비품 제작대", prompt: "소비품(포션·주문서) 제작하기" },
+        { id: "craft_accessory_7", type: "craft", category: "accessory", x: 18, y: 14, name: "장신구 세공대", prompt: "장신구 세공하기" },
         { id: "board_club", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인" },
         { id: "plant_hallway_1", type: "plant_zone", subType: "monstera", x: 33, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
         { id: "plant_hallway_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },

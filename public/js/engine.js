@@ -5339,9 +5339,9 @@ class GameEngine {
   // 11-C2. High-Res Hallway Leaderboard Blackboard (실시간 랭킹보드)
   drawHighResLeaderboard(obj) {
     const px = obj.x * 32 - 14;
-    const py = obj.y * 32 - 12;
-    const w = 60;
-    const h = 42;
+    const py = obj.y * 32 - 22;
+    const w = 62;
+    const h = 60;
 
     // Floor shadow
     this.ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -5362,12 +5362,23 @@ class GameEngine {
     // Chalkboard Header: Centered Trophy & 랭킹보드
     this.ctx.save();
     this.ctx.textAlign = 'center';
-    this.ctx.font = '13px sans-serif';
-    this.ctx.fillText('🏆', px + w / 2, py + 17);
+    this.ctx.font = '14px sans-serif';
+    this.ctx.fillText('🏆', px + w / 2, py + 19);
 
     this.ctx.fillStyle = '#fef08a';
-    this.ctx.font = 'bold 8.5px "Noto Sans KR", sans-serif';
-    this.ctx.fillText('랭킹보드', px + w / 2, py + 28);
+    this.ctx.font = 'bold 9px "Noto Sans KR", sans-serif';
+    this.ctx.fillText('랭킹보드', px + w / 2, py + 31);
+
+    // Mini Top-3 chalk rank bars for taller board readability
+    const barColors = ['#fde047', '#cbd5e1', '#fb923c'];
+    const barWidths = [32, 26, 20];
+    for (let i = 0; i < 3; i++) {
+      const by = py + 37 + i * 5.5;
+      this.ctx.fillStyle = barColors[i];
+      this.ctx.fillRect(px + 11, by, 3, 2.8);
+      this.ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+      this.ctx.fillRect(px + 16, by + 0.4, barWidths[i], 2);
+    }
     this.ctx.restore();
 
     // Chalk tray with chalk sticks
@@ -5378,7 +5389,7 @@ class GameEngine {
     this.ctx.fillStyle = '#fde047';
     this.ctx.fillRect(px + 22, py + h - 3, 5, 2);
 
-    this.drawSharpLabel(px + w / 2, py + h + 16, '🏆 랭킹보드', {
+    this.drawSharpLabel(px + w / 2, py + h + 15, '🏆 랭킹보드', {
       bgColor: 'rgba(15, 23, 42, 0.94)',
       borderColor: '#fbbf24',
       textColor: '#ffffff',
