@@ -703,12 +703,17 @@ function hasSubstantialRpgProgress(rec = {}) {
   return false;
 }
 
-function mergeSnapshotIntoExistingRecord(rec, snap) {
+function mergeSnapshotIntoExistingRecord(rec, snap, opts = {}) {
   if (!rec || !snap) return false;
+  const forceFromSheet = !!(opts && opts.forceFromSheet);
   const localTs = Number(rec.updatedAt) || 0;
   const snapTs = Number(snap.updatedAt) || 0;
+  const localLv = Number(rec.level) || 1;
+  const snapLv = Number(snap.level) || 1;
   const shouldRestore =
+    forceFromSheet ||
     (!hasSubstantialRpgProgress(rec) && hasSubstantialRpgProgress(snap)) ||
+    (snapLv > localLv) ||
     (snapTs > 0 && snapTs > localTs);
   if (!shouldRestore) return false;
 
@@ -864,14 +869,50 @@ async function callGoogleAppsScript(payload = {}, timeoutMs = 8000) {
   return parsed;
 }
 
+let startupSheetHydrated = !isGoogleSheetsReady();
+let startupSheetSyncPromise = null;
+
+async function ensureStartupSheetHydrated() {
+  if (!isGoogleSheetsReady() || suppressAutoSheetHydrate) {
+    startupSheetHydrated = true;
+    return true;
+  }
+  if (startupSheetHydrated) return true;
+  if (startupSheetSyncPromise) return startupSheetSyncPromise;
+
+  startupSheetSyncPromise = (async () => {
+    const maxAttempts = 4;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        await syncAllFromGoogleSheet({ quiet: false, timeoutMs: 25000 });
+        startupSheetHydrated = true;
+        return true;
+      } catch (err) {
+        console.warn(`[Google Sheets Startup Sync Attempt ${attempt}/${maxAttempts} Failed]`, err && err.message ? err.message : err);
+        if (attempt < maxAttempts) {
+          await new Promise(r => setTimeout(r, 1500));
+        }
+      }
+    }
+    return false;
+  })().finally(() => {
+    startupSheetSyncPromise = null;
+  });
+
+  return startupSheetSyncPromise;
+}
+
 async function pullSingleStudentFromSheet(studentId) {
-  if (!isGoogleSheetsReady()) return null;
+  if (!isGoogleSheetsReady()) return { ok: true, found: false, row: null };
   try {
-    const res = await callGoogleAppsScript({ action: 'getOne', studentId }, 3500);
-    return (res && res.found && res.row) ? res.row : null;
+    const res = await callGoogleAppsScript({ action: 'getOne', studentId }, 15000);
+    if (res && res.found && res.row) {
+      return { ok: true, found: true, row: res.row };
+    }
+    return { ok: true, found: false, row: null };
   } catch (e) {
     console.warn('[Sheets Pull One Warning]', studentId, e.message);
-    return null;
+    return { ok: false, found: false, row: null, error: e.message };
   }
 }
 
@@ -1466,13 +1507,31 @@ app.post('/api/auth/student-login', async (req, res) => {
     }
   }
 
+  // 🛡️ 서버 기동 직후 구글 시트 전체 동기화가 끝나기 전에는 신규 계정 생성/덮어쓰기 차단
+  if (isGoogleSheetsReady() && !startupSheetHydrated) {
+    const hydrated = await ensureStartupSheetHydrated();
+    if (!hydrated) {
+      return res.status(503).json({
+        success: false,
+        error: '⏳ 서버가 구글 시트에서 학생 기록을 안전하게 불러오는 중입니다.\n5초 후 다시 로그인해 주세요! (데이터 보호를 위해 임시 차단됨)'
+      });
+    }
+  }
+
   let all = getStudentsProgress() || {};
   let existing = hasOwn(all, studentId) ? all[studentId] : undefined;
 
   // 📊 Google Sheets 실시간 PIN · 계정 · 진행상태 동기화
   let sheetRow = null;
   if (isGoogleSheetsReady() && (googleSheetsConfig.syncPinOnLogin || !existing)) {
-    sheetRow = await pullSingleStudentFromSheet(studentId);
+    const pullRes = await pullSingleStudentFromSheet(studentId);
+    if (!existing && !pullRes.ok) {
+      return res.status(503).json({
+        success: false,
+        error: '⏳ 구글 시트 기록 조회가 잠시 지연되고 있습니다.\n기존 데이터 보호를 위해 3초 후 다시 로그인해 주세요!'
+      });
+    }
+    sheetRow = pullRes.row;
     all = getStudentsProgress() || {};
     existing = hasOwn(all, studentId) ? all[studentId] : undefined;
     if (sheetRow) {
@@ -1737,7 +1796,7 @@ app.post('/api/auth/emergency-student', (req, res) => {
   return res.json({ success: true, studentAuthToken });
 });
 
-app.get('/api/load-progress', (req, res) => {
+app.get('/api/load-progress', async (req, res) => {
   const studentId = String(req.query.studentId || '').trim();
   if (!isValidStudentIdKey(studentId)) return res.status(400).json({ error: 'Invalid studentId' });
   const isTeacherHttp = isAuthorizedTeacherHttp(req);
@@ -1747,6 +1806,9 @@ app.get('/api/load-progress', (req, res) => {
     if (!sess || sess.studentId !== studentId) {
       return res.status(401).json({ success: false, error: '🔒 학생 세션 인증이 필요합니다.' });
     }
+  }
+  if (isGoogleSheetsReady() && !startupSheetHydrated) {
+    await ensureStartupSheetHydrated();
   }
   const all = getStudentsProgress();
   const deletedMap = getDeletedStudents();
@@ -1802,6 +1864,19 @@ app.post('/api/save-progress', (req, res) => {
   let nextLevel = Math.max(1, Math.min(99, Math.floor(Number(cleanProgress.level !== undefined ? cleanProgress.level : existingRecord.level) || 1)));
   let nextGold = Math.max(0, Math.min(9999999, Math.floor(Number(cleanProgress.gold !== undefined ? cleanProgress.gold : existingRecord.gold) || 0)));
   let nextExp = Math.max(0, Math.min(99999999, Math.floor(Number(cleanProgress.exp !== undefined ? cleanProgress.exp : existingRecord.exp) || 0)));
+
+  // 🛡️ Anti-Downgrade Guard: 구버전/초기화된 학생 브라우저 탭이 서버의 고레벨 복구 데이터를 Lv.1로 역덮어쓰기 하는 사고 원천 차단
+  if (!isTeacherHttp && !isTeacherRecord && existingRecord && hasSubstantialRpgProgress(existingRecord)) {
+    const prevLv = Math.max(1, Number(existingRecord.level) || 1);
+    if (nextLevel < prevLv) {
+      console.warn(`[Save Guard] Blocked level downgrade for ${sid}: server Lv.${prevLv} vs incoming Lv.${nextLevel}`);
+      return res.status(409).json({
+        success: false,
+        staleClient: true,
+        error: `⚠️ 서버에 복구된 최신 기록(Lv.${prevLv})이 있습니다. 브라우저를 새로고침(F5)해 주세요!`
+      });
+    }
+  }
 
   let sanitizedEquipment = cleanProgress.equipment !== undefined ? cleanProgress.equipment : existingRecord.equipment;
   if (!isTeacherRecord && sanitizedEquipment && typeof sanitizedEquipment === 'object') {
@@ -2401,8 +2476,8 @@ app.post('/api/admin/sheets/push-all', requireTeacherHttp, async (req, res) => {
   }
 });
 
-async function syncAllFromGoogleSheet({ quiet = false } = {}) {
-  const result = await callGoogleAppsScript({ action: 'getAll' }, 8000);
+async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, timeoutMs = 25000 } = {}) {
+  const result = await callGoogleAppsScript({ action: 'getAll' }, timeoutMs);
   const sheetRows = Array.isArray(result.rows) ? result.rows : [];
   const all = getStudentsProgress() || {};
   const now = Date.now();
@@ -2439,9 +2514,10 @@ async function syncAllFromGoogleSheet({ quiet = false } = {}) {
       const rec = { ...all[sid] };
       const localUpdatedAt = Number(rec.updatedAt) || 0;
       const snapUpdatedAt = Number(snap && snap.updatedAt) || 0;
-      const sheetRowIsNewer = (snapUpdatedAt > localUpdatedAt) || !hasSubstantialRpgProgress(rec);
+      const sLvNum = Number(row && row.level) || 1;
+      const sheetRowIsNewer = forceFromSheet || (sLvNum > (Number(rec.level) || 1)) || (snapUpdatedAt > localUpdatedAt) || !hasSubstantialRpgProgress(rec);
       let changed = false;
-      if (mergeSnapshotIntoExistingRecord(rec, snap)) {
+      if (mergeSnapshotIntoExistingRecord(rec, snap, { forceFromSheet })) {
         snapshotRestoredCount++;
         changed = true;
       }
@@ -2539,7 +2615,8 @@ async function syncAllFromGoogleSheet({ quiet = false } = {}) {
 app.post('/api/admin/sheets/sync-from-sheet', requireTeacherHttp, async (req, res) => {
   try {
     suppressAutoSheetHydrate = false;
-    const summary = await syncAllFromGoogleSheet({ quiet: false });
+    const summary = await syncAllFromGoogleSheet({ quiet: false, forceFromSheet: true, timeoutMs: 25000 });
+    startupSheetHydrated = true;
     return res.json({ success: true, ...summary });
   } catch (err) {
     googleSheetsConfig.lastSyncMessage = `가져오기 실패: ${err.message}`;
@@ -2589,10 +2666,14 @@ app.post('/api/admin/delete-students-by-grade', requireTeacherHttp, (req, res) =
 });
 
 app.get('/api/admin/juncheol-notes', requireTeacherHttp, async (req, res) => {
+  if (!suppressAutoSheetHydrate && isGoogleSheetsReady() && !startupSheetHydrated) {
+    try { await ensureStartupSheetHydrated(); } catch (e) {}
+  }
   let all = getStudentsProgress() || {};
   if (!suppressAutoSheetHydrate && Object.keys(all).length === 0 && isGoogleSheetsReady()) {
     try {
-      await syncAllFromGoogleSheet({ quiet: true });
+      await syncAllFromGoogleSheet({ quiet: true, timeoutMs: 25000 });
+      startupSheetHydrated = true;
       all = getStudentsProgress() || {};
     } catch (e) {}
   }
@@ -2610,10 +2691,14 @@ app.get('/api/admin/juncheol-notes', requireTeacherHttp, async (req, res) => {
 });
 
 app.get('/api/admin/all-students-progress', requireTeacherHttp, async (req, res) => {
+  if (!suppressAutoSheetHydrate && isGoogleSheetsReady() && !startupSheetHydrated) {
+    try { await ensureStartupSheetHydrated(); } catch (e) {}
+  }
   let all = getStudentsProgress() || {};
   if (!suppressAutoSheetHydrate && Object.keys(all).length === 0 && isGoogleSheetsReady()) {
     try {
-      await syncAllFromGoogleSheet({ quiet: true });
+      await syncAllFromGoogleSheet({ quiet: true, timeoutMs: 25000 });
+      startupSheetHydrated = true;
       all = getStudentsProgress() || {};
     } catch (e) {}
   }
@@ -6036,7 +6121,7 @@ const onListening = () => {
   refreshDailyChatChampions(false);
   checkTreasureChestSchedule();
   if (isGoogleSheetsReady()) {
-    syncAllFromGoogleSheet({ quiet: true }).catch((err) => {
+    ensureStartupSheetHydrated().catch((err) => {
       console.warn('[Google Sheets Startup Sync Warning]', err && err.message ? err.message : err);
     });
   }
