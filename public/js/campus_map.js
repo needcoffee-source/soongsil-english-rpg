@@ -37,7 +37,25 @@
     f2: 'floor_2',
     bb: 'court_basketball',
     ft: 'court_futsal',
-    soccer: 'field_soccer'
+    soccer: 'field_soccer',
+    gym_plaza: 'gym_plaza',
+    hilltop: 'hilltop',
+    memorial: 'memorial_hill'
+  };
+
+  // 순간이동 주문서 전용 구역별 최소 레벨 제한 (역사관·급식실·체육관 실내는 순간이동 불가)
+  const TELEPORT_MIN_LEVEL = {
+    f7: 1,
+    f6: 1,
+    f5: 1,
+    f3: 1,
+    f2: 1,
+    soccer: 5,
+    bb: 5,
+    ft: 5,
+    gym_plaza: 10,
+    hilltop: 10,
+    memorial: 15
   };
 
   // Every objective in QUEST_DEFINITIONS mapped to its SVG zone + return NPC zone
@@ -261,6 +279,20 @@
     return lv < z.minLv;
   }
 
+  function getTeleportMinLevel(zoneId) {
+    return Object.prototype.hasOwnProperty.call(TELEPORT_MIN_LEVEL, zoneId)
+      ? TELEPORT_MIN_LEVEL[zoneId]
+      : null;
+  }
+
+  function isTeleportLocked(zoneId, app) {
+    const reqLv = getTeleportMinLevel(zoneId);
+    if (reqLv === null) return true;
+    if (app && app.playerData && app.playerData.isTeacher) return false;
+    const lv = (app && app.playerData && Number(app.playerData.level)) || 1;
+    return lv < reqLv;
+  }
+
   function getCenter(z) {
     return { cx: z.x + z.w / 2, cy: z.y + z.h / 2 };
   }
@@ -473,7 +505,7 @@
         const isHere = playerZone === z.id;
         const isTarget = Boolean(questData.targetsByZone[z.id]);
         const isSelected = selectedZone === z.id;
-        const canTeleport = Boolean(TELEPORT_TARGETS[z.id]);
+        const canTeleport = Boolean(TELEPORT_TARGETS[z.id]) && !isTeleportLocked(z.id, app);
         const dimInTeleport = mode === 'teleport' && !canTeleport;
 
         const stroke = isHere
@@ -627,19 +659,24 @@
       const locked = isZoneLocked(sel, app);
       const taskList = questData.targetsByZone[sel.id] || [];
       const teleKey = TELEPORT_TARGETS[sel.id];
+      const teleMinLv = getTeleportMinLevel(sel.id);
+      const teleLocked = Boolean(teleKey) && isTeleportLocked(sel.id, app);
+      const curPlayerLv = (app && app.playerData && Number(app.playerData.level)) || 1;
 
       let footerRightHtml = '';
       if (mode === 'teleport') {
         if (sel.id === playerZone) {
           footerRightHtml = `<span class="campus-teleport-blocked-hint">📍 현재 위치한 구역입니다 (다른 구역을 선택하세요)</span>`;
-        } else if (teleKey) {
+        } else if (!teleKey) {
+          footerRightHtml = `<span class="campus-teleport-blocked-hint">🚫 순간이동 불가 구역 (직접 이동 전용)</span>`;
+        } else if (teleLocked) {
+          footerRightHtml = `<span class="campus-teleport-blocked-hint">🔒 순간이동 불가 · Lv.${teleMinLv} 이상 필요 (현재 Lv.${curPlayerLv})</span>`;
+        } else {
           footerRightHtml = `
             <button type="button" id="btn-campus-teleport-execute" class="btn-campus-teleport-go" data-teleport-target="${teleKey}">
               🌀 ${escapeHtml(sel.shortName)}(으)로 순간이동 (1장 소모)
             </button>
           `;
-        } else {
-          footerRightHtml = `<span class="campus-teleport-blocked-hint">🚶 직접 이동 구역 (운동장 출입구 이용)</span>`;
         }
       } else {
         footerRightHtml = `<span class="campus-route-text">경로: <b>${escapeHtml(sel.route)}</b></span>`;
@@ -686,7 +723,7 @@
           <div class="campus-map-footer-left">
             <span class="campus-zone-info">${escapeHtml(sel.info)}</span>
             ${playerZone === sel.id ? '<span class="campus-badge-here">📍 현재 위치</span>' : ''}
-            ${locked ? `<span class="campus-badge-lock">🔒 Lv.${sel.minLv} 필요</span>` : ''}
+            ${mode === 'teleport' && teleLocked ? `<span class="campus-badge-lock">🔒 순간이동 Lv.${teleMinLv} 필요</span>` : (locked ? `<span class="campus-badge-lock">🔒 Lv.${sel.minLv} 필요</span>` : '')}
             ${taskList.map((t) => `<span class="campus-badge-quest">❗ ${escapeHtml(t)}</span>`).join('')}
           </div>
           <div class="campus-map-footer-right">
@@ -703,7 +740,7 @@
             window.AudioManager.playSelect();
           }
 
-          if (mode === 'teleport' && hasExplicitSelection && selectedZone === clickedZone && clickedZone !== playerZone && TELEPORT_TARGETS[clickedZone] && onTeleport) {
+          if (mode === 'teleport' && hasExplicitSelection && selectedZone === clickedZone && clickedZone !== playerZone && TELEPORT_TARGETS[clickedZone] && !isTeleportLocked(clickedZone, app) && onTeleport) {
             onTeleport(TELEPORT_TARGETS[clickedZone]);
             return;
           }
@@ -730,6 +767,7 @@
   window.CampusMapUI = {
     ZONES,
     TELEPORT_TARGETS,
+    TELEPORT_MIN_LEVEL,
     getPlayerZoneId,
     getActiveQuestTargets,
     render

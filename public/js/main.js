@@ -77,7 +77,7 @@ const ALL_GAME_ITEMS = {
   'item_protection_potion': { name: '수호의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력 +3 증가' } },
   'item_revive_scroll': { name: '부활 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' } },
   'item_return_scroll': { name: '귀환 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' } },
-  'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' } },
+  'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 레벨 조건을 충족한 복도·운동장·체육관 광장·언덕 구역으로 즉시 이동' } },
 
   // 3. 1st Grade Wooden & Leather Equipment
   'equip_wood_sword': { name: '나무검', icon: '🗡️', count: 9999, meta: { type: 'equipment', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' } },
@@ -278,7 +278,7 @@ const STORE_BUY_ITEMS = [
     name: '순간이동 주문서',
     icon: '📜',
     price: 300,
-    desc: '사용 시 각 층 복도 및 운동장으로 즉시 순간이동',
+    desc: '레벨 조건을 충족한 복도·운동장(Lv.5)·체육관 광장/언덕 위(Lv.10)·100주년 언덕(Lv.15)으로 즉시 이동',
     badge: '차원 도약',
     badgeColor: '#c084fc',
     meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' }
@@ -10832,6 +10832,32 @@ class MainApp {
 
     if (this.engine && this.engine.fade && this.engine.fade.active) return;
 
+    // 구역별 순간이동 레벨 제한 검증 (역사관·급식실·체육관 실내는 불가)
+    const TELEPORT_LEVEL_REQUIREMENTS = {
+      floor_7: 1,
+      floor_6: 1,
+      floor_5: 1,
+      floor_3: 1,
+      floor_2: 1,
+      field_soccer: 5,
+      court_basketball: 5,
+      court_futsal: 5,
+      gym_plaza: 10,
+      hilltop: 10,
+      memorial_hill: 15
+    };
+    if (!Object.prototype.hasOwnProperty.call(TELEPORT_LEVEL_REQUIREMENTS, target)) {
+      this.showToast('🚫 이 구역은 순간이동 주문서로 이동할 수 없습니다. (직접 이동 전용)', 'warning');
+      return;
+    }
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const curLv = (this.playerData && Number(this.playerData.level)) || 1;
+    const reqLv = TELEPORT_LEVEL_REQUIREMENTS[target];
+    if (!isTeacher && curLv < reqLv) {
+      this.showToast(`🔒 해당 구역은 Lv.${reqLv} 이상부터 순간이동할 수 있습니다! (현재 Lv.${curLv})`, 'warning');
+      return;
+    }
+
     // 1장 차감
     this.removeItem('item_teleport_scroll', 1);
 
@@ -10898,6 +10924,25 @@ class MainApp {
       this.engine.triggerFadeWarp(() => {
         this.engine.player.floor = 1;
         this.engine.warpToRoom('playground', '숭실 운동장 (축구장)', 31 * 32, 35 * 32);
+      });
+    } else if (target === 'gym_plaza') {
+      targetName = '🚗 체육관 광장';
+      const gymYOff = (window.WORLD_DATA && WORLD_DATA.GYM_PLAZA_Y_OFFSET) || 14;
+      this.engine.triggerFadeWarp(() => {
+        this.engine.player.floor = 1;
+        this.engine.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 50 * 32, (30 + gymYOff) * 32);
+      });
+    } else if (target === 'hilltop') {
+      targetName = '🏔️ 언덕 위';
+      this.engine.triggerFadeWarp(() => {
+        this.engine.player.floor = 1;
+        this.engine.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 58 * 32, 9.2 * 32);
+      });
+    } else if (target === 'memorial_hill') {
+      targetName = '🏛️ 100주년 기념관 언덕';
+      this.engine.triggerFadeWarp(() => {
+        this.engine.player.floor = 1;
+        this.engine.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 27.0 * 32, 45.8 * 32);
       });
     }
 

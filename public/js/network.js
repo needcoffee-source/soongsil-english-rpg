@@ -184,9 +184,12 @@ class NetworkManager {
       });
     });
 
-    this.socket.on('player_joined', (p) => {
+    this.socket.on('player_joined', (p, opts) => {
+      if (!p || !p.id) return;
       this.engine.otherPlayers[p.id] = p;
-      this.addSystemChat(`[입장] ${p.name} 님이 들어왔습니다.`);
+      if (!opts || !opts.silent) {
+        this.addSystemChat(`[입장] ${p.name} 님이 들어왔습니다.`);
+      }
     });
 
     this.socket.on('player_moved', (data) => {
@@ -230,10 +233,12 @@ class NetworkManager {
       }
     });
 
-    this.socket.on('player_left', (socketId) => {
+    this.socket.on('player_left', (socketId, opts) => {
       const p = this.engine.otherPlayers[socketId];
       if (p) {
-        this.addSystemChat(`[퇴장] ${p.name} 님이 나갔습니다.`);
+        if (!opts || !opts.silent) {
+          this.addSystemChat(`[퇴장] ${p.name} 님이 나갔습니다.`);
+        }
         delete this.engine.otherPlayers[socketId];
       }
     });

@@ -4766,7 +4766,7 @@ io.on('connection', (socket) => {
       for (const [oldSid, oldPlayer] of Object.entries(players)) {
         if (oldSid !== socket.id && oldPlayer && !oldPlayer.isTeacher && oldPlayer.studentId === verifiedStudentId) {
           const oldRoom = `server_${oldPlayer.grade}_f${oldPlayer.floor}_${oldPlayer.room}`;
-          io.to(oldRoom).emit('player_left', oldSid);
+          io.to(oldRoom).emit('player_left', oldSid, { silent: true });
           const rebound = rebindMiniGameSocket(oldSid, socket.id);
           if (rebound.inMatch) reboundBrawlMatch = true;
           cleanupMiniGameStateForLeave(oldSid, { keepBrawl: !!(rebound.inQueue || rebound.inMatch) });
@@ -4783,7 +4783,7 @@ io.on('connection', (socket) => {
     // Emit player_left to any stale server_* rooms before leaving them on rejoin
     for (const rName of Array.from(socket.rooms || [])) {
       if (rName !== socket.id && rName.startsWith('server_')) {
-        socket.to(rName).emit('player_left', socket.id);
+        socket.to(rName).emit('player_left', socket.id, { silent: true });
         socket.leave(rName);
       }
     }
@@ -4997,7 +4997,7 @@ io.on('connection', (socket) => {
 
     const oldRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.leave(oldRoom);
-    socket.to(oldRoom).emit('player_left', socket.id);
+    socket.to(oldRoom).emit('player_left', socket.id, { silent: true });
 
     const nextRoom = data.room;
     const rawFloor = Number(data.floor);
@@ -5019,8 +5019,8 @@ io.on('connection', (socket) => {
     const newRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.join(newRoom);
 
-    // Notify others in new room
-    socket.to(newRoom).emit('player_joined', player);
+    // Notify others in new room (silent: no chat spam on floor/elevator/room moves)
+    socket.to(newRoom).emit('player_joined', player, { silent: true });
 
     // Get all others in new room
     const others = Object.values(players).filter(p =>
@@ -5560,7 +5560,7 @@ io.on('connection', (socket) => {
 
     const oldRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
     socket.leave(oldRoom);
-    socket.to(oldRoom).emit('player_left', socket.id);
+    socket.to(oldRoom).emit('player_left', socket.id, { silent: true });
 
     p.isFallen = false;
     p.floor = 7;
@@ -5570,7 +5570,7 @@ io.on('connection', (socket) => {
 
     const newRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
     socket.join(newRoom);
-    socket.to(newRoom).emit('player_joined', p);
+    socket.to(newRoom).emit('player_joined', p, { silent: true });
     io.to(newRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: p.name || '학생' });
 
     // Sync other players in hallway to the respawned player
