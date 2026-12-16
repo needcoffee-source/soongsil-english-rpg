@@ -1197,7 +1197,7 @@
     ctx.fillRect(0, 6.4 * TILE, 1.65 * TILE, 3.0 * TILE);
     this.drawHilltopGraniteBollardBar(2.0 * TILE, 6.95 * TILE, 2.0 * TILE, 8.85 * TILE, 3, '#fb7185');
 
-    // 6. [v15 BOTTOM-LEFT] Enlarged Granite Traffic-Island Triangle + Slightly Separated -45° SW 3층 가는 길
+    // 6. [v15 BOTTOM-LEFT] Enlarged Granite Traffic-Island Triangle + Slightly Separated -45° SW 특별관 3층 가는 길
     ctx.save();
     const swRampGrad = ctx.createLinearGradient(2.42 * TILE, 10.78 * TILE, 0.1 * TILE, 13.1 * TILE);
     swRampGrad.addColorStop(0, '#2e3b4e');
