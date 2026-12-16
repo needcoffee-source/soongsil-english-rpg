@@ -3,7 +3,8 @@
 // =========================================================================
 (function () {
   const ZONES = {
-    hilltop:   { id: 'hilltop',   kind: 'hilltop',  minLv: 10, x: 14,  y: 18,  w: 374, h: 48,  rx: 8,  label: '🏔️ 언덕 위 · 숭실고 · 전망대', shortName: '🏔️ 언덕 위', sub: 'Lv.10 🔭', accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.16)', info: '언덕 위 (숭실고 · 별관 · 전망대 망원경 · LED 안내판)', route: '체육관 광장 서쪽 언덕길 직진' },
+    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15~20 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 구름다리(9층) · 하늘쉼터', route: '언덕 위 서쪽 진입로 직진 (Lv.15 이상)' },
+    hilltop:   { id: 'hilltop',   kind: 'hilltop',  minLv: 10, x: 170, y: 18,  w: 218, h: 48,  rx: 8,  label: '🏔️ 언덕 위 · 숭실고 · 전망대', shortName: '🏔️ 언덕 위', sub: 'Lv.10 🔭', accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.16)', info: '언덕 위 (숭실고 · 별관 · 전망대 망원경 · LED 안내판)', route: '체육관 광장 서쪽 언덕길 직진' },
     gym:       { id: 'gym',       kind: 'building', minLv: 12, x: 14,  y: 86,  w: 82,  h: 108, rx: 8,  label: '체육관 실내', shortName: '🏀 체육관 실내', icon: '🏀', sub: 'Lv.12 🔑', accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.18)', info: '숭실 체육관 실내 (농구장 · 강연 무대)', route: '체육관 광장 → 정문 (열쇠 필요)' },
     gym_plaza: { id: 'gym_plaza', kind: 'plaza',    minLv: 10, x: 14,  y: 202, w: 82,  h: 108, rx: 8,  label: '체육관 광장', shortName: '🚗 체육관 광장', icon: '🚗', sub: 'Lv.10 🏃', accent: '#0284c7', tint: 'rgba(2, 132, 199, 0.16)',  info: '체육관 광장 & 교직원 주차장',          route: '운동장 서남쪽 게이트' },
     soccer:    { id: 'soccer',    kind: 'field',    minLv: 1,  x: 114, y: 94,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',   shortName: '⚽ 축구장',    sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장',                    route: '운동장 서쪽 구역' },
@@ -23,6 +24,7 @@
     { x: 101, y: 256, target: 'gym_plaza', color: '#0284c7' },
     { x: 55,  y: 198, target: 'gym',       color: '#0ea5e9' },
     { x: 32,  y: 68,  target: 'hilltop',   color: '#38bdf8' },
+    { x: 166, y: 42,  target: 'memorial',  color: '#facc15' },
     { x: 394, y: 110, target: 'caf',       color: '#eab308' },
     { x: 394, y: 290, target: 'hist',      color: '#6366f1' }
   ];
@@ -170,6 +172,7 @@
     if (!p) return 'f7';
     const r = p.room || '';
     if (r === 'room_gym') return 'gym';
+    if (r === 'playground_memorial') return 'memorial';
     if (r === 'playground_gym') {
       const ty = (p.y || 0) / 32;
       return ty < 14 ? 'hilltop' : 'gym_plaza';
@@ -346,12 +349,16 @@
     const cx = z.x + z.w / 2;
     const cy = z.y + z.h / 2;
 
+    if (z.id === 'memorial') {
+      return `
+        <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${z.rx}" fill="${z.tint}" stroke="${stroke}" stroke-width="${strokeW}" ${dashAttr} />
+        <line x1="${z.x + 10}" y1="${z.y + z.h - 8}" x2="${z.x + z.w - 10}" y2="${z.y + z.h - 8}" stroke="${z.accent}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" />
+      `;
+    }
+
     if (z.id === 'hilltop') {
       return `
         <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${z.rx}" fill="${z.tint}" stroke="${stroke}" stroke-width="${strokeW}" ${dashAttr} />
-        <rect x="${z.x + 12}" y="${z.y + 8}" width="112" height="14" rx="2.5" fill="rgba(15, 23, 42, 0.55)" stroke="${z.accent}" stroke-width="0.9" opacity="0.65" />
-        <rect x="${z.x + 62}" y="${z.y + 4}" width="12" height="6" rx="1.5" fill="${z.accent}" opacity="0.55" />
-        <rect x="${z.x + 132}" y="${z.y + 8}" width="44" height="14" rx="2.5" fill="rgba(15, 23, 42, 0.45)" stroke="${z.accent}" stroke-width="0.9" opacity="0.55" />
         <line x1="${z.x + 10}" y1="${z.y + z.h - 8}" x2="${z.x + z.w - 10}" y2="${z.y + z.h - 8}" stroke="${z.accent}" stroke-width="1" stroke-dasharray="4 3" opacity="0.45" />
       `;
     }
@@ -487,12 +494,12 @@
         const cx = z.x + z.w / 2;
         const cy = z.y + z.h / 2;
 
-        if (z.id === 'hilltop') {
+        if (z.id === 'hilltop' || z.id === 'memorial') {
           return `
             <g class="campus-zone-hit" data-zone="${z.id}" opacity="${groupOpacity}">
               ${shell}
-              <text x="${z.x + 262}" y="${z.y + 22}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="800">${z.label}</text>
-              <text x="${z.x + 262}" y="${z.y + 38}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${locked ? `🔒 Lv.${z.minLv}` : z.sub}</text>
+              <text x="${cx}" y="${z.y + 22}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="800">${z.label}</text>
+              <text x="${cx}" y="${z.y + 38}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${locked ? `🔒 Lv.${z.minLv}` : z.sub}</text>
             </g>
           `;
         }

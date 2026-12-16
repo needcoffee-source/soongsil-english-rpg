@@ -51,11 +51,13 @@ const engineJs = fs.readFileSync('public/js/engine.js', 'utf8');
 eval(engineJs.replace('class GameEngine', 'global.GameEngine = class GameEngine'));
 const hilltopJs = fs.readFileSync('public/js/hilltop_renderer.js', 'utf8');
 eval(hilltopJs);
+const memorialJs = fs.readFileSync('public/js/memorial_renderer.js', 'utf8');
+eval(memorialJs);
 
 const canvas = { width: 1200, height: 800, getContext: () => makeCtx(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 800 }), addEventListener: () => {} };
 const engine = new GameEngine(canvas);
 
-const rooms = ['hallway', 'playground', 'playground_gym', 'room_staff_office', 'room_career', 'room_history', 'room_701', 'room_702', 'room_703', 'room_704', 'room_705', 'room_706'];
+const rooms = ['hallway', 'playground', 'playground_gym', 'playground_memorial', 'room_staff_office', 'room_career', 'room_history', 'room_701', 'room_702', 'room_703', 'room_704', 'room_705', 'room_706'];
 const variants = [
   { label: 'student', isTeacher: false, isFallen: false, gear: {} },
   { label: 'teacher', isTeacher: true, isFallen: false, gear: {}, noclip: true },

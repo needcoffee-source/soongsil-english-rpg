@@ -126,7 +126,11 @@ const ALL_GAME_ITEMS = {
   'item_yosunyu_usb': { name: '요션유의 알고리즘 USB', icon: '💾', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '정보 요션유 선생님의 파이썬 코딩과 알고리즘 강의 자료가 담긴 고속 USB' } },
   'item_career_guidebook': { name: '진로 적성 검사 안내서', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '진로 귐즨숑 선생님의 진로 적성 검사 안내서' } },
   'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치 +10% 증가 (매각 불가)' } },
-  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } }
+  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
+
+  // 8. 100주년 기념관 언덕길 (Lv.15~20) 전리품
+  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료' } },
+  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 120G 획득' } }
 
 };
 
@@ -183,6 +187,8 @@ const ITEM_SELL_PRICES = {
   'equip_immortal_shoes': 50, // 5티어 불멸의 에어 농구화 매각가
   'equip_victory_medal': 200, // 제작비 1000G -> 20% = 200G
   'item_golden_laurel': 5, // 체육관 실내 농구장 Lv.15 재료
+  'item_centennial_marble': 35, // 100주년 기념관 언덕 재료 매각가
+  'item_centennial_coin': 120, // 100주년 기념관 언덕 환금 주화 매각가
 
   // 7. 최상위 엔드 레이드 전리품 & 퀘스트 아이템(매각 불가)
   'equip_omr_wand': 20,
@@ -1513,7 +1519,7 @@ class MainApp {
 
     this.engine.onLocationChangeCallback = (loc) => {
       this.hudLocation.innerText = loc.roomName;
-      this.floorTag.innerText = (loc.room === 'playground' || loc.room === 'playground_gym')
+      this.floorTag.innerText = (loc.room === 'playground' || loc.room === 'playground_gym' || loc.room === 'playground_memorial')
         ? '야외 캠퍼스'
         : (loc.floor ? `${loc.floor}층` : '숭실 캠퍼스');
       this.networkManager.changeLocation(loc);
@@ -1954,10 +1960,74 @@ class MainApp {
         this.openTelescopeView();
         return;
       }
+      if (target.id === 'hilltop_memorial_path') {
+        const playerLv = Number(this.playerData && this.playerData.level) || 1;
+        const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
+        if (playerLv < 15 && !isTeacher) {
+          this.showGameDialog(
+            '🔒 100주년 기념관 언덕길 입장 제한',
+            `100주년 기념관 언덕길은 상급 모험가 전용 구역입니다!\n\n입장 조건: Lv.15 이상 (현재 Lv.${playerLv})\n체육관이나 역사관에서 레벨 15를 달성한 뒤 다시 도전해 보세요!`,
+            '🔒'
+          );
+          return;
+        }
+        this.engine.trigger3DTiltWarp('enter', () => {
+          this.engine.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 27.0 * 32, 46.2 * 32);
+        });
+        return;
+      }
       this.showGameDialog(
         target.dialogTitle || target.name || '🔒 출입 통제',
         target.dialogBody || '현재 출입이 통제되어 있습니다.',
         target.icon || '🔒'
+      );
+    } else if (target.type === 'memorial_return_gate') {
+      this.engine.trigger3DTiltWarp('exit', () => {
+        this.engine.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
+      });
+    } else if (target.type === 'memorial_gazebo_rest') {
+      const stats = this.getCombatStats();
+      const maxHp = stats.maxHp || 100;
+      const wasLow = (this.playerData.hp || 0) < maxHp;
+      this.playerData.hp = maxHp;
+      this.playerData.isFallen = false;
+      if (this.engine && this.engine.player) {
+        this.engine.player.hp = maxHp;
+        this.engine.player.maxHp = maxHp;
+        this.engine.player.isFallen = false;
+        if (typeof this.engine.spawnHealBurst === 'function') {
+          this.engine.spawnHealBurst(this.engine.player.x + 12, this.engine.player.y);
+        }
+        if (typeof this.engine.addFloatingText === 'function') {
+          this.engine.addFloatingText('🏯 HP 100% 회복!', this.engine.player.x + 12, this.engine.player.y - 26, '#4ade80', 16);
+        }
+      }
+      this.clearFallenAftereffect(true);
+      this.updateHpBar();
+      this.saveProgress(true);
+      if (window.AudioManager && typeof window.AudioManager.playHeal === 'function') {
+        window.AudioManager.playHeal();
+      } else if (window.AudioManager && typeof window.AudioManager.playPotion === 'function') {
+        window.AudioManager.playPotion();
+      }
+      this.showGameDialog(
+        '🏯 하늘쉼터 · 안전 휴식지대',
+        wasLow
+          ? '시원한 언덕 바람이 부는 하늘쉼터에서 잠시 숨을 돌렸습니다!\n\n✨ 체력이 100% 완전히 회복되었고, 기절 후유증도 말끔히 사라졌습니다.'
+          : '시원한 언덕 바람이 부는 하늘쉼터입니다.\n이미 체력이 가득 차 있어 상쾌하게 다음 모험을 이어갈 수 있습니다! ✨',
+        '🏯'
+      );
+    } else if (target.type === 'memorial_hall_entrance') {
+      this.showGameDialog(
+        '🏛️ 숭실 100주년 기념관 정문',
+        '순백의 대리석 석주가 하늘을 향해 웅장하게 솟아 있는 숭실 100주년 기념관 정문입니다.\n\n현재 대강당 내부 개방 및 최종 시즌 콘텐츠를 준비 중입니다!',
+        '🏛️'
+      );
+    } else if (target.type === 'memorial_skybridge_9f') {
+      this.showGameDialog(
+        '🌉 구름다리 · 특별관 9층 입구',
+        '특별관 9층으로 바로 이어지는 캠퍼스 구름다리 출입구입니다.\n\n추후 특별관 구역이 개방되면 이곳을 통해 이동할 수 있습니다!',
+        '🌉'
       );
     } else if (target.type === 'gym_entrance') {
       const playerLv = Number(this.playerData && this.playerData.level) || 1;
@@ -9519,22 +9589,28 @@ class MainApp {
     const isFutsal = !!(mob && mob.court === 'futsal');
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
-    const unitName = isGym
-      ? '8단원 (L8. Give Your Hand, Give Your Heart)'
-      : (isCafeteria
-        ? '7단원 (L7. Tasty World)'
-        : (isHistory
-          ? '5~6단원 (Walk into Korea · The Beauty of Art)'
-          : (isFutsal
-            ? '6단원 (L6. The Beauty of Art)'
-            : '5단원 (Walk into Korea)')));
+    const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
+    const unitName = isMemorial
+      ? '5~8단원 종합 심화 (100주년 기념관 언덕)'
+      : (isGym
+        ? '8단원 (L8. Give Your Hand, Give Your Heart)'
+        : (isCafeteria
+          ? '7단원 (L7. Tasty World)'
+          : (isHistory
+            ? '5~6단원 (Walk into Korea · The Beauty of Art)'
+            : (isFutsal
+              ? '6단원 (L6. The Beauty of Art)'
+              : '5단원 (Walk into Korea)'))));
 
     const badgeEl = document.getElementById('battle-quiz-unit-badge');
     const headerEl = document.getElementById('battle-modal-header');
     const cardEl = document.getElementById('battle-modal-card');
 
     if (badgeEl) {
-      if (isGym) {
+      if (isMemorial) {
+        badgeEl.innerText = `🏛️ 100주년 기념관 언덕 1:1 배틀 · 5~8단원 종합 심화 (Lv.${mob.level || 15})`;
+        badgeEl.style.background = '#b45309';
+      } else if (isGym) {
         badgeEl.innerText = '🏛️ 숭실 체육관 1:1 배틀 · 8단원 (L8. Give Your Hand, Give Your Heart)';
         badgeEl.style.background = '#0284c7';
       } else if (isCafeteria) {
@@ -9553,7 +9629,10 @@ class MainApp {
     }
 
     if (headerEl) {
-      if (isGym) {
+      if (isMemorial) {
+        headerEl.style.background = 'linear-gradient(135deg, #334155, #78350f)';
+        headerEl.style.borderBottom = '2px solid #facc15';
+      } else if (isGym) {
         headerEl.style.background = 'linear-gradient(135deg, #0c4a6e, #0369a1)';
         headerEl.style.borderBottom = '2px solid #38bdf8';
       } else if (isCafeteria) {
@@ -9572,7 +9651,9 @@ class MainApp {
     }
 
     if (cardEl) {
-      if (isGym) {
+      if (isMemorial) {
+        cardEl.style.border = '2.5px solid #facc15';
+      } else if (isGym) {
         cardEl.style.border = '2.5px solid #0ea5e9';
       } else if (isCafeteria) {
         cardEl.style.border = '2.5px solid #10b981';
@@ -9595,13 +9676,16 @@ class MainApp {
     const isFutsal = !!(mob && mob.court === 'futsal');
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
-    const unitFilter = isGym
-      ? '8단원'
-      : (isCafeteria
-        ? '7단원'
-        : (isHistory
-          ? ['5단원', '6단원']
-          : (isFutsal ? '6단원' : '5단원')));
+    const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
+    const unitFilter = isMemorial
+      ? ['5단원', '6단원', '7단원', '8단원']
+      : (isGym
+        ? '8단원'
+        : (isCafeteria
+          ? '7단원'
+          : (isHistory
+            ? ['5단원', '6단원']
+            : (isFutsal ? '6단원' : '5단원'))));
 
     const logEl = document.getElementById('battle-action-log');
     if (logEl) {
@@ -10094,18 +10178,7 @@ class MainApp {
         dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
       }
 
-      // 4. 엘릭서 (낮은 확률: 일반 10% / 엘리트 18%)
-      if (Math.random() * 100 < (mob.type === 'elite' ? 18 : 10)) {
-        this.addItem('item_elixir', '엘릭서', 1, '⚗️', {
-          type: 'consumable',
-          slot: 'consumable',
-          heal: 80,
-          effect: '사용 시 체력 +80 초대량 즉시 회복'
-        });
-        dropsList.push('⚗️ 엘릭서 1개 (희귀 전리품!)');
-      }
-
-      // 5. 5티어 신발 완제품 (10~15% 확률: 일반 10% / 엘리트 15%)
+      // 4. 5티어 신발 완제품 (10~15% 확률: 일반 10% / 엘리트 15%) — 엘릭서는 제작 전용으로 드랍 삭제
       const shoeDropRate = mob.type === 'elite' ? 15 : 10;
       if (Math.random() * 100 < shoeDropRate) {
         this.addItem('equip_immortal_shoes', '불멸의 에어 농구화', 1, '👟', {
@@ -10133,6 +10206,59 @@ class MainApp {
             this.showToast(`🏀 [폭주 농구 몬스터 토벌] 진행도: ${qCourt.gymKillCount} / 3`, 'info');
           }
         }
+      }
+    } else if (mob.court === 'memorial') {
+      const isElite = mob.type === 'elite';
+      const isAdv = mob.type === 'advanced';
+
+      // 1. 백년 대리석 조각 (100%: 일반 1~2 / 상급 1~3 / 정예 2~4)
+      const marbleCount = isElite
+        ? (Math.floor(Math.random() * 3) + 2)
+        : (isAdv ? (Math.floor(Math.random() * 3) + 1) : (Math.floor(Math.random() * 2) + 1));
+      this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', {
+        type: 'material',
+        effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료'
+      });
+      dropsList.push(`🏛️ 백년 대리석 조각 x${marbleCount}개`);
+
+      // 2. 백년 기념 주화 (일반 5% / 상급 10% / 정예 15% — 120G 환금템)
+      const coinRate = isElite ? 15 : (isAdv ? 10 : 5);
+      if (Math.random() * 100 < coinRate) {
+        this.addItem('item_centennial_coin', '백년 기념 주화', 1, '💰', {
+          type: 'material',
+          effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 120G 획득'
+        });
+        dropsList.push('💰 백년 기념 주화 1개 (희귀 환금 전리품! 120G)');
+      }
+
+      // 3. 맑은 물약 (일반 45% / 상급 55% / 정예 65%)
+      const clearPotRate = isElite ? 65 : (isAdv ? 55 : 45);
+      if (Math.random() * 100 < clearPotRate) {
+        this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', {
+          type: 'consumable',
+          slot: 'consumable',
+          heal: 40,
+          effect: '사용 시 체력 +40 대량 즉시 회복'
+        });
+        dropsList.push('🧪 맑은 물약 1개 (추가 전리품!)');
+      }
+
+      // 4. 주문서류 랜덤 드랍 (일반 10% / 상급 15% / 정예 20%)
+      const scrollRate = isElite ? 20 : (isAdv ? 15 : 10);
+      if (Math.random() * 100 < scrollRate) {
+        const scrollPool = [
+          { id: 'item_revive_scroll', name: '부활 주문서', effect: '쓰러진 친구를 50% 체력으로 부활' },
+          { id: 'item_return_scroll', name: '귀환 주문서', effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' },
+          { id: 'item_teleport_scroll', name: '순간이동 주문서', effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' }
+        ];
+        const pick = scrollPool[Math.floor(Math.random() * scrollPool.length)];
+        this.addItem(pick.id, pick.name, 1, '📜', {
+          type: 'consumable',
+          slot: 'consumable',
+          heal: 0,
+          effect: pick.effect
+        });
+        dropsList.push(`📜 ${pick.name} 1개 (희귀 주문서 획득!)`);
       }
     } else if (mob.court === 'history') {
       const essenceCount = Math.floor(Math.random() * 2) + 1; // 1~2개
@@ -10270,6 +10396,7 @@ class MainApp {
         let extraMat = { id: 'item_basketball_leather', name: '농구공 가죽 조각', icon: '🏀', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' };
         if (mob.court === 'cafeteria') extraMat = { id: 'item_nutrition_essence', name: '정제된 영양의 정수', icon: '🍱', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' };
         else if (mob.court === 'gym') extraMat = { id: 'item_golden_laurel', name: '황금 월계수 잎', icon: '🏵️', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' };
+        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🏛️', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료' };
         else if (mob.court === 'history') extraMat = { id: 'item_history_essence', name: '🏛️ 숭실 역사의 정수', icon: '🏛️', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' };
         else if (mob.court === 'futsal') extraMat = { id: 'item_futsal_leather', name: '탄력있는 풋살공 가죽', icon: '⚽', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' };
         this.addItem(extraMat.id, extraMat.name, 1, extraMat.icon, { type: 'material', effect: extraMat.effect });
@@ -10304,6 +10431,7 @@ class MainApp {
       ...(pg.basketballMonsters || []),
       ...(pg.futsalMonsters || []),
       ...((WORLD_DATA.classroom_gym && WORLD_DATA.classroom_gym.gymMonsters) || []),
+      ...((WORLD_DATA.playground_memorial && WORLD_DATA.playground_memorial.memorialMonsters) || []),
       ...((WORLD_DATA.classroom_history && WORLD_DATA.classroom_history.historyMonsters) || []),
       ...((WORLD_DATA.classroom_cafeteria && WORLD_DATA.classroom_cafeteria.cafeteriaMonsters) || [])
     ];

@@ -390,13 +390,102 @@ class GameEngine {
   // FADE TO BLACK TRANSITION SYSTEM (암전 효과)
   // ========================================================
   triggerFadeWarp(onMidpoint, opts = {}) {
-    if (this.fade.active && !opts.force) return;
+    if ((this.fade.active || (this.tiltWarp && this.tiltWarp.active)) && !opts.force) return;
     if (window.AudioManager) window.AudioManager.playSelect();
     this.fade.active = true;
     this.fade.alpha = 0;
     this.fade.phase = 'fade_out';
     this.fade.holdFrames = 3;
     this.fade.onMidpoint = onMidpoint;
+  }
+
+  // ========================================================
+  // 🎥 3D LOW-ANGLE ROTATE & TILT-UP CAMERA TRANSITION (A안 · 2.0초 · 노 크로스페이드)
+  // ========================================================
+  trigger3DTiltWarp(direction, onMidpoint, bannerMeta = {}) {
+    if (this.fade.active || (this.tiltWarp && this.tiltWarp.active)) return;
+    if (window.AudioManager) window.AudioManager.playSelect();
+    const isEnter = (direction !== 'exit');
+    this.tiltWarp = {
+      active: true,
+      dir: isEnter ? 'enter' : 'exit',
+      startTime: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(),
+      dur: 2000,
+      maxPitch: 54,
+      maxRot: 68,
+      maxScale: 1.24,
+      swapped: false,
+      rawT: 0,
+      streakIntensity: 0,
+      onMidpoint: onMidpoint || null,
+      bannerTitle: bannerMeta.title || (isEnter ? '🏛️ 100주년 기념관 언덕길' : '🏔️ 언덕 위 · 숭실고 앞길'),
+      bannerSub: bannerMeta.sub || (isEnter ? '⛰️ 급경사 언덕 (이속 -40%)' : '체육관 광장 · 캠퍼스 전망대')
+    };
+    const wrap = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('canvas-wrapper') : null;
+    if (wrap && wrap.classList) wrap.classList.add('tilt-warp-active');
+  }
+
+  updateTiltWarp() {
+    if (!this.tiltWarp || !this.tiltWarp.active) return;
+    const tw = this.tiltWarp;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const rawT = Math.min(1, Math.max(0, (now - tw.startTime) / tw.dur));
+    tw.rawT = rawT;
+    const isEnter = (tw.dir === 'enter');
+    const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    if (rawT < 0.5) {
+      const t1 = easeInOut(rawT / 0.5);
+      const pitch = t1 * tw.maxPitch;
+      const rot = (isEnter ? 1 : -1) * t1 * tw.maxRot;
+      const scale = 1 + t1 * (tw.maxScale - 1);
+      const ty = t1 * 28;
+      if (this.canvas && this.canvas.style) {
+        this.canvas.style.transform = `translateY(${ty.toFixed(1)}px) rotateX(${pitch.toFixed(1)}deg) rotateZ(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      }
+      const veil = rawT > 0.41 ? Math.min(1, (rawT - 0.41) / 0.09) : 0;
+      this.fade.alpha = veil;
+      tw.streakIntensity = t1 * (1 - veil);
+    } else {
+      if (!tw.swapped) {
+        tw.swapped = true;
+        if (typeof tw.onMidpoint === 'function') {
+          tw.onMidpoint();
+          tw.onMidpoint = null;
+        }
+        this.teacherDashParticles = [];
+        this.shoeDashParticles = [];
+        this.shoeDashGhosts = [];
+        this.floatingTexts = [];
+        // Snap camera immediately to the destination spawn so Phase 2 starts cleanly framed
+        const curW = this.getMapWidth();
+        const curH = this.getMapHeight();
+        this.camera.x = Math.max(0, Math.min(curW * 32 - this.width, this.player.x - this.width / 2));
+        this.camera.y = Math.max(0, Math.min(curH * 32 - this.height, this.player.y - this.height / 2));
+      }
+      const t2 = easeInOut((rawT - 0.5) / 0.5);
+      const pitch = (1 - t2) * tw.maxPitch;
+      const rot = (isEnter ? -1 : 1) * (1 - t2) * (tw.maxRot * 0.32);
+      const scale = 1 + (1 - t2) * (tw.maxScale - 1);
+      const ty = (1 - t2) * 24;
+      if (this.canvas && this.canvas.style) {
+        this.canvas.style.transform = `translateY(${ty.toFixed(1)}px) rotateX(${pitch.toFixed(1)}deg) rotateZ(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      }
+      const veil = rawT < 0.59 ? Math.max(0, 1 - (rawT - 0.50) / 0.09) : 0;
+      this.fade.alpha = veil;
+      tw.streakIntensity = (1 - t2) * (1 - veil);
+    }
+
+    if (rawT >= 1) {
+      tw.active = false;
+      tw.streakIntensity = 0;
+      this.fade.alpha = 0;
+      if (this.canvas && this.canvas.style) {
+        this.canvas.style.transform = '';
+      }
+      const wrap = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('canvas-wrapper') : null;
+      if (wrap && wrap.classList) wrap.classList.remove('tilt-warp-active');
+    }
   }
 
   updateFade(dtScale = 1) {
@@ -452,11 +541,12 @@ class GameEngine {
       : 1;
     this._lastDtScale = stepScale;
 
-    // Update screen fade transition
+    // Update screen fade transition & 3D tilt-warp transition
     this.updateFade(stepScale);
+    this.updateTiltWarp();
 
-    // If fading out or in hold, pause movement
-    if (this.fade.active && this.fade.phase !== 'fade_in') {
+    // If fading out, in hold, or during 3D camera tilt transition, pause movement
+    if ((this.fade.active && this.fade.phase !== 'fade_in') || (this.tiltWarp && this.tiltWarp.active)) {
       this.player.isMoving = false;
       return;
     }
@@ -518,7 +608,8 @@ class GameEngine {
       const brawlSpeed = (window.BrawlBall && Date.now() < window.BrawlBall.speedBuffUntil) ? 1.35 : 1.0;
       const weatherSpeed = (window.CampusWeather && typeof window.CampusWeather.getSpeedMult === 'function') ? window.CampusWeather.getSpeedMult() : 1.0;
       const aftereffectSpeed = hasAftereffect ? 0.75 : 1.0;
-      const speedMult = brawlSpeed * weatherSpeed * aftereffectSpeed;
+      const memorialHillSpeed = (this.player.room === 'playground_memorial' && !isTeacherNoclip && window.MemorialHillRenderer && window.MemorialHillRenderer.isOnHillSlope(this.player.x, this.player.y)) ? 0.60 : 1.0;
+      const speedMult = brawlSpeed * weatherSpeed * aftereffectSpeed * memorialHillSpeed;
       const nextX = this.player.x + dx * this.player.speed * speedMult * stepScale;
       const nextY = this.player.y + dy * this.player.speed * speedMult * stepScale;
 
@@ -575,6 +666,9 @@ class GameEngine {
     this.updateHistoryMonsters();
     this.updateCafeteriaMonsters();
     this.updateGymMonsters();
+    if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.updateMonsters === 'function') {
+      window.MemorialHillRenderer.updateMonsters(this);
+    }
 
     // 3v3 Brawl Ball Logic Update
     if (window.BrawlBall) {
@@ -605,6 +699,9 @@ class GameEngine {
     }
     if (this.player && this.player.room === 'playground_gym') {
       return WORLD_DATA.GYM_PLAZA_WIDTH || 76;
+    }
+    if (this.player && this.player.room === 'playground_memorial') {
+      return WORLD_DATA.MEMORIAL_WIDTH || 60;
     }
     if (this.player && this.player.room === 'hallway') {
       if (this.player.floor === 2) {
@@ -652,6 +749,9 @@ class GameEngine {
     }
     if (this.player && this.player.room === 'playground_gym') {
       return WORLD_DATA.GYM_PLAZA_HEIGHT || 50;
+    }
+    if (this.player && this.player.room === 'playground_memorial') {
+      return WORLD_DATA.MEMORIAL_HEIGHT || 50;
     }
     if (this.player && this.player.room === 'room_staff_office') {
       return WORLD_DATA.STAFF_OFFICE_HEIGHT || 26;
@@ -743,6 +843,13 @@ class GameEngine {
       return false;
     }
 
+    if (this.player.room === 'playground_memorial') {
+      if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.isCollisionBlocked === 'function') {
+        return window.MemorialHillRenderer.isCollisionBlocked(x, y);
+      }
+      return false;
+    }
+
     if (this.player.room === 'playground_gym') {
       const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
       // Outer boundaries
@@ -760,7 +867,7 @@ class GameEngine {
           return false;
         }
         if (tileX <= 2 && tileY >= 9 && tileY <= 13) return true; // Enlarged traffic island & -45° SW 3층 bollards
-        if (tileX <= 2 && tileY >= 6 && tileY <= 8) return true; // Straight 100주년 기념관 bollards
+        if (tileX <= 2 && tileY >= 6 && tileY <= 8) return false; // Open Lv.15+ portal into playground_memorial!
         if (tileX <= 1) return true;
         if (tileX >= 9 && tileY >= 11) return true; // South scenic overlook railing & cliff
         if (tileX <= 4 && tileY <= 5) return true; // Compact left granite retaining wall
@@ -1051,10 +1158,38 @@ class GameEngine {
       }
     } else if (this.player.room === 'playground_gym') {
       const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
+      // Stepping on west hilltop portal leading up to 100th Anniversary Memorial Hill (tx <= 2, ty 6..8, Lv.15+)
+      if (tileX <= 2 && tileY >= 6 && tileY <= 8) {
+        const pLv = Number((window.MainApp && window.MainApp.playerData && window.MainApp.playerData.level) || this.player.level) || 1;
+        const isTeacher = !!(this.player.isTeacher || (window.MainApp && window.MainApp.playerData && (window.MainApp.playerData.isTeacher || window.MainApp.playerData.studentId === '교사')));
+        if (pLv < 15 && !isTeacher) {
+          this.player.x = 3.2 * 32;
+          if (window.MainApp && typeof window.MainApp.showGameDialog === 'function') {
+            window.MainApp.showGameDialog(
+              '🔒 100주년 기념관 언덕길 입장 제한',
+              `100주년 기념관 언덕길은 상급 모험가 전용 구역입니다!\n\n입장 조건: Lv.15 이상 (현재 Lv.${pLv})\n체육관이나 역사관에서 레벨 15를 달성한 뒤 다시 도전해 보세요!`,
+              '🔒'
+            );
+          }
+          return;
+        }
+        this.trigger3DTiltWarp('enter', () => {
+          this.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 27.0 * 32, 46.2 * 32);
+        });
+        return;
+      }
       // Stepping on east exit gate leading back to soccer field (tx 53..56, ty around 30 + yOff)
       if (tileX >= 53 && tileX <= 56 && Math.abs(tileY - (30 + gymYOff)) <= 2) {
         this.triggerFadeWarp(() => {
           this.warpToRoom('playground', '숭실 운동장', 4 * 32, 48 * 32);
+        });
+        return;
+      }
+    } else if (this.player.room === 'playground_memorial') {
+      // Stepping on bottom return road leading back to 숭실고 앞길 · 체육관 언덕
+      if (tileY >= 48 && tileX >= 23 && tileX <= 31) {
+        this.trigger3DTiltWarp('exit', () => {
+          this.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
         });
         return;
       }
@@ -1151,7 +1286,7 @@ class GameEngine {
     if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
       this.exitTelescopeMode(true);
     }
-    if (roomId && roomId.startsWith('playground') && roomId !== 'playground_gym') {
+    if (roomId && roomId.startsWith('playground') && roomId !== 'playground_gym' && roomId !== 'playground_memorial') {
       roomId = 'playground';
     }
     if (this.player.room === 'room_career' && roomId !== 'room_career') {
@@ -1165,7 +1300,7 @@ class GameEngine {
       }
     }
     this.player.room = roomId;
-    if (roomId === 'playground' || roomId === 'playground_gym' || roomId === 'room_cafeteria' || roomId === 'room_gym') this.player.floor = 1;
+    if (roomId === 'playground' || roomId === 'playground_gym' || roomId === 'playground_memorial' || roomId === 'room_cafeteria' || roomId === 'room_gym') this.player.floor = 1;
     else if (roomId === 'room_health' || roomId === 'room_wee') this.player.floor = 3;
     else if (roomId === 'room_career') this.player.floor = 5;
     else if (roomId === 'room_staff_office') this.player.floor = 6;
@@ -1254,6 +1389,12 @@ class GameEngine {
         this.player.roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
         this.player.x = 58 * 32;
         this.player.y = 9.2 * 32;
+      } else if (room === 'playground_memorial') {
+        this.player.floor = 1;
+        this.player.room = 'playground_memorial';
+        this.player.roomName = '🏛️ 100주년 기념관 언덕길';
+        this.player.x = 27.0 * 32;
+        this.player.y = 45.8 * 32;
       } else if (room === 'playground_gym') {
         const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
         this.player.floor = 1;
@@ -1343,7 +1484,7 @@ class GameEngine {
         const rData = fData && fData.rooms ? fData.rooms.find(r => r.id === this.player.room) : null;
         this.player.roomName = rData ? rData.name : '교실 내부';
       }
-      if (this.player.room === 'playground' || this.player.room === 'playground_gym' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') this.player.floor = 1;
+      if (this.player.room === 'playground' || this.player.room === 'playground_gym' || this.player.room === 'playground_memorial' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') this.player.floor = 1;
       else if (this.player.room === 'room_health' || this.player.room === 'room_wee') this.player.floor = 3;
       else if (this.player.room === 'room_career') this.player.floor = 5;
       else if (this.player.room === 'room_staff_office') this.player.floor = 6;
@@ -1474,6 +1615,39 @@ class GameEngine {
                 minDist = dDist;
               }
             }
+          }
+        }
+      }
+    } else if (this.player.room === 'playground_memorial') {
+      const memData = WORLD_DATA.playground_memorial;
+      if (memData) {
+        if (Array.isArray(memData.memorialMonsters)) {
+          for (const mob of memData.memorialMonsters) {
+            if (mob.defeated) continue;
+            const mDist = Math.hypot(mob.x * 32 - this.player.x, (mob.y + 0.5) * 32 - this.player.y);
+            if (mDist < 54 && mDist < minDist) {
+              closest = {
+                type: 'field_monster',
+                data: mob,
+                name: `${mob.icon} ${mob.name}`,
+                prompt: '1:1 퀴즈 배틀'
+              };
+              minDist = mDist;
+            }
+          }
+        }
+        const memSpots = [
+          { obj: memData.gazeboRest, radius: 108 },
+          { obj: memData.hallEntrance, radius: 96 },
+          { obj: memData.skybridge9f, radius: 84 },
+          { obj: memData.returnGate, radius: 84 }
+        ];
+        for (const s of memSpots) {
+          if (!s.obj) continue;
+          const d = Math.hypot(s.obj.x * 32 - this.player.x, s.obj.y * 32 - this.player.y);
+          if (d < s.radius && d < minDist) {
+            closest = { type: s.obj.type, id: s.obj.id, name: s.obj.name, prompt: s.obj.prompt };
+            minDist = d;
           }
         }
       }
@@ -2436,6 +2610,33 @@ class GameEngine {
           }
         }
       }
+    } else if (this.player.room === 'playground_memorial') {
+      const memData = WORLD_DATA.playground_memorial;
+      if (memData) {
+        if (Array.isArray(memData.memorialMonsters)) {
+          for (const mob of memData.memorialMonsters) {
+            if (mob.defeated) continue;
+            if (Math.hypot((mob.x + 0.5) * 32 - x, (mob.y + 0.5) * 32 - y) < 56) {
+              const pDist = Math.hypot(this.player.x - mob.x * 32, this.player.y - mob.y * 32);
+              if (pDist < 150) {
+                return { type: 'field_monster', data: mob, name: `${mob.icon} ${mob.name}`, prompt: '1:1 퀴즈 배틀' };
+              }
+            }
+          }
+        }
+        const memSpots = [
+          { obj: memData.gazeboRest, radius: 112 },
+          { obj: memData.hallEntrance, radius: 100 },
+          { obj: memData.skybridge9f, radius: 86 },
+          { obj: memData.returnGate, radius: 86 }
+        ];
+        for (const s of memSpots) {
+          if (!s.obj) continue;
+          if (Math.hypot(s.obj.x * 32 - x, s.obj.y * 32 - y) < s.radius) {
+            return { type: s.obj.type, id: s.obj.id, name: s.obj.name, prompt: s.obj.prompt };
+          }
+        }
+      }
     } else if (this.player.room === 'playground_gym') {
       const gymData = WORLD_DATA.playground_gym;
       const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
@@ -2812,6 +3013,10 @@ class GameEngine {
       this.renderPlayground();
     } else if (this.player.room === 'playground_gym') {
       this.renderGymPlaza();
+    } else if (this.player.room === 'playground_memorial') {
+      if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.render === 'function') {
+        window.MemorialHillRenderer.render(this);
+      }
     } else {
       this.renderClassroom();
     }
@@ -2934,9 +3139,13 @@ class GameEngine {
     // 🎆 Season 1 Grand Finale Fireworks & Confetti Celebration Overlay
     this.renderSlothGrandFinaleOverlay();
 
-    // 🌦️ Outdoor Weather Visual Overlay (운동장 & 체육관 광장 전용)
-    if (window.CampusWeather && this.player && (this.player.room === 'playground' || this.player.room === 'playground_gym')) {
+    // 🌦️ Outdoor Weather Visual Overlay (운동장 & 체육관 광장 & 100주년 기념관 언덕 전용)
+    if (window.CampusWeather && this.player && (this.player.room === 'playground' || this.player.room === 'playground_gym' || this.player.room === 'playground_memorial')) {
       window.CampusWeather.renderOutdoorOverlay(this.ctx, this.width, this.height, this._lastDtScale || 1);
+    }
+    // ⛰️ 100주년 기념관 언덕길 경사(-40%) / 평지(정상) 상태 배지
+    if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.renderTerrainOverlay === 'function') {
+      window.MemorialHillRenderer.renderTerrainOverlay(this);
     }
 
     // 🔭 Wide Optical Telescope Frame Overlay
@@ -2962,10 +3171,56 @@ class GameEngine {
     }
 
     // ========================================================
+    // RENDER 3D TILT-WARP WIND STREAKS & ZONE ARRIVAL BANNER
+    // ========================================================
+    if (this.tiltWarp && this.tiltWarp.active) {
+      const tw = this.tiltWarp;
+      if (tw.streakIntensity > 0.02) {
+        this.ctx.save();
+        this.ctx.strokeStyle = `rgba(254, 243, 199, ${(tw.streakIntensity * 0.26).toFixed(2)})`;
+        this.ctx.lineWidth = 2;
+        const dirSign = tw.dir === 'enter' ? 1 : -1;
+        for (let i = 0; i < 16; i++) {
+          const sx = (i * 97) % this.width;
+          const sy = (((i * 61 + Date.now() * 0.48 * dirSign) % this.height) + this.height) % this.height;
+          this.ctx.beginPath();
+          this.ctx.moveTo(sx, sy);
+          this.ctx.lineTo(sx + (i % 2 ? 4 : -4), sy + 44 * dirSign * tw.streakIntensity);
+          this.ctx.stroke();
+        }
+        this.ctx.restore();
+      }
+      if (tw.rawT > 0.60 && tw.rawT < 0.96) {
+        const bAlpha = tw.rawT < 0.68 ? (tw.rawT - 0.60) / 0.08 : (tw.rawT > 0.88 ? (0.96 - tw.rawT) / 0.08 : 1);
+        this.ctx.save();
+        this.ctx.globalAlpha = Math.max(0, Math.min(1, bAlpha));
+        const bw = 280, bh = 58;
+        const bx = Math.round((this.width - bw) / 2);
+        const by = Math.round((this.height - bh) / 2);
+        this.ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+        this.ctx.beginPath();
+        this.ctx.roundRect(bx, by, bw, bh, 12);
+        this.ctx.fill();
+        this.ctx.strokeStyle = '#facc15';
+        this.ctx.lineWidth = 2;
+        this.ctx.stroke();
+        this.ctx.fillStyle = '#fef08a';
+        this.ctx.font = '900 16px "Pretendard", "Malgun Gothic", sans-serif';
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.fillText(tw.bannerTitle, this.width / 2, by + 22);
+        this.ctx.fillStyle = '#cbd5e1';
+        this.ctx.font = '700 11.5px "Pretendard", "Malgun Gothic", sans-serif';
+        this.ctx.fillText(tw.bannerSub, this.width / 2, by + 42);
+        this.ctx.restore();
+      }
+    }
+
+    // ========================================================
     // RENDER POKEMON FADE TO BLACK (암전 오버레이)
     // ========================================================
     if (this.fade.alpha > 0) {
-      this.ctx.fillStyle = `rgba(0, 0, 0, ${this.fade.alpha})`;
+      this.ctx.fillStyle = `rgba(9, 14, 26, ${this.fade.alpha})`;
       this.ctx.fillRect(0, 0, this.width, this.height);
     }
 

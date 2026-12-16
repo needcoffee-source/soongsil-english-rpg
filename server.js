@@ -3061,7 +3061,9 @@ const ALL_GAME_ITEMS = {
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
-  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } }
+  'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
+  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(35G) 및 추후 기념관 제작 재료' } },
+  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 120G 획득' } }
 };
 
 function computeStudentCombatStats(record = {}) {
@@ -3760,6 +3762,7 @@ const SERVER_ITEM_SELL_PRICES = {
   'item_nutrition_essence': 5, 'item_stainless_shard': 10,
   'equip_immortal_blade': 300, 'equip_immortal_helmet': 200, 'equip_immortal_armor': 240,
   'equip_immortal_shoes': 50, 'equip_victory_medal': 200, 'item_golden_laurel': 5,
+  'item_centennial_marble': 35, 'item_centennial_coin': 120,
   'equip_omr_wand': 20, 'equip_vintage_armband': 0, 'equip_elevator_pass': 0,
   'item_golem_weakness_scroll': 0, 'item_cafeteria_key': 0, 'item_joshua_memo': 0,
   'item_okchohan_textbook': 0, 'item_kimmijin_sketchbook': 0, 'item_yosunyu_usb': 0,
@@ -4614,7 +4617,7 @@ function sanitizeGear(g) {
 
 // Normalize floor for singleton rooms (playground, career, staff_office, history, health/wee)
 function normalizeSingletonRoomFloor(room, floor) {
-  if (room === 'playground' || room === 'playground_gym' || room === 'room_cafeteria' || room === 'room_gym') return 1;
+  if (room === 'playground' || room === 'playground_gym' || room === 'playground_memorial' || room === 'room_cafeteria' || room === 'room_gym') return 1;
   if (room === 'room_health' || room === 'room_wee') return 3;
   if (room === 'room_career') return 5;
   if (room === 'room_staff_office') return 6;

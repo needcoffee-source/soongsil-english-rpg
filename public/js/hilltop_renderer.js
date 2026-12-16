@@ -1178,24 +1178,27 @@
     ctx.fillStyle = '#94a3b8';
     ctx.fillText('기념관 진입로', 2.4 * TILE, 3.85 * TILE);
 
-    // 5. [v15 UPPER-LEFT] 100주년 기념관 가는 길 (Flush dark-granite threshold + west fade + 3 granite bollards)
-    ctx.fillStyle = '#3b485b';
-    ctx.fillRect(1.82 * TILE, 6.45 * TILE, 0.36 * TILE, 2.9 * TILE);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(1.82 * TILE, 6.45 * TILE, 0.36 * TILE, 2.9 * TILE);
-    for (let jy = 7.2 * TILE; jy < 9.1 * TILE; jy += 0.75 * TILE) {
+    // 5. [OPEN PORTAL UPPER-LEFT] 100주년 기념관 언덕길 입구 (Open threshold + glowing emerald-gold chevron arrows!)
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(1.82 * TILE, 6.45 * TILE, 0.42 * TILE, 2.9 * TILE);
+    ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(1.82 * TILE, 6.45 * TILE, 0.42 * TILE, 2.9 * TILE);
+    // Open welcoming green/gold chevron arrows leading west into playground_memorial
+    const portalPulse = 0.55 + Math.sin(Date.now() / 320) * 0.3;
+    ctx.save();
+    ctx.strokeStyle = `rgba(74, 222, 128, ${portalPulse.toFixed(2)})`;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    [1.42, 0.92].forEach(cxOff => {
       ctx.beginPath();
-      ctx.moveTo(1.82 * TILE, jy);
-      ctx.lineTo(2.18 * TILE, jy);
+      ctx.moveTo((cxOff + 0.22) * TILE, 7.35 * TILE);
+      ctx.lineTo(cxOff * TILE, 7.90 * TILE);
+      ctx.lineTo((cxOff + 0.22) * TILE, 8.45 * TILE);
       ctx.stroke();
-    }
-    const westFadeUpper = ctx.createLinearGradient(0, 0, 1.65 * TILE, 0);
-    westFadeUpper.addColorStop(0, 'rgba(2, 6, 23, 0.82)');
-    westFadeUpper.addColorStop(1, 'rgba(2, 6, 23, 0)');
-    ctx.fillStyle = westFadeUpper;
-    ctx.fillRect(0, 6.4 * TILE, 1.65 * TILE, 3.0 * TILE);
-    this.drawHilltopGraniteBollardBar(2.0 * TILE, 6.95 * TILE, 2.0 * TILE, 8.85 * TILE, 3, '#fb7185');
+    });
+    ctx.restore();
 
     // 6. [v15 BOTTOM-LEFT] Enlarged Granite Traffic-Island Triangle + Slightly Separated -45° SW 특별관 3층 가는 길
     ctx.save();
