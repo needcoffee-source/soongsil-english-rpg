@@ -5925,11 +5925,11 @@ class MainApp {
         }
       } else {
         if (syncBadge) {
-          syncBadge.innerHTML = `<span style="color:#60a5fa;">🌱 신규 모험가입니다. (@${this.allowedEmailDomain || 'senedu.kr'} 이메일 + 4자리 PIN 등록 후 시작)</span>`;
+          syncBadge.innerHTML = `<span style="color:#93c5fd;">🔐 학번·이름·이메일·4자리 PIN 입력 후 [입장하기]를 눌러주세요.</span>`;
         }
         const pinBadge = document.getElementById('student-pin-mode-badge');
         if (pinBadge) {
-          pinBadge.innerHTML = `<span style="color:#94a3b8;">🆕 최초 접속 시 입력한 숫자 4자리 PIN이 계정에 저장됩니다.</span>`;
+          pinBadge.innerHTML = `<span style="color:#94a3b8;">🔑 처음 접속이면 입력한 4자리 숫자가 비밀번호로 저장되고, 기존 학생은 본인 PIN으로 로그인됩니다.</span>`;
         }
       }
     };
@@ -16999,6 +16999,13 @@ class MainApp {
         throw new Error((data && data.error) || '서버 상태 변경 실패');
       }
       this.onServerStateSync(data);
+      if (!nextOpen && data.sheetBackup) {
+        if (data.sheetBackup.success) {
+          this.showToast(`📊 서버 닫기 완료 · 구글 시트에 전체 ${data.sheetBackup.pushedCount}명 안전 백업 완료!`, 'success');
+        } else if (data.sheetBackup.error) {
+          this.showToast(`⚠️ 서버는 닫혔으나 구글 시트 자동 백업 실패: ${data.sheetBackup.error}`, 'warning');
+        }
+      }
     } catch (err) {
       if (this.networkManager && this.networkManager.socket && this.networkManager.socket.connected) {
         this.networkManager.toggleServerState(nextOpen);

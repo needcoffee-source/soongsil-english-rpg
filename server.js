@@ -1106,6 +1106,61 @@ function saveServerGateState() {
   }
 }
 
+async function pushAllStudentsToGoogleSheet({ reason = '전체 시트 반영', timeoutMs = 25000 } = {}) {
+  if (!isGoogleSheetsReady()) {
+    return { skipped: true, reason: '시트 미연동' };
+  }
+  if (!startupSheetHydrated) {
+    return { skipped: true, reason: '초기 시트 동기화 미완료로 덮어쓰기 방지' };
+  }
+  flushProgressOnExit();
+  // 개별 지연 타이머 정리 (전체 일괄 반영으로 통합)
+  for (const [, t] of pendingSheetSyncTimers.entries()) {
+    try { clearTimeout(t); } catch (_) {}
+  }
+  pendingSheetSyncTimers.clear();
+
+  const all = getStudentsProgress() || {};
+  const rows = Object.keys(all)
+    .filter(sid => sid && sid !== '교사')
+    .sort((a, b) => String(a).localeCompare(String(b)))
+    .map(sid => buildSheetRowFromRecord(sid, all[sid]));
+
+  if (rows.length === 0) {
+    return { skipped: true, pushedCount: 0, reason: '저장할 학생 데이터 없음 (빈 덮어쓰기 방지)' };
+  }
+
+  const result = await callGoogleAppsScript({ action: 'syncAll', rows }, timeoutMs);
+  googleSheetsConfig.lastSyncAt = Date.now();
+  googleSheetsConfig.lastSyncMessage = `[${reason}] 전체 ${rows.length}명 시트 반영 완료`;
+  saveGoogleSheetsConfig();
+  console.log(`[Google Sheets Push All] (${reason}) pushed=${rows.length}, updated=${result.updatedCount || 0}, appended=${result.appendedCount || 0}`);
+  return {
+    success: true,
+    pushedCount: rows.length,
+    updatedCount: result.updatedCount || 0,
+    appendedCount: result.appendedCount || 0
+  };
+}
+
+function scheduleSheetBackupOnServerClose(reason = '서버 닫기 자동 백업') {
+  if (!isGoogleSheetsReady() || !startupSheetHydrated) return Promise.resolve({ skipped: true });
+  return new Promise((resolve) => {
+    // 접속 학생들의 force_save_and_exit 최종 저장이 서버에 도착할 수 있도록 1.8초 대기 후 일괄 백업
+    setTimeout(async () => {
+      try {
+        const summary = await pushAllStudentsToGoogleSheet({ reason, timeoutMs: 25000 });
+        resolve(summary);
+      } catch (err) {
+        console.warn(`[Google Sheets Close Backup Warning] (${reason})`, err && err.message ? err.message : err);
+        googleSheetsConfig.lastSyncMessage = `[${reason} 실패] ${err && err.message ? err.message : '오류'}`;
+        saveGoogleSheetsConfig();
+        resolve({ success: false, error: err && err.message ? err.message : String(err) });
+      }
+    }, 1800);
+  });
+}
+
 function applyServerGateStateChange(isOpen, message = '', updatedBy = '교사', opts = {}) {
   serverGateState.isOpen = !!isOpen;
   if (message && !opts.ephemeralMessage) serverGateState.closedMessage = message;
@@ -1136,13 +1191,16 @@ function applyServerGateStateChange(isOpen, message = '', updatedBy = '교사', 
         studentSocket.emit('force_save_and_exit', {
           message: '선생님께서 수업을 종료하여 서버를 닫았습니다.\n지금까지의 모든 진행 상황이 안전하게 저장되었습니다.'
         });
-        setTimeout(() => { try { studentSocket.disconnect(true); } catch (_) {} }, 200);
+        setTimeout(() => { try { studentSocket.disconnect(true); } catch (_) {} }, 600);
       }
       delete players[sId];
     }
     broadcastBrawlQueue();
     broadcastAcidRainSeats();
     broadcastStudentList();
+    if (!opts.skipAutoSheetBackup) {
+      scheduleSheetBackupOnServerClose(opts.backupReason || '서버 닫기 자동 백업');
+    }
   }
 
   const statusText = serverGateState.isOpen ? '🟢 서버 개방 (수업 시작)' : '🔴 서버 닫힘 (수업 종료)';
@@ -1282,8 +1340,23 @@ function flushProgressOnExit() {
     saveDailyChatChampions(true);
   }
 }
-process.on('SIGINT', () => { flushProgressOnExit(); process.exit(0); });
-process.on('SIGTERM', () => { flushProgressOnExit(); process.exit(0); });
+let shuttingDown = false;
+async function gracefulShutdownWithSheetBackup(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  flushProgressOnExit();
+  if (isGoogleSheetsReady() && startupSheetHydrated) {
+    try {
+      await Promise.race([
+        pushAllStudentsToGoogleSheet({ reason: `서버 종료(${signal}) 자동 백업`, timeoutMs: 7000 }),
+        new Promise(r => setTimeout(r, 7500))
+      ]);
+    } catch (_) {}
+  }
+  process.exit(0);
+}
+process.on('SIGINT', () => { gracefulShutdownWithSheetBackup('SIGINT'); });
+process.on('SIGTERM', () => { gracefulShutdownWithSheetBackup('SIGTERM'); });
 process.on('unhandledRejection', (reason) => {
   const ts = new Date().toISOString();
   console.error(`[${ts}] [UnhandledRejection]`, reason && reason.stack ? reason.stack : reason);
@@ -2165,13 +2238,20 @@ app.post('/api/admin/weather', requireTeacherHttp, (req, res) => {
   return res.json({ success: true, weather });
 });
 
-app.post('/api/admin/server-gate', requireTeacherHttp, (req, res) => {
+app.post('/api/admin/server-gate', requireTeacherHttp, async (req, res) => {
   const body = parseJsonBody(req.body);
   if (typeof body.isOpen !== 'boolean') {
     return res.status(400).json({ success: false, error: 'isOpen 값이 필요합니다.' });
   }
-  const payload = applyServerGateStateChange(body.isOpen, body.message || '', '교사');
-  return res.json({ success: true, ...payload });
+  const closing = !body.isOpen;
+  const payload = applyServerGateStateChange(body.isOpen, body.message || '', '교사', {
+    skipAutoSheetBackup: closing // 아래에서 직접 await 후 결과를 교사에게 응답으로 전달
+  });
+  let sheetBackup = null;
+  if (closing && isGoogleSheetsReady()) {
+    sheetBackup = await scheduleSheetBackupOnServerClose('교사 서버 닫기 자동 백업');
+  }
+  return res.json({ success: true, ...payload, sheetBackup });
 });
 
 app.post('/api/admin/auth-settings', requireTeacherHttp, (req, res) => {
@@ -2453,22 +2533,11 @@ app.post('/api/admin/sheets/test', requireTeacherHttp, async (req, res) => {
 
 app.post('/api/admin/sheets/push-all', requireTeacherHttp, async (req, res) => {
   try {
-    const all = getStudentsProgress() || {};
-    const rows = Object.keys(all)
-      .filter(sid => sid && sid !== '교사')
-      .sort((a, b) => String(a).localeCompare(String(b)))
-      .map(sid => buildSheetRowFromRecord(sid, all[sid]));
-
-    const result = await callGoogleAppsScript({ action: 'syncAll', rows }, 10000);
-    googleSheetsConfig.lastSyncAt = Date.now();
-    googleSheetsConfig.lastSyncMessage = `전체 ${rows.length}명 시트 반영 완료`;
-    saveGoogleSheetsConfig();
-    return res.json({
-      success: true,
-      pushedCount: rows.length,
-      updatedCount: result.updatedCount || 0,
-      appendedCount: result.appendedCount || 0
-    });
+    const result = await pushAllStudentsToGoogleSheet({ reason: '교사 수동 내보내기', timeoutMs: 25000 });
+    if (result && result.skipped) {
+      return res.status(400).json({ success: false, error: result.reason || '시트로 내보낼 수 없습니다.' });
+    }
+    return res.json(result);
   } catch (err) {
     googleSheetsConfig.lastSyncMessage = `내보내기 실패: ${err.message}`;
     saveGoogleSheetsConfig();
