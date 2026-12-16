@@ -1876,9 +1876,18 @@ app.post('/api/save-progress', (req, res) => {
     isTeacherRecord || isTeacherHttp
   );
 
+  const prevNote = typeof existingRecord.juncheolGuestbookNote === 'string' ? existingRecord.juncheolGuestbookNote.trim() : '';
+  const incomingNote = typeof cleanProgress.juncheolGuestbookNote === 'string'
+    ? cleanProgress.juncheolGuestbookNote.trim().slice(0, 80)
+    : prevNote;
+  const nextNoteUpdatedAt = (incomingNote && incomingNote !== prevNote)
+    ? Date.now()
+    : (existingRecord.juncheolNoteUpdatedAt || (incomingNote ? (existingRecord.updatedAt || Date.now()) : 0));
+
   all[sid] = {
     ...existingRecord,
     ...cleanProgress,
+    ...(incomingNote ? { juncheolGuestbookNote: incomingNote, juncheolNoteUpdatedAt: nextNoteUpdatedAt } : {}),
     ...(nextName ? { name: nextName } : {}),
     level: nextLevel,
     gold: nextGold,
@@ -2577,6 +2586,27 @@ app.post('/api/admin/delete-students-by-grade', requireTeacherHttp, (req, res) =
   }
 
   return res.json({ success: true, deletedCount: deletedIds.length, deletedIds });
+});
+
+app.get('/api/admin/juncheol-notes', requireTeacherHttp, async (req, res) => {
+  let all = getStudentsProgress() || {};
+  if (!suppressAutoSheetHydrate && Object.keys(all).length === 0 && isGoogleSheetsReady()) {
+    try {
+      await syncAllFromGoogleSheet({ quiet: true });
+      all = getStudentsProgress() || {};
+    } catch (e) {}
+  }
+  const notes = Object.entries(all)
+    .filter(([, rec]) => rec && !rec.isTeacher && typeof rec.juncheolGuestbookNote === 'string' && rec.juncheolGuestbookNote.trim().length > 0)
+    .map(([sid, rec]) => ({
+      studentId: String(rec.studentId || sid || ''),
+      name: String(rec.name || '학생'),
+      level: Math.max(1, Number(rec.level) || 1),
+      note: rec.juncheolGuestbookNote.trim(),
+      updatedAt: Number(rec.juncheolNoteUpdatedAt || rec.updatedAt || 0)
+    }))
+    .sort((a, b) => (b.updatedAt - a.updatedAt) || a.studentId.localeCompare(b.studentId));
+  return res.json({ success: true, total: notes.length, notes });
 });
 
 app.get('/api/admin/all-students-progress', requireTeacherHttp, async (req, res) => {

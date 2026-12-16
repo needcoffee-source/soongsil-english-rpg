@@ -6395,7 +6395,7 @@ class MainApp {
           this.playerData.uphillBestTime = saved.uphillBestTime || null;
           this.playerData.uphillCleared = !!(saved.uphillCleared || (studentId && localStorage.getItem('soongsil_uphill_cleared_' + studentId) === 'true'));
           this.playerData.visitedBookshelves = Array.isArray(saved.visitedBookshelves) ? saved.visitedBookshelves : [];
-          this.playerData.juncheolGuestbookNote = saved.juncheolGuestbookNote || (studentId ? localStorage.getItem('soongsil_juncheol_note_' + studentId) : '') || '';
+          this.playerData.juncheolGuestbookNote = saved.juncheolGuestbookNote || (studentId ? (localStorage.getItem('soongsil_juncheol_guestbook_' + studentId) || localStorage.getItem('soongsil_juncheol_note_' + studentId)) : '') || '';
           console.log(`[Storage] 학생(${studentId}) 누적 영구 데이터 복구 완료: Lv.${this.playerData.level}, ${this.playerData.gold}G, 인벤토리 ${this.playerData.inventory.length}종, 호칭: ${this.playerData.equippedTitle || '없음'}, 1차골렘클리어: ${this.playerData.hasClearedFirstBoss}, 704클리어: ${this.playerData.hasClearedClass704}`);
         } else {
           this.playerData.hasReceivedSoongsilGift = (studentId && localStorage.getItem('soongsil_gift_' + studentId) === 'true');
@@ -6451,7 +6451,7 @@ class MainApp {
           this.playerData.uphillBestTime = null;
           this.playerData.uphillCleared = !!(studentId && localStorage.getItem('soongsil_uphill_cleared_' + studentId) === 'true');
           this.playerData.visitedBookshelves = [];
-          this.playerData.juncheolGuestbookNote = (studentId ? localStorage.getItem('soongsil_juncheol_note_' + studentId) : '') || '';
+          this.playerData.juncheolGuestbookNote = (studentId ? (localStorage.getItem('soongsil_juncheol_guestbook_' + studentId) || localStorage.getItem('soongsil_juncheol_note_' + studentId)) : '') || '';
           this.playerData.quests = {};
           if (studentId) {
             try {
@@ -16198,6 +16198,9 @@ class MainApp {
       const btnCloseGuestBottom = document.getElementById('btn-close-juncheol-guestbook-bottom');
       if (btnCloseGuestBottom) btnCloseGuestBottom.addEventListener('click', () => this.closeJuncheolDeskModal());
 
+      const btnCloseInboxBottom = document.getElementById('btn-close-juncheol-inbox-bottom');
+      if (btnCloseInboxBottom) btnCloseInboxBottom.addEventListener('click', () => this.closeJuncheolDeskModal());
+
       modal.addEventListener('click', (e) => {
         if (e.target === modal) this.closeJuncheolDeskModal();
       });
@@ -16208,18 +16211,32 @@ class MainApp {
         }
       });
 
-      // 탭 전환 (둘러보기 vs 방명록 남기기)
+      // 탭 전환 (둘러보기 vs 방명록 남기기 vs [교사 전용] 학생 쪽지함)
       const tabInspect = document.getElementById('btn-tab-juncheol-inspect');
       if (tabInspect) tabInspect.addEventListener('click', () => this.switchJuncheolDeskTab('inspect'));
 
       const tabGuestbook = document.getElementById('btn-tab-juncheol-guestbook');
       if (tabGuestbook) tabGuestbook.addEventListener('click', () => this.switchJuncheolDeskTab('guestbook'));
 
+      const tabInbox = document.getElementById('btn-tab-juncheol-inbox');
+      if (tabInbox) tabInbox.addEventListener('click', () => this.switchJuncheolDeskTab('inbox'));
+
       const btnGotoGuestbook = document.getElementById('btn-goto-guestbook-from-inspect');
       if (btnGotoGuestbook) btnGotoGuestbook.addEventListener('click', () => this.switchJuncheolDeskTab('guestbook'));
 
       const btnGotoInspect = document.getElementById('btn-goto-inspect-from-guestbook');
       if (btnGotoInspect) btnGotoInspect.addEventListener('click', () => this.switchJuncheolDeskTab('inspect'));
+
+      const btnGotoInspectFromInbox = document.getElementById('btn-goto-inspect-from-inbox');
+      if (btnGotoInspectFromInbox) btnGotoInspectFromInbox.addEventListener('click', () => this.switchJuncheolDeskTab('inspect'));
+
+      const btnRefreshInbox = document.getElementById('btn-refresh-juncheol-inbox');
+      if (btnRefreshInbox) btnRefreshInbox.addEventListener('click', () => this.loadJuncheolInboxNotes(true));
+
+      const inputInboxSearch = document.getElementById('input-juncheol-inbox-search');
+      if (inputInboxSearch) {
+        inputInboxSearch.addEventListener('input', () => this.renderJuncheolInboxList(this._juncheolInboxCache || []));
+      }
 
       // 추천 응원 쪽지 버튼 클릭
       const presetButtons = modal.querySelectorAll('.btn-preset-note');
@@ -16255,8 +16272,18 @@ class MainApp {
     // UI에 현재 남겨둔 쪽지 반영
     this.refreshJuncheolDeskNoteDisplay();
 
-    // 기본 둘러보기 탭으로 오픈
-    this.switchJuncheolDeskTab('inspect');
+    // 교사 전용 [💌 학생 쪽지함] 탭 표시 제어 (학생에게는 완전히 숨김)
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const tabInboxBtn = document.getElementById('btn-tab-juncheol-inbox');
+    if (tabInboxBtn) {
+      tabInboxBtn.style.display = isTeacher ? 'inline-block' : 'none';
+    }
+    if (isTeacher) {
+      this.loadJuncheolInboxNotes(false);
+    }
+
+    // 기본 둘러보기 탭으로 오픈 (교사는 쪽지함 탭 바로 확인 가능)
+    this.switchJuncheolDeskTab(isTeacher ? 'inbox' : 'inspect');
 
     modal.classList.remove('hidden');
 
@@ -16271,44 +16298,127 @@ class MainApp {
   }
 
   switchJuncheolDeskTab(tab) {
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    if (tab === 'inbox' && !isTeacher) tab = 'inspect';
+
     const viewInspect = document.getElementById('juncheol-desk-view-inspect');
     const viewGuestbook = document.getElementById('juncheol-desk-view-guestbook');
+    const viewInbox = document.getElementById('juncheol-desk-view-inbox');
     const tabInspect = document.getElementById('btn-tab-juncheol-inspect');
     const tabGuestbook = document.getElementById('btn-tab-juncheol-guestbook');
+    const tabInbox = document.getElementById('btn-tab-juncheol-inbox');
 
-    if (tab === 'guestbook') {
-      if (viewInspect) viewInspect.style.display = 'none';
-      if (viewGuestbook) viewGuestbook.style.display = 'block';
+    const setTabStyle = (el, active) => {
+      if (!el) return;
+      if (active) {
+        el.style.background = 'linear-gradient(135deg, #b45309, #d97706)';
+        el.style.color = '#ffffff';
+        el.style.borderColor = '#f59e0b';
+      } else {
+        el.style.background = '#1e293b';
+        el.style.color = '#94a3b8';
+        el.style.borderColor = '#475569';
+      }
+    };
 
-      if (tabGuestbook) {
-        tabGuestbook.style.background = 'linear-gradient(135deg, #b45309, #d97706)';
-        tabGuestbook.style.color = '#ffffff';
-        tabGuestbook.style.borderColor = '#f59e0b';
-      }
-      if (tabInspect) {
-        tabInspect.style.background = '#1e293b';
-        tabInspect.style.color = '#94a3b8';
-        tabInspect.style.borderColor = '#475569';
-      }
-    } else {
-      if (viewInspect) viewInspect.style.display = 'block';
-      if (viewGuestbook) viewGuestbook.style.display = 'none';
+    if (viewInspect) viewInspect.style.display = tab === 'inspect' ? 'block' : 'none';
+    if (viewGuestbook) viewGuestbook.style.display = tab === 'guestbook' ? 'block' : 'none';
+    if (viewInbox) viewInbox.style.display = (tab === 'inbox' && isTeacher) ? 'block' : 'none';
 
-      if (tabInspect) {
-        tabInspect.style.background = 'linear-gradient(135deg, #b45309, #d97706)';
-        tabInspect.style.color = '#ffffff';
-        tabInspect.style.borderColor = '#f59e0b';
-      }
-      if (tabGuestbook) {
-        tabGuestbook.style.background = '#1e293b';
-        tabGuestbook.style.color = '#94a3b8';
-        tabGuestbook.style.borderColor = '#475569';
-      }
+    setTabStyle(tabInspect, tab === 'inspect');
+    setTabStyle(tabGuestbook, tab === 'guestbook');
+    setTabStyle(tabInbox, tab === 'inbox');
+
+    if (tab === 'inbox' && isTeacher) {
+      this.loadJuncheolInboxNotes(false);
     }
 
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
+  }
+
+  async loadJuncheolInboxNotes(showToastOnRefresh = false) {
+    if (!this.playerData || !this.playerData.isTeacher) return;
+    const listEl = document.getElementById('juncheol-inbox-list');
+    if (listEl && !this._juncheolInboxCache) {
+      listEl.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; color: #94a3b8; font-size: 12.5px; padding: 22px 0;">💌 학생들의 응원 쪽지를 불러오는 중입니다...</div>';
+    }
+    try {
+      const res = await fetch('/api/admin/juncheol-notes', {
+        method: 'GET',
+        headers: this.getAdminHeaders()
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.success) {
+        if (listEl) {
+          listEl.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; color: #fca5a5; font-size: 12.5px; padding: 22px 0;">⚠️ 교사 인증이 필요하거나 쪽지를 불러오지 못했습니다.</div>';
+        }
+        return;
+      }
+      const notes = Array.isArray(data.notes) ? data.notes : [];
+      this._juncheolInboxCache = notes;
+      const badge = document.getElementById('juncheol-inbox-count-badge');
+      if (badge) badge.textContent = String(notes.length);
+      const totalLabel = document.getElementById('juncheol-inbox-total-label');
+      if (totalLabel) totalLabel.textContent = `${notes.length}통`;
+      this.renderJuncheolInboxList(notes);
+      if (showToastOnRefresh) {
+        this.showToast(`💌 학생 응원 쪽지 ${notes.length}통을 새로고침했습니다.`, 'success');
+      }
+    } catch (e) {
+      if (listEl) {
+        listEl.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; color: #fca5a5; font-size: 12.5px; padding: 22px 0;">⚠️ 네트워크 오류로 쪽지함을 불러오지 못했습니다.</div>';
+      }
+    }
+  }
+
+  renderJuncheolInboxList(notes = []) {
+    const listEl = document.getElementById('juncheol-inbox-list');
+    if (!listEl) return;
+    const qInput = document.getElementById('input-juncheol-inbox-search');
+    const q = (qInput ? qInput.value : '').trim().toLowerCase();
+    const filtered = q
+      ? notes.filter(n =>
+          String(n.studentId || '').toLowerCase().includes(q) ||
+          String(n.name || '').toLowerCase().includes(q) ||
+          String(n.note || '').toLowerCase().includes(q)
+        )
+      : notes;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #94a3b8; font-size: 12.5px; padding: 26px 0;">${q ? '검색 결과에 해당하는 쪽지가 없습니다.' : '아직 학생들이 붙여둔 응원 쪽지가 없습니다.'}</div>`;
+      return;
+    }
+
+    const stickyThemes = [
+      { bg: 'linear-gradient(135deg, #fef9c3, #fef08a)', border: '#eab308', text: '#713f12', meta: '#a16207' },
+      { bg: 'linear-gradient(135deg, #fce7f3, #fbcfe8)', border: '#ec4899', text: '#831843', meta: '#be185d' },
+      { bg: 'linear-gradient(135deg, #dcfce7, #bbf7d0)', border: '#22c55e', text: '#14532d', meta: '#15803d' },
+      { bg: 'linear-gradient(135deg, #e0f2fe, #bae6fd)', border: '#38bdf8', text: '#0c4a6e', meta: '#0369a1' }
+    ];
+
+    listEl.innerHTML = filtered.map((item, idx) => {
+      const th = stickyThemes[idx % stickyThemes.length];
+      let dateStr = '';
+      if (item.updatedAt && Number.isFinite(item.updatedAt)) {
+        const d = new Date(item.updatedAt);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        dateStr = `${mm}/${dd} ${hh}:${mi}`;
+      }
+      return `
+        <div style="background: ${th.bg}; border: 2px solid ${th.border}; border-radius: 10px; padding: 10px 12px; color: ${th.text}; box-shadow: 0 4px 10px rgba(0,0,0,0.22); display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+          <div style="font-size: 13px; font-weight: 900; line-height: 1.45; word-break: break-word;">📌 "${this.escapeHtml(item.note)}"</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; color: ${th.meta}; border-top: 1px dashed rgba(0,0,0,0.16); padding-top: 6px;">
+            <span>[${this.escapeHtml(item.studentId)}] ${this.escapeHtml(item.name)} (Lv.${item.level})</span>
+            <span style="opacity: 0.85;">${this.escapeHtml(dateStr)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   refreshJuncheolDeskNoteDisplay() {
