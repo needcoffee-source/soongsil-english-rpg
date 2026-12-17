@@ -270,6 +270,29 @@
       }
     }
 
+    // 5층 진로상담실 1:1 상담실 특별 의뢰 지도 연동
+    const pd = app && app.playerData;
+    if (pd) {
+      if (pd.hiddenQuestCareer1 === 'in_progress') {
+        if (!activeTitle) activeTitle = '📜 10년 전 선배의 고민';
+        if (pd.hasHangangwooBookmark) {
+          pushTarget('career', '🎁 보상 수령 (1:1 상담실 1)');
+        } else {
+          pushTarget('staff_office', '🔖 한강우 연구석 책갈피 회수');
+        }
+      }
+      if (pd.hiddenQuestCareer2 === 'in_progress') {
+        if (!activeTitle) activeTitle = '🍵 마음 치유의 특제 허브티';
+        const hCnt = (typeof app.getItemCount === 'function' ? app.getItemCount('item_herb') : 0) || 0;
+        const fCnt = (typeof app.getItemCount === 'function' ? app.getItemCount('item_forsythia') : 0) || 0;
+        if (hCnt >= 5 && fCnt >= 2) {
+          pushTarget('career', '🎁 허브티 달이기 (1:1 상담실 2)');
+        } else {
+          pushTarget('career', `🍵 허브 ${Math.min(5, hCnt)}/5 · 개나리 ${Math.min(2, fCnt)}/2`);
+        }
+      }
+    }
+
     return { targetsByZone, primaryZone, activeTitle };
   }
 

@@ -13746,6 +13746,9 @@ class MainApp {
         }
       }
     }
+    if ((itemId === 'item_herb' || itemId === 'item_forsythia') && this.playerData && this.playerData.hiddenQuestCareer2 === 'in_progress') {
+      if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
+    }
     this.updateInventoryEquipBadge();
     this.saveProgress();
   }
@@ -13763,6 +13766,9 @@ class MainApp {
         this.playerData.inventory = this.playerData.inventory.filter(i => i.item !== itemId);
         this.recalcCombatStats();
       }
+    }
+    if ((itemId === 'item_herb' || itemId === 'item_forsythia') && this.playerData && this.playerData.hiddenQuestCareer2 === 'in_progress') {
+      if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
     }
     this.updateInventoryEquipBadge();
     this.saveProgress();
@@ -16371,6 +16377,7 @@ class MainApp {
         } catch (e) {}
       }
       this.saveProgress(true);
+      if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
 
       if (window.RPGDialog) {
         window.RPGDialog.show('🎉 [특별 의뢰 완료] 10년 전 선배의 고민', completeMsg, '🍂');
@@ -16413,6 +16420,7 @@ class MainApp {
       } catch (e) {}
     }
     this.saveProgress(true);
+    if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
 
     if (window.RPGDialog) {
       window.RPGDialog.show('✨ [특별한 편지 발견] 10년 전 선배의 진로 고민', startMsg, '📜');
@@ -16475,6 +16483,7 @@ class MainApp {
           } catch (e) {}
         }
         this.saveProgress(true);
+        if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
 
         if (window.RPGDialog) {
           window.RPGDialog.show('🎉 [특별 의뢰 완료] 마음 치유의 특제 허브티', completeMsg, '🍂');
@@ -16516,6 +16525,7 @@ class MainApp {
       } catch (e) {}
     }
     this.saveProgress(true);
+    if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
 
     if (window.RPGDialog) {
       window.RPGDialog.show('✨ [특별한 레시피 발견] 마음 치유의 특제 허브티', startMsg, '🍵');
@@ -16545,6 +16555,7 @@ class MainApp {
         } catch (e) {}
       }
       this.saveProgress(true);
+      if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
 
       if (window.AudioManager && window.AudioManager.playCollect) {
         window.AudioManager.playCollect();
@@ -18939,24 +18950,123 @@ class MainApp {
     if (body) {
       body.addEventListener('click', () => {
         const active = this.getActiveQuest();
-        if (active) {
-          this.openQuestDispatchModal(active.id);
+        if (!active) return;
+        if (active.isHiddenCareer) {
+          if (active.id === 'hidden_career_1') {
+            const hasBm = !!(this.playerData && this.playerData.hasHangangwooBookmark);
+            const msg = hasBm
+              ? '한강우 선생님 연구석에서 [격려의 책갈피]를 찾았습니다!\n\n5층 진로상담실 우측 [1:1 상담실 1]로 돌아가 편지 옆에 책갈피를 꽂아주세요. (보상: 🍂 황금 은행잎 1개)'
+              : '6층 교무실 [한강우 선생님 연구석]을 조사해 10년 전 선배의 메모와 책갈피를 찾아보세요!\n\n완료 시 5층 진로실 [1:1 상담실 1]에서 🍂 황금 은행잎 1개를 받을 수 있습니다.';
+            if (window.RPGDialog) window.RPGDialog.show('📜 [특별 의뢰] 10년 전 선배의 고민', msg, '📜');
+          } else if (active.id === 'hidden_career_2') {
+            const hCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0;
+            const fCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
+            const ready = hCnt >= 5 && fCnt >= 2;
+            const msg = ready
+              ? `재료가 모두 모였습니다!\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n5층 진로상담실 우측 [1:1 상담실 2]로 돌아가 특제 허브티를 달여보세요! (보상: 🍂 황금 은행잎 1개)`
+              : `따뜻한 허브티를 달이기 위해 아래 재료를 모아오세요.\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n모아온 뒤 5층 진로실 [1:1 상담실 2]에서 완료할 수 있습니다. (보상: 🍂 황금 은행잎 1개)`;
+            if (window.RPGDialog) window.RPGDialog.show('🍵 [특별 의뢰] 마음 치유의 특제 허브티', msg, '🍵');
+          }
+          return;
         }
+        this.openQuestDispatchModal(active.id);
       });
     }
 
     this.updateQuestTracker();
   }
 
+  getHiddenCareerQuestStatus(slotNum) {
+    if (!this.playerData) return 'available';
+    if (slotNum === 1) {
+      const st = this.playerData.hiddenQuestCareer1;
+      if (st === 'completed') return 'done';
+      if (st === 'in_progress') return this.playerData.hasHangangwooBookmark ? 'completed' : 'in_progress';
+      return 'available';
+    }
+    if (slotNum === 2) {
+      const st = this.playerData.hiddenQuestCareer2;
+      if (st === 'completed') return 'done';
+      if (st === 'in_progress') {
+        const hCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0;
+        const fCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
+        return (hCnt >= 5 && fCnt >= 2) ? 'completed' : 'in_progress';
+      }
+      return 'available';
+    }
+    return 'done';
+  }
+
+  getHiddenCareerQuestEntries() {
+    if (!this.playerData) return [];
+    const list = [];
+    if (this.playerData.hiddenQuestCareer1 === 'in_progress') {
+      list.push({
+        id: 'hidden_career_1',
+        isHiddenCareer: true,
+        data: { status: this.playerData.hasHangangwooBookmark ? 'completed' : 'in_progress' },
+        def: {
+          title: '📜 10년 전 선배의 고민',
+          teacherName: '1:1 상담실 1',
+          teacherSeat: '5층 진로상담실',
+          returnLocation: '5층 진로실',
+          progressHint: '6층 교무실 한강우 선생님 연구석을 조사하세요.',
+          objectives: [
+            {
+              id: 'bookmark',
+              text: '한강우 선생님 연구석 책갈피 회수',
+              targetCount: 1,
+              getCount: () => (this.playerData && this.playerData.hasHangangwooBookmark ? 1 : 0)
+            }
+          ]
+        }
+      });
+    }
+    if (this.playerData.hiddenQuestCareer2 === 'in_progress') {
+      const hCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0;
+      const fCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
+      list.push({
+        id: 'hidden_career_2',
+        isHiddenCareer: true,
+        data: { status: (hCnt >= 5 && fCnt >= 2) ? 'completed' : 'in_progress' },
+        def: {
+          title: '🍵 마음 치유의 특제 허브티',
+          teacherName: '1:1 상담실 2',
+          teacherSeat: '5층 진로상담실',
+          returnLocation: '5층 진로실',
+          progressHint: '허브 5개와 개나리 꽃잎 2개를 모아 상담실 2로!',
+          objectives: [
+            {
+              id: 'herb',
+              text: '🌿 향긋한 허브 수집',
+              targetCount: 5,
+              getCount: () => Math.min(5, (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0)
+            },
+            {
+              id: 'forsythia',
+              text: '🌼 노란 개나리 꽃잎 수집',
+              targetCount: 2,
+              getCount: () => Math.min(2, (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0)
+            }
+          ]
+        }
+      });
+    }
+    return list;
+  }
+
   getActiveQuest() {
-    if (!this.playerData || !this.playerData.quests) return null;
-    for (const qId of Object.keys(this.playerData.quests)) {
-      const q = this.playerData.quests[qId];
-      if (q && (q.status === 'in_progress' || q.status === 'completed')) {
-        const qDef = QUEST_DEFINITIONS[qId];
-        if (qDef) return { id: qId, def: qDef, data: q };
+    if (this.playerData && this.playerData.quests) {
+      for (const qId of Object.keys(this.playerData.quests)) {
+        const q = this.playerData.quests[qId];
+        if (q && (q.status === 'in_progress' || q.status === 'completed')) {
+          const qDef = QUEST_DEFINITIONS[qId];
+          if (qDef) return { id: qId, def: qDef, data: q };
+        }
       }
     }
+    const hiddenList = this.getHiddenCareerQuestEntries();
+    if (hiddenList.length > 0) return hiddenList[0];
     return null;
   }
 
@@ -19037,7 +19147,9 @@ class MainApp {
     if (hintEl) {
       if (allDone) {
         const returnLoc = def.returnLocation || def.teacherSeat || '6층 교무실';
-        hintEl.innerHTML = `🎁 <b>모든 목표 완수!</b> ${returnLoc} <b>${def.teacherName}</b>께 돌아가 보상을 받으세요!`;
+        hintEl.innerHTML = active.isHiddenCareer
+          ? `🎁 <b>모든 목표 완수!</b> ${returnLoc} <b>${def.teacherName}</b>로 돌아가 완료하세요!`
+          : `🎁 <b>모든 목표 완수!</b> ${returnLoc} <b>${def.teacherName}</b>께 돌아가 보상을 받으세요!`;
         hintEl.style.background = 'rgba(22, 101, 52, 0.25)';
         hintEl.style.borderColor = 'rgba(34, 197, 94, 0.4)';
         hintEl.style.color = '#bbf7d0';
@@ -19048,6 +19160,31 @@ class MainApp {
         hintEl.style.background = 'rgba(245, 158, 11, 0.12)';
         hintEl.style.borderColor = 'rgba(245, 158, 11, 0.25)';
         hintEl.style.color = '#fbbf24';
+      }
+    }
+
+    // Extra active 1:1 counseling quests (shown cleanly beneath main quest if another quest is primary)
+    const extraBox = document.getElementById('quest-tracker-extra-hidden');
+    if (extraBox) {
+      const extraHidden = this.getHiddenCareerQuestEntries().filter(item => item.id !== id);
+      if (extraHidden.length === 0) {
+        extraBox.classList.add('hidden');
+        extraBox.style.display = 'none';
+        extraBox.innerHTML = '';
+      } else {
+        extraBox.classList.remove('hidden');
+        extraBox.style.display = 'flex';
+        extraBox.innerHTML = extraHidden.map(item => {
+          const objs = item.def.objectives || [];
+          const doneAll = objs.every(o => (o.getCount ? o.getCount(item.data) : 0) >= o.targetCount);
+          const summary = doneAll
+            ? '🎁 5층 상담실 완료 가능!'
+            : objs.map(o => `${o.text.replace(/^[^\s]+\s/, '')} ${o.getCount ? o.getCount(item.data) : 0}/${o.targetCount}`).join(' · ');
+          return `<div style="font-size:10.5px; background:rgba(15,23,42,0.55); border:1px solid ${doneAll ? 'rgba(34,197,94,0.45)' : 'rgba(251,191,36,0.28)'}; border-radius:6px; padding:4px 7px;">
+            <div style="font-weight:800; color:${doneAll ? '#86efac' : '#fde68a'};">${item.def.title}</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:1px;">${summary}</div>
+          </div>`;
+        }).join('');
       }
     }
   }

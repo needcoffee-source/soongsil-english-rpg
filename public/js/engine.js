@@ -4339,95 +4339,347 @@ class GameEngine {
   }
 
   // ========================================================
-  // 🌟 5층 대형 진로실: 진로 방탈출 6대 단서 & 직업 패시브 아카데미
+  // 🌟 5층 대형 진로실: 진로 방탈출 6대 단서 & 직업 패시브 아카데미 (고급 그래픽 리뉴얼)
   // ========================================================
+  drawCareerRoomFloorTile(tx, ty) {
+    const ctx = this.ctx;
+    const px = tx * 32;
+    const py = ty * 32;
+
+    // 1. 중앙 메인 애비뉴 (출입구 x:28..32 -> 탈출 도어락 & 상담실 연결 통로)
+    const isMainAisle = (tx >= 28 && tx <= 32 && ty >= 7 && ty <= 16);
+    const isCrossAisle = (ty === 8 && tx >= 27 && tx <= 42) || (ty === 13 && tx >= 32 && tx <= 42);
+    if (isMainAisle || isCrossAisle) {
+      const check = (tx + ty) % 2 === 0;
+      ctx.fillStyle = check ? '#e2e8f0' : '#dbe4ef';
+      ctx.fillRect(px, py, 32, 32);
+      // 미세 테라조 스펙클
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.fillRect(px + ((tx * 7 + ty * 3) % 22) + 4, py + ((tx * 5 + ty * 11) % 22) + 4, 2, 2);
+      // 메인 통로 좌우 골드 라인
+      if (isMainAisle && tx === 28) {
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.35)';
+        ctx.fillRect(px, py, 3, 32);
+      } else if (isMainAisle && tx === 32) {
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.35)';
+        ctx.fillRect(px + 29, py, 3, 32);
+      }
+      return;
+    }
+
+    // 2. 북유럽 모던 라이트 오크 마루 (밝고 따뜻한 파케 톤, 거친 검정 격자 제거)
+    const plankShift = (ty % 2) * 16;
+    const shadeIdx = (tx + Math.floor((ty + 1) / 2)) % 3;
+    const tones = ['#efe6d5', '#ebe0cc', '#f3ebdc'];
+    ctx.fillStyle = tones[shadeIdx];
+    ctx.fillRect(px, py, 32, 32);
+
+    // 은은한 가로 나뭇결 라인
+    ctx.fillStyle = 'rgba(180, 154, 118, 0.16)';
+    ctx.fillRect(px, py + 15, 32, 1);
+    ctx.fillRect(px, py + 31, 32, 1);
+
+    // 엇갈린 미세 이음선
+    ctx.fillStyle = 'rgba(160, 132, 96, 0.14)';
+    ctx.fillRect(px + plankShift, py, 1, 16);
+    ctx.fillRect(px + ((plankShift + 16) % 32), py + 16, 1, 16);
+
+    // 벽면 가장자리 부드러운 원목 몰딩 그림자
+    if (ty === 3) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+      ctx.fillRect(px, py, 32, 6);
+    }
+  }
+
+  drawCareerTopWallAndLighting(curW) {
+    const ctx = this.ctx;
+    const wallW = curW * 32;
+    ctx.save();
+
+    // 1. 모던 크림-아이보리 상단 벽면 + 월넛 원목 웨인스코팅
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 96);
+    wallGrad.addColorStop(0, '#f8fafc');
+    wallGrad.addColorStop(0.62, '#f1ece1');
+    wallGrad.addColorStop(0.63, '#78350f');
+    wallGrad.addColorStop(0.68, '#92400e');
+    wallGrad.addColorStop(1, '#5c2d0e');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(32, 0, wallW - 64, 96);
+
+    // 하단 원목 몰딩 패널 디테일
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+    ctx.lineWidth = 1;
+    for (let x = 48; x < wallW - 80; x += 64) {
+      ctx.strokeRect(x, 66, 52, 24);
+    }
+
+    // 2. 대형 아치형 채광 창문 & 사선 햇살 (Sunbeams)
+    const winTiles = [5.5, 13.5, 38.5, 47.5, 54.5];
+    for (const wt of winTiles) {
+      const wx = wt * 32;
+      const wy = 12;
+      const ww = 66;
+      const wh = 46;
+
+      // 창틀 그림자
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.beginPath();
+      ctx.roundRect(wx - 2, wy + 2, ww + 4, wh + 4, [16, 16, 4, 4]);
+      ctx.fill();
+
+      // 하늘 그라데이션 유리
+      const skyGrad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      skyGrad.addColorStop(0, '#7dd3fc');
+      skyGrad.addColorStop(0.55, '#bae6fd');
+      skyGrad.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = skyGrad;
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, [14, 14, 3, 3]);
+      ctx.fill();
+
+      // 구름/창문 반사 하이라이트
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(wx + 8, wy + wh - 4);
+      ctx.lineTo(wx + 24, wy + 6);
+      ctx.lineTo(wx + 34, wy + 6);
+      ctx.lineTo(wx + 18, wy + wh - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // 원목 창살 프레임
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, [14, 14, 3, 3]);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wx + ww / 2, wy);
+      ctx.lineTo(wx + ww / 2, wy + wh);
+      ctx.moveTo(wx, wy + wh * 0.56);
+      ctx.lineTo(wx + ww, wy + wh * 0.56);
+      ctx.stroke();
+
+      // 창가 아래 사선 햇살 (부드러운 웜 글로우)
+      const beamGrad = ctx.createLinearGradient(wx, wy + wh, wx + 40, wy + wh + 115);
+      beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.22)');
+      beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(wx + 4, wy + wh + 38);
+      ctx.lineTo(wx + ww - 4, wy + wh + 38);
+      ctx.lineTo(wx + ww + 44, wy + wh + 132);
+      ctx.lineTo(wx + 28, wy + wh + 132);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 3. 상단 벽면 진로 비전 액자 (창문 사이)
+    const posterXs = [9.5, 17.5, 43.2];
+    const posterColors = ['#0284c7', '#7c3aed', '#059669'];
+    posterXs.forEach((pt, idx) => {
+      const px = pt * 32;
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(px, 16, 36, 40);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px + 3, 19, 30, 34);
+      ctx.fillStyle = posterColors[idx];
+      ctx.fillRect(px + 6, 22, 24, 15);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px + 7, 41, 22, 3);
+      ctx.fillRect(px + 7, 46, 16, 3);
+    });
+
+    ctx.restore();
+  }
+
+  drawCareerBoothIsland(tx, ty, tw, th, accentColor, tintColor, isSolved, zoneTag) {
+    const ctx = this.ctx;
+    const x = tx * 32;
+    const y = ty * 32;
+    const w = tw * 32;
+    const h = th * 32;
+
+    ctx.save();
+
+    // 1. 부드러운 바닥 드롭 섀도우
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(x + 3, y + 4, w, h, 14);
+    ctx.fill();
+
+    // 2. 라운드 아일랜드 러그 베이스
+    ctx.fillStyle = isSolved ? 'rgba(220, 252, 231, 0.88)' : '#faf7f0';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 14);
+    ctx.fill();
+
+    // 테마 틴트 오버레이
+    ctx.fillStyle = isSolved ? 'rgba(16, 185, 129, 0.16)' : tintColor;
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 2, w - 4, h - 4, 12);
+    ctx.fill();
+
+    // 3. 외곽선 + 안쪽 점선 스티치
+    ctx.strokeStyle = isSolved ? '#16a34a' : accentColor;
+    ctx.lineWidth = isSolved ? 2.2 : 1.8;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 14);
+    ctx.stroke();
+
+    ctx.strokeStyle = isSolved ? 'rgba(22, 163, 74, 0.35)' : 'rgba(15, 23, 42, 0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.roundRect(x + 5, y + 5, w - 10, h - 10, 10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+
+  drawCareerPottedPlant(cx, cy) {
+    const ctx = this.ctx;
+    ctx.save();
+    // 그림자
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 1, cy + 12, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 세라믹 화분
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.roundRect(cx - 8, cy + 2, 16, 11, [2, 2, 5, 5]);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(cx - 9, cy, 18, 3);
+    // 몬스테라 잎사귀
+    const leaves = [
+      { dx: -7, dy: -5, rx: 7, ry: 4.5, rot: -0.5, col: '#15803d' },
+      { dx: 7, dy: -5, rx: 7, ry: 4.5, rot: 0.5, col: '#16a34a' },
+      { dx: 0, dy: -9, rx: 6.5, ry: 5, rot: 0, col: '#22c55e' },
+      { dx: -4, dy: -1, rx: 5.5, ry: 3.5, rot: -0.3, col: '#4ade80' },
+      { dx: 4, dy: -1, rx: 5.5, ry: 3.5, rot: 0.3, col: '#16a34a' }
+    ];
+    for (const lf of leaves) {
+      ctx.save();
+      ctx.translate(cx + lf.dx, cy + lf.dy);
+      ctx.rotate(lf.rot);
+      ctx.fillStyle = lf.col;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lf.rx, lf.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  drawCareerWallBookcase(x, y) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.fillRect(x + 2, y + 3, 72, 24);
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.roundRect(x, y, 72, 24, 4);
+    ctx.fill();
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(x + 3, y + 3, 66, 18);
+    // 컬러 진로 도서들
+    const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#eab308'];
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x + 6 + i * 6, y + 5, 4.5, 14);
+    }
+    ctx.restore();
+  }
+
   renderCareerEscapeRoom(cr) {
     const app = window.MainApp;
     const clues = (app && app.playerData && Array.isArray(app.playerData.careerClues)) ? app.playerData.careerClues : [false, false, false, false, false, false];
     const hasEscaped = !!(app && app.playerData && app.playerData.hasEscapedCareerRoom);
     const solvedCount = clues.filter(Boolean).length;
+    const curW = this.getMapWidth();
 
-    // 1. Zone Carpets / Mats (좌측 공간으로 정돈 배치)
-    // Clue 1: Aptitude PC (x: 6, y: 6) - Cyan carpet
-    this.ctx.fillStyle = 'rgba(6, 182, 212, 0.16)';
-    this.ctx.fillRect(4.5 * 32, 4.8 * 32, 3.5 * 32, 2.8 * 32);
-    this.ctx.strokeStyle = '#0891b2';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(4.5 * 32, 4.8 * 32, 3.5 * 32, 2.8 * 32);
+    // 0. 모던 진로실 상단 벽면 + 대형 아치 창문 채광 + 진로 책장/관엽식물
+    this.drawCareerTopWallAndLighting(curW);
+    this.drawCareerWallBookcase(2.3 * 32, 3.1 * 32);
+    this.drawCareerWallBookcase(16.2 * 32, 3.1 * 32);
+    this.drawCareerWallBookcase(35.2 * 32, 3.1 * 32);
+    this.drawCareerPottedPlant(2.0 * 32, 4.5 * 32);
+    this.drawCareerPottedPlant(26.5 * 32, 3.7 * 32);
+    this.drawCareerPottedPlant(34.3 * 32, 3.7 * 32);
+    this.drawCareerPottedPlant(26.6 * 32, 16.0 * 32);
+    this.drawCareerPottedPlant(34.4 * 32, 16.0 * 32);
+    this.drawCareerPottedPlant(40.2 * 32, 3.8 * 32);
+    this.drawCareerPottedPlant(40.2 * 32, 16.0 * 32);
 
-    // Clue 2: Science Lab (x: 14, y: 6) - Emerald carpet
-    this.ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-    this.ctx.fillRect(12.5 * 32, 4.8 * 32, 3.5 * 32, 2.8 * 32);
-    this.ctx.strokeStyle = '#059669';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(12.5 * 32, 4.8 * 32, 3.5 * 32, 2.8 * 32);
+    // 1. 6대 진로 체험 부스 라운드 아일랜드 러그 (좌측 공간)
+    this.drawCareerBoothIsland(4.3, 4.8, 4.4, 2.9, '#0891b2', 'rgba(6, 182, 212, 0.13)', !!clues[0]);
+    this.drawCareerBoothIsland(12.3, 4.8, 4.4, 2.9, '#059669', 'rgba(16, 185, 129, 0.13)', !!clues[1]);
+    this.drawCareerBoothIsland(20.3, 4.8, 4.4, 2.9, '#2563eb', 'rgba(59, 130, 246, 0.13)', !!clues[4]);
+    this.drawCareerBoothIsland(4.3, 8.8, 4.4, 2.9, '#7c3aed', 'rgba(139, 92, 246, 0.13)', !!clues[2]);
+    this.drawCareerBoothIsland(12.3, 8.8, 4.4, 2.9, '#d97706', 'rgba(245, 158, 11, 0.13)', !!clues[3]);
+    this.drawCareerBoothIsland(20.3, 8.8, 4.4, 2.9, '#4f46e5', 'rgba(99, 102, 241, 0.13)', !!clues[5]);
 
-    // Clue 5: Mentoring Desk (x: 22, y: 6) - Blue carpet
-    this.ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
-    this.ctx.fillRect(20.5 * 32, 4.8 * 32, 3.5 * 32, 2.8 * 32);
-    this.ctx.strokeStyle = '#2563eb';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(20.5 * 32, 4.8 * 32, 3.5 * 32, 2.8 * 32);
+    // 히든/페이크 부스 2종 아일랜드 러그
+    this.drawCareerBoothIsland(8.7, 13.0, 3.6, 2.5, '#b45309', 'rgba(217, 119, 6, 0.13)', !!clues[6]);
+    this.drawCareerBoothIsland(16.7, 13.0, 3.6, 2.5, '#4338ca', 'rgba(99, 102, 241, 0.13)', !!clues[7]);
 
-    // Clue 3: IT Coding Desk (x: 6, y: 10) - Violet carpet
-    this.ctx.fillStyle = 'rgba(139, 92, 246, 0.16)';
-    this.ctx.fillRect(4.5 * 32, 8.8 * 32, 3.5 * 32, 2.8 * 32);
-    this.ctx.strokeStyle = '#7c3aed';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(4.5 * 32, 8.8 * 32, 3.5 * 32, 2.8 * 32);
-
-    // Clue 4: Art Easel (x: 14, y: 10) - Amber carpet
-    this.ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-    this.ctx.fillRect(12.5 * 32, 8.8 * 32, 3.5 * 32, 2.8 * 32);
-    this.ctx.strokeStyle = '#d97706';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(12.5 * 32, 8.8 * 32, 3.5 * 32, 2.8 * 32);
-
-    // Clue 6: Astronomy Lab (x: 22, y: 10) - Indigo carpet
-    this.ctx.fillStyle = 'rgba(99, 102, 241, 0.16)';
-    this.ctx.fillRect(20.5 * 32, 8.8 * 32, 3.5 * 32, 2.8 * 32);
-    this.ctx.strokeStyle = '#4f46e5';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(20.5 * 32, 8.8 * 32, 3.5 * 32, 2.8 * 32);
-
-    // Central Exit Carpet Runner at Doorlock (x: 28.5 ~ 31.5, y: 5.2 ~ 7.0)
-    this.ctx.fillStyle = hasEscaped ? 'rgba(34, 197, 94, 0.22)' : 'rgba(239, 68, 68, 0.22)';
-    this.ctx.fillRect(28.5 * 32, 5.2 * 32, 3 * 32, 1.8 * 32);
-    this.ctx.strokeStyle = hasEscaped ? '#22c55e' : '#ef4444';
-    this.ctx.lineWidth = 2;
-    this.ctx.strokeRect(28.5 * 32, 5.2 * 32, 3 * 32, 1.8 * 32);
+    // 중앙 탈출 도어락 홀로그램 원형 플랫폼 (x: 30, y: 6)
+    const pulse = (Math.sin(Date.now() / 320) + 1) / 2;
+    const padCx = 30 * 32 + 16;
+    const padCy = 6 * 32 + 16;
+    const padColor = hasEscaped ? '#22c55e' : (solvedCount >= 6 ? '#f59e0b' : '#ef4444');
+    const padGlow = hasEscaped ? `rgba(34,197,94,${0.18 + pulse * 0.14})` : (solvedCount >= 6 ? `rgba(245,158,11,${0.18 + pulse * 0.14})` : `rgba(239,68,68,${0.14 + pulse * 0.10})`);
+    this.ctx.save();
+    this.ctx.fillStyle = padGlow;
+    this.ctx.beginPath();
+    this.ctx.ellipse(padCx, padCy + 6, 54, 30, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    this.ctx.beginPath();
+    this.ctx.ellipse(padCx, padCy + 6, 42, 22, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.strokeStyle = padColor;
+    this.ctx.lineWidth = 2.2;
+    this.ctx.beginPath();
+    this.ctx.ellipse(padCx, padCy + 6, 42, 22, 0, 0, Math.PI * 2);
+    this.ctx.stroke();
+    this.ctx.restore();
 
     // 2. Draw Station 1: 🏥 Aptitude PC (x: 6, y: 6)
     this.drawCareerStationPC(6 * 32, 6 * 32);
-    this.drawCareerClueLabel(6 * 32 + 16, 6 * 32 - 18, 1, '적성검사 PC', 'D', clues[0]);
+    this.drawCareerClueLabel(6 * 32 + 16, 6 * 32 - 20, 1, '적성검사 PC', 'D', clues[0]);
 
     // 3. Draw Station 2: 🔬 Science Lab (x: 14, y: 6)
     this.drawCareerStationLab(14 * 32, 6 * 32);
-    this.drawCareerClueLabel(14 * 32 + 16, 6 * 32 - 18, 2, '과학 연구대', 'R', clues[1]);
+    this.drawCareerClueLabel(14 * 32 + 16, 6 * 32 - 20, 2, '과학 연구대', 'R', clues[1]);
 
     // 4. Draw Station 5: 🤝 Mentoring Desk (x: 22, y: 6)
     this.drawCareerStationMentor(22 * 32, 6 * 32);
-    this.drawCareerClueLabel(22 * 32 + 16, 6 * 32 - 18, 5, '멘토링 데스크', 'M', clues[4]);
+    this.drawCareerClueLabel(22 * 32 + 16, 6 * 32 - 20, 5, '멘토링 데스크', 'M', clues[4]);
 
     // 5. Draw Station 3: 💻 Engineering / IT Desk (x: 6, y: 10)
     this.drawCareerStationTech(6 * 32, 10 * 32);
-    this.drawCareerClueLabel(6 * 32 + 16, 10 * 32 - 18, 3, '공학 작업대', 'E', clues[2]);
+    this.drawCareerClueLabel(6 * 32 + 16, 10 * 32 - 20, 3, '공학 작업대', 'E', clues[2]);
 
     // 6. Draw Station 4: 🎨 Art Easel (x: 14, y: 10)
     this.drawCareerStationArt(14 * 32, 10 * 32);
-    this.drawCareerClueLabel(14 * 32 + 16, 10 * 32 - 18, 4, '예술 이젤', 'A', clues[3]);
+    this.drawCareerClueLabel(14 * 32 + 16, 10 * 32 - 20, 4, '예술 이젤', 'A', clues[3]);
 
     // 7. Draw Station 6: 🔭 Astronomy Lab (x: 22, y: 10)
     this.drawCareerStationSpace(22 * 32, 10 * 32);
-    this.drawCareerClueLabel(22 * 32 + 16, 10 * 32 - 18, 6, '우주 탐구관', 'S', clues[5]);
+    this.drawCareerClueLabel(22 * 32 + 16, 10 * 32 - 20, 6, '우주 탐구관', 'S', clues[5]);
 
     // 8. Draw Decoy Clue Station 7: 💼 Vintage Briefcase (x: 10, y: 14)
     this.drawCareerStationDecoy(10 * 32, 14 * 32);
-    this.drawCareerClueLabel(10 * 32 + 16, 14 * 32 - 18, 7, '골동품 서류가방', 'P', clues[6]);
+    this.drawCareerClueLabel(10 * 32 + 16, 14 * 32 - 20, 7, '골동품 서류가방', 'P', clues[6]);
 
     // 8-B. Draw Decoy Clue Station 8: 🎙️ Broadcast Studio & Sound Booth (x: 18, y: 14)
     this.drawCareerStationBroadcast(18 * 32, 14 * 32);
-    this.drawCareerClueLabel(18 * 32 + 16, 14 * 32 - 18, 8, '방송 마이크 부스', 'K', clues[7]);
+    this.drawCareerClueLabel(18 * 32 + 16, 14 * 32 - 20, 8, '방송 마이크 부스', 'K', clues[7]);
 
     // 9. Draw Fallen Developer Note #2 (가장 왼쪽 아래편: x: 4, y: 16)
     this.drawHighResDevNote(4 * 32, 16 * 32, '📜 떨어진 개발자노트 (제2편)');
@@ -4435,7 +4687,7 @@ class GameEngine {
     // 10. Draw Digital Escape Keypad (x: 30, y: 6)
     this.drawCareerKeypadStation(30 * 32, 6 * 32, hasEscaped, solvedCount);
 
-    // 11. Chalkboard Mission Header on the Top Wall (x: 30, y: 2)
+    // 11. Modern Digital Vision Wall on the Top Wall (x: 30, y: 2)
     this.drawCareerBlackboardBanner(clues, solvedCount, hasEscaped);
 
     // 12. 💬 우측 1:1 상담실 1 & 1:1 상담실 2 (세로 상/하 배치) 렌더링 호출
@@ -4446,22 +4698,32 @@ class GameEngine {
   // =========================================================================
   renderCareerCounselingRooms() {
     const ctx = this.ctx;
+    const app = window.MainApp;
     ctx.save();
 
     // ========================================================
     // [1:1 상담실 1 - 상단 세로 배치 (x: 43..57, y: 4..9)]
     // 가로 폭 14타일 & 서쪽(왼쪽) 출입문
     // ========================================================
-    // 1-A. 바닥 프리미엄 카펫 (세이지 민트)
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
-    ctx.fillRect(43.5 * 32, 4.5 * 32, 13.5 * 32, 4.5 * 32);
+    // 1-A. 바닥 프리미엄 라운드 카펫 (세이지 민트)
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(43.6 * 32, 4.5 * 32, 13.2 * 32, 4.4 * 32, 12);
+    ctx.fill();
     ctx.strokeStyle = '#059669';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(43.5 * 32, 4.5 * 32, 13.5 * 32, 4.5 * 32);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(43.6 * 32, 4.5 * 32, 13.2 * 32, 4.4 * 32, 12);
+    ctx.stroke();
 
     // 1-B. 서쪽 출입구 웰컴 러너 (x: 42..44, y: 6..8)
-    ctx.fillStyle = 'rgba(6, 95, 70, 0.7)';
-    ctx.fillRect(42 * 32, 6 * 32, 1.8 * 32, 2 * 32);
+    ctx.fillStyle = 'rgba(6, 95, 70, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(42 * 32, 6 * 32, 1.8 * 32, 2 * 32, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#6ee7b7';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
     // 1-C. 파티션 벽체 (북쪽, 동쪽, 남쪽, 서쪽 출입문 분리)
     this.drawCareerPartitionWall(43, 4, 57, 4);  // 북쪽 벽체
@@ -4470,8 +4732,20 @@ class GameEngine {
     this.drawCareerPartitionWall(43, 4, 43, 5);  // 서쪽 상단벽
     this.drawCareerPartitionWall(43, 8, 43, 9);  // 서쪽 하단벽 (y 6..7은 출입구)
 
+    // 실내 화분 장식 (통행 방해 없음)
+    this.drawCareerPottedPlant(44.8 * 32, 5.1 * 32);
+    this.drawCareerPottedPlant(55.8 * 32, 8.0 * 32);
+
     // 1-D. 내부 가구 및 원형 상담 테이블 (x: 50*32+16, y: 6*32+16)
     this.drawCareerCounselDesk1(50 * 32 + 16, 6 * 32 + 16);
+
+    // 1-G. [1:1 상담실 1] 퀘스트 느낌표/물음표 마커 (! / ?)
+    if (app && typeof app.getHiddenCareerQuestStatus === 'function') {
+      const q1Status = app.getHiddenCareerQuestStatus(1);
+      if (q1Status && q1Status !== 'done') {
+        this.drawFloatingQuestMarker(50 * 32 + 16, 6 * 32 - 22, q1Status);
+      }
+    }
 
     // 1-F. 가장 구석 책상 위 진로 적성 검사 안내서 (x: 55, y: 5)
     if (!window.MainApp || typeof window.MainApp.isQuestCareerBookCollected !== 'function' || !window.MainApp.isQuestCareerBookCollected()) {
@@ -4492,16 +4766,25 @@ class GameEngine {
     // [1:1 상담실 2 - 하단 세로 배치 (x: 43..57, y: 11..16)]
     // 가로 폭 14타일 & 서쪽(왼쪽) 출입문
     // ========================================================
-    // 2-A. 바닥 프리미엄 카펫 (포근한 웜 피치)
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
-    ctx.fillRect(43.5 * 32, 11.5 * 32, 13.5 * 32, 4.5 * 32);
+    // 2-A. 바닥 프리미엄 라운드 카펫 (포근한 웜 로즈)
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.13)';
+    ctx.beginPath();
+    ctx.roundRect(43.6 * 32, 11.5 * 32, 13.2 * 32, 4.4 * 32, 12);
+    ctx.fill();
     ctx.strokeStyle = '#e11d48';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(43.5 * 32, 11.5 * 32, 13.5 * 32, 4.5 * 32);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(43.6 * 32, 11.5 * 32, 13.2 * 32, 4.4 * 32, 12);
+    ctx.stroke();
 
     // 2-B. 서쪽 출입구 웰컴 러너 (x: 42..44, y: 13..15)
-    ctx.fillStyle = 'rgba(136, 19, 55, 0.7)';
-    ctx.fillRect(42 * 32, 13 * 32, 1.8 * 32, 2 * 32);
+    ctx.fillStyle = 'rgba(136, 19, 55, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(42 * 32, 13 * 32, 1.8 * 32, 2 * 32, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#fda4af';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
     // 2-C. 파티션 벽체 (북쪽, 동쪽, 남쪽, 서쪽 출입문 분리)
     this.drawCareerPartitionWall(43, 11, 57, 11); // 북쪽 벽체
@@ -4510,8 +4793,20 @@ class GameEngine {
     this.drawCareerPartitionWall(43, 11, 43, 12); // 서쪽 상단벽
     this.drawCareerPartitionWall(43, 15, 43, 16); // 서쪽 하단벽 (y 13..14는 출입구)
 
+    // 실내 화분 장식
+    this.drawCareerPottedPlant(44.8 * 32, 12.1 * 32);
+    this.drawCareerPottedPlant(55.8 * 32, 15.0 * 32);
+
     // 2-D. 내부 가구 및 타원 코칭 테이블 (x: 50*32+16, y: 13*32+16)
     this.drawCareerCounselDesk2(50 * 32 + 16, 13 * 32 + 16);
+
+    // 2-F. [1:1 상담실 2] 퀘스트 느낌표/물음표 마커 (! / ?)
+    if (app && typeof app.getHiddenCareerQuestStatus === 'function') {
+      const q2Status = app.getHiddenCareerQuestStatus(2);
+      if (q2Status && q2Status !== 'done') {
+        this.drawFloatingQuestMarker(50 * 32 + 16, 13 * 32 - 22, q2Status);
+      }
+    }
 
     // 2-E. 서쪽 출입구 상단 도어 명패 현판
     this.drawSharpLabel(42.5 * 32, 12.2 * 32, '💬 1:1 상담실 2', {
@@ -4684,271 +4979,412 @@ class GameEngine {
     ctx.strokeRect(cx + 4, cy + 4, 10, 8);
   }
 
-  // Clue 1: Medical / Aptitude PC Desk
+  // Clue 1: Medical / Aptitude PC Desk (Upgraded High-Res)
   drawCareerStationPC(px, py) {
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(px - 4, py + 8, 40, 20);
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.fillRect(px - 2, py + 10, 36, 16);
+    const ctx = this.ctx;
+    ctx.save();
+    // 그림자 & 의자
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 9, 52, 24, 6);
+    ctx.fill();
+    ctx.fillStyle = '#0369a1';
+    ctx.beginPath();
+    ctx.arc(px + 16, py + 31, 8, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Glowing Cyan Medical Monitor
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(px + 4, py - 6, 24, 16);
-    this.ctx.fillStyle = '#0284c7';
-    this.ctx.fillRect(px + 6, py - 4, 20, 12);
-    // Medical Cross
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.fillRect(px + 14, py - 2, 4, 8);
-    this.ctx.fillRect(px + 12, py, 8, 4);
+    // 모던 화이트-네이비 데스크
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 6, 52, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py + 8, 48, 17, 4);
+    ctx.fill();
 
-    // Keyboard & Mouse
-    this.ctx.fillStyle = '#64748b';
-    this.ctx.fillRect(px + 4, py + 16, 16, 6);
-    this.ctx.fillStyle = '#38bdf8';
-    this.ctx.fillRect(px + 23, py + 17, 5, 5);
+    // 와이드 메디컬 적성 모니터
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(px + 1, py - 9, 30, 19, 3);
+    ctx.fill();
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(px + 3, py - 7, 26, 15);
+    // 의료 십자 + 심전도 라인
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(px + 9, py - 4, 3, 9);
+    ctx.fillRect(px + 6, py - 1, 9, 3);
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(px + 17, py + 1);
+    ctx.lineTo(px + 20, py + 1);
+    ctx.lineTo(px + 22, py - 3);
+    ctx.lineTo(px + 24, py + 4);
+    ctx.lineTo(px + 27, py + 1);
+    ctx.stroke();
+
+    // 키보드 & 마우스 & 청진기 소품
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(px + 4, py + 15, 18, 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.roundRect(px + 26, py + 15, 6, 7, 3);
+    ctx.fill();
+    ctx.restore();
   }
 
-  // Clue 2: Science Lab Bench with Flask & Microscope
+  // Clue 2: Science Lab Bench with Bubbling Flask & Microscope (Upgraded High-Res)
   drawCareerStationLab(px, py) {
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.fillRect(px - 6, py + 8, 44, 20);
-    this.ctx.fillStyle = '#334155';
-    this.ctx.fillRect(px - 4, py + 10, 40, 16);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 9, 54, 24, 6);
+    ctx.fill();
 
-    // Glass Beaker & Flask with Bubbling Liquid
-    this.ctx.fillStyle = '#10b981';
-    this.ctx.beginPath();
-    this.ctx.arc(px + 6, py + 16, 6, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    this.ctx.fillRect(px + 4, py + 7, 4, 6);
+    // 실험대 본체
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 6, 54, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py + 8, 50, 17, 4);
+    ctx.fill();
 
-    // Test Tube Rack
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px + 16, py + 14, 14, 5);
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.fillRect(px + 17, py + 9, 3, 6);
-    this.ctx.fillStyle = '#3b82f6';
-    this.ctx.fillRect(px + 21, py + 9, 3, 6);
-    this.ctx.fillStyle = '#10b981';
-    this.ctx.fillRect(px + 25, py + 9, 3, 6);
+    // 발광 에메랄드 삼각플라스크 + 기포 애니메이션
+    const bub = (Math.sin(Date.now() / 220) + 1) * 1.5;
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.beginPath();
+    ctx.arc(px + 5, py + 14, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(px + 5, py + 15, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(px + 3, py + 4, 4, 7);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.beginPath();
+    ctx.arc(px + 5, py + 11 - bub, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 시험관 꽂이 (3색 시약)
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(px + 16, py + 14, 16, 5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(px + 17, py + 7, 3.5, 8);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fillRect(px + 22, py + 6, 3.5, 9);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(px + 27, py + 8, 3.5, 7);
+
+    // 미니 현미경 (우측)
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(px + 34, py + 15, 7, 4);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px + 38, py + 15);
+    ctx.lineTo(px + 35, py + 5);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Clue 3: Engineering Workstation with Dual Monitors
+  // Clue 3: Engineering Workstation with Dual Monitors (Upgraded High-Res)
   drawCareerStationTech(px, py) {
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(px - 6, py + 8, 44, 20);
-    this.ctx.fillStyle = '#1e1b4b';
-    this.ctx.fillRect(px - 4, py + 10, 40, 16);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 9, 54, 24, 6);
+    ctx.fill();
+    ctx.fillStyle = '#4c1d95';
+    ctx.beginPath();
+    ctx.arc(px + 16, py + 31, 8, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Dual Monitors (Left: Code, Right: Circuit)
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.fillRect(px - 2, py - 4, 16, 13);
-    this.ctx.fillStyle = '#10b981';
-    this.ctx.fillRect(px, py - 2, 12, 9);
-    // Green code lines
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(px + 1, py, 10, 1.5);
-    this.ctx.fillRect(px + 1, py + 3, 8, 1.5);
+    // 게이밍/개발 워크스테이션 데스크
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 6, 54, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py + 8, 50, 17, 4);
+    ctx.fill();
 
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.fillRect(px + 18, py - 4, 16, 13);
-    this.ctx.fillStyle = '#8b5cf6';
-    this.ctx.fillRect(px + 20, py - 2, 12, 9);
+    // 듀얼 모니터 (좌: 코드 터미널, 우: 회로/그래프)
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.roundRect(px - 5, py - 8, 20, 16, 2);
+    ctx.roundRect(px + 18, py - 8, 20, 16, 2);
+    ctx.fill();
+    ctx.fillStyle = '#064e3b';
+    ctx.fillRect(px - 3, py - 6, 16, 12);
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(px - 1, py - 4, 11, 1.5);
+    ctx.fillRect(px - 1, py - 1, 8, 1.5);
+    ctx.fillRect(px - 1, py + 2, 12, 1.5);
 
-    // Cyber Keyboard
-    this.ctx.fillStyle = '#6366f1';
-    this.ctx.fillRect(px + 6, py + 16, 20, 6);
+    ctx.fillStyle = '#312e81';
+    ctx.fillRect(px + 20, py - 6, 16, 12);
+    ctx.fillStyle = '#a78bfa';
+    ctx.fillRect(px + 22, py - 2, 4, 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(px + 28, py - 4, 4, 8);
+
+    // RGB 백라이트 키보드
+    ctx.fillStyle = '#6366f1';
+    ctx.fillRect(px + 5, py + 15, 22, 6);
+    ctx.fillStyle = '#c4b5fd';
+    ctx.fillRect(px + 7, py + 17, 18, 2);
+    ctx.restore();
   }
 
-  // Clue 4: Wooden Art Easel with Sunset Canvas
+  // Clue 4: Wooden Art Easel with Sunset Canvas (Upgraded High-Res)
   drawCareerStationArt(px, py) {
-    // Easel Legs (Wooden A-frame)
-    this.ctx.strokeStyle = '#b45309';
-    this.ctx.lineWidth = 2.5;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 16, py - 8);
-    this.ctx.lineTo(px + 4, py + 24);
-    this.ctx.moveTo(px + 16, py - 8);
-    this.ctx.lineTo(px + 28, py + 24);
-    this.ctx.moveTo(px + 16, py - 8);
-    this.ctx.lineTo(px + 16, py + 24);
-    this.ctx.stroke();
+    const ctx = this.ctx;
+    ctx.save();
+    // 그림자
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.20)';
+    ctx.beginPath();
+    ctx.ellipse(px + 16, py + 24, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Canvas
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.fillRect(px + 4, py - 4, 24, 18);
-    this.ctx.strokeStyle = '#d97706';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.strokeRect(px + 4, py - 4, 24, 18);
+    // 원목 A-프레임 이젤
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px + 16, py - 11);
+    ctx.lineTo(px + 2, py + 25);
+    ctx.moveTo(px + 16, py - 11);
+    ctx.lineTo(px + 30, py + 25);
+    ctx.moveTo(px + 16, py - 11);
+    ctx.lineTo(px + 16, py + 25);
+    ctx.stroke();
 
-    // Sunset Painting on Canvas
-    this.ctx.fillStyle = '#f59e0b';
-    this.ctx.fillRect(px + 6, py - 2, 20, 8);
-    this.ctx.fillStyle = '#ec4899';
-    this.ctx.fillRect(px + 6, py + 6, 20, 6);
-    this.ctx.fillStyle = '#fbbf24';
-    this.ctx.beginPath();
-    this.ctx.arc(px + 16, py + 6, 4, 0, Math.PI * 2);
-    this.ctx.fill();
+    // 캔버스 프레임
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(px + 2, py - 7, 28, 21);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2, py - 7, 28, 21);
 
-    // Palette on Stool
-    this.ctx.fillStyle = '#d97706';
-    this.ctx.beginPath();
-    this.ctx.ellipse(px + 26, py + 18, 6, 4, 0.3, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.fillRect(px + 24, py + 17, 2, 2);
-    this.ctx.fillStyle = '#3b82f6';
-    this.ctx.fillRect(px + 27, py + 17, 2, 2);
+    // 노을 풍경화
+    const sky = ctx.createLinearGradient(px + 4, py - 5, px + 4, py + 12);
+    sky.addColorStop(0, '#f59e0b');
+    sky.addColorStop(0.55, '#ec4899');
+    sky.addColorStop(1, '#3b82f6');
+    ctx.fillStyle = sky;
+    ctx.fillRect(px + 4, py - 5, 24, 17);
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(px + 16, py + 4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 옆 나무 스툴 + 팔레트 & 물감 튜브
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.ellipse(px + 30, py + 19, 8, 5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(px + 26, py + 17, 3, 3);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fillRect(px + 31, py + 16, 3, 3);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(px + 29, py + 20, 3, 3);
+    ctx.restore();
   }
 
-  // Clue 5: Executive Mentoring Desk with Globe
+  // Clue 5: Executive Mentoring Desk with Globe (Upgraded High-Res)
   drawCareerStationMentor(px, py) {
-    this.ctx.fillStyle = '#451a03';
-    this.ctx.fillRect(px - 4, py + 8, 40, 20);
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 2, py + 10, 36, 16);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 9, 52, 24, 6);
+    ctx.fill();
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.arc(px + 16, py + 31, 8, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Glowing World Globe
-    this.ctx.strokeStyle = '#fbbf24';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.arc(px + 8, py + 2, 7, 0, Math.PI * 2);
-    this.ctx.stroke();
-    this.ctx.fillStyle = '#38bdf8';
-    this.ctx.beginPath();
-    this.ctx.arc(px + 8, py + 2, 5.5, 0, Math.PI * 2);
-    this.ctx.fill();
+    // 마호가니 멘토링 데스크
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py + 6, 52, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py + 8, 48, 17, 4);
+    ctx.fill();
 
-    // Stacked Books with Ribbon
-    this.ctx.fillStyle = '#1e3a8a';
-    this.ctx.fillRect(px + 20, py + 13, 14, 4);
-    this.ctx.fillStyle = '#be123c';
-    this.ctx.fillRect(px + 21, py + 9, 12, 4);
-    this.ctx.fillStyle = '#f59e0b';
-    this.ctx.fillRect(px + 26, py + 8, 2, 10);
+    // 황금 지구본
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px + 6, py + 1, 8.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(px + 6, py + 1, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(px + 3, py - 2, 4, 4);
+    ctx.fillRect(px + 7, py + 1, 3, 3);
+
+    // 쌓여있는 진로 서적 & 리본 북마크
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(px + 20, py + 13, 16, 5);
+    ctx.fillStyle = '#be123c';
+    ctx.fillRect(px + 21, py + 8, 14, 5);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(px + 27, py + 7, 2.5, 11);
+    ctx.restore();
   }
 
-  // Clue 6: Astronomical Telescope Station
+  // Clue 6: Astronomical Telescope Station (Upgraded High-Res)
   drawCareerStationSpace(px, py) {
-    // Telescope Tripod
-    this.ctx.strokeStyle = '#64748b';
-    this.ctx.lineWidth = 2;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 16, py + 10);
-    this.ctx.lineTo(px + 6, py + 24);
-    this.ctx.moveTo(px + 16, py + 10);
-    this.ctx.lineTo(px + 26, py + 24);
-    this.ctx.moveTo(px + 16, py + 10);
-    this.ctx.lineTo(px + 16, py + 24);
-    this.ctx.stroke();
+    const ctx = this.ctx;
+    ctx.save();
+    // 별자리 원형 매트 그림자
+    ctx.fillStyle = 'rgba(49, 46, 129, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(px + 16, py + 23, 18, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Brass Telescope Barrel pointing upper right
-    this.ctx.strokeStyle = '#f59e0b';
-    this.ctx.lineWidth = 4;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 8, py + 14);
-    this.ctx.lineTo(px + 24, py + 4);
-    this.ctx.stroke();
-    this.ctx.strokeStyle = '#fbbf24';
-    this.ctx.lineWidth = 2;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 24, py + 4);
-    this.ctx.lineTo(px + 28, py + 1.5);
-    this.ctx.stroke();
+    // 삼각대
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(px + 16, py + 8);
+    ctx.lineTo(px + 4, py + 25);
+    ctx.moveTo(px + 16, py + 8);
+    ctx.lineTo(px + 28, py + 25);
+    ctx.moveTo(px + 16, py + 8);
+    ctx.lineTo(px + 16, py + 25);
+    ctx.stroke();
 
-    // Star particle sparkle
-    this.ctx.fillStyle = '#fde047';
-    this.ctx.fillRect(px + 29, py, 2, 2);
-    this.ctx.fillRect(px + 28, py - 1, 4, 1);
+    // 황동 천체 망원경 경통
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(px + 5, py + 14);
+    ctx.lineTo(px + 25, py + 1);
+    ctx.stroke();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(px + 24, py + 2);
+    ctx.lineTo(px + 30, py - 2);
+    ctx.stroke();
+
+    // 반짝이는 별빛 파티클
+    const tw = 0.5 + 0.5 * Math.sin(Date.now() / 240);
+    ctx.fillStyle = `rgba(253, 224, 71, ${0.5 + tw * 0.5})`;
+    ctx.beginPath();
+    ctx.arc(px + 31, py - 4, 2.5 + tw, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
-  // Decoy Clue 7: Vintage Briefcase on Small Table
+  // Decoy Clue 7: Vintage Briefcase on Small Table (Upgraded High-Res)
   drawCareerStationDecoy(px, py) {
-    // Red/Gold carpet runner
-    this.ctx.fillStyle = 'rgba(180, 83, 9, 0.16)';
-    this.ctx.fillRect(px - 14, py - 6, 60, 42);
-    this.ctx.strokeStyle = '#d97706';
-    this.ctx.lineWidth = 1.2;
-    this.ctx.strokeRect(px - 14, py - 6, 60, 42);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.roundRect(px - 6, py + 9, 44, 20, 5);
+    ctx.fill();
 
-    // Wooden table
-    this.ctx.fillStyle = '#451a03';
-    this.ctx.fillRect(px - 4, py + 8, 40, 18);
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 2, py + 10, 36, 14);
+    // 원목 테이블
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.roundRect(px - 6, py + 7, 44, 19, 4);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(px - 4, py + 9, 40, 14);
 
-    // Vintage Leather Briefcase
-    this.ctx.fillStyle = '#713f12';
-    this.ctx.fillRect(px + 4, py, 24, 16);
-    this.ctx.strokeStyle = '#ca8a04';
-    this.ctx.lineWidth = 1.2;
-    this.ctx.strokeRect(px + 4, py, 24, 16);
+    // 빈티지 가죽 서류가방
+    ctx.fillStyle = '#713f12';
+    ctx.beginPath();
+    ctx.roundRect(px + 3, py - 2, 26, 17, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    // Brass latches & handle
-    this.ctx.fillStyle = '#facc15';
-    this.ctx.fillRect(px + 7, py + 4, 3, 5);
-    this.ctx.fillRect(px + 22, py + 4, 3, 5);
-    this.ctx.fillRect(px + 13, py - 3, 6, 3);
+    // 황동 버클 & 손잡이
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(px + 7, py + 3, 3.5, 6);
+    ctx.fillRect(px + 22, py + 3, 3.5, 6);
+    ctx.fillRect(px + 12, py - 5, 8, 3);
+    ctx.restore();
   }
 
-  // Decoy Clue 8: Broadcast Studio & Sound Booth (x: 18, y: 14)
+  // Decoy Clue 8: Broadcast Studio & Sound Booth (x: 18, y: 14) (Upgraded High-Res)
   drawCareerStationBroadcast(px, py) {
-    // Studio acoustic mat
-    this.ctx.fillStyle = 'rgba(79, 70, 229, 0.16)';
-    this.ctx.fillRect(px - 14, py - 6, 60, 42);
-    this.ctx.strokeStyle = '#6366f1';
-    this.ctx.lineWidth = 1.2;
-    this.ctx.strokeRect(px - 14, py - 6, 60, 42);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py + 9, 48, 21, 5);
+    ctx.fill();
 
-    // Studio audio console desk
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(px - 4, py + 8, 40, 18);
-    this.ctx.fillStyle = '#1e1b4b';
-    this.ctx.fillRect(px - 2, py + 10, 36, 14);
+    // 스튜디오 오디오 콘솔 데스크
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py + 7, 48, 19, 4);
+    ctx.fill();
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(px - 6, py + 9, 44, 14);
 
-    // Mixer sliders & knobs
-    this.ctx.fillStyle = '#38bdf8';
-    this.ctx.fillRect(px + 2, py + 13, 3, 7);
-    this.ctx.fillRect(px + 8, py + 12, 3, 8);
-    this.ctx.fillRect(px + 14, py + 15, 3, 5);
-    // Green/Yellow/Red VU meter
-    this.ctx.fillStyle = '#22c55e';
-    this.ctx.fillRect(px + 20, py + 14, 5, 2);
-    this.ctx.fillStyle = '#eab308';
-    this.ctx.fillRect(px + 20, py + 12, 5, 2);
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.fillRect(px + 20, py + 10, 5, 2);
+    // 믹서 페이더 & VU 미터
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(px + 1, py + 12, 3, 8);
+    ctx.fillRect(px + 7, py + 11, 3, 9);
+    ctx.fillRect(px + 13, py + 14, 3, 6);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(px + 19, py + 14, 6, 2.5);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(px + 19, py + 11, 6, 2.5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(px + 19, py + 8, 6, 2.5);
 
-    // Boom arm & Studio Condenser Microphone
-    this.ctx.strokeStyle = '#64748b';
-    this.ctx.lineWidth = 2;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 30, py + 10);
-    this.ctx.lineTo(px + 26, py - 2);
-    this.ctx.lineTo(px + 16, py - 4);
-    this.ctx.stroke();
+    // 붐암 & 스튜디오 콘덴서 마이크
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px + 32, py + 10);
+    ctx.lineTo(px + 28, py - 3);
+    ctx.lineTo(px + 16, py - 5);
+    ctx.stroke();
 
-    // Mic body (silver cylinder)
-    this.ctx.fillStyle = '#cbd5e1';
-    this.ctx.fillRect(px + 12, py - 8, 8, 12);
-    this.ctx.strokeStyle = '#334155';
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(px + 12, py - 8, 8, 12);
-    // Pop filter circle
-    this.ctx.strokeStyle = '#0284c7';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.arc(px + 9, py - 2, 5, 0, Math.PI * 2);
-    this.ctx.stroke();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.roundRect(px + 12, py - 9, 8, 12, 2);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(px + 8, py - 3, 5, 0, Math.PI * 2);
+    ctx.stroke();
 
-    // Glowing ON AIR red box
-    this.ctx.fillStyle = '#dc2626';
-    this.ctx.fillRect(px + 2, py - 8, 10, 5);
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.font = 'bold 3px sans-serif';
-    this.ctx.fillText('ON AIR', px + 3, py - 4);
+    // 점멸하는 ON AIR 램프
+    const onAir = (Math.sin(Date.now() / 360) + 1) / 2;
+    ctx.fillStyle = `rgba(220, 38, 38, ${0.7 + onAir * 0.3})`;
+    ctx.beginPath();
+    ctx.roundRect(px - 4, py - 9, 13, 6, 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 4px sans-serif';
+    ctx.fillText('ON AIR', px - 2.5, py - 4.5);
+    ctx.restore();
   }
 
   // Digital Escape Keypad
@@ -5006,36 +5442,62 @@ class GameEngine {
     }
   }
 
-  // Blackboard Mission Banner (Top Wall, centerTileX = 30)
+  // Modern Digital Career Vision Wall (Top Wall, centerTileX = 30)
   drawCareerBlackboardBanner(clues, solvedCount, hasEscaped) {
-    const bw = 18 * 32;
+    const ctx = this.ctx;
+    const bw = 17.5 * 32;
+    const bh = 74;
     const bx = Math.round((30 * 32) - (bw / 2));
-    const by = 12;
+    const by = 10;
 
-    this.ctx.save();
-    this.ctx.textAlign = 'center';
-    this.ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.fillText('🌟 [5층 진로 방탈출] 6대 직업 단서를 모아 비밀 암호를 완성하라! 🌟', bx + bw / 2, by + 23);
+    ctx.save();
+    // 드롭 섀도우
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 3, by + 4, bw, bh, 12);
+    ctx.fill();
 
-    // Clue letter blocks
+    // 디지털 비전 보드 패널
+    const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(1, '#1e293b');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 12);
+    ctx.fill();
+
+    ctx.strokeStyle = hasEscaped ? '#22c55e' : '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 12);
+    ctx.stroke();
+
+    // 상단 타이틀
+    ctx.textAlign = 'center';
+    ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('🌟 [5층 진로 아카데미] 6대 직업 단서를 모아 비밀 암호를 완성하라! 🌟', bx + bw / 2, by + 24);
+
+    // DREAMS 발광 카드 6개
     const letters = ['D', 'R', 'E', 'A', 'M', 'S'];
-    const startX = bx + bw / 2 - 130;
+    const startX = bx + bw / 2 - 150;
     for (let i = 0; i < 6; i++) {
       const lx = startX + i * 52;
       const isFound = !!clues[i];
 
-      this.ctx.fillStyle = isFound ? '#14532d' : 'rgba(15, 23, 42, 0.6)';
-      this.ctx.fillRect(lx, by + 34, 40, 24);
-      this.ctx.strokeStyle = isFound ? '#22c55e' : '#475569';
-      this.ctx.lineWidth = 1.5;
-      this.ctx.strokeRect(lx, by + 34, 40, 24);
+      ctx.fillStyle = isFound ? '#065f46' : 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(lx, by + 35, 40, 27, 7);
+      ctx.fill();
+      ctx.strokeStyle = isFound ? '#34d399' : '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
 
-      this.ctx.fillStyle = isFound ? '#fde047' : '#94a3b8';
-      this.ctx.font = 'bold 13px monospace';
-      this.ctx.fillText(isFound ? letters[i] : '?', lx + 20, by + 51);
+      ctx.fillStyle = isFound ? '#fde047' : '#94a3b8';
+      ctx.font = '900 14px monospace';
+      ctx.fillText(isFound ? letters[i] : '?', lx + 20, by + 53);
     }
-    this.ctx.restore();
+    ctx.restore();
   }
 
   drawHighResComputerDesk(d) {
@@ -7520,6 +7982,8 @@ class GameEngine {
           this.drawCafeteriaFloorTile(tx, ty);
         } else if (this.player.room === 'room_gym') {
           this.drawGymFloorTile(tx, ty);
+        } else if (this.player.room === 'room_career') {
+          this.drawCareerRoomFloorTile(tx, ty);
         } else {
           this.drawHighResWoodPlankFloor(tx, ty);
         }
@@ -7537,7 +8001,7 @@ class GameEngine {
     const isGymRoom = (this.player.room === 'room_gym');
     const isCostumeRoom = (this.player.room === 'room_706');
     const centerTileX = isStaffOffice ? 45 : (isCareerRoom ? 30 : ((isHealthRoom || isWeeRoom) ? 10 : 15));
-    if (!isStaffOffice && !isHistoryRoom && !isSecretHistory && !isCafeteria && !isGymRoom && !isCostumeRoom) {
+    if (!isStaffOffice && !isCareerRoom && !isHistoryRoom && !isSecretHistory && !isCafeteria && !isGymRoom && !isCostumeRoom) {
       this.drawHighResBlackboard(cr, centerTileX);
       this.drawHighResWallClock(centerTileX * 32, 16);
     }
@@ -12989,7 +13453,7 @@ class GameEngine {
     });
 
     // 3. Central Library Crest & Official Motto Plaque (cx: 10 * 32, cy: 26)
-    this.drawSharpLabel(10 * 32, 26, '📖 숭실 도서관 — 지혜와 진리의 샘', {
+    this.drawSharpLabel(10 * 32, 26, '📖 도서관 — 지혜와 진리의 샘', {
       bgColor: '#0f172a',
       borderColor: '#38bdf8',
       textColor: '#bae6fd',
@@ -19070,6 +19534,11 @@ class GameEngine {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(displayLabel, cx, cy + 0.5);
+        // 5층 1:1 상담실 1 특별 의뢰 진행 중이면 책갈피 위치 [ ! ] 마커 표시
+        const _app = window.MainApp;
+        if (_app && _app.playerData && _app.playerData.hiddenQuestCareer1 === 'in_progress' && !_app.playerData.hasHangangwooBookmark) {
+          this.drawFloatingQuestMarker(cx, cy - 22, 'available');
+        }
       } else if (isJoshuaDesk) {
         // 🇬🇧 Joshua 전용 명패 (3번 번호 삭제)
         ctx.font = 'bold 10.5px "Pretendard", "Noto Sans KR", sans-serif';
