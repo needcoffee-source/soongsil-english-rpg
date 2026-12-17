@@ -524,6 +524,13 @@ const TITLE_DEFINITIONS = [
     desc: '야외 스탠드 관람석 틈새에 숨겨진 2004년 선배들의 타임캡슐 4단계 추리 퍼즐을 모두 풀고 감동의 편지를 발굴한 모험가!',
     costType: 'quest',
     costAmount: 0
+  },
+  {
+    id: 'title_centennial_guardian',
+    name: '🏛️ 백년의 수호자',
+    desc: '100주년 기념관 평지 광장에 강림한 중간보스 [🗿 백년의 대리석 수호거상]을 선착순으로 토벌한 영웅!',
+    costType: 'quest',
+    costAmount: 0
   }
 ];
 
@@ -2103,6 +2110,8 @@ class MainApp {
       );
     } else if (target.type === 'memorial_sky_telescope') {
       this.openSkyShelterPanorama();
+    } else if (target.type === 'memorial_mid_boss') {
+      this.handleMemorialMidBossInteraction();
     } else if (target.type === 'memorial_gazebo_warp_npc') {
       const npcName = target.name || '🧭 쉼터 안내인';
       const doWarp7F = () => {
@@ -9069,6 +9078,10 @@ class MainApp {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
         weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!';
+      } else if (raidCfg && raidCfg.isMemorialMidBoss && this.bossState && this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1500) * 0.5)) {
+        weaknessBanner.style.display = 'block';
+        weaknessBanner.classList.remove('hidden');
+        weaknessBanner.innerText = '🔥 [2페이즈 광폭화] 백년의 대리석 수호거상이 격노합니다! 반격 피해 +25% 상승!';
       } else {
         weaknessBanner.style.display = 'none';
         weaknessBanner.classList.add('hidden');
@@ -9396,6 +9409,15 @@ class MainApp {
       this.updateBossRaidUI();
       const isCrit = !!opts.isCrit;
       this.triggerBattleJuice('raid', 'enemy', isCrit ? `⚡ 치명타 -${myDmg}!` : `-${myDmg}!`, { isCrit });
+      if (raidCfg && raidCfg.isMemorialMidBoss) {
+        const snapCfg = { ...raidCfg };
+        if (this._soloBossClearTimer) clearTimeout(this._soloBossClearTimer);
+        this._soloBossClearTimer = setTimeout(() => {
+          this._soloBossClearTimer = null;
+          this.claimMemorialMidBossVictory(snapCfg);
+        }, 450);
+        return true;
+      }
       const clearedSnapshot = {
         bossName: raidCfg.name,
         rewardGold: raidCfg.rewardGold,
@@ -9560,13 +9582,21 @@ class MainApp {
     const intentId = (turnCtx.intent && turnCtx.intent.id) || 'normal';
     const stance = turnCtx.stance || 'attack';
     const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const activeCfgForEnrage = this.getActiveRaidConfig();
+    const isEnragedColossus = !!(
+      activeCfgForEnrage &&
+      activeCfgForEnrage.isMemorialMidBoss &&
+      this.bossState &&
+      this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1500) * 0.5)
+    );
+    const effBossAtk = isEnragedColossus ? Math.round((bossAtk || 75) * 1.25) : bossAtk;
     const cw = window.CampusWeather;
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
     const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
 
     const calcWrongDmg = (mult = 1) => {
       if (isTeacher) return 0;
-      let d = bossAtk;
+      let d = effBossAtk;
       if (d > 0 && isMedic) d = Math.max(1, Math.round(d * 0.9));
       if (d > 0 && wCounterMult !== 1) d = Math.max(1, Math.round(d * wCounterMult));
       if (mult !== 1) d = Math.max(1, Math.round(d * mult));
@@ -9575,7 +9605,7 @@ class MainApp {
     const wWrongTag = (wCounterMult !== 1 && cw)
       ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
       : '';
-    const normalCorrectDmg = isTeacher ? 0 : Math.max(0, bossAtk - effDef);
+    const normalCorrectDmg = isTeacher ? 0 : Math.max(0, effBossAtk - effDef);
 
     if (isCorrect) {
       let finalDmg = myBaseDmg;
@@ -9981,7 +10011,7 @@ class MainApp {
 
     if (badgeEl) {
       if (isMemorial) {
-        badgeEl.innerText = `🏛️ 100주년 기념관 언덕 1:1 배틀 · 5~8단원 종합 심화 (Lv.${mob.level || 15})`;
+        badgeEl.innerText = `🏛️ 100주년 기념관 언덕 1:1 배틀 · 5~8단원 종합 심화`;
         badgeEl.style.background = '#b45309';
       } else if (isGym) {
         badgeEl.innerText = '🏛️ 숭실 체육관 1:1 배틀 · 8단원 (L8. Give Your Hand, Give Your Heart)';
@@ -11798,6 +11828,16 @@ class MainApp {
         this.onBossRaidStateUpdate({ ...window.BOSS_CONFIG, active: false, stoppedByTeacher: true });
         this.showAlertDialog('⏹️ 보스레이드 이벤트를 종료(보스 철수 및 대기 상태 전환)했습니다.');
       });
+    }
+
+    // 🗿 100주년 광장 중간보스 (백년의 대리석 수호거상) 교사 제어 버튼
+    const btnMemSpawn = document.getElementById('btn-admin-memorial-spawn');
+    if (btnMemSpawn) {
+      btnMemSpawn.addEventListener('click', () => this.controlMemorialMidBossAdmin('spawn'));
+    }
+    const btnMemReset = document.getElementById('btn-admin-memorial-reset');
+    if (btnMemReset) {
+      btnMemReset.addEventListener('click', () => this.controlMemorialMidBossAdmin('reset'));
     }
 
     const btnSendBroadcast = document.getElementById('btn-send-broadcast');
@@ -15535,6 +15575,8 @@ class MainApp {
           progressText = `(도서관 7대 서가 완독: ${visitedCount}/7)`;
         } else if (t.id && t.id.startsWith('title_job_')) {
           progressText = '(5층 진로상담실 방탈출 & 전직)';
+        } else if (t.id === 'title_centennial_guardian') {
+          progressText = '(100주년 광장 백년의 대리석 수호거상 토벌)';
         } else {
           progressText = '(특별 퀘스트 달성 시 자동 지급)';
         }
@@ -19189,7 +19231,357 @@ class MainApp {
     }
   }
 
-// =========================================================================
+  // =========================================================================
+  // 🗿 100주년 기념관 평지 광장 중간보스 [백년의 대리석 수호거상] 시스템
+  // =========================================================================
+  getMemorialMidBossClientState(now = Date.now()) {
+    const offset = Number(this._memorialClockOffset) || 0;
+    const adjNow = now + offset;
+    const srv = this.memorialMidBossState;
+
+    if (srv && typeof srv === 'object') {
+      if (srv.isForced && srv.endsAt > adjNow && srv.status !== 'defeated') {
+        return { ...srv, active: true, status: 'active' };
+      }
+      if (srv.status === 'defeated' && srv.nextSpawnAt > adjNow) {
+        return { ...srv, active: false, status: 'defeated' };
+      }
+      if (srv.active && srv.endsAt > adjNow) {
+        return { ...srv, active: true, status: 'active' };
+      }
+    }
+
+    // Fallback KST :30~:50 schedule calculation
+    const KST_OFFSET = 9 * 3600000;
+    const kst = new Date(adjNow + KST_OFFSET);
+    const y = kst.getUTCFullYear();
+    const m = String(kst.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(kst.getUTCDate()).padStart(2, '0');
+    const h = kst.getUTCHours();
+    const min = kst.getUTCMinutes();
+    const kstHourStartUtc = Date.UTC(y, kst.getUTCMonth(), kst.getUTCDate(), h, 0, 0, 0) - KST_OFFSET;
+    const naturalWindowKey = `${y}-${m}-${d}-${String(h).padStart(2, '0')}`;
+    const naturalStartAt = kstHourStartUtc + 30 * 60000;
+    const naturalEndAt = kstHourStartUtc + 50 * 60000;
+    const nextHourSpawnAt = kstHourStartUtc + 90 * 60000;
+
+    const isDefeated = !!(srv && srv.status === 'defeated' && srv.windowKey === naturalWindowKey);
+    const inWindow = (min >= 30 && min < 50);
+    const active = inWindow && !isDefeated;
+    return {
+      id: 'boss_centennial_colossus',
+      name: '백년의 대리석 수호거상',
+      icon: '🗿',
+      active,
+      status: active ? 'active' : (isDefeated ? 'defeated' : 'waiting'),
+      windowKey: naturalWindowKey,
+      endsAt: active ? naturalEndAt : 0,
+      nextSpawnAt: (min < 30 && !isDefeated) ? naturalStartAt : nextHourSpawnAt,
+      defeatedBy: isDefeated && srv ? srv.defeatedBy : null,
+      myAttempted: !!(srv && srv.windowKey === naturalWindowKey && srv.myAttempted),
+      maxHp: 1500,
+      atk: 75,
+      def: 55,
+      durationSec: 150,
+      rewardGold: 200,
+      rewardExp: 500
+    };
+  }
+
+  onMemorialMidBossSync(state) {
+    if (!state || typeof state !== 'object') return;
+    if (state.serverNow) {
+      this._memorialClockOffset = Number(state.serverNow) - Date.now();
+    }
+    this.memorialMidBossState = { ...state };
+    this.updateAdminMemorialBossBadge();
+  }
+
+  onMemorialMidBossSpawned(state) {
+    this.onMemorialMidBossSync(state);
+    this.showToast('⚡ [중간보스 출현] 100주년 기념관 평지 광장에 [🗿 백년의 대리석 수호거상]이 20분간 강림했습니다!', 'info');
+  }
+
+  onMemorialMidBossDefeated(data) {
+    if (data && data.state) this.onMemorialMidBossSync(data.state);
+    const winnerName = (data && data.winnerName) || '모험가';
+    const isMe = !!(data && data.winnerStudentId && this.playerData && this.playerData.studentId === data.winnerStudentId);
+    if (!isMe) {
+      this.showToast(`🏆 [선착순 토벌!] ${winnerName} 학생이 [🗿 백년의 대리석 수호거상]을 격파했습니다!`, 'success');
+      const isFightingColossus = !!(
+        this.activeRaidConfig &&
+        this.activeRaidConfig.isMemorialMidBoss &&
+        this.modalBossRaid &&
+        !this.modalBossRaid.classList.contains('hidden')
+      );
+      if (isFightingColossus && !(this.playerData && this.playerData.isTeacher)) {
+        this.closeBossRaidModal({ resetMechanics: true });
+        this.showGameDialog(
+          '🗿 수호거상 선착순 토벌 종료',
+          `⚡ 방금 [${winnerName}] 학생이 먼저 [🗿 백년의 대리석 수호거상]을 토벌했습니다!\n\n다음 출현 시각(:30)에 다시 도전해 보세요!`,
+          '🏆'
+        );
+      }
+    }
+  }
+
+  updateAdminMemorialBossBadge() {
+    const badge = document.getElementById('admin-memorial-boss-badge');
+    if (!badge) return;
+    const st = this.getMemorialMidBossClientState();
+    if (st.active) {
+      badge.style.background = '#991b1b';
+      badge.style.color = '#fef08a';
+      badge.innerText = st.isForced ? '🔥 강제 출현 중' : '🔥 자동 출현 중 (:30~:50)';
+    } else if (st.status === 'defeated') {
+      badge.style.background = '#065f46';
+      badge.style.color = '#a7f3d0';
+      const who = st.defeatedBy && st.defeatedBy.name ? ` (${st.defeatedBy.name})` : '';
+      badge.innerText = `✅ 토벌 완료${who}`;
+    } else {
+      badge.style.background = '#334155';
+      badge.style.color = '#cbd5e1';
+      badge.innerText = '⏳ 대기 중 (:30~:50 자동 출현)';
+    }
+  }
+
+  async controlMemorialMidBossAdmin(action) {
+    try {
+      const res = await fetch('/api/admin/memorial-midboss/control', {
+        method: 'POST',
+        headers: this.getAuthoritativeApiHeaders(),
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.success) {
+        this.showToast((data && data.error) || '수호거상 제어에 실패했습니다.', 'error');
+        return;
+      }
+      if (data.state) this.onMemorialMidBossSync(data.state);
+      this.showToast(data.message || '완료되었습니다.', 'success');
+    } catch (e) {
+      this.showToast('서버 통신 오류가 발생했습니다.', 'error');
+    }
+  }
+
+  async handleMemorialMidBossInteraction() {
+    if (this._memorialEnterBusy) return;
+    this.recalcCombatStats();
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const sid = (this.playerData && this.playerData.studentId) || '';
+
+    // 최신 서버 상태 동기화
+    try {
+      const q = sid ? `?studentId=${encodeURIComponent(sid)}` : '';
+      const r = await fetch(`/api/memorial-midboss/state${q}`);
+      const d = await r.json().catch(() => null);
+      if (d && d.success && d.state) this.onMemorialMidBossSync(d.state);
+    } catch (e) {}
+
+    const st = this.getMemorialMidBossClientState();
+    const fmtKst = (ts) => {
+      const k = new Date((ts || Date.now()) + 9 * 3600000);
+      return `${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`;
+    };
+
+    if (!st.active) {
+      if (st.status === 'defeated') {
+        const who = st.defeatedBy && st.defeatedBy.name ? st.defeatedBy.name : '다른 학생';
+        this.showGameDialog(
+          '🗿 백년의 대리석 수호거상',
+          `✅ 이번 출현 시간대는 [${who}] 학생이 선착순으로 토벌했습니다!\n\n다음 출현 예정 시각: ${fmtKst(st.nextSpawnAt)} (매시각 30분~50분)`,
+          '✅'
+        );
+      } else {
+        const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || Date.now()) - Date.now()) / 1000));
+        const mm = String(Math.floor(waitSec / 60)).padStart(2, '0');
+        const ss = String(waitSec % 60).padStart(2, '0');
+        this.showGameDialog(
+          '🗿 백년의 대리석 수호거상',
+          `⏳ 아직 수호거상이 깨어나지 않았습니다.\n\n• 출현 시간: 매시각 30분 ~ 50분 (20분간)\n• 다음 출현: ${fmtKst(st.nextSpawnAt)} (약 ${mm}분 ${ss}초 후)`,
+          '⏳'
+        );
+      }
+      return;
+    }
+
+    if (!isTeacher && st.myAttempted) {
+      this.showGameDialog(
+        '🗿 도전 기회 소진',
+        `⚠️ 이번 출현 시간대에는 이미 도전했습니다! (출현당 1회 제한)\n\n다음 출현 시각(${fmtKst(st.nextSpawnAt)})에 다시 도전해 주세요!`,
+        '🔒'
+      );
+      return;
+    }
+
+    const curPct = Math.round(((this.playerData.hp || 0) / Math.max(1, this.playerData.maxHp || 100)) * 100);
+    if (!isTeacher && curPct < 70) {
+      this.showGameDialog(
+        '체력 부족 (최소 70% 필요)',
+        `⚠️ [🗿 백년의 대리석 수호거상]에게 도전하려면 체력이 최소 70% 이상이어야 합니다!\n(현재 체력: ${curPct}%)\n\n바로 옆 [🏯 하늘쉼터]에서 체력을 100% 회복하고 물약을 챙긴 뒤 도전해 보세요!`,
+        '❤️'
+      );
+      return;
+    }
+
+    const startNow = async () => {
+      if (this._memorialEnterBusy) return;
+      this._memorialEnterBusy = true;
+      try {
+        const res = await fetch('/api/memorial-midboss/enter', {
+          method: 'POST',
+          headers: this.getAuthoritativeApiHeaders(),
+          body: JSON.stringify({ studentId: sid })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.success) {
+          if (data && data.state) this.onMemorialMidBossSync(data.state);
+          this.showGameDialog('도전 불가', (data && data.error) || '지금은 도전할 수 없습니다.', '⚠️');
+          return;
+        }
+        if (data.state) this.onMemorialMidBossSync(data.state);
+        this.openMemorialMidBossRaid(data.state || st);
+      } catch (e) {
+        this.showToast('서버 통신 오류가 발생했습니다.', 'error');
+      } finally {
+        this._memorialEnterBusy = false;
+      }
+    };
+
+    const confirmMsg = isTeacher
+      ? '🗿 [교사 테스트 도전]\n\n백년의 대리석 수호거상 (HP 1,500 · 2분 30초 · 5~8단원 심화) 전투를 시작할까요?\n(교사 테스트 처치는 학생 선착순 슬롯을 소모하지 않습니다.)'
+      : '🗿 [백년의 대리석 수호거상 도전]\n\n• 체력 1,500 · 제한시간 2분 30초 · 5~8단원 심화\n• HP 50% 이하 광폭화 (반격 피해 +25%)\n• 서버 공용 선착순 1명 · 출현당 1회만 도전 가능!\n\n물약을 충분히 준비했다면 지금 도전할까요?';
+
+    if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+      window.RPGDialog.confirm('🗿 백년의 대리석 수호거상', confirmMsg, '🗿', () => startNow(), null, '⚔️ 지금 도전!', '준비 더 하기');
+    } else {
+      startNow();
+    }
+  }
+
+  openMemorialMidBossRaid(serverState) {
+    this.recalcCombatStats();
+    const maxHp = (serverState && serverState.maxHp) || 1500;
+    const durationSec = (serverState && serverState.durationSec) || 150;
+    this.activeRaidConfig = {
+      id: 'boss_centennial_colossus',
+      name: '🗿 백년의 대리석 수호거상',
+      title: '100주년 기념관 평지 광장 중간보스',
+      level: 18,
+      mode: 'solo',
+      isMemorialMidBoss: true,
+      windowKey: (serverState && serverState.windowKey) || '',
+      unitFilter: '5~8',
+      maxHp,
+      currentHp: maxHp,
+      atk: (serverState && serverState.atk) || 75,
+      def: (serverState && serverState.def) || 55,
+      rewardGold: (serverState && serverState.rewardGold) || 200,
+      rewardExp: (serverState && serverState.rewardExp) || 500,
+      isWeakened: false,
+      durationSec,
+      expiresAt: Date.now() + durationSec * 1000
+    };
+
+    this.bossState.currentHp = maxHp;
+    this.bossState.maxHp = maxHp;
+    this.bossState.hasAttacked = false;
+    this.bossState.damageDealt = 0;
+
+    const titleEl = document.getElementById('boss-raid-title');
+    if (titleEl) titleEl.innerText = '🗿 백년의 대리석 수호거상';
+    const nameEl = document.getElementById('boss-name-label');
+    if (nameEl) nameEl.innerText = '🗿 백년의 대리석 수호거상';
+
+    const logEl = document.getElementById('raid-battle-log');
+    if (logEl) {
+      if (logEl.style) logEl.style.display = 'none';
+      logEl.innerHTML = '';
+    }
+
+    if (window.BattleMechanics) {
+      window.BattleMechanics.resetBattle('raid');
+      if (typeof window.BattleMechanics.configureBossRaid === 'function') {
+        window.BattleMechanics.configureBossRaid({
+          name: this.activeRaidConfig.name,
+          maxHp: this.activeRaidConfig.maxHp,
+          totalHealed: 0,
+          maxHealCap: Math.round(maxHp * 0.35)
+        });
+      }
+    }
+
+    this.updateBossRaidUI();
+    this.loadNextBossQuestion();
+    if (this.modalBossRaid) this.modalBossRaid.classList.remove('hidden');
+    this.startBossTimerLoop();
+  }
+
+  async claimMemorialMidBossVictory(raidCfg) {
+    this.closeBossRaidModal({ resetMechanics: true });
+    const sid = (this.playerData && this.playerData.studentId) || '';
+    const myName = (this.playerData && this.playerData.name) || '학생';
+
+    let claimRes = null;
+    try {
+      const res = await fetch('/api/memorial-midboss/claim', {
+        method: 'POST',
+        headers: this.getAuthoritativeApiHeaders(),
+        body: JSON.stringify({
+          studentId: sid,
+          name: myName,
+          windowKey: raidCfg && raidCfg.windowKey ? raidCfg.windowKey : ''
+        })
+      });
+      claimRes = await res.json().catch(() => null);
+    } catch (e) {
+      claimRes = null;
+    }
+
+    if (claimRes && claimRes.state) {
+      this.onMemorialMidBossSync(claimRes.state);
+    }
+
+    if (!claimRes || !claimRes.success) {
+      const errMsg = (claimRes && claimRes.error) || '아쉽게도 다른 학생이 조금 먼저 수호거상을 토벌했습니다!';
+      this.showGameDialog('🗿 선착순 토벌 종료', errMsg, '⏳');
+      return;
+    }
+
+    // 확정 보상 지급: 골드 200G, 경험치 500 EXP, 백년 기념 주화 x2, 백년 대리석 조각 x3, 호칭 [🏛️ 백년의 수호자]
+    this.addGold(200);
+    this.addExp(500);
+    this.addItem('item_centennial_coin', '백년 기념 주화', 2, '💰', {
+      type: 'material',
+      effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득'
+    });
+    this.addItem('item_centennial_marble', '백년 대리석 조각', 3, '🏛️', {
+      type: 'material',
+      effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료'
+    });
+
+    const titleId = 'title_centennial_guardian';
+    if (!Array.isArray(this.playerData.ownedTitles)) this.playerData.ownedTitles = [];
+    let titleNew = false;
+    if (!this.playerData.ownedTitles.includes(titleId)) {
+      this.playerData.ownedTitles.push(titleId);
+      titleNew = true;
+    }
+    this.saveProgress(true);
+    if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+      window.AudioManager.playFanfare();
+    }
+
+    const teacherNote = claimRes.isTeacherTest ? '\n\n(👑 교사 테스트 처치 — 학생 선착순 슬롯은 유지됩니다)' : '';
+    const titleLine = titleNew ? '\n• 🏅 한정 호칭 [🏛️ 백년의 수호자] 최초 해금!' : '\n• 🏅 [🏛️ 백년의 수호자] (보유 중)';
+    this.showGameDialog(
+      '🏆 선착순 토벌 성공!',
+      `🗿 [백년의 대리석 수호거상]을 완벽하게 격파했습니다!\n\n🎁 [토벌 확정 보상]\n• 🪙 200 G\n• 🌟 500 EXP\n• 💰 백년 기념 주화 ×2\n• 🏛️ 백년 대리석 조각 ×3${titleLine}${teacherNote}`,
+      '🏆'
+    );
+  }
+
+  // =========================================================================
   // 🕰️ 야외 스탠드 [2004년 선배들의 비밀 타임캡슐] 4단계 추리 퀘스트 시스템
   // =========================================================================
 

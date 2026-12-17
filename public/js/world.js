@@ -1345,6 +1345,14 @@ const WORLD_DATA = {
       name: "🔭 하늘쉼터 전망 망원경",
       prompt: "동쪽 캠퍼스 전경 자동 감상하기"
     },
+    midBoss: {
+      id: "boss_centennial_colossus",
+      type: "memorial_mid_boss",
+      x: 49.4,
+      y: 32.8,
+      name: "🗿 백년의 대리석 수호거상",
+      prompt: "백년의 대리석 수호거상에게 도전하기"
+    },
     hallEntrance: {
       id: "memorial_hall_entrance",
       type: "memorial_hall_entrance",

@@ -1709,6 +1709,7 @@ class GameEngine {
           }
         }
         const memSpots = [
+          { obj: memData.midBoss, radius: 92 },
           { obj: memData.skyTelescope, radius: 74 },
           { obj: memData.teleportNpc, radius: 74 },
           { obj: memData.gazeboRest, radius: 108 },
@@ -2699,6 +2700,7 @@ class GameEngine {
           }
         }
         const memSpots = [
+          { obj: memData.midBoss, radius: 96 },
           { obj: memData.skyTelescope, radius: 78 },
           { obj: memData.teleportNpc, radius: 78 },
           { obj: memData.gazeboRest, radius: 112 },

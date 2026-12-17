@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=378">
+  <link rel="manifest" href="/manifest.json?v=382">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=378">
+  <link rel="stylesheet" href="css/style.css?v=382">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -128,7 +128,7 @@
                 <span id="sky-panorama-compass" style="color:#fbbf24; font-family: ui-monospace, monospace;">E 090° · 동쪽 정면</span>
               </div>
               <div id="sky-panorama-dir" style="background: rgba(8, 13, 25, 0.84); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;">
-                🎞️ 좌 → 우 자동 감상
+                ☀️ 맑음
               </div>
             </div>
             <div style="position: absolute; bottom: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none;">
@@ -2085,6 +2085,18 @@
               <button id="btn-stop-boss-event" class="btn-secondary" style="flex:1;">⏹️ 레이드 종료</button>
             </div>
           </div>
+
+          <div class="quiz-manage-box" style="margin-top: 12px; border: 1.5px solid rgba(245, 158, 11, 0.45);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+              <h4 style="margin:0; color:#fde047;">🗿 100주년 광장 중간보스 (백년의 대리석 수호거상)</h4>
+              <span id="admin-memorial-boss-badge" style="font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:999px; background:#334155; color:#cbd5e1;">⏳ 대기 중 (:30~:50 자동 출현)</span>
+            </div>
+            <p style="font-size:11.5px; color:#cbd5e1; margin:0 0 8px;">매시각 30분~50분(20분) 자동 출현 · 서버 공용 선착순 1명 · 출현당 학생별 1회 도전 제한</p>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-admin-memorial-spawn" class="btn-primary" style="flex:2; background:linear-gradient(135deg,#b45309,#d97706);">🗿 수호거상 즉시 출현 (20분)</button>
+              <button id="btn-admin-memorial-reset" class="btn-secondary" style="flex:1;">🔄 상태 초기화</button>
+            </div>
+          </div>
         </div>
 
         <div class="tab-pane hidden" id="tab-item-grant">
@@ -3385,28 +3397,28 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=378"></script>
-  <script src="js/dialog.js?v=378"></script>
+  <script src="js/audio.js?v=382"></script>
+  <script src="js/dialog.js?v=382"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=378"></script>
-  <script src="js/engine.js?v=378"></script>
-  <script src="js/hilltop_renderer.js?v=378"></script>
-  <script src="js/memorial_renderer.js?v=378"></script>
-  <script src="js/sky_panorama.js?v=378"></script>
-  <script src="js/treasure_wheel.js?v=378"></script>
-  <script src="js/quiz.js?v=378"></script>
-  <script src="js/crafting.js?v=378"></script>
-  <script src="js/network.js?v=378"></script>
-  <script src="js/acid_rain.js?v=378"></script>
-  <script src="js/brawl_ball.js?v=378"></script>
-  <script src="js/uphill_rush.js?v=378"></script>
-  <script src="js/codex_data.js?v=378"></script>
-  <script src="js/quests_data.js?v=378"></script>
-  <script src="js/campus_map.js?v=378"></script>
-  <script src="js/weather.js?v=378"></script>
-  <script src="js/battle_mechanics.js?v=378"></script>
-  <script src="js/main.js?v=378"></script>
+  <script src="js/world.js?v=382"></script>
+  <script src="js/engine.js?v=382"></script>
+  <script src="js/hilltop_renderer.js?v=382"></script>
+  <script src="js/memorial_renderer.js?v=382"></script>
+  <script src="js/sky_panorama.js?v=382"></script>
+  <script src="js/treasure_wheel.js?v=382"></script>
+  <script src="js/quiz.js?v=382"></script>
+  <script src="js/crafting.js?v=382"></script>
+  <script src="js/network.js?v=382"></script>
+  <script src="js/acid_rain.js?v=382"></script>
+  <script src="js/brawl_ball.js?v=382"></script>
+  <script src="js/uphill_rush.js?v=382"></script>
+  <script src="js/codex_data.js?v=382"></script>
+  <script src="js/quests_data.js?v=382"></script>
+  <script src="js/campus_map.js?v=382"></script>
+  <script src="js/weather.js?v=382"></script>
+  <script src="js/battle_mechanics.js?v=382"></script>
+  <script src="js/main.js?v=382"></script>
 
 </body>
 </html>

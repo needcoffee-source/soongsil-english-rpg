@@ -367,6 +367,25 @@ class NetworkManager {
       }
     });
 
+    // Memorial Plaza Mid-Boss (백년의 대리석 수호거상) Sync
+    this.socket.on('memorial_midboss_sync', (state) => {
+      if (window.MainApp && typeof window.MainApp.onMemorialMidBossSync === 'function') {
+        window.MainApp.onMemorialMidBossSync(state);
+      }
+    });
+
+    this.socket.on('memorial_midboss_spawned', (state) => {
+      if (window.MainApp && typeof window.MainApp.onMemorialMidBossSpawned === 'function') {
+        window.MainApp.onMemorialMidBossSpawned(state);
+      }
+    });
+
+    this.socket.on('memorial_midboss_defeated', (data) => {
+      if (window.MainApp && typeof window.MainApp.onMemorialMidBossDefeated === 'function') {
+        window.MainApp.onMemorialMidBossDefeated(data);
+      }
+    });
+
     this.socket.on('boss_raid_hp_sync', (data) => {
       if (window.MainApp && window.MainApp.onBossRaidHpSync) {
         window.MainApp.onBossRaidHpSync(data);

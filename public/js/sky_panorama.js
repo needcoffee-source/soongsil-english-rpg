@@ -10,11 +10,11 @@
 
   const LANDMARKS = [
     { wx: 140, wy: -140, wz: 40, text: '🏫 숭실고등학교', color: '#34d399' },
-    { wx: 224, wy: -84,  wz: 12, text: '🏟️ 야외 스탠드', color: '#60a5fa' },
+    { wx: 242, wy: -84,  wz: 12, text: '🏟️ 야외 스탠드', color: '#60a5fa' },
+    { wx: 336, wy: -134, wz: 44, text: '🏛️ 숭실중학교 본관', color: '#93c5fd' },
     { wx: 105, wy: -8,   wz: 22, text: '🏀 체육관 (옥상주차장)', color: '#fbbf24' },
     { wx: 223, wy: 2,    wz: 7,  text: '⚽ 축구장', color: '#4ade80' },
     { wx: 340, wy: 8,    wz: 7,  text: '🏀 농구·풋살장', color: '#2dd4bf' },
-    { wx: 418, wy: 12,   wz: 40, text: '🏛️ 숭실중학교 본관', color: '#93c5fd' },
     { wx: 348, wy: 86,   wz: 19, text: '🏛️ 숭실역사관', color: '#c4b5fd' },
     { wx: 46,  wy: -130, wz: 33, text: '🌉 구름다리', color: '#38bdf8' }
   ];
@@ -554,29 +554,12 @@
 
       this.quad3D(16, -290, 560, 290, 0, snow ? '#64748b' : (night ? '#111827' : (sunset ? '#3a3a47' : '#4b5563')));
 
-      // 1. Far East: Main Building + Cafeteria + History Hall + Courts
-      this.drawBuilding3D(398, 438, -58, 78, 0, 34, {
-        roof: night ? '#1e3a5f' : '#334155', roofTrim: night ? '#475569' : '#e2e8f0',
-        westWall: night ? '#1e293b' : (sunset ? '#e2c4b4' : '#e5e7eb'), sideWall: night ? '#0f172a' : '#cbd5e1',
-        floors: 6, sideCols: 6, westCols: 11, nightLit: night, snowDust: snow
-      }, atm);
-      this.drawBuilding3D(408, 428, -10, 26, 34, 40, {
-        roof: night ? '#1e3a8a' : '#2563eb', westWall: night ? '#334155' : '#f8fafc', sideWall: night ? '#1e293b' : '#cbd5e1',
-        windows: false, parapet: false, snowDust: snow
-      }, atm);
-      {
-        const fb = this.project(409, 8, 40), ft = this.project(409, 8, 52);
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.moveTo(fb.x, fb.y); ctx.lineTo(ft.x, ft.y); ctx.stroke();
-        const wave = Math.sin(now * 0.006) * 2.5;
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.moveTo(ft.x, ft.y); ctx.lineTo(ft.x + 11, ft.y + 2 + wave); ctx.lineTo(ft.x + 11, ft.y + 7 + wave); ctx.lineTo(ft.x, ft.y + 6); ctx.closePath(); ctx.fill();
-      }
-
-      this.drawBuilding3D(326, 372, -98, -56, 0, 15, {
-        roof: night ? '#78350f' : '#d97706', westWall: night ? '#334155' : '#f1f5f9', sideWall: night ? '#1e293b' : '#cbd5e1',
-        floors: 2, sideCols: 5, westCols: 5, nightLit: night, snowDust: snow
-      }, atm);
+      // 1. Far East: Campus Perimeter Trees + History Hall + Basketball & Futsal Courts
+      // (숭실중학교 본관은 실제 캠퍼스 배치에 맞춰 북쪽 야외 스탠드 바로 옆에 배치)
+      [
+        [398, -52, 0.5, 1.05, 'pine'], [404, -22, 0.5, 1.0, 'broad'], [406, 12, 0.5, 1.05, 'pine'],
+        [402, 46, 0.5, 1.0, 'broad'], [396, 78, 0.5, 0.95, 'pine']
+      ].forEach(([tx, ty, tz, s, type]) => this.drawTree3D(tx, ty, tz, s, type, atm));
 
       this.drawBuilding3D(324, 372, 68, 108, 0, 15, {
         roof: night ? '#0f172a' : '#334155', roofTrim: '#94a3b8',
@@ -673,15 +656,24 @@
         floors: 4, sideCols: 7, westCols: 3, nightLit: night, snowDust: snow
       }, atm);
 
-      this.drawBuilding3D(298, 368, -160, -118, 12.5, 33, {
-        roof: night ? '#0e523a' : '#209162', roofTrim: night ? '#334155' : '#e2e8f0',
-        westWall: night ? '#334155' : '#e2e8f0', sideWall: night ? '#1e293b' : '#e2e8f0',
-        floors: 4, sideCols: 6, westCols: 3, nightLit: night, snowDust: snow
+      // 🏛️ 숭실중학교 본관 (야외 스탠드 바로 옆 북동쪽 6층 본관 + 태양광 패널 + 옥상 깃발)
+      this.drawBuilding3D(298, 376, -162, -112, 12.5, 39, {
+        roof: night ? '#0e523a' : '#209162', roofTrim: night ? '#475569' : '#e2e8f0',
+        westWall: night ? '#334155' : (sunset ? '#e6d2c3' : '#f1f5f9'), sideWall: night ? '#1e293b' : '#e2e8f0',
+        floors: 6, sideCols: 8, westCols: 4, nightLit: night, snowDust: snow
       }, atm);
       for (let sr = 0; sr < 3; sr++) {
-        const sy1 = -153 + sr * 10, sy2 = sy1 + 7.2;
-        this.quad3D(305, sy1, 360, sy2, 33.8, night ? '#172554' : '#1e3a8a', '#93c5fd', 0.85);
-        for (let sc = 314; sc < 360; sc += 9) this.line3D(sc, sy1, 33.85, sc, sy2, 33.85, 'rgba(147, 197, 253, 0.55)', 0.65);
+        const sy1 = -154 + sr * 11, sy2 = sy1 + 7.6;
+        this.quad3D(306, sy1, 368, sy2, 39.8, night ? '#172554' : '#1e3a8a', '#93c5fd', 0.85);
+        for (let sc = 316; sc < 368; sc += 10) this.line3D(sc, sy1, 39.85, sc, sy2, 39.85, 'rgba(147, 197, 253, 0.55)', 0.65);
+      }
+      {
+        const fb = this.project(336, -116, 39), ft = this.project(336, -116, 49);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(fb.x, fb.y); ctx.lineTo(ft.x, ft.y); ctx.stroke();
+        const wave = Math.sin(now * 0.006) * 2.2;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(ft.x, ft.y); ctx.lineTo(ft.x + 10, ft.y + 1.8 + wave); ctx.lineTo(ft.x + 10, ft.y + 6.5 + wave); ctx.lineTo(ft.x, ft.y + 5.5); ctx.closePath(); ctx.fill();
       }
 
       for (let st = 0; st < 5; st++) this.quad3D(218, -94 + st * 4, 230, -90 + st * 4, 5.5 - st * 1.1, night ? '#334155' : '#cbd5e1', 'rgba(15,23,42,0.2)', 0.5);
@@ -949,11 +941,11 @@
       // Update minimal optical HUD
       const normPos = (1 - cosVal) / 2;
       const deg = Math.round(54 + normPos * 72);
-      const dirLabel = deg < 76 ? '북동쪽 (숭실고·구름다리)' : (deg > 104 ? '남동쪽 (주차장·역사관)' : '동쪽 정면 (축구장·본관)');
+      const dirLabel = deg < 76 ? '북동쪽 (숭실고·중학교 본관)' : (deg > 104 ? '남동쪽 (주차장·역사관)' : '동쪽 정면 (스탠드·축구장)');
       const compassEl = document.getElementById('sky-panorama-compass');
       if (compassEl) compassEl.textContent = `E ${String(deg).padStart(3, '0')}° · ${dirLabel}`;
       const dirEl = document.getElementById('sky-panorama-dir');
-      if (dirEl) dirEl.textContent = `${atm.badgeText} · ${sinVal >= 0 ? '좌 → 우 자동 감상' : '우 → 좌 자동 감상'}`;
+      if (dirEl) dirEl.textContent = atm.badgeText;
       const dotEl = document.getElementById('sky-panorama-dot');
       if (dotEl) dotEl.style.left = `${Math.round(normPos * 72)}px`;
 

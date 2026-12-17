@@ -636,7 +636,7 @@
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(nx - 4, ny - 9 + nbob, 2.2, 2.2);
       ctx.fillRect(nx + 2, ny - 9 + nbob, 2.2, 2.2);
-      engine.drawSharpLabel(nx, ny + 28, `${memNpc.name || '🧭 쉼터 안내인'} (7층 이동)`, {
+      engine.drawSharpLabel(nx, ny + 28, `${memNpc.name || '🧭 쉼터 안내인'}`, {
         bgColor: 'rgba(12, 74, 110, 0.94)',
         borderColor: '#38bdf8',
         textColor: '#e0f2fe',
@@ -674,7 +674,7 @@
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.arc(13, 0, 3.6, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      engine.drawSharpLabel(tx, ty + 28, '🔭 전경 망원경 (동쪽 뷰)', {
+      engine.drawSharpLabel(tx, ty + 28, '🔭 전경 망원경', {
         bgColor: 'rgba(15, 23, 42, 0.94)',
         borderColor: '#f59e0b',
         textColor: '#fef08a',
@@ -967,9 +967,8 @@
         ctx.fillStyle = hpPct > 0.5 ? '#16a34a' : (hpPct > 0.25 ? '#f59e0b' : '#ef4444');
         ctx.fillRect(hpX, hpY, hpW * hpPct, hpH);
 
-        // Monster Nameplate with Level Tag
-        const lvTag = mob.level ? `[Lv.${mob.level}] ` : '';
-        engine.drawSharpLabel(px + 16, mob.y * 32 + 42, `${mob.icon || '👾'} ${lvTag}${mob.name}`, {
+        // Monster Nameplate (레벨 미표시)
+        engine.drawSharpLabel(px + 16, mob.y * 32 + 42, `${mob.icon || '👾'} ${mob.name}`, {
           bgColor: isElite ? 'rgba(69, 10, 10, 0.94)' : (isAdv ? 'rgba(30, 27, 75, 0.92)' : 'rgba(15, 23, 42, 0.92)'),
           borderColor: isElite ? '#facc15' : (isAdv ? '#c084fc' : '#f87171'),
           textColor: isElite ? '#fef08a' : '#f8fafc',
@@ -979,6 +978,143 @@
         });
       }
     }
+
+    // 10. 🗿 100주년 기념관 평지 광장 중간보스 [백년의 대리석 수호거상] (매시각 :30~:50, 서버 선착순 1명)
+    const midBoss = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.midBoss;
+    if (midBoss) {
+      renderMemorialMidBoss(engine, ctx, midBoss, now);
+    }
+  }
+
+  function formatMmSs(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function formatKstHhMm(ts) {
+    const kst = new Date(ts + 9 * 3600000);
+    return `${String(kst.getUTCHours()).padStart(2, '0')}:${String(kst.getUTCMinutes()).padStart(2, '0')}`;
+  }
+
+  function renderMemorialMidBoss(engine, ctx, midBoss, now) {
+    const app = window.MainApp;
+    const state = (app && typeof app.getMemorialMidBossClientState === 'function')
+      ? app.getMemorialMidBossClientState(now)
+      : { active: false, status: 'waiting', endsAt: 0, nextSpawnAt: now + 600000 };
+
+    const bx = midBoss.x * 32;
+    const by = midBoss.y * 32;
+    const pulse = (Math.sin(now * 0.0055) + 1) / 2;
+
+    ctx.save();
+    if (state.active) {
+      // 1. 황금 봉인 마법진 (지면 오라)
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.45 + pulse * 0.35;
+      ctx.beginPath(); ctx.ellipse(bx, by + 26, 46 + pulse * 4, 19 + pulse * 2, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.ellipse(bx, by + 26, 35, 14, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // 그림자
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.56)';
+      ctx.beginPath(); ctx.ellipse(bx, by + 26, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 2. A안: 백년의 대리석 수호거상 스프라이트
+      const cy = by + Math.sin(now * 0.004) * 3.8;
+      // 대리석 몸통
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.roundRect(bx - 24, cy - 22, 48, 42, 10); ctx.fill();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
+      // 황금 테두리 어깨 장갑
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(bx - 36, cy - 18, 16, 22, 6);
+      ctx.roundRect(bx + 20, cy - 18, 16, 22, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.6; ctx.stroke();
+      // 가슴 중앙 백년 황금 코어
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(bx, cy - 2, 9 + pulse * 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(bx, cy - 2, 4.5, 0, Math.PI * 2); ctx.fill();
+      // 대리석 머리 & 황금 왕관
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath(); ctx.roundRect(bx - 14, cy - 42, 28, 22, 6); ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(bx - 16, cy - 44, 32, 5);
+      // 붉은 눈빛
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(bx - 8, cy - 33, 5, 4);
+      ctx.fillRect(bx + 3, cy - 33, 5, 4);
+      // 황금 할버드(장창)
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(bx + 32, cy + 20); ctx.lineTo(bx + 36, cy - 46); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(bx + 36, cy - 52);
+      ctx.lineTo(bx + 45, cy - 36);
+      ctx.lineTo(bx + 30, cy - 34);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. 상단 컴팩트 HP 바
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.fillRect(bx - 42, cy - 60, 84, 9);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(bx - 40, cy - 58, 80, 5);
+
+      // 4. 깔끔한 단일 이름표 (남은 시간 통합 · 중복 안내문 삭제)
+      const remTxt = state.endsAt > now ? ` · ${formatMmSs(state.endsAt - now)}` : '';
+      engine.drawSharpLabel(bx, by + 48, `🗿 백년의 대리석 수호거상${remTxt}`, {
+        bgColor: 'rgba(15, 23, 42, 0.95)',
+        borderColor: '#f59e0b',
+        textColor: '#fef08a',
+        fontSize: 12,
+        paddingX: 10,
+        height: 22
+      });
+    } else if (state.status === 'defeated') {
+      // 정화된 에메랄드 마법진
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(bx, by + 16, 42, 17, 0, 0, Math.PI * 2); ctx.stroke();
+      const nextStr = state.nextSpawnAt ? formatKstHhMm(state.nextSpawnAt) : '';
+      engine.drawSharpLabel(bx, by + 38, `✅ 토벌 완료 · 다음 출현 ${nextStr}`, {
+        bgColor: 'rgba(6, 78, 59, 0.94)',
+        borderColor: '#34d399',
+        textColor: '#d1fae5',
+        fontSize: 11.5,
+        paddingX: 10,
+        height: 21
+      });
+    } else {
+      // 대기 중: 푸른 봉인 마법진 + 석판 기단
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.34 + pulse * 0.28})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.ellipse(bx, by + 16, 42, 17, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.roundRect(bx - 16, by - 4, 32, 22, 6); ctx.fill();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      const waitMs = Math.max(0, (state.nextSpawnAt || now) - now);
+      const nextStr = state.nextSpawnAt ? formatKstHhMm(state.nextSpawnAt) : '';
+      engine.drawSharpLabel(bx, by + 38, `⏳ 수호거상 출현까지 ${formatMmSs(waitMs)} (${nextStr})`, {
+        bgColor: 'rgba(15, 23, 42, 0.92)',
+        borderColor: '#38bdf8',
+        textColor: '#bae6fd',
+        fontSize: 11.5,
+        paddingX: 10,
+        height: 21
+      });
+    }
+    ctx.restore();
   }
 
   // Screen-space subtle terrain speed indicator pill (shows ONLY while on the -40% steep uphill road!)
@@ -988,7 +1124,7 @@
     const onHill = isOnHillSlope(engine.player.x, engine.player.y);
     const ctx = engine.ctx;
     ctx.save();
-    const label = onHill ? '⛰️ 급경사 언덕길 · 이동속도 -40%' : '🏛️ 100주년 기념관 평지 광장 · 정상 속도';
+    const label = onHill ? '⛰️ 급경사 언덕길 · 이동속도 -40%' : '🏛️ 100주년 기념관 평지 광장';
     ctx.font = '800 12px "Pretendard", "Malgun Gothic", sans-serif';
     const w = ctx.measureText(label).width + 26;
     const h = 26;

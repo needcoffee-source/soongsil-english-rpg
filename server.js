@@ -5241,6 +5241,7 @@ io.on('connection', (socket) => {
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
     socket.emit('field_monsters_state', defeatedFieldMobs);
     socket.emit('treasure_chest_update', getPublicTreasureState());
+    socket.emit('memorial_midboss_sync', getMemorialMidBossSnapshot());
     socket.emit('daily_champions_update', dailyChatChampions);
     if (reboundBrawlMatch && brawlMatch && brawlMatch.status !== 'ended') {
       socket.emit('brawl_match_started', brawlMatch);
@@ -6384,6 +6385,287 @@ const treasureMonitorTimer = setInterval(() => {
 }, 10 * 1000);
 if (typeof treasureMonitorTimer.unref === 'function') {
   treasureMonitorTimer.unref();
+}
+
+// =========================================================================
+// 🗿 100주년 기념관 평지 광장 중간보스 [백년의 대리석 수호거상]
+//    - KST 매시각 :30:00 ~ :50:00 (20분간) 자동 출현
+//    - 서버 공용 선착순 1명 토벌 시 즉시 소멸 ➔ 다음 시각 :30:00 재출현
+//    - 학생별 출현 1회당 도전 1회 제한 (교사 테스트 면제)
+// =========================================================================
+const MEMORIAL_MIDBOSS_CFG = {
+  id: 'boss_centennial_colossus',
+  name: '백년의 대리석 수호거상',
+  icon: '🗿',
+  maxHp: 1500,
+  atk: 75,
+  def: 55,
+  durationSec: 150,
+  rewardGold: 200,
+  rewardExp: 500,
+  coinCount: 2,
+  marbleCount: 3,
+  titleId: 'title_centennial_guardian',
+  titleName: '🏛️ 백년의 수호자',
+  spawnMinStart: 30,
+  spawnMinEnd: 50
+};
+
+const memorialMidBossState = {
+  defeatedWindowKey: null,
+  defeatedBy: null,
+  defeatedAt: 0,
+  forcedWindowKey: null,
+  forcedEndsAt: 0,
+  attemptedByWindow: new Map(), // windowKey -> Set<studentId>
+  lastBroadcastKey: null,
+  lastBroadcastActive: false
+};
+
+function getMemorialMidBossSnapshot(now = Date.now(), studentId = null) {
+  const KST_OFFSET = 9 * 3600000;
+  const kst = new Date(now + KST_OFFSET);
+  const y = kst.getUTCFullYear();
+  const m = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(kst.getUTCDate()).padStart(2, '0');
+  const h = kst.getUTCHours();
+  const min = kst.getUTCMinutes();
+
+  const kstHourStartUtc = Date.UTC(y, kst.getUTCMonth(), kst.getUTCDate(), h, 0, 0, 0) - KST_OFFSET;
+  const naturalWindowKey = `${y}-${m}-${d}-${String(h).padStart(2, '0')}`;
+  const naturalStartAt = kstHourStartUtc + MEMORIAL_MIDBOSS_CFG.spawnMinStart * 60000;
+  const naturalEndAt = kstHourStartUtc + MEMORIAL_MIDBOSS_CFG.spawnMinEnd * 60000;
+  const nextHourSpawnAt = kstHourStartUtc + (60 + MEMORIAL_MIDBOSS_CFG.spawnMinStart) * 60000;
+
+  let windowKey = naturalWindowKey;
+  let endsAt = naturalEndAt;
+  let nextSpawnAt = (min < MEMORIAL_MIDBOSS_CFG.spawnMinStart) ? naturalStartAt : nextHourSpawnAt;
+  let isForced = false;
+  let inWindow = (min >= MEMORIAL_MIDBOSS_CFG.spawnMinStart && min < MEMORIAL_MIDBOSS_CFG.spawnMinEnd);
+
+  if (memorialMidBossState.forcedEndsAt > now && memorialMidBossState.forcedWindowKey) {
+    isForced = true;
+    windowKey = memorialMidBossState.forcedWindowKey;
+    endsAt = memorialMidBossState.forcedEndsAt;
+    inWindow = true;
+  } else if (memorialMidBossState.forcedEndsAt > 0 && memorialMidBossState.forcedEndsAt <= now) {
+    memorialMidBossState.forcedEndsAt = 0;
+    memorialMidBossState.forcedWindowKey = null;
+  }
+
+  const isDefeated = (memorialMidBossState.defeatedWindowKey === windowKey);
+  const active = inWindow && !isDefeated;
+  const status = active ? 'active' : (isDefeated ? 'defeated' : 'waiting');
+  if (isDefeated) {
+    nextSpawnAt = nextHourSpawnAt;
+  }
+
+  let myAttempted = false;
+  if (studentId) {
+    const s = memorialMidBossState.attemptedByWindow.get(windowKey);
+    if (s && s.has(String(studentId))) myAttempted = true;
+  }
+
+  return {
+    id: MEMORIAL_MIDBOSS_CFG.id,
+    name: MEMORIAL_MIDBOSS_CFG.name,
+    icon: MEMORIAL_MIDBOSS_CFG.icon,
+    active,
+    status,
+    isForced,
+    windowKey,
+    endsAt: active ? endsAt : 0,
+    nextSpawnAt,
+    defeatedBy: isDefeated ? memorialMidBossState.defeatedBy : null,
+    defeatedAt: isDefeated ? memorialMidBossState.defeatedAt : 0,
+    myAttempted,
+    maxHp: MEMORIAL_MIDBOSS_CFG.maxHp,
+    atk: MEMORIAL_MIDBOSS_CFG.atk,
+    def: MEMORIAL_MIDBOSS_CFG.def,
+    durationSec: MEMORIAL_MIDBOSS_CFG.durationSec,
+    rewardGold: MEMORIAL_MIDBOSS_CFG.rewardGold,
+    rewardExp: MEMORIAL_MIDBOSS_CFG.rewardExp,
+    serverNow: now
+  };
+}
+
+function pruneMemorialAttemptHistory(keepWindowKey) {
+  for (const k of memorialMidBossState.attemptedByWindow.keys()) {
+    if (k !== keepWindowKey) memorialMidBossState.attemptedByWindow.delete(k);
+  }
+}
+
+function checkMemorialMidBossSchedule() {
+  const snap = getMemorialMidBossSnapshot();
+  const prevActive = memorialMidBossState.lastBroadcastActive;
+  const prevKey = memorialMidBossState.lastBroadcastKey;
+
+  if (snap.active !== prevActive || snap.windowKey !== prevKey) {
+    memorialMidBossState.lastBroadcastActive = snap.active;
+    memorialMidBossState.lastBroadcastKey = snap.windowKey;
+    pruneMemorialAttemptHistory(snap.windowKey);
+    io.emit('memorial_midboss_sync', snap);
+    if (snap.active && !prevActive) {
+      io.emit('memorial_midboss_spawned', snap);
+      console.log(`[Memorial MidBoss] Spawned (${snap.windowKey}, ends ${new Date(snap.endsAt).toISOString()})`);
+    }
+  }
+}
+
+app.get('/api/memorial-midboss/state', (req, res) => {
+  const sid = req.query && req.query.studentId ? String(req.query.studentId).trim() : null;
+  res.json({ success: true, state: getMemorialMidBossSnapshot(Date.now(), sid) });
+});
+
+app.post('/api/memorial-midboss/enter', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const isTeacherHttp = isAuthorizedTeacherHttp(req);
+  const sid = String((body && body.studentId) || '').trim();
+  const providedStudentToken = req.headers['x-student-token'] || (body && body.studentAuthToken);
+
+  if (!isTeacherHttp) {
+    const sess = consumeValidToken(activeStudentSessions, providedStudentToken, false);
+    if (!sess || sess.studentId !== sid) {
+      return res.status(401).json({ success: false, error: '🔒 학생 세션 토큰이 유효하지 않습니다.' });
+    }
+  }
+
+  const snap = getMemorialMidBossSnapshot(Date.now(), sid);
+  if (!snap.active) {
+    const msg = snap.status === 'defeated'
+      ? `✅ 이미 ${snap.defeatedBy ? snap.defeatedBy.name : '다른 학생'}님이 토벌했습니다! 다음 출현에 도전해 주세요.`
+      : '⏳ 아직 수호거상이 출현하지 않았습니다. 매시각 30분~50분 사이에 출현합니다!';
+    return res.status(409).json({ success: false, notActive: true, error: msg, state: snap });
+  }
+
+  if (!isTeacherHttp) {
+    let set = memorialMidBossState.attemptedByWindow.get(snap.windowKey);
+    if (!set) {
+      set = new Set();
+      memorialMidBossState.attemptedByWindow.set(snap.windowKey, set);
+    }
+    if (set.has(sid)) {
+      return res.status(409).json({
+        success: false,
+        alreadyAttempted: true,
+        error: '⚠️ 이번 출현 시간대에는 이미 도전했습니다! (출현당 1회 제한)\n다음 출현 시각(:30)에 다시 도전해 주세요!',
+        state: { ...snap, myAttempted: true }
+      });
+    }
+    set.add(sid);
+  }
+
+  return res.json({
+    success: true,
+    state: { ...snap, myAttempted: !isTeacherHttp }
+  });
+});
+
+app.post('/api/memorial-midboss/claim', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const isTeacherHttp = isAuthorizedTeacherHttp(req);
+  const sid = String((body && body.studentId) || '').trim();
+  const studentName = String((body && body.name) || (isTeacherHttp ? '선생님' : '학생')).trim().slice(0, 20);
+  const reqWindowKey = String((body && body.windowKey) || '').trim();
+  const providedStudentToken = req.headers['x-student-token'] || (body && body.studentAuthToken);
+
+  if (!isTeacherHttp) {
+    const sess = consumeValidToken(activeStudentSessions, providedStudentToken, false);
+    if (!sess || sess.studentId !== sid) {
+      return res.status(401).json({ success: false, error: '🔒 학생 세션 토큰이 유효하지 않습니다.' });
+    }
+  }
+
+  const snap = getMemorialMidBossSnapshot(Date.now(), sid);
+
+  // 교사 테스트 처치: 서버 선착순 슬롯을 소모하지 않고 보상 미리보기만 반환
+  if (isTeacherHttp) {
+    return res.json({
+      success: true,
+      firstClear: true,
+      isTeacherTest: true,
+      state: snap
+    });
+  }
+
+  if (!snap.active || (reqWindowKey && reqWindowKey !== snap.windowKey) || memorialMidBossState.defeatedWindowKey === snap.windowKey) {
+    return res.status(409).json({
+      success: false,
+      alreadyDefeated: true,
+      defeatedBy: memorialMidBossState.defeatedBy,
+      error: memorialMidBossState.defeatedBy
+        ? `⚡ 아쉽게도 ${memorialMidBossState.defeatedBy.name}님이 먼저 백년의 대리석 수호거상을 토벌했습니다!`
+        : '⏳ 수호거상 출현 시간이 종료되었습니다.',
+      state: getMemorialMidBossSnapshot(Date.now(), sid)
+    });
+  }
+
+  // 원자적 선착순 1명 확정!
+  memorialMidBossState.defeatedWindowKey = snap.windowKey;
+  memorialMidBossState.defeatedBy = { name: studentName, studentId: sid };
+  memorialMidBossState.defeatedAt = Date.now();
+  memorialMidBossState.lastBroadcastActive = false;
+  memorialMidBossState.lastBroadcastKey = snap.windowKey;
+
+  const nextSnap = getMemorialMidBossSnapshot(Date.now(), sid);
+  io.emit('memorial_midboss_sync', nextSnap);
+  io.emit('memorial_midboss_defeated', {
+    winnerName: studentName,
+    winnerStudentId: sid,
+    state: nextSnap
+  });
+  console.log(`[Memorial MidBoss] First-clear claimed by ${studentName} (${sid}) for window ${snap.windowKey}`);
+
+  return res.json({
+    success: true,
+    firstClear: true,
+    state: nextSnap
+  });
+});
+
+app.post('/api/admin/memorial-midboss/control', requireTeacherHttp, (req, res) => {
+  const body = parseJsonBody(req.body);
+  const action = String((body && body.action) || '').trim();
+  const now = Date.now();
+
+  if (action === 'spawn') {
+    const forcedKey = `forced-${now}`;
+    memorialMidBossState.forcedWindowKey = forcedKey;
+    memorialMidBossState.forcedEndsAt = now + 20 * 60 * 1000;
+    memorialMidBossState.defeatedWindowKey = null;
+    memorialMidBossState.defeatedBy = null;
+    memorialMidBossState.defeatedAt = 0;
+    memorialMidBossState.attemptedByWindow.set(forcedKey, new Set());
+    const snap = getMemorialMidBossSnapshot(now);
+    memorialMidBossState.lastBroadcastActive = true;
+    memorialMidBossState.lastBroadcastKey = snap.windowKey;
+    io.emit('memorial_midboss_sync', snap);
+    io.emit('memorial_midboss_spawned', snap);
+    return res.json({ success: true, message: '🗿 백년의 대리석 수호거상을 20분간 강제 출현시켰습니다!', state: snap });
+  }
+
+  if (action === 'reset') {
+    memorialMidBossState.forcedWindowKey = null;
+    memorialMidBossState.forcedEndsAt = 0;
+    memorialMidBossState.defeatedWindowKey = null;
+    memorialMidBossState.defeatedBy = null;
+    memorialMidBossState.defeatedAt = 0;
+    memorialMidBossState.attemptedByWindow.clear();
+    const snap = getMemorialMidBossSnapshot(now);
+    memorialMidBossState.lastBroadcastActive = snap.active;
+    memorialMidBossState.lastBroadcastKey = snap.windowKey;
+    io.emit('memorial_midboss_sync', snap);
+    return res.json({ success: true, message: '🔄 수호거상 상태 및 출현 스케줄을 초기화했습니다.', state: snap });
+  }
+
+  return res.status(400).json({ success: false, error: 'Invalid action' });
+});
+
+const memorialMidBossTimer = setInterval(() => {
+  checkMemorialMidBossSchedule();
+}, 5 * 1000);
+if (typeof memorialMidBossTimer.unref === 'function') {
+  memorialMidBossTimer.unref();
 }
 
 const listenHost = LOCAL_TEACHER_ONLY ? '127.0.0.1' : undefined;
