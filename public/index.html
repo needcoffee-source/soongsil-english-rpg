@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.json?v=390">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=390">
+  <link rel="stylesheet" href="css/style.css?v=392">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -2651,20 +2651,19 @@
     </div>
   </div>
 
-  <!-- 4-I. Modal: Progression Manual (진행 매뉴얼) -->
+  <!-- 4-I. Modal: Progression Manual (진행 매뉴얼 · B안 다크 RPG형) -->
   <div id="modal-roadmap" class="modal-overlay hidden" style="z-index: 140;">
-    <div class="modal-card" style="max-width: 680px; width: 95%; max-height: 88vh; display: flex; flex-direction: column; border: 3px solid #0284c7; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-      <div class="modal-header" style="background: linear-gradient(135deg, #0369a1, #0284c7); color: #fff; border-bottom: 2px solid #38bdf8; padding: 12px 16px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 22px;">🧭</span>
-          <div>
-            <h3 style="margin:0; font-size: 16px; font-weight: 800; color: #f0f9ff;">숭실 모험 로드맵</h3>
-          </div>
+    <div class="modal-card roadmap-modal-card">
+      <div class="modal-header roadmap-modal-header">
+        <div class="roadmap-header-left">
+          <span style="font-size: 20px;">🧭</span>
+          <h3 class="roadmap-modal-title">숭실 모험 로드맵</h3>
+          <span id="roadmap-my-level-pill" class="roadmap-my-level-pill">📍 내 레벨 Lv.1 · STEP 1 추천</span>
         </div>
         <button class="btn-modal-close" id="btn-close-roadmap-x">✕</button>
       </div>
-      
-      <div class="modal-body" style="padding: 14px; overflow-y: auto; flex: 1; background: #f8fafc;">
+
+      <div class="modal-body roadmap-modal-body">
         <!-- Roadmap Tabs: Progression vs Keyboard Shortcuts -->
         <div class="roadmap-tab-row">
           <button type="button" id="btn-roadmap-tab-steps" class="roadmap-tab-btn active">🚩 모험 로드맵</button>
@@ -2672,161 +2671,141 @@
         </div>
 
         <div id="roadmap-pane-steps">
-        <!-- Top Quick Flow Banner (Interactive Step Tracker) -->
-        <div style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; border: 1.5px solid #334155; text-align: center;">
-          <div id="roadmap-flow-container" style="display: flex; flex-direction: column; align-items: center; font-weight: 700; gap: 6px;">
-            <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 5px;">
-              <button class="roadmap-step-pill active" data-step="1" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #38bdf8; background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">1. 1학년 1반</button>
-              <span class="roadmap-arrow-click" data-target="2" style="color: #38bdf8; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="2단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="2" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">2. 1학년 2반</button>
-              <span class="roadmap-arrow-click" data-target="3" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="3단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="3" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">3. 농구장&amp;풋살장</button>
-              <span class="roadmap-arrow-click" data-target="4" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="4단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="4" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">4. 학교 탐험</button>
-            </div>
-            <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 5px;">
-              <button class="roadmap-step-pill" data-step="5" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">5. 숭실역사관</button>
-              <span class="roadmap-arrow-click" data-target="6" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="6단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="6" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">6. 급식실</button>
-              <span class="roadmap-arrow-click" data-target="7" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="7단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="7" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">7. 체육관</button>
-              <span class="roadmap-arrow-click" data-target="8" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="8단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="8" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">8. 100주년 언덕</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Single Active Step Card Container -->
-        <div id="roadmap-cards-wrapper" style="min-height: 230px;">
-          <!-- Stage 1 -->
-          <div id="roadmap-card-1" class="roadmap-card" style="display: block; background: #ffffff; border: 2.5px solid #0284c7; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(2, 132, 199, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #0369a1;">🚩 STEP 1. 1학년 1반 (기초 채집 &amp; 1티어 나무 제작)</span>
-              <span style="font-size: 11px; font-weight: 800; background: #e0f2fe; color: #0284c7; padding: 3px 8px; border-radius: 6px;">권장: Lv.1~3</span>
-            </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: 7층 1학년 복도 서쪽 끝 ➔ <code>1학년 1반</code> 입장</li>
-              <li><b>목표</b>: 책상·사물함·교탁·화분 퀴즈를 풀어 <code>단단한 목재(🪵)</code> 등 기타 재료를 수집</li>
-              <li><b>제작</b>: <b>복도 장비 제작대(🔨)</b> ➔ <b>[나무검 · 나무투구 · 나무갑옷]</b> 세트 제작 &amp; 장착</li>
-              <li><b>핵심 팁</b>: 나무 3종 세트를 모두 장착한 상태로 1-2반 앞 한강우 선생님과 대화하세요.</li>
-            </ul>
+          <!-- 2x4 Interactive Stepper Grid -->
+          <div id="roadmap-flow-container" class="roadmap-stepper-grid">
+            <button type="button" class="roadmap-step-pill" data-step="1" data-name="1학년 1반"><span class="roadmap-pill-name">1. 1학년 1반</span><span class="roadmap-pill-lv">Lv.1~3</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="2" data-name="1학년 2반"><span class="roadmap-pill-name">2. 1학년 2반</span><span class="roadmap-pill-lv">Lv.3~5</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="3" data-name="농구·풋살장"><span class="roadmap-pill-name">3. 농구·풋살장</span><span class="roadmap-pill-lv">Lv.3~6</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="4" data-name="학교 탐험"><span class="roadmap-pill-name">4. 학교 탐험</span><span class="roadmap-pill-lv">Lv.5~8</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="5" data-name="숭실역사관"><span class="roadmap-pill-name">5. 숭실역사관</span><span class="roadmap-pill-lv">Lv.8~10</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="6" data-name="급식실"><span class="roadmap-pill-name">6. 급식실</span><span class="roadmap-pill-lv">Lv.10~12</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="7" data-name="체육관"><span class="roadmap-pill-name">7. 체육관</span><span class="roadmap-pill-lv">Lv.12~15</span></button>
+            <button type="button" class="roadmap-step-pill" data-step="8" data-name="100주년 언덕"><span class="roadmap-pill-name">8. 100주년 언덕</span><span class="roadmap-pill-lv">Lv.15+</span></button>
           </div>
 
-          <!-- Stage 2 -->
-          <div id="roadmap-card-2" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #be185d; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(190, 24, 93, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #9d174d;">🚩 STEP 2. 1학년 2반 (가죽 골렘 보스 토벌)</span>
-              <span style="font-size: 11px; font-weight: 800; background: #fce7f3; color: #be185d; padding: 3px 8px; border-radius: 6px;">권장: Lv.3~5</span>
+          <div id="roadmap-cards-wrapper">
+            <!-- Stage 1 -->
+            <div id="roadmap-card-1" class="roadmap-card" style="display: block;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#0284c7;">STEP 1</span><h4 class="roadmap-card-title">1학년 1반 · 기초 채집 &amp; 1티어 나무 제작</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.1~3</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">7층 1학년 복도 서쪽 끝 ➔ <span class="roadmap-chip">1학년 1반</span> 입장</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">책상·사물함·교탁·화분 퀴즈로 <span class="roadmap-chip">🪵 단단한 목재</span> 등 재료 수집</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">복도 장비 제작대 ➔ <span class="roadmap-chip">나무검 · 나무투구 · 나무갑옷</span> 제작 및 장착</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>나무 3종 세트를 모두 장착한 상태로 1-2반 앞 한강우 선생님과 대화하세요.</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: 7층 1학년 복도 중앙 ➔ <code>1학년 2반 보스 교실</code> 입장</li>
-              <li><b>목표</b>: 교실 중앙의 <code>가죽 골렘</code>과 1:1 보스 퀴즈 배틀 승리</li>
-              <li><b>보상</b>: <code>질긴 보스의 가죽(🥋)</code>, <code>엘리베이터 작동권(🪪)</code> 등</li>
-              <li><b>핵심 팁</b>: <code>🪪 엘리베이터 작동권</code>을 획득하면 복도 중앙 엘리베이터를 가동해 모든 층과 운동장으로 이동할 수 있습니다!</li>
-            </ul>
-          </div>
 
-          <!-- Stage 3 -->
-          <div id="roadmap-card-3" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #15803d; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(21, 128, 61, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #166534;">🚩 STEP 3. 농구장 &amp; 풋살장</span>
-              <span style="font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 6px;">권장: Lv.3~6</span>
+            <!-- Stage 2 -->
+            <div id="roadmap-card-2" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#db2777;">STEP 2</span><h4 class="roadmap-card-title">1학년 2반 · 가죽 골렘 보스 토벌</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.3~5</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">7층 1학년 복도 중앙 ➔ <span class="roadmap-chip">1학년 2반 보스 교실</span> 입장</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">⚔️ 목표</span><div class="roadmap-info-val">교실 중앙의 <span class="roadmap-chip">가죽 골렘</span>과 1:1 보스 퀴즈 배틀 승리</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎁 보상</span><div class="roadmap-info-val"><span class="roadmap-chip">🥋 질긴 보스의 가죽</span> · <span class="roadmap-chip">🪪 엘리베이터 작동권</span> 등</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>엘리베이터 작동권을 얻으면 복도 중앙 엘리베이터로 모든 층과 운동장에 갈 수 있습니다!</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: 엘리베이터로 지상 운동장 이동 ➔ <code>농구장</code> &amp; <code>풋살장</code> 진입</li>
-              <li><b>목표</b>: 체육 몬스터 1:1 사냥으로 <code>농구공 가죽</code> · <code>풋살공 가죽</code> 수집</li>
-              <li><b>제작</b>: 7층 복도 제작대에서 2티어 <b>[가죽손잡이 세이버 · 가죽투구 · 가죽갑옷]</b> 세트 제작</li>
-              <li><b>핵심 팁</b>: 사냥 중 확률적으로 신발과 물약도 획득할 수 있습니다!</li>
-            </ul>
-          </div>
 
-          <!-- Stage 4 -->
-          <div id="roadmap-card-4" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #4338ca; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(67, 56, 202, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #3730a3;">🚩 STEP 4. 학교 탐험 &amp; 직업 전직</span>
-              <span style="font-size: 11px; font-weight: 800; background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 6px;">권장: Lv.5~8</span>
+            <!-- Stage 3 -->
+            <div id="roadmap-card-3" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#16a34a;">STEP 3</span><h4 class="roadmap-card-title">농구장 &amp; 풋살장</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.3~6</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">엘리베이터로 지상 운동장 이동 ➔ <span class="roadmap-chip">농구장</span> · <span class="roadmap-chip">풋살장</span> 진입</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">체육 몬스터 1:1 사냥으로 <span class="roadmap-chip">농구공 가죽</span> · <span class="roadmap-chip">풋살공 가죽</span> 수집</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">7층 제작대에서 2티어 <span class="roadmap-chip">가죽손잡이 세이버 · 가죽투구 · 가죽갑옷</span> 제작</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>사냥 중 확률적으로 신발과 물약도 획득할 수 있습니다!</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>2층 도서관</b>: 서가 탐험 퀴즈 및 숨겨진 단서 탐색 (정숙 구역!)</li>
-              <li><b>5층 진로상담실</b>: 방탈출 미션 통과 후 <b>직업 전직</b> (나이트 · 러너 · 스칼라 · 메딕)</li>
-              <li><b>6층 교무실</b>: 선생님이 주시는 퀘스트 수행</li>
-              <li><b>핵심 팁</b>: 청동 드래곤 레이드에 참여해 3티어 <b>청동 장비</b>를 맞추면 숭실역사관 공략이 수월해집니다!</li>
-            </ul>
-          </div>
 
-          <!-- Stage 5 -->
-          <div id="roadmap-card-5" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #6366f1; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(99, 102, 241, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #4338ca;">🚩 STEP 5. 숭실역사관</span>
-              <span style="font-size: 11px; font-weight: 800; background: #e0e7ff; color: #6366f1; padding: 3px 8px; border-radius: 6px;">권장: Lv.8~10</span>
+            <!-- Stage 4 -->
+            <div id="roadmap-card-4" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#6366f1;">STEP 4</span><h4 class="roadmap-card-title">학교 탐험 &amp; 직업 전직</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.5~8</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📖 2층 도서관</span><div class="roadmap-info-val">서가 탐험 퀴즈 및 숨겨진 단서 탐색</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">✨ 5층 진로실</span><div class="roadmap-info-val">방탈출 미션 통과 후 <span class="roadmap-chip">직업 전직</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🏛️ 6층 교무실</span><div class="roadmap-info-val">선생님이 주시는 퀘스트 수행</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>청동 드래곤 레이드에 참여해 3티어 청동 장비를 맞추면 숭실역사관 공략이 수월해집니다!</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: <code>숭실역사관</code></li>
-              <li><b>목표</b>: 역사관 몬스터 사냥</li>
-              <li><b>제작</b>: 역사관 중앙 신비한 제단에서 4티어 <b>1897 숭실 장비</b> 제작</li>
-              <li><b>핵심 팁</b>: 역사관 내 4개 전시관의 히든 퀘스트를 찾아보세요.</li>
-            </ul>
-          </div>
 
-          <!-- Stage 6 -->
-          <div id="roadmap-card-6" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #dc2626; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(220, 38, 38, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #b91c1c;">🚩 STEP 6. 급식실</span>
-              <span style="font-size: 11px; font-weight: 800; background: #fee2e2; color: #dc2626; padding: 3px 8px; border-radius: 6px;">권장: Lv.10~12</span>
+            <!-- Stage 5 -->
+            <div id="roadmap-card-5" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#7c3aed;">STEP 5</span><h4 class="roadmap-card-title">숭실역사관</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.8~10</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">운동장 오른쪽 아래 ➔ <span class="roadmap-chip">숭실역사관</span> 입장</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">역사관 몬스터 사냥 및 역사 재료 수집</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">중앙 신비한 제단에서 4티어 <span class="roadmap-chip">1897 숭실 장비</span> 제작</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>역사관 내 4개 전시관의 히든 퀘스트를 찾아보세요.</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: <code>급식실</code> 입장 (급식실 열쇠 필요)</li>
-              <li><b>목표</b>: 급식실 몬스터 사냥 및 급식실 퀘스트 수행</li>
-              <li><b>장비</b>: 급식실 재료로 <b>불멸의 열정 장비</b> 제작 및 착용 가능</li>
-              <li><b>핵심 팁</b>: 6층 교무실 어딘가에서 급식실 열쇠의 단서를 찾아보세요.</li>
-            </ul>
-          </div>
 
-          <!-- Stage 7 -->
-          <div id="roadmap-card-7" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #0284c7; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(2, 132, 199, 0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #0369a1;">🚩 STEP 7. 체육관</span>
-              <span style="font-size: 11px; font-weight: 800; background: #e0f2fe; color: #0284c7; padding: 3px 8px; border-radius: 6px;">권장: Lv.12~15</span>
+            <!-- Stage 6 -->
+            <div id="roadmap-card-6" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#dc2626;">STEP 6</span><h4 class="roadmap-card-title">급식실</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.10~12</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">운동장 엘리베이터 오른쪽 ➔ <span class="roadmap-chip">학생 급식실</span> · <span class="roadmap-chip">🔑 급식실 열쇠</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">급식실 몬스터 사냥 및 급식실 퀘스트 수행</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 장비</span><div class="roadmap-info-val">급식실 재료로 <span class="roadmap-chip">불멸의 열정 장비</span> 제작 및 착용 가능</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>6층 교무실 어딘가에서 급식실 열쇠의 단서를 찾아보세요.</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: <code>체육관</code> (체육관 열쇠 필요)</li>
-              <li><b>목표</b>: 실내 농구장 몬스터 토벌 및 체육선생님 의뢰 수행</li>
-              <li><b>보상</b>: 체육관 전리품으로 최고급 신발 및 <b>승리의 월계관 메달</b> 획득</li>
-              <li><b>핵심 팁</b>: 6층 교무실에서 체육선생님의 흔적을 찾아 열쇠를 챙겨오세요.</li>
-            </ul>
-          </div>
 
-          <!-- Stage 8 -->
-          <div id="roadmap-card-8" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #b45309; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(180, 83, 9, 0.12);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #92400e;">🚩 STEP 8. 100주년 기념관 언덕길</span>
-              <span style="font-size: 11px; font-weight: 800; background: #fef3c7; color: #b45309; padding: 3px 8px; border-radius: 6px;">권장: Lv.15+</span>
+            <!-- Stage 7 -->
+            <div id="roadmap-card-7" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#0284c7;">STEP 7</span><h4 class="roadmap-card-title">체육관</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.12~15</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">체육관 광장 ➔ <span class="roadmap-chip">체육관</span> · <span class="roadmap-chip">🔑 체육관 열쇠</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">실내 농구장 몬스터 토벌 및 체육선생님 의뢰 수행</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎁 보상</span><div class="roadmap-info-val">체육관 전리품으로 최고급 신발 및 <span class="roadmap-chip">승리의 월계관 메달</span> 획득</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>6층 교무실에서 체육선생님의 흔적을 찾아 열쇠를 챙겨오세요.</div></div>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: <code>100주년 기념관 언덕길</code></li>
-              <li><b>목표</b>: 100주년 기념관 언덕길 몬스터 사냥</li>
-              <li><b>중간보스</b>: 매시각 30분 상단 평지 광장에 <b>🗿 백년의 대리석 수호거상</b> 출현!</li>
-              <li><b>핵심 팁</b>: <b>🏯 하늘쉼터</b>에서 체력을 회복하거나 안내인을 통해 7층 복도로 복귀할 수 있습니다!</li>
-            </ul>
-          </div>
-        </div>
 
-        <!-- Navigation Arrows & Step Indicator (Mobile Game Style) -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding: 8px 12px; background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px;">
-          <button id="btn-roadmap-prev" class="btn-primary" style="padding: 7px 16px; font-size: 12px; font-weight: 800; background: #475569; border-color: #334155; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-            ◀ 이전 단계
-          </button>
-          <div id="roadmap-step-indicator" style="font-size: 13px; font-weight: 900; color: #0284c7;">
-            STEP 1 / 8
+            <!-- Stage 8 -->
+            <div id="roadmap-card-8" class="roadmap-card" style="display: none;">
+              <div class="roadmap-card-head">
+                <div class="roadmap-card-title-wrap"><span class="roadmap-step-badge" style="background:#d97706;">STEP 8</span><h4 class="roadmap-card-title">100주년 기념관 언덕길</h4></div>
+                <div class="roadmap-card-badges"><span class="roadmap-status-badge" style="display:none;"></span><span class="roadmap-lv-badge">권장 Lv.15+</span></div>
+              </div>
+              <div class="roadmap-rows">
+                <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val"><span class="roadmap-chip">100주년 기념관 언덕길</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">100주년 기념관 언덕길 몬스터 사냥</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🗿 중간보스</span><div class="roadmap-info-val">매시각 30분 상단 평지 광장에 <span class="roadmap-chip">🗿 백년의 대리석 수호거상</span> 출현!</div></div>
+              </div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>🏯 하늘쉼터에서 체력을 회복하거나 안내인을 통해 7층 복도로 복귀할 수 있습니다!</div></div>
+            </div>
           </div>
-          <button id="btn-roadmap-next" class="btn-primary" style="padding: 7px 16px; font-size: 12px; font-weight: 800; background: #0284c7; border-color: #0369a1; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-            다음 단계 ▶
-          </button>
-        </div>
 
-        <div style="margin-top: 10px; text-align: center; font-size: 11.5px; color: #64748b;">
-          💡 상단 화살표(➔)나 번호 버튼을 직접 클릭해도 원하는 단계로 즉시 이동할 수 있습니다!
-        </div>
+          <!-- Compact Navigation Bar -->
+          <div class="roadmap-nav-bar">
+            <button type="button" id="btn-roadmap-prev" class="roadmap-nav-btn roadmap-nav-prev">◀ 이전 단계</button>
+            <div class="roadmap-nav-center">
+              <span id="roadmap-step-indicator" class="roadmap-step-indicator">STEP 1 / 8</span>
+              <button type="button" id="btn-roadmap-jump-rec" class="roadmap-jump-rec-btn" style="display:none;">📍 내 추천 단계로</button>
+            </div>
+            <button type="button" id="btn-roadmap-next" class="roadmap-nav-btn roadmap-nav-next">다음 단계 ▶</button>
+          </div>
         </div>
 
         <div id="roadmap-pane-shortcuts" style="display: none;">
@@ -2859,7 +2838,7 @@
                 <li><span>음소거 전환</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">V</kbd></span></li>
                 <li><span>열린 창 닫기/취소</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">ESC</kbd></span></li>
               </ul>
-              <div style="margin-top: 8px; font-size: 11px; color: #64748b; line-height: 1.45;">
+              <div style="margin-top: 8px; font-size: 11px; color: #94a3b8; line-height: 1.45;">
                 ※ 전체화면은 <b>[F]</b> 또는 상단 <b>⛶/🗗</b> 버튼으로만 종료됩니다.
               </div>
             </div>
@@ -2871,7 +2850,7 @@
                 <li><span>전투/레이드 다음 턴</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Enter</kbd></span></li>
                 <li><span>브롤볼 슈퍼 스킬</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Q</kbd></span></li>
               </ul>
-              <div style="margin-top: 8px; font-size: 11px; color: #64748b; line-height: 1.45;">
+              <div style="margin-top: 8px; font-size: 11px; color: #94a3b8; line-height: 1.45;">
                 ※ 🔨 제작은 학교 안 <b>제작대 · 역사관 제단</b>에서 직접 이용할 수 있습니다.
               </div>
             </div>
@@ -2879,7 +2858,7 @@
         </div>
       </div>
 
-      <div class="modal-footer" style="padding: 10px 14px; background: #f1f5f9; border-top: 1px solid #cbd5e1; text-align: right;">
+      <div class="modal-footer roadmap-modal-footer">
         <button class="btn-primary" id="btn-close-roadmap" style="padding: 6px 18px; font-size: 12.5px; font-weight: 800;">닫기</button>
       </div>
     </div>
@@ -3419,7 +3398,7 @@
   <script src="js/campus_map.js?v=390"></script>
   <script src="js/weather.js?v=390"></script>
   <script src="js/battle_mechanics.js?v=390"></script>
-  <script src="js/main.js?v=391"></script>
+  <script src="js/main.js?v=392"></script>
 
 </body>
 </html>

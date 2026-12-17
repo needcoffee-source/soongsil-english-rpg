@@ -17216,17 +17216,44 @@ class MainApp {
     if (modal) modal.classList.add('hidden');
   }
 
+  getRecommendedRoadmapStep(level) {
+    const lv = Math.max(1, Number(level) || 1);
+    if (lv >= 15) return 8;
+    if (lv >= 12) return 7;
+    if (lv >= 10) return 6;
+    if (lv >= 8) return 5;
+    if (lv >= 5) return 4;
+    if (lv >= 4) return 3;
+    if (lv >= 3) return 2;
+    return 1;
+  }
+
+  getRoadmapPlayerLevel() {
+    return Math.max(1, Number(this.playerData && this.playerData.level) || 1);
+  }
+
   openRoadmapModal(defaultTab = 'steps') {
     const modal = document.getElementById('modal-roadmap');
     if (!modal) return;
     modal.classList.remove('hidden');
 
-    this.currentRoadmapStep = this.currentRoadmapStep || 1;
+    const myLv = this.getRoadmapPlayerLevel();
+    const recStep = this.getRecommendedRoadmapStep(myLv);
+    const levelPill = document.getElementById('roadmap-my-level-pill');
+    if (levelPill) levelPill.textContent = `📍 내 레벨 Lv.${myLv} · STEP ${recStep} 추천`;
+
+    this.currentRoadmapStep = recStep;
     this.showRoadmapStep(this.currentRoadmapStep);
     this.switchRoadmapTab(defaultTab === 'shortcuts' ? 'shortcuts' : 'steps');
 
     if (!this._roadmapModalInitialized) {
       this._roadmapModalInitialized = true;
+      const btnJumpRec = document.getElementById('btn-roadmap-jump-rec');
+      if (btnJumpRec) {
+        btnJumpRec.addEventListener('click', () => {
+          this.showRoadmapStep(this.getRecommendedRoadmapStep(this.getRoadmapPlayerLevel()));
+        });
+      }
       const btnCloseX = document.getElementById('btn-close-roadmap-x');
       if (btnCloseX) btnCloseX.addEventListener('click', () => modal.classList.add('hidden'));
       const btnClose = document.getElementById('btn-close-roadmap');
@@ -17290,12 +17317,29 @@ class MainApp {
 
   showRoadmapStep(step) {
     this.currentRoadmapStep = Math.max(1, Math.min(8, step));
+    const recStep = this.getRecommendedRoadmapStep(this.getRoadmapPlayerLevel());
 
-    // Toggle card visibility
+    // Toggle card visibility + status badge
     for (let i = 1; i <= 8; i++) {
       const card = document.getElementById('roadmap-card-' + i);
-      if (card) {
-        card.style.display = (i === this.currentRoadmapStep) ? 'block' : 'none';
+      if (!card) continue;
+      const isCur = (i === this.currentRoadmapStep);
+      card.style.display = isCur ? 'block' : 'none';
+      const badge = card.querySelector('.roadmap-status-badge');
+      if (badge) {
+        badge.classList.remove('is-rec', 'is-done');
+        if (i === recStep) {
+          badge.classList.add('is-rec');
+          badge.textContent = '📍 지금 추천';
+          badge.style.display = '';
+        } else if (i < recStep) {
+          badge.classList.add('is-done');
+          badge.textContent = '✅ 통과 구간';
+          badge.style.display = '';
+        } else {
+          badge.textContent = '';
+          badge.style.display = 'none';
+        }
       }
     }
 
@@ -17305,46 +17349,38 @@ class MainApp {
       indicator.innerText = `STEP ${this.currentRoadmapStep} / 8`;
     }
 
-    // Update Prev / Next buttons
+    // Update Prev / Next / Jump buttons
     const btnPrev = document.getElementById('btn-roadmap-prev');
     const btnNext = document.getElementById('btn-roadmap-next');
-    if (btnPrev) {
-      btnPrev.style.visibility = (this.currentRoadmapStep === 1) ? 'hidden' : 'visible';
-    }
+    const btnJumpRec = document.getElementById('btn-roadmap-jump-rec');
+    if (btnPrev) btnPrev.disabled = (this.currentRoadmapStep === 1);
     if (btnNext) {
-      btnNext.innerHTML = (this.currentRoadmapStep === 8) ? '확인 완료 ➔' : '다음 단계 ▶';
-      btnNext.style.background = (this.currentRoadmapStep === 8) ? '#15803d' : '#0284c7';
-      btnNext.style.borderColor = (this.currentRoadmapStep === 8) ? '#166534' : '#0369a1';
+      const isLast = (this.currentRoadmapStep === 8);
+      btnNext.innerHTML = isLast ? '확인 완료 ➔' : '다음 단계 ▶';
+      btnNext.classList.toggle('is-finish', isLast);
     }
+    if (btnJumpRec) btnJumpRec.style.display = (this.currentRoadmapStep === recStep) ? 'none' : '';
 
-    // Update top flow pills & arrows styling
-    const pillColors = {
-      1: '#0284c7',
-      2: '#be185d',
-      3: '#15803d',
-      4: '#4338ca',
-      5: '#6366f1',
-      6: '#dc2626',
-      7: '#0284c7',
-      8: '#b45309'
-    };
-
+    // Update 2x4 stepper grid
     document.querySelectorAll('.roadmap-step-pill').forEach(pill => {
       const pStep = parseInt(pill.dataset.step) || 1;
       const isActive = (pStep === this.currentRoadmapStep);
-      const isPast = (pStep < this.currentRoadmapStep);
-      
-      pill.style.background = isActive ? (pillColors[pStep] || '#0284c7') : (isPast ? '#334155' : '#1e293b');
-      pill.style.borderColor = isActive ? '#38bdf8' : (isPast ? '#64748b' : '#334155');
-      pill.style.color = isActive ? '#ffffff' : (isPast ? '#94a3b8' : '#64748b');
-      pill.style.transform = isActive ? 'scale(1.05)' : 'scale(1.0)';
-      pill.style.boxShadow = isActive ? '0 0 8px rgba(56, 189, 248, 0.4)' : 'none';
-    });
+      const isRec = (pStep === recStep);
+      const isDone = (pStep < recStep);
+      pill.classList.toggle('is-active', isActive);
+      pill.classList.toggle('is-rec', !isActive && isRec);
+      pill.classList.toggle('is-done', !isActive && !isRec && isDone);
 
-    document.querySelectorAll('.roadmap-arrow-click').forEach(arrow => {
-      const aTarget = parseInt(arrow.dataset.target) || 1;
-      const isHighlighted = (aTarget <= this.currentRoadmapStep);
-      arrow.style.color = isHighlighted ? '#38bdf8' : '#475569';
+      const nameEl = pill.querySelector('.roadmap-pill-name');
+      if (nameEl) {
+        const prefix = isDone ? '✅' : (isRec ? '📍' : `${pStep}.`);
+        nameEl.textContent = `${prefix} ${pill.dataset.name || ''}`;
+      }
+      const lvEl = pill.querySelector('.roadmap-pill-lv');
+      if (lvEl) {
+        if (!lvEl.dataset.lv) lvEl.dataset.lv = lvEl.textContent.trim();
+        lvEl.innerHTML = `<span>${lvEl.dataset.lv}</span>${isRec ? '<span class="roadmap-pill-rec">추천</span>' : ''}`;
+      }
     });
   }
 
