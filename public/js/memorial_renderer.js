@@ -1145,6 +1145,36 @@
     return `${String(kst.getUTCHours()).padStart(2, '0')}:${String(kst.getUTCMinutes()).padStart(2, '0')}`;
   }
 
+  function drawTwoLineLabel(ctx, cx, cy, line1, line2, opts) {
+    ctx.save();
+    ctx.font = '800 11.5px "Pretendard", "Malgun Gothic", sans-serif';
+    const w1 = ctx.measureText(line1).width;
+    ctx.font = '700 11px "Pretendard", "Malgun Gothic", sans-serif';
+    const w2 = ctx.measureText(line2).width;
+    const w = Math.max(w1, w2) + 22;
+    const h = 38;
+    const r = 10;
+
+    ctx.fillStyle = opts.bgColor || 'rgba(15, 23, 42, 0.94)';
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, cy - h / 2, w, h, r);
+    ctx.fill();
+    ctx.strokeStyle = opts.borderColor || '#38bdf8';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 11.5px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.fillStyle = opts.titleColor || '#f8fafc';
+    ctx.fillText(line1, cx, cy - 7);
+
+    ctx.font = '700 11px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.fillStyle = opts.subColor || '#7dd3fc';
+    ctx.fillText(line2, cx, cy + 8.5);
+    ctx.restore();
+  }
+
   function renderMemorialMidBoss(engine, ctx, midBoss, now) {
     const app = window.MainApp;
     const state = (app && typeof app.getMemorialMidBossClientState === 'function')
@@ -1157,67 +1187,398 @@
 
     ctx.save();
     if (state.active) {
-      // 1. 황금 봉인 마법진 (지면 오라)
+      // 1. 황금 봉인 마법진 & 회전 룬 오라
+      const auraGrad = ctx.createRadialGradient(bx, by + 28, 6, bx, by + 28, 56);
+      auraGrad.addColorStop(0, `rgba(245, 158, 11, ${0.24 + pulse * 0.14})`);
+      auraGrad.addColorStop(0.65, 'rgba(245, 158, 11, 0.07)');
+      auraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 28, 56, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2.4;
-      ctx.globalAlpha = 0.45 + pulse * 0.35;
-      ctx.beginPath(); ctx.ellipse(bx, by + 26, 46 + pulse * 4, 19 + pulse * 2, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([7, 6]);
-      ctx.beginPath(); ctx.ellipse(bx, by + 26, 35, 14, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.5 + pulse * 0.35;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 28, 48 + pulse * 3, 20 + pulse * 1.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 회전하는 내부 룬 점선 원
+      ctx.save();
+      ctx.translate(bx, by + 28);
+      ctx.scale(1, 0.42);
+      ctx.rotate(now * 0.0007);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
+
+      // 공전하는 황금 룬 다이아 4개
+      for (let i = 0; i < 4; i++) {
+        const ang = now * 0.0011 + (i * Math.PI) / 2;
+        const rx = bx + Math.cos(ang) * 44;
+        const ry = by + 28 + Math.sin(ang) * 18;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 3.5);
+        ctx.lineTo(rx + 3, ry);
+        ctx.lineTo(rx, ry + 3.5);
+        ctx.lineTo(rx - 3, ry);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
 
-      // 그림자
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.56)';
-      ctx.beginPath(); ctx.ellipse(bx, by + 26, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
-
-      // 2. A안: 백년의 대리석 수호거상 스프라이트
-      const cy = by + Math.sin(now * 0.004) * 3.8;
-      // 대리석 몸통
-      ctx.fillStyle = '#cbd5e1';
-      ctx.beginPath(); ctx.roundRect(bx - 24, cy - 22, 48, 42, 10); ctx.fill();
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
-      // 황금 테두리 어깨 장갑
-      ctx.fillStyle = '#e2e8f0';
+      // 바닥 그림자
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
       ctx.beginPath();
-      ctx.roundRect(bx - 36, cy - 18, 16, 22, 6);
-      ctx.roundRect(bx + 20, cy - 18, 16, 22, 6);
+      ctx.ellipse(bx, by + 28, 32, 11, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.6; ctx.stroke();
-      // 가슴 중앙 백년 황금 코어
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath(); ctx.arc(bx, cy - 2, 9 + pulse * 1.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(bx, cy - 2, 4.5, 0, Math.PI * 2); ctx.fill();
-      // 대리석 머리 & 황금 왕관
-      ctx.fillStyle = '#f1f5f9';
-      ctx.beginPath(); ctx.roundRect(bx - 14, cy - 42, 28, 22, 6); ctx.fill();
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(bx - 16, cy - 44, 32, 5);
-      // 붉은 눈빛
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(bx - 8, cy - 33, 5, 4);
-      ctx.fillRect(bx + 3, cy - 33, 5, 4);
-      // 황금 할버드(장창)
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.moveTo(bx + 32, cy + 20); ctx.lineTo(bx + 36, cy - 46); ctx.stroke();
-      ctx.fillStyle = '#fef08a';
+
+      // 2. 업그레이드된 [백년의 대리석 수호거상] 본체
+      const cy = by + Math.sin(now * 0.0038) * 3.2;
+      const sway = Math.sin(now * 0.004) * 2.2;
+
+      // 후면 진홍 왕실 망토
+      const capeGrad = ctx.createLinearGradient(bx, cy - 20, bx, cy + 28);
+      capeGrad.addColorStop(0, '#7f1d1d');
+      capeGrad.addColorStop(1, '#450a0a');
+      ctx.fillStyle = capeGrad;
       ctx.beginPath();
-      ctx.moveTo(bx + 36, cy - 52);
-      ctx.lineTo(bx + 45, cy - 36);
-      ctx.lineTo(bx + 30, cy - 34);
+      ctx.moveTo(bx - 21, cy - 18);
+      ctx.lineTo(bx + 21, cy - 18);
+      ctx.lineTo(bx + 28 + sway, cy + 25);
+      ctx.lineTo(bx + sway * 0.5, cy + 21);
+      ctx.lineTo(bx - 28 + sway, cy + 25);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
 
-      // 3. 상단 컴팩트 HP 바
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-      ctx.fillRect(bx - 42, cy - 60, 84, 9);
+      // 대리석 각반(다리) & 무릎/발목 황금 밴드
+      const legGrad = ctx.createLinearGradient(bx, cy + 8, bx, cy + 28);
+      legGrad.addColorStop(0, '#cbd5e1');
+      legGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = legGrad;
+      ctx.beginPath();
+      ctx.roundRect(bx - 16, cy + 9, 12, 18, 4);
+      ctx.roundRect(bx + 4, cy + 9, 12, 18, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(bx - 16, cy + 15, 12, 3);
+      ctx.fillRect(bx + 4, cy + 15, 12, 3);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(bx - 15, cy + 23, 10, 2.5);
+      ctx.fillRect(bx + 5, cy + 23, 10, 2.5);
+
+      // 조각된 V자형 대리석 흉갑 (Torso)
+      const torsoGrad = ctx.createLinearGradient(bx, cy - 24, bx, cy + 14);
+      torsoGrad.addColorStop(0, '#f8fafc');
+      torsoGrad.addColorStop(0.55, '#cbd5e1');
+      torsoGrad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = torsoGrad;
+      ctx.beginPath();
+      ctx.moveTo(bx - 24, cy - 20);
+      ctx.lineTo(bx - 15, cy - 25);
+      ctx.lineTo(bx + 15, cy - 25);
+      ctx.lineTo(bx + 24, cy - 20);
+      ctx.lineTo(bx + 19, cy + 11);
+      ctx.lineTo(bx + 9, cy + 15);
+      ctx.lineTo(bx - 9, cy + 15);
+      ctx.lineTo(bx - 19, cy + 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // 미세한 대리석 결/균열 문양
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.48)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx - 16, cy - 16);
+      ctx.lineTo(bx - 11, cy - 9);
+      ctx.lineTo(bx - 14, cy - 2);
+      ctx.moveTo(bx + 15, cy - 15);
+      ctx.lineTo(bx + 11, cy - 7);
+      ctx.lineTo(bx + 14, cy + 1);
+      ctx.stroke();
+
+      // 흉갑 황금 장식선 & 허리띠 버클
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx - 18, cy - 17);
+      ctx.lineTo(bx, cy - 21);
+      ctx.lineTo(bx + 18, cy - 17);
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(bx - 18, cy + 8, 36, 5);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.roundRect(bx - 5.5, cy + 6.5, 11, 8, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 가슴 중앙 백년 태양 황금 코어
+      const coreGlow = ctx.createRadialGradient(bx, cy - 5, 2, bx, cy - 5, 15 + pulse * 2.5);
+      coreGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      coreGlow.addColorStop(0.5, 'rgba(245, 158, 11, 0.55)');
+      coreGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(bx, cy - 5, 15 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(bx, cy - 5, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(bx, cy - 5, 7.6 + pulse * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(bx, cy - 5, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2단 대리석 어깨 장갑(폴드론) & 황금 리벳
+      const drawPauldron = (sx, flip) => {
+        ctx.save();
+        ctx.translate(sx, cy - 16);
+        ctx.scale(flip, 1);
+        const pg = ctx.createLinearGradient(0, -8, 0, 14);
+        pg.addColorStop(0, '#f8fafc');
+        pg.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.moveTo(-4, -8);
+        ctx.lineTo(12, -5);
+        ctx.lineTo(15, 7);
+        ctx.lineTo(8, 13);
+        ctx.lineTo(-4, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+        // 어깨 2단 층선 & 황금 스터드
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-2, 2);
+        ctx.lineTo(13, 3);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(5, -2.5, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawPauldron(bx - 21, -1);
+      drawPauldron(bx + 21, 1);
+
+      // 왼손: 백년 대리석 타워 방패
+      ctx.save();
+      ctx.translate(bx - 30, cy + 3);
+      const shieldGrad = ctx.createLinearGradient(0, -15, 0, 17);
+      shieldGrad.addColorStop(0, '#f8fafc');
+      shieldGrad.addColorStop(0.55, '#cbd5e1');
+      shieldGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = shieldGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.lineTo(11, -11);
+      ctx.lineTo(10, 6);
+      ctx.lineTo(0, 17);
+      ctx.lineTo(-10, 6);
+      ctx.lineTo(-11, -11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 방패 중앙 황금 다이아 문장
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+
+      // 오른손: 장식 황금 할버드 (장창 + 초승달 도끼날 + 진홍 술)
+      ctx.save();
+      // 자루
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 4.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + 31, cy + 25);
+      ctx.lineTo(bx + 36, cy - 49);
+      ctx.stroke();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + 31, cy + 25);
+      ctx.lineTo(bx + 36, cy - 49);
+      ctx.stroke();
+      // 진홍 술
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(bx + 34.5, cy - 31);
+      ctx.lineTo(bx + 27 + sway * 0.7, cy - 21);
+      ctx.lineTo(bx + 33 + sway * 0.4, cy - 20);
+      ctx.closePath();
+      ctx.fill();
+      // 초승달 도끼날
+      const bladeGrad = ctx.createLinearGradient(bx + 35, cy - 46, bx + 49, cy - 30);
+      bladeGrad.addColorStop(0, '#fef9c3');
+      bladeGrad.addColorStop(0.55, '#fbbf24');
+      bladeGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = bladeGrad;
+      ctx.beginPath();
+      ctx.moveTo(bx + 36, cy - 44);
+      ctx.quadraticCurveTo(bx + 51, cy - 39, bx + 46, cy - 26);
+      ctx.quadraticCurveTo(bx + 40, cy - 32, bx + 35, cy - 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // 창끝 (스피어 팁)
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.moveTo(bx + 36.5, cy - 58);
+      ctx.lineTo(bx + 41.5, cy - 43);
+      ctx.lineTo(bx + 31.5, cy - 43);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
+
+      // 머리 뒤 황금 후광 아크
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.35 + pulse * 0.28})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(bx, cy - 37, 21, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+
+      // 조각된 수호자 투구 & 대리석 안면
+      const headGrad = ctx.createLinearGradient(bx, cy - 48, bx, cy - 24);
+      headGrad.addColorStop(0, '#f8fafc');
+      headGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.moveTo(bx - 13, cy - 45);
+      ctx.lineTo(bx + 13, cy - 45);
+      ctx.lineTo(bx + 14, cy - 31);
+      ctx.lineTo(bx + 8, cy - 25);
+      ctx.lineTo(bx - 8, cy - 25);
+      ctx.lineTo(bx - 14, cy - 31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 어두운 바이저 슬릿 & 붉은 안광
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(bx - 10.5, cy - 38.5, 21, 7.5, 2.5);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.45)';
+      ctx.beginPath();
+      ctx.arc(bx - 5.5, cy - 34.8, 4.2, 0, Math.PI * 2);
+      ctx.arc(bx + 5.5, cy - 34.8, 4.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(bx - 40, cy - 58, 80, 5);
+      ctx.fillRect(bx - 8, cy - 36.3, 5, 3);
+      ctx.fillRect(bx + 3, cy - 36.3, 5, 3);
+      ctx.fillStyle = '#fecaca';
+      ctx.fillRect(bx - 6.5, cy - 35.8, 2, 1.5);
+      ctx.fillRect(bx + 4.5, cy - 35.8, 2, 1.5);
 
-      // 4. 깔끔한 단일 이름표 (남은 시간 통합 · 중복 안내문 삭제)
+      // 턱받이 황금 테두리
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, cy - 26);
+      ctx.lineTo(bx + 7, cy - 26);
+      ctx.stroke();
+
+      // 3지창 황금 신전 왕관 + 중앙 보석
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(bx - 15, cy - 44);
+      ctx.lineTo(bx - 13, cy - 52);
+      ctx.lineTo(bx - 6, cy - 47);
+      ctx.lineTo(bx, cy - 56);
+      ctx.lineTo(bx + 6, cy - 47);
+      ctx.lineTo(bx + 13, cy - 52);
+      ctx.lineTo(bx + 15, cy - 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(bx, cy - 47.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 상승하는 황금빛 입자 5개
+      for (let i = 0; i < 5; i++) {
+        const lift = ((now * 0.028 + i * 14) % 58);
+        const px = bx + Math.sin(i * 2.1 + now * 0.0018) * 32;
+        const py = by + 22 - lift;
+        const a = Math.sin((lift / 58) * Math.PI) * 0.85;
+        ctx.fillStyle = `rgba(254, 240, 138, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. 상단 베벨 HP 바
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.beginPath();
+      ctx.roundRect(bx - 44, cy - 70, 88, 10, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const hpGrad = ctx.createLinearGradient(bx - 42, 0, bx + 42, 0);
+      hpGrad.addColorStop(0, '#dc2626');
+      hpGrad.addColorStop(0.7, '#ef4444');
+      hpGrad.addColorStop(1, '#f97316');
+      ctx.fillStyle = hpGrad;
+      ctx.beginPath();
+      ctx.roundRect(bx - 42, cy - 68, 84, 6, 3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(bx - 41, cy - 67.5, 82, 1.8);
+
+      // 4. 깔끔한 단일 이름표 (남은 시간 통합)
       const remTxt = state.endsAt > now ? ` · ${formatMmSs(state.endsAt - now)}` : '';
-      engine.drawSharpLabel(bx, by + 48, `🗿 백년의 대리석 수호거상${remTxt}`, {
+      engine.drawSharpLabel(bx, by + 50, `🗿 백년의 대리석 수호거상${remTxt}`, {
         bgColor: 'rgba(15, 23, 42, 0.95)',
         borderColor: '#f59e0b',
         textColor: '#fef08a',
@@ -1226,39 +1587,203 @@
         height: 22
       });
     } else if (state.status === 'defeated') {
-      // 정화된 에메랄드 마법진
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+      // 정화된 에메랄드 마법진 + 2단 대리석 제단
+      const emGlow = ctx.createRadialGradient(bx, by + 16, 4, bx, by + 16, 48);
+      emGlow.addColorStop(0, `rgba(52, 211, 153, ${0.26 + pulse * 0.14})`);
+      emGlow.addColorStop(1, 'rgba(52, 211, 153, 0)');
+      ctx.fillStyle = emGlow;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 16, 48, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(bx, by + 16, 42, 17, 0, 0, Math.PI * 2); ctx.stroke();
-      const waitDefMs = Math.max(0, (state.nextSpawnAt || now) - now);
-      engine.drawSharpLabel(bx, by + 38, `✅ 토벌 완료 · 출현까지 ${formatMmSs(waitDefMs)}`, {
-        bgColor: 'rgba(6, 78, 59, 0.94)',
-        borderColor: '#34d399',
-        textColor: '#d1fae5',
-        fontSize: 11.5,
-        paddingX: 10,
-        height: 21
-      });
-    } else {
-      // 대기 중: 푸른 봉인 마법진 + 석판 기단
-      ctx.strokeStyle = `rgba(56, 189, 248, ${0.34 + pulse * 0.28})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 6]);
-      ctx.beginPath(); ctx.ellipse(bx, by + 16, 42, 17, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 16, 42, 17, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 2단 대리석 기단
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 17, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#475569';
-      ctx.beginPath(); ctx.roundRect(bx - 16, by - 4, 32, 22, 6); ctx.fill();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(bx - 22, by + 4, 44, 14, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.roundRect(bx - 16, by - 4, 32, 12, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 정화된 에메랄드 코어 & 떠오르는 황금 성좌
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(bx, by + 2, 4.2 + pulse * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d1fae5';
+      ctx.beginPath();
+      ctx.arc(bx, by + 2, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const starY = by - 14 + Math.sin(now * 0.0045) * 2.5;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(bx, starY - 6);
+      ctx.lineTo(bx + 2.2, starY - 2.2);
+      ctx.lineTo(bx + 6, starY);
+      ctx.lineTo(bx + 2.2, starY + 2.2);
+      ctx.lineTo(bx, starY + 6);
+      ctx.lineTo(bx - 2.2, starY + 2.2);
+      ctx.lineTo(bx - 6, starY);
+      ctx.lineTo(bx - 2.2, starY - 2.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // 상승 에메랄드-골드 빛 입자 4개
+      for (let i = 0; i < 4; i++) {
+        const lift = ((now * 0.022 + i * 11) % 38);
+        const px = bx + Math.sin(i * 1.9 + now * 0.0016) * 22;
+        const py = by + 12 - lift;
+        const a = Math.sin((lift / 38) * Math.PI) * 0.8;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(110, 231, 183, ${a.toFixed(2)})` : `rgba(253, 224, 71, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const waitDefMs = Math.max(0, (state.nextSpawnAt || now) - now);
+      drawTwoLineLabel(
+        ctx,
+        bx,
+        by + 44,
+        '🗿 백년의 대리석 수호거상',
+        `✅ 토벌 완료 · 다음 출현까지 ${formatMmSs(waitDefMs)}`,
+        {
+          bgColor: 'rgba(6, 78, 59, 0.94)',
+          borderColor: '#34d399',
+          titleColor: '#ecfdf5',
+          subColor: '#6ee7b7'
+        }
+      );
+    } else {
+      // 대기 중: 푸른 봉인 마법진 + 2단 대리석 제단 & 봉인 오벨리스크 석비
+      const blueGlow = ctx.createRadialGradient(bx, by + 16, 4, bx, by + 16, 48);
+      blueGlow.addColorStop(0, `rgba(56, 189, 248, ${0.2 + pulse * 0.14})`);
+      blueGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = blueGlow;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 16, 48, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.42 + pulse * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 16, 43, 17.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 16, 33, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 공전하는 푸른 룬 다이아 4개
+      for (let i = 0; i < 4; i++) {
+        const ang = now * 0.0009 + (i * Math.PI) / 2;
+        const rx = bx + Math.cos(ang) * 39;
+        const ry = by + 16 + Math.sin(ang) * 15.5;
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 2.8);
+        ctx.lineTo(rx + 2.5, ry);
+        ctx.lineTo(rx, ry + 2.8);
+        ctx.lineTo(rx - 2.5, ry);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 2단 대리석 제단 기단
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.54)';
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 17, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(bx - 22, by + 4, 44, 14, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // 중앙 봉인 대리석 비석(오벨리스크)
+      const pillarGrad = ctx.createLinearGradient(bx, by - 22, bx, by + 10);
+      pillarGrad.addColorStop(0, '#e2e8f0');
+      pillarGrad.addColorStop(0.5, '#94a3b8');
+      pillarGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = pillarGrad;
+      ctx.beginPath();
+      ctx.moveTo(bx - 11, by - 16);
+      ctx.lineTo(bx, by - 23);
+      ctx.lineTo(bx + 11, by - 16);
+      ctx.lineTo(bx + 14, by + 9);
+      ctx.lineTo(bx - 14, by + 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 석비 미세 균열
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx - 8, by - 11);
+      ctx.lineTo(bx - 4, by - 6);
+      ctx.moveTo(bx + 7, by - 3);
+      ctx.lineTo(bx + 4, by + 3);
+      ctx.stroke();
+
+      // 중앙 맥동하는 시안 봉인 룬 & 상단 휴면 황금 문양
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulse * 0.45})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 12);
+      ctx.lineTo(bx + 4.5, by - 5);
+      ctx.lineTo(bx, by + 3);
+      ctx.lineTo(bx - 4.5, by - 5);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = `rgba(186, 230, 253, ${0.55 + pulse * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(bx, by - 5, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(bx, by - 18.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
 
       const waitMs = Math.max(0, (state.nextSpawnAt || now) - now);
-      engine.drawSharpLabel(bx, by + 38, `⏳ 수호거상 출현까지 ${formatMmSs(waitMs)}`, {
-        bgColor: 'rgba(15, 23, 42, 0.92)',
-        borderColor: '#38bdf8',
-        textColor: '#bae6fd',
-        fontSize: 11.5,
-        paddingX: 10,
-        height: 21
-      });
+      drawTwoLineLabel(
+        ctx,
+        bx,
+        by + 44,
+        '🗿 백년의 대리석 수호거상',
+        `⏳ 다음 출현까지 ${formatMmSs(waitMs)}`,
+        {
+          bgColor: 'rgba(15, 23, 42, 0.94)',
+          borderColor: '#38bdf8',
+          titleColor: '#f8fafc',
+          subColor: '#7dd3fc'
+        }
+      );
     }
     ctx.restore();
   }
