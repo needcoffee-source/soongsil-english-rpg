@@ -88,7 +88,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '보스 전리품',
     tierColor: '#dc2626',
     effect: '3티어 청동 장비(청동검·투구·갑옷) 제작 필수 재료',
-    source: '운동장 청동 드래곤 레이드 / 6층 교무실 옥촣한 선생님 퀘스트',
+    source: '운동장 청동 드래곤 레이드 / 6층 교무실 옥충한 선생님 퀘스트',
     recipe: '보스 레이드 및 퀘스트 전리품'
   },
   {
@@ -617,20 +617,20 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     name: '백년 대리석 조각',
     icon: '🏛️',
     category: 'material',
-    tierBadge: 'Lv.15~20 전리품',
+    tierBadge: '야외 전리품',
     tierColor: '#cbd5e1',
-    effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료',
-    source: '100주년 기념관 언덕길 몬스터 (65% 드랍)'
+    effect: '100주년 기념관 언덕길 몬스터 전리품',
+    source: '100주년 기념관 언덕길 몬스터'
   },
   {
     id: 'item_centennial_coin',
     name: '백년 기념 주화',
     icon: '💰',
     category: 'material',
-    tierBadge: '희귀 환금템',
+    tierBadge: '희귀 전리품',
     tierColor: '#eab308',
-    effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득',
-    source: '100주년 기념관 언덕길 몬스터 (일반 5% / 상급 10% / 정예 15%)'
+    effect: '100주년 기념관 언덕길 몬스터 전리품',
+    source: '100주년 기념관 언덕길 몬스터'
   }
 ];
 

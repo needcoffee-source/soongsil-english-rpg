@@ -1658,6 +1658,19 @@
         ctx.fill();
       }
 
+      // B안: 상단 황금 정복자 명패 (이번 시간 선착순 정복자 이름 각인)
+      if (state.defeatedBy && state.defeatedBy.name) {
+        const floatY = by - 36 + Math.sin(now * 0.004) * 2.2;
+        engine.drawSharpLabel(bx, floatY, `🏆 정복자 · ${state.defeatedBy.name}`, {
+          bgColor: 'rgba(120, 53, 15, 0.94)',
+          borderColor: '#fbbf24',
+          textColor: '#fef08a',
+          fontSize: 11.5,
+          paddingX: 10,
+          height: 22
+        });
+      }
+
       const waitDefMs = Math.max(0, (state.nextSpawnAt || now) - now);
       drawTwoLineLabel(
         ctx,

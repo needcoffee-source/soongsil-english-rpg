@@ -19418,11 +19418,14 @@ class MainApp {
 
     if (!st.active) {
       if (st.status === 'defeated') {
-        const who = st.defeatedBy && st.defeatedBy.name ? st.defeatedBy.name : '다른 학생';
+        const who = st.defeatedBy && st.defeatedBy.name ? st.defeatedBy.name : '선착순 영웅';
+        const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || Date.now()) - Date.now()) / 1000));
+        const mm = String(Math.floor(waitSec / 60)).padStart(2, '0');
+        const ss = String(waitSec % 60).padStart(2, '0');
         this.showGameDialog(
-          '🗿 백년의 대리석 수호거상',
-          `✅ 이번 출현 시간대는 [${who}] 학생이 선착순으로 토벌했습니다!\n\n다음 출현 예정 시각: ${fmtKst(st.nextSpawnAt)} (매시각 30분~50분)`,
-          '✅'
+          '🗿 백년의 대리석 수호거상 · 정화된 제단',
+          `🏆 이번 시간 선착순 정복자: [${who}] 학생\n\n거상의 대리석 봉인이 정화되어 다음 출현 시각까지 평온히 잠들어 있습니다.\n⏳ 다음 출현까지: 약 ${mm}분 ${ss}초 (매시각 30분~50분)`,
+          '🏆'
         );
       } else {
         const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || Date.now()) - Date.now()) / 1000));
