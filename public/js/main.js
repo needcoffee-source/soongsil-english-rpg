@@ -14375,6 +14375,14 @@ class MainApp {
     return headers;
   }
 
+  getAuthoritativeApiHeaders() {
+    const headers = this.getStudentAuthHeaders();
+    if (this.playerData && this.playerData.teacherToken) {
+      headers['x-teacher-token'] = this.playerData.teacherToken;
+    }
+    return headers;
+  }
+
   canUseAuthoritativeServerApi() {
     return !!(
       this.playerData &&
@@ -19457,8 +19465,8 @@ class MainApp {
     };
 
     const confirmMsg = isTeacher
-      ? '🗿 [교사 테스트 도전]\n\n백년의 대리석 수호거상 (HP 1,500 · 2분 30초 · 5~8단원 심화) 전투를 시작할까요?\n(교사 테스트 처치는 학생 선착순 슬롯을 소모하지 않습니다.)'
-      : '🗿 [백년의 대리석 수호거상 도전]\n\n• 체력 1,500 · 제한시간 2분 30초 · 5~8단원 심화\n• HP 50% 이하 광폭화 (반격 피해 +25%)\n• 서버 공용 선착순 1명 · 출현당 1회만 도전 가능!\n\n물약을 충분히 준비했다면 지금 도전할까요?';
+      ? '백년의 대리석 수호거상 전투를 시작할까요?\n(교사 테스트 처치는 학생 선착순 슬롯을 소모하지 않습니다.)'
+      : '백년의 대리석 수호거상에게 도전할까요?\n\n• 서버 공용 선착순 1명 · 출현당 1회만 도전 가능!\n• 물약을 충분히 준비했다면 지금 도전해 보세요!';
 
     if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
       window.RPGDialog.confirm('🗿 백년의 대리석 수호거상', confirmMsg, '🗿', () => startNow(), null, '⚔️ 지금 도전!', '준비 더 하기');
@@ -19569,12 +19577,14 @@ class MainApp {
     });
 
     const titleId = 'title_centennial_guardian';
-    if (!Array.isArray(this.playerData.ownedTitles)) this.playerData.ownedTitles = [];
+    const titleName = '🏛️ 백년의 수호자';
+    if (!Array.isArray(this.playerData.titles)) this.playerData.titles = [];
     let titleNew = false;
-    if (!this.playerData.ownedTitles.includes(titleId)) {
-      this.playerData.ownedTitles.push(titleId);
+    if (!this.playerData.titles.includes(titleId) && !this.playerData.titles.includes(titleName)) {
       titleNew = true;
     }
+    if (!this.playerData.titles.includes(titleId)) this.playerData.titles.push(titleId);
+    if (!this.playerData.titles.includes(titleName)) this.playerData.titles.push(titleName);
     this.saveProgress(true);
     if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
       window.AudioManager.playFanfare();

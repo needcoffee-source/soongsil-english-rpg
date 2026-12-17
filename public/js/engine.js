@@ -1461,6 +1461,12 @@ class GameEngine {
         this.player.roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
         this.player.x = 58 * 32;
         this.player.y = 9.2 * 32;
+      } else if (room === 'playground_memorial_shelter') {
+        this.player.floor = 1;
+        this.player.room = 'playground_memorial';
+        this.player.roomName = '🏛️ 100주년 기념관 언덕길';
+        this.player.x = 39.2 * 32;
+        this.player.y = 34.8 * 32;
       } else if (room === 'playground_memorial') {
         this.player.floor = 1;
         this.player.room = 'playground_memorial';
