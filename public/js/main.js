@@ -6366,6 +6366,9 @@ class MainApp {
           this.playerData.equippedCostume = (saved.equippedCostume && typeof saved.equippedCostume === 'object')
             ? { head: saved.equippedCostume.head || null, outfit: saved.equippedCostume.outfit || null }
             : { head: null, outfit: null };
+          this.playerData.alchemyDaily = (saved.alchemyDaily && typeof saved.alchemyDaily === 'object')
+            ? saved.alchemyDaily
+            : null;
 
           // Filter out deleted items (용의 심장, 아이스 물약, 백호 수호 부적, 고목의 핵, 종강의 황금 월계관)
           const DELETED_IDS = ['item_dragon_heart', 'item_ice_potion', 'equip_tiger_amulet', 'item_golem_core', 'equip_laurel_crown'];
@@ -14291,6 +14294,7 @@ class MainApp {
       uphillCleared: !!this.playerData.uphillCleared,
       visitedBookshelves: Array.isArray(this.playerData.visitedBookshelves) ? this.playerData.visitedBookshelves : [],
       juncheolGuestbookNote: this.playerData.juncheolGuestbookNote || '',
+      alchemyDaily: this.playerData.alchemyDaily || null,
       updatedAt: Date.now()
     };
   }
@@ -15650,8 +15654,30 @@ class MainApp {
   }
 
   // =========================================================================
-  // ⚗️ 졍경슉 선생님의 연금술 연구실 (1학년 5반) - 골드로 기초 재료 연성
+  // ⚗️ 졍경슉 선생님의 연금술 연구실 (1학년 5반) - 일일 5개 제한 · 매회 2배 가격 · 매일 오전 8시(KST) 초기화
   // =========================================================================
+  getAlchemyResetDayKey(nowMs = Date.now()) {
+    const shifted = new Date(nowMs + 1 * 60 * 60 * 1000);
+    const y = shifted.getUTCFullYear();
+    const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(shifted.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  getNormalizedAlchemyDaily() {
+    const dayKey = this.getAlchemyResetDayKey();
+    const raw = this.playerData && this.playerData.alchemyDaily;
+    const counts = { item_wood: 0, item_herb: 0, item_forsythia: 0 };
+    if (raw && typeof raw === 'object' && raw.date === dayKey && raw.counts && typeof raw.counts === 'object') {
+      Object.keys(counts).forEach(k => {
+        counts[k] = Math.max(0, Math.min(5, Math.floor(Number(raw.counts[k]) || 0)));
+      });
+    }
+    const normalized = { date: dayKey, counts };
+    if (this.playerData) this.playerData.alchemyDaily = normalized;
+    return normalized;
+  }
+
   openAlchemyModal() {
     const modal = document.getElementById('modal-alchemy');
     if (!modal) return;
@@ -15669,11 +15695,7 @@ class MainApp {
       modal.querySelectorAll('.btn-alchemy-transmute').forEach(btn => {
         btn.addEventListener('click', () => {
           const itemKey = btn.dataset.item;
-          const itemName = btn.dataset.name;
-          const icon = btn.dataset.icon;
-          const count = parseInt(btn.dataset.count) || 1;
-          const cost = parseInt(btn.dataset.cost) || 0;
-          this.transmuteAlchemyItem(itemKey, itemName, icon, count, cost);
+          this.transmuteAlchemyItem(itemKey);
         });
       });
     }
@@ -15688,39 +15710,129 @@ class MainApp {
       return it ? it.count : 0;
     };
 
-    const woodEl = document.getElementById('alchemy-count-wood');
-    if (woodEl) woodEl.innerText = getInvCount('item_wood');
+    const daily = this.getNormalizedAlchemyDaily();
+    const limit = 5;
+    const defs = [
+      { key: 'item_wood', short: 'wood', base: 10 },
+      { key: 'item_herb', short: 'herb', base: 20 },
+      { key: 'item_forsythia', short: 'forsythia', base: 50 }
+    ];
 
-    const herbEl = document.getElementById('alchemy-count-herb');
-    if (herbEl) herbEl.innerText = getInvCount('item_herb');
+    defs.forEach(d => {
+      const cntEl = document.getElementById(`alchemy-count-${d.short}`);
+      if (cntEl) cntEl.innerText = getInvCount(d.key);
 
-    const forsythiaEl = document.getElementById('alchemy-count-forsythia');
-    if (forsythiaEl) forsythiaEl.innerText = getInvCount('item_forsythia');
+      const bought = daily.counts[d.key] || 0;
+      const soldOut = bought >= limit;
+      const curCost = d.base * Math.pow(2, bought);
+      const nextCost = d.base * Math.pow(2, bought + 1);
+
+      const dailyEl = document.getElementById(`alchemy-daily-${d.short}`);
+      if (dailyEl) {
+        dailyEl.textContent = soldOut ? `오늘 완료 (${limit}/${limit})` : `오늘 ${bought} / ${limit}`;
+        dailyEl.style.opacity = soldOut ? '0.65' : '1';
+      }
+
+      const priceEl = document.getElementById(`alchemy-price-${d.short}`);
+      if (priceEl) {
+        if (soldOut) {
+          priceEl.textContent = '🔒 오늘 구매 완료 · 내일 오전 8시 초기화';
+          priceEl.style.color = '#94a3b8';
+        } else if (bought === limit - 1) {
+          priceEl.textContent = `현재 ${curCost}G (오늘 마지막 구매!)`;
+          priceEl.style.color = '#fb923c';
+        } else {
+          priceEl.textContent = `현재 ${curCost}G · 다음 ${nextCost}G (매회 2배)`;
+          priceEl.style.color = '#fde047';
+        }
+      }
+
+      const btn = document.getElementById(`btn-alchemy-buy-${d.short}`);
+      if (btn) {
+        btn.disabled = soldOut;
+        btn.textContent = soldOut ? '🔒 오늘 완료' : `⚗️ +1개 (${curCost}G)`;
+        btn.style.opacity = soldOut ? '0.45' : '1';
+        btn.style.cursor = soldOut ? 'not-allowed' : 'pointer';
+      }
+    });
   }
 
-  transmuteAlchemyItem(itemKey, itemName, icon, count, cost) {
-    if ((this.playerData.gold || 0) < cost) {
-      this.showToast(`골드가 부족합니다! (필요: ${cost}G / 보유: ${this.playerData.gold || 0}G)`, 'error');
+  async transmuteAlchemyItem(itemKey) {
+    if (this._alchemyBusy) return;
+    const defs = {
+      item_wood: { name: '단단한 목재', icon: '🪵', base: 10, effect: '단단한 목재 · 기본 장비 제작 재료' },
+      item_herb: { name: '향긋한 허브', icon: '🌿', base: 20, effect: '향긋한 허브 · 포션 조제 재료' },
+      item_forsythia: { name: '노란 개나리 꽃잎', icon: '🌼', base: 50, effect: '노란 개나리 꽃잎 · 개나리 반지 및 주홍 물약 재료' }
+    };
+    const def = defs[itemKey];
+    if (!def) return;
+
+    const daily = this.getNormalizedAlchemyDaily();
+    const boughtToday = daily.counts[itemKey] || 0;
+    if (boughtToday >= 5) {
+      this.showToast(`🔒 [${def.name}] 오늘은 이미 5개를 모두 구매했습니다! (매일 오전 8시 초기화)`, 'warning');
       if (window.AudioManager && window.AudioManager.playWrong) window.AudioManager.playWrong();
       return;
     }
 
-    this.playerData.gold -= cost;
-    if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
+    const expectedCost = def.base * Math.pow(2, boughtToday);
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    if (!isTeacher && (this.playerData.gold || 0) < expectedCost) {
+      this.showToast(`골드가 부족합니다! (필요: ${expectedCost}G / 보유: ${this.playerData.gold || 0}G)`, 'error');
+      if (window.AudioManager && window.AudioManager.playWrong) window.AudioManager.playWrong();
+      return;
+    }
 
-    let meta = { type: 'material' };
-    if (itemKey === 'item_wood') meta.effect = '단단한 목재 · 기본 장비 제작 재료';
-    else if (itemKey === 'item_herb') meta.effect = '향긋한 허브 · 포션 조제 재료';
-    else if (itemKey === 'item_forsythia') meta.effect = '노란 개나리 꽃잎 · 개나리 반지 및 주홍 물약 재료';
+    if (this.canUseAuthoritativeServerApi()) {
+      this._alchemyBusy = true;
+      try {
+        const res = await fetch('/api/alchemy/transmute', {
+          method: 'POST',
+          headers: this.getAuthoritativeApiHeaders(),
+          body: JSON.stringify({
+            studentId: this.playerData.studentId,
+            itemId: itemKey
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.success) {
+          if (data && data.alchemyDaily) {
+            this.playerData.alchemyDaily = data.alchemyDaily;
+            this.renderAlchemyModal();
+          }
+          this.showToast((data && data.error) || '연금술 연성에 실패했습니다.', 'error');
+          if (window.AudioManager && window.AudioManager.playWrong) window.AudioManager.playWrong();
+          return;
+        }
+        if (data.alchemyDaily) this.playerData.alchemyDaily = data.alchemyDaily;
+        this.applyAuthoritativeServerState(data);
+        this.renderAlchemyModal();
+        if (window.AudioManager && window.AudioManager.playCollect) window.AudioManager.playCollect();
+        const usedCost = Number(data.cost) || expectedCost;
+        const nextIdx = Number(data.boughtCount) || (boughtToday + 1);
+        this.showToast(`⚗️ [연금술 성공] ${def.icon} ${def.name} +1개 연성! (-${usedCost}G · 오늘 ${nextIdx}/5)`, 'success');
+      } catch (err) {
+        this.showToast('잠시 연결이 불안정해 연성에 실패했습니다.', 'error');
+      } finally {
+        this._alchemyBusy = false;
+      }
+      return;
+    }
 
-    this.addItem(itemKey, itemName, count, icon, meta);
+    if (!isTeacher) {
+      this.playerData.gold -= expectedCost;
+      if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
+    }
+    daily.counts[itemKey] = boughtToday + 1;
+    this.playerData.alchemyDaily = daily;
+    this.addItem(itemKey, def.name, 1, def.icon, { type: 'material', effect: def.effect });
     this.saveProgress();
     this.renderAlchemyModal();
 
     if (window.AudioManager && window.AudioManager.playCollect) {
       window.AudioManager.playCollect();
     }
-    this.showToast(`⚗️ [연금술 성공] 졍경슉 선생님의 연금술로 [${icon} ${itemName} x${count}개]를 연성했습니다! (-${cost}G)`, 'success');
+    this.showToast(`⚗️ [연금술 성공] ${def.icon} ${def.name} +1개 연성! (-${expectedCost}G · 오늘 ${daily.counts[itemKey]}/5)`, 'success');
   }
 
   startLoop() {

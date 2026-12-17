@@ -2065,6 +2065,7 @@ app.post('/api/save-progress', (req, res) => {
     ...(Array.isArray(sanitizedInventory) ? { inventory: sanitizedInventory } : {}),
     ownedCostumes: nextOwnedCostumes,
     equippedCostume: nextEquippedCostume,
+    alchemyDaily: normalizeAlchemyDaily(existingRecord.alchemyDaily || cleanProgress.alchemyDaily),
     isTeacher: isTeacherRecord,
     ...(sanitizedEquipment ? { equipment: sanitizedEquipment } : {}),
     ...(existingRecord.email ? { email: existingRecord.email } : {}),
@@ -4561,6 +4562,90 @@ app.post('/api/craft', (req, res) => {
     equipment: record.equipment,
     expGained,
     craftedItem: resultDef
+  });
+});
+
+const SERVER_ALCHEMY_DAILY_LIMIT = 5;
+const SERVER_ALCHEMY_ITEMS = {
+  item_wood: { id: 'item_wood', name: '단단한 목재', icon: '🪵', basePrice: 10, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
+  item_herb: { id: 'item_herb', name: '향긋한 허브', icon: '🌿', basePrice: 20, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
+  item_forsythia: { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', basePrice: 50, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } }
+};
+
+function getAlchemyResetDayKey(nowMs = Date.now()) {
+  // 매일 오전 08:00 KST (UTC+9) 기준 초기화: UTC+1 날짜가 정확히 08:00 KST에 전환됨
+  const shifted = new Date(nowMs + 1 * 60 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function normalizeAlchemyDaily(raw, nowMs = Date.now()) {
+  const dayKey = getAlchemyResetDayKey(nowMs);
+  const counts = { item_wood: 0, item_herb: 0, item_forsythia: 0 };
+  if (raw && typeof raw === 'object' && raw.date === dayKey && raw.counts && typeof raw.counts === 'object') {
+    Object.keys(counts).forEach(k => {
+      counts[k] = Math.max(0, Math.min(SERVER_ALCHEMY_DAILY_LIMIT, Math.floor(Number(raw.counts[k]) || 0)));
+    });
+  }
+  return { date: dayKey, counts };
+}
+
+app.post('/api/alchemy/transmute', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  const itemId = String(body.itemId || '').trim();
+  const alchItem = SERVER_ALCHEMY_ITEMS[itemId];
+  if (!alchItem) {
+    return res.status(404).json({ success: false, error: '연금술 연구실에서 연성할 수 없는 재료입니다.' });
+  }
+
+  const all = getStudentsProgress() || {};
+  const record = all[auth.studentId];
+  if (!record) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const daily = normalizeAlchemyDaily(record.alchemyDaily);
+  const boughtToday = daily.counts[itemId] || 0;
+  if (boughtToday >= SERVER_ALCHEMY_DAILY_LIMIT) {
+    return res.status(400).json({
+      success: false,
+      error: `🔒 [${alchItem.name}] 오늘 구매 한도(${SERVER_ALCHEMY_DAILY_LIMIT}개)를 모두 사용했습니다! (매일 오전 8시 초기화)`,
+      alchemyDaily: daily
+    });
+  }
+
+  const cost = alchItem.basePrice * Math.pow(2, boughtToday);
+  const currentGold = Math.max(0, Math.floor(Number(record.gold) || 0));
+  if (!auth.isTeacher && currentGold < cost) {
+    return res.status(400).json({
+      success: false,
+      error: `🪙 골드가 부족합니다! (필요: ${cost} G / 보유: ${currentGold} G)`,
+      alchemyDaily: daily
+    });
+  }
+
+  record.gold = auth.isTeacher ? currentGold : (currentGold - cost);
+  record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
+  addServerInventoryItem(record.inventory, alchItem.id, alchItem.name, 1, alchItem.icon, alchItem.meta || {});
+  daily.counts[itemId] = boughtToday + 1;
+  record.alchemyDaily = daily;
+  record.updatedAt = Date.now();
+  all[auth.studentId] = record;
+  saveStudentsProgress(all, true);
+  syncActivePlayerAfterMutation(auth.studentId, record);
+
+  return res.json({
+    success: true,
+    gold: record.gold,
+    inventory: record.inventory,
+    alchemyDaily: daily,
+    cost,
+    boughtCount: daily.counts[itemId]
   });
 });
 

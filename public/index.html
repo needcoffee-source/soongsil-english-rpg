@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=371">
+  <link rel="manifest" href="/manifest.json?v=372">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=371">
+  <link rel="stylesheet" href="css/style.css?v=372">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -1365,7 +1365,7 @@
           <span style="font-size: 28px;">⚗️</span>
           <div>
             <h3 style="margin:0; font-size:18px; color:#f3e8ff; font-weight:800;">졍경슉 선생님의 연금술 연구실</h3>
-            <span style="font-size: 11.5px; color:#d8b4fe;">1학년 5반 · 골드로 목재, 허브, 개나리 꽃잎을 신비롭게 연성하세요!</span>
+            <span style="font-size: 11.5px; color:#d8b4fe;">1학년 5반 · 품목별 하루 5개 제한 · 구매할 때마다 가격 2배 (매일 오전 8시 초기화)</span>
           </div>
         </div>
         <button class="btn-modal-close" id="btn-close-alchemy-x" style="color:#f3e8ff;">✕</button>
@@ -1378,7 +1378,7 @@
           <div style="flex: 1;">
             <div style="font-size: 12.5px; color: #e9d5ff; font-weight: 700; line-height: 1.45;">
               "어머, 안녕! 1학년 5반 담임이자 신비한 연금술을 연구하는 <b>졍경슉 선생님</b>이란다! ⚗️✨<br>
-              <span style="color:#c084fc; font-weight: normal; font-size: 11.5px;">모험에 필요한 <b>목재, 허브, 개나리 꽃잎</b>이 부족하니? 골드를 솥에 넣으면 즉시 연성해 줄게!"</span>
+              <span style="color:#c084fc; font-weight: normal; font-size: 11.5px;">재료마다 <b>하루 5개</b>까지 연성할 수 있고, 살 때마다 가격이 <b>2배</b>로 올라가! (매일 <b>오전 8시</b> 초기화)"</span>
             </div>
           </div>
           <div style="text-align: right; background: #0f172a; padding: 6px 12px; border-radius: 8px; border: 1px solid #6b21a8;">
@@ -1391,52 +1391,55 @@
         <div id="alchemy-recipes-list" style="display: flex; flex-direction: column; gap: 10px;">
           <!-- 1. 단단한 목재 -->
           <div style="background: #27272a; border: 1.5px solid #3f3f46; border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px;">
               <span style="font-size: 30px;">🪵</span>
               <div>
-                <div style="font-size: 14px; font-weight: 800; color: #f4f4f5;">단단한 목재 <span style="font-size: 11px; color: #fde047; font-weight: 700;">(1개당 10G)</span></div>
-                <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px;">나무 장비 및 기초 도구 제작의 핵심 필수 재료</div>
-                <div style="font-size: 11px; color: #ca8a04; font-weight: 700; margin-top: 2px;">내 가방 보유: <span id="alchemy-count-wood">0</span>개</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size: 14px; font-weight: 800; color: #f4f4f5;">단단한 목재</span>
+                  <span id="alchemy-daily-wood" style="font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(124, 58, 237, 0.25); border: 1px solid #a78bfa; color: #ddd6fe;">오늘 0 / 5</span>
+                </div>
+                <div id="alchemy-price-wood" style="font-size: 11.5px; color: #fde047; font-weight: 700; margin-top: 3px;">현재 10G · 다음 20G (매회 2배)</div>
+                <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">내 가방 보유: <b id="alchemy-count-wood" style="color:#facc15;">0</b>개</div>
               </div>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_wood" data-name="단단한 목재" data-icon="🪵" data-count="1" data-cost="10" style="padding: 6px 10px; font-size: 11.5px; background: #7c3aed; border-color: #6d28d9;">+1개 (10G)</button>
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_wood" data-name="단단한 목재" data-icon="🪵" data-count="10" data-cost="100" style="padding: 6px 10px; font-size: 11.5px; background: #7c3aed; border-color: #6d28d9;">+10개 (100G)</button>
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_wood" data-name="단단한 목재" data-icon="🪵" data-count="50" data-cost="500" style="padding: 6px 10px; font-size: 11.5px; background: #7c3aed; border-color: #6d28d9;">+50개 (500G)</button>
+              <button id="btn-alchemy-buy-wood" class="btn-alchemy-transmute btn-primary" data-item="item_wood" type="button" style="padding: 8px 14px; font-size: 12.5px; font-weight: 800; background: #7c3aed; border-color: #a78bfa; min-width: 132px;">⚗️ +1개 (10G)</button>
             </div>
           </div>
 
           <!-- 2. 향긋한 허브 -->
           <div style="background: #27272a; border: 1.5px solid #3f3f46; border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px;">
               <span style="font-size: 30px;">🌿</span>
               <div>
-                <div style="font-size: 14px; font-weight: 800; color: #f4f4f5;">향긋한 허브 <span style="font-size: 11px; color: #fde047; font-weight: 700;">(1개당 10G)</span></div>
-                <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px;">체력 회복 물약 및 포션 조제의 핵심 약초</div>
-                <div style="font-size: 11px; color: #16a34a; font-weight: 700; margin-top: 2px;">내 가방 보유: <span id="alchemy-count-herb">0</span>개</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size: 14px; font-weight: 800; color: #f4f4f5;">향긋한 허브</span>
+                  <span id="alchemy-daily-herb" style="font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(5, 150, 105, 0.25); border: 1px solid #34d399; color: #a7f3d0;">오늘 0 / 5</span>
+                </div>
+                <div id="alchemy-price-herb" style="font-size: 11.5px; color: #fde047; font-weight: 700; margin-top: 3px;">현재 20G · 다음 40G (매회 2배)</div>
+                <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">내 가방 보유: <b id="alchemy-count-herb" style="color:#4ade80;">0</b>개</div>
               </div>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_herb" data-name="향긋한 허브" data-icon="🌿" data-count="1" data-cost="10" style="padding: 6px 10px; font-size: 11.5px; background: #059669; border-color: #047857;">+1개 (10G)</button>
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_herb" data-name="향긋한 허브" data-icon="🌿" data-count="10" data-cost="100" style="padding: 6px 10px; font-size: 11.5px; background: #059669; border-color: #047857;">+10개 (100G)</button>
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_herb" data-name="향긋한 허브" data-icon="🌿" data-count="50" data-cost="500" style="padding: 6px 10px; font-size: 11.5px; background: #059669; border-color: #047857;">+50개 (500G)</button>
+              <button id="btn-alchemy-buy-herb" class="btn-alchemy-transmute btn-primary" data-item="item_herb" type="button" style="padding: 8px 14px; font-size: 12.5px; font-weight: 800; background: #059669; border-color: #34d399; min-width: 132px;">⚗️ +1개 (20G)</button>
             </div>
           </div>
 
           <!-- 3. 노란 개나리 꽃잎 -->
           <div style="background: #27272a; border: 1.5px solid #3f3f46; border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px;">
               <span style="font-size: 30px;">🌼</span>
               <div>
-                <div style="font-size: 14px; font-weight: 800; color: #f4f4f5;">노란 개나리 꽃잎 <span style="font-size: 11px; color: #fde047; font-weight: 700;">(1개당 25G)</span></div>
-                <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px;">개나리 반지 및 주홍 물약 조제용 신비의 촉매</div>
-                <div style="font-size: 11px; color: #eab308; font-weight: 700; margin-top: 2px;">내 가방 보유: <span id="alchemy-count-forsythia">0</span>개</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size: 14px; font-weight: 800; color: #f4f4f5;">노란 개나리 꽃잎</span>
+                  <span id="alchemy-daily-forsythia" style="font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(217, 119, 6, 0.25); border: 1px solid #fbbf24; color: #fef08a;">오늘 0 / 5</span>
+                </div>
+                <div id="alchemy-price-forsythia" style="font-size: 11.5px; color: #fde047; font-weight: 700; margin-top: 3px;">현재 50G · 다음 100G (매회 2배)</div>
+                <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">내 가방 보유: <b id="alchemy-count-forsythia" style="color:#fde047;">0</b>개</div>
               </div>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_forsythia" data-name="노란 개나리 꽃잎" data-icon="🌼" data-count="1" data-cost="25" style="padding: 6px 10px; font-size: 11.5px; background: #d97706; border-color: #b45309;">+1개 (25G)</button>
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_forsythia" data-name="노란 개나리 꽃잎" data-icon="🌼" data-count="10" data-cost="250" style="padding: 6px 10px; font-size: 11.5px; background: #d97706; border-color: #b45309;">+10개 (250G)</button>
-              <button class="btn-alchemy-transmute btn-primary" data-item="item_forsythia" data-name="노란 개나리 꽃잎" data-icon="🌼" data-count="20" data-cost="500" style="padding: 6px 10px; font-size: 11.5px; background: #d97706; border-color: #b45309;">+20개 (500G)</button>
+              <button id="btn-alchemy-buy-forsythia" class="btn-alchemy-transmute btn-primary" data-item="item_forsythia" type="button" style="padding: 8px 14px; font-size: 12.5px; font-weight: 800; background: #d97706; border-color: #fbbf24; min-width: 132px;">⚗️ +1개 (50G)</button>
             </div>
           </div>
         </div>
@@ -3381,28 +3384,28 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=371"></script>
-  <script src="js/dialog.js?v=371"></script>
+  <script src="js/audio.js?v=372"></script>
+  <script src="js/dialog.js?v=372"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=371"></script>
-  <script src="js/engine.js?v=371"></script>
-  <script src="js/hilltop_renderer.js?v=371"></script>
-  <script src="js/memorial_renderer.js?v=371"></script>
-  <script src="js/sky_panorama.js?v=371"></script>
-  <script src="js/treasure_wheel.js?v=371"></script>
-  <script src="js/quiz.js?v=371"></script>
-  <script src="js/crafting.js?v=371"></script>
-  <script src="js/network.js?v=371"></script>
-  <script src="js/acid_rain.js?v=371"></script>
-  <script src="js/brawl_ball.js?v=371"></script>
-  <script src="js/uphill_rush.js?v=371"></script>
-  <script src="js/codex_data.js?v=371"></script>
-  <script src="js/quests_data.js?v=371"></script>
-  <script src="js/campus_map.js?v=371"></script>
-  <script src="js/weather.js?v=371"></script>
-  <script src="js/battle_mechanics.js?v=371"></script>
-  <script src="js/main.js?v=371"></script>
+  <script src="js/world.js?v=372"></script>
+  <script src="js/engine.js?v=372"></script>
+  <script src="js/hilltop_renderer.js?v=372"></script>
+  <script src="js/memorial_renderer.js?v=372"></script>
+  <script src="js/sky_panorama.js?v=372"></script>
+  <script src="js/treasure_wheel.js?v=372"></script>
+  <script src="js/quiz.js?v=372"></script>
+  <script src="js/crafting.js?v=372"></script>
+  <script src="js/network.js?v=372"></script>
+  <script src="js/acid_rain.js?v=372"></script>
+  <script src="js/brawl_ball.js?v=372"></script>
+  <script src="js/uphill_rush.js?v=372"></script>
+  <script src="js/codex_data.js?v=372"></script>
+  <script src="js/quests_data.js?v=372"></script>
+  <script src="js/campus_map.js?v=372"></script>
+  <script src="js/weather.js?v=372"></script>
+  <script src="js/battle_mechanics.js?v=372"></script>
+  <script src="js/main.js?v=372"></script>
 
 </body>
 </html>
