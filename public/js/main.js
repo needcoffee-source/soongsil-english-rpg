@@ -3945,6 +3945,14 @@ class MainApp {
       this.engine.addFloatingText(`+${actualHealed} HP 💚`, px, py, '#4ade80', 18);
     }
 
+    if (actualHealed > 0) {
+      if (this.modalFieldBattle && !this.modalFieldBattle.classList.contains('hidden')) {
+        this.triggerBattleJuice('field', 'player', `+${actualHealed} HP ✨`, { isHeal: true, shake: false });
+      } else if (this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+        this.triggerBattleJuice('raid', 'player', `+${actualHealed} HP ✨`, { isHeal: true, shake: false });
+      }
+    }
+
     if (window.AudioManager) {
       window.AudioManager.playRevive();
     }
@@ -7054,6 +7062,7 @@ class MainApp {
     };
     this.playerData.gear = gear;
     if (this.engine && this.engine.player) this.engine.player.gear = gear;
+    this.renderHudAvatarPortrait();
 
     const sig = JSON.stringify(gear);
     if (!force && sig === this._lastGearSig) return;
@@ -7061,6 +7070,38 @@ class MainApp {
 
     const sock = this.networkManager && this.networkManager.socket;
     if (sock && sock.connected) sock.emit('player_gear_update', gear);
+  }
+
+  renderHudAvatarPortrait() {
+    const canvas = document.getElementById('hud-avatar-canvas');
+    if (!canvas || !this.engine || typeof this.engine.getCharacterSprite !== 'function' || !this.playerData) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const isTeacher = !!this.playerData.isTeacher;
+    const gearSrc = (this.engine.player && this.engine.player.gear) || this.playerData.gear || {};
+    const costumeSrc = (!isTeacher && this.playerData.equippedCostume && typeof this.playerData.equippedCostume === 'object')
+      ? this.playerData.equippedCostume
+      : null;
+    const spr = this.engine.getCharacterSprite({
+      dir: 'down',
+      frame: 0,
+      teacher: isTeacher,
+      blink: false,
+      ko: !!this.playerData.isFallen,
+      hairColor: this.playerData.hairColor || (isTeacher ? 'teacher' : 'black'),
+      outfitColor: this.playerData.outfitColor || (isTeacher ? 'gold' : 'red'),
+      gear: gearSrc,
+      costume: costumeSrc
+    });
+    if (!spr) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    const scale = 2.4;
+    const drawW = Math.round(spr.width * scale);
+    const drawH = Math.round(spr.height * scale);
+    const dx = Math.round((canvas.width - drawW) / 2);
+    const dy = Math.round((canvas.height - drawH) / 2) + 4;
+    ctx.drawImage(spr, dx, dy, drawW, drawH);
   }
 
   recalcCombatStats() {
@@ -7611,6 +7652,14 @@ class MainApp {
       this.engine.addFloatingText(`+${actualHealed} HP 💚`, px, py, '#4ade80', 18);
     }
 
+    if (actualHealed > 0) {
+      if (this.modalFieldBattle && !this.modalFieldBattle.classList.contains('hidden')) {
+        this.triggerBattleJuice('field', 'player', `+${actualHealed} HP ✨`, { isHeal: true, shake: false });
+      } else if (this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
+        this.triggerBattleJuice('raid', 'player', `+${actualHealed} HP ✨`, { isHeal: true, shake: false });
+      }
+    }
+
     this.showToast(`🧪 [${pot.name}] 체력 +${actualHealed} 회복!${isMedic ? ' (🩺 메딕 +20%)' : ''} (${this.playerData.hp} / ${this.playerData.maxHp})`, 'success');
 
     if (!this.modalInventory.classList.contains('hidden')) {
@@ -7726,6 +7775,32 @@ class MainApp {
       const isMaterial = !isQuest && !isEquip && !isPotion;
       return { catalogMeta, isQuest, isEquip, isPotion, isMaterial };
     };
+
+    // Update category tab counts dynamically
+    const tabCounts = { all: 0, equipment: 0, consumable: 0, material: 0, quest: 0 };
+    (this.playerData.inventory || []).forEach(item => {
+      if (!item) return;
+      tabCounts.all++;
+      const c = classifyItem(item);
+      if (c.isEquip) tabCounts.equipment++;
+      else if (c.isPotion) tabCounts.consumable++;
+      else if (c.isQuest) tabCounts.quest++;
+      else tabCounts.material++;
+    });
+    const invTabContainerEl = document.getElementById('inv-tab-container');
+    if (invTabContainerEl) {
+      const tabLabelMap = {
+        all: `전체 (${tabCounts.all})`,
+        equipment: `⚔️ 장비 (${tabCounts.equipment})`,
+        consumable: `🧪 소비품 (${tabCounts.consumable})`,
+        material: `📦 재료 (${tabCounts.material})`,
+        quest: `📜 퀘스트 (${tabCounts.quest})`
+      };
+      invTabContainerEl.querySelectorAll('.inv-tab-btn[data-tab]').forEach(btn => {
+        const key = btn.getAttribute('data-tab');
+        if (tabLabelMap[key]) btn.textContent = tabLabelMap[key];
+      });
+    }
 
     // Filter items based on current category tab
     const filteredItems = this.playerData.inventory.filter(item => {
@@ -8426,24 +8501,28 @@ class MainApp {
   }
 
   updateBossRaidTimerOnly() {
-    const timerText = document.getElementById('boss-raid-timer-text');
-    const timerBar = document.getElementById('boss-raid-timer-bar');
-    if (!timerText) return;
+    const headerTimer = document.getElementById('boss-raid-header-timer');
+    const headerTimerVal = document.getElementById('boss-raid-header-timer-val');
+    if (!headerTimerVal) return;
     const raidCfg = this.getActiveRaidConfig();
     if (raidCfg && raidCfg.expiresAt) {
       const remainingMs = Math.max(0, raidCfg.expiresAt - Date.now());
       const totalSec = Math.floor(remainingMs / 1000);
       const min = Math.floor(totalSec / 60);
       const sec = totalSec % 60;
-      timerText.innerText = `⏱️ 남은 시간: ${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-      if (timerBar) {
-        const urgentThreshold = (raidCfg.durationSec && raidCfg.durationSec <= 60) ? 15 : 30;
-        if (totalSec <= urgentThreshold) {
-          timerBar.classList.add('urgent');
-        } else {
-          timerBar.classList.remove('urgent');
-        }
+      headerTimerVal.innerText = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+
+      const durSec = Math.max(1, Number(raidCfg.durationSec) || 180);
+      const urgentThreshold = (durSec <= 60) ? 15 : 30;
+      const warnThreshold = Math.floor(durSec * 0.5);
+      const isUrgent = totalSec <= urgentThreshold;
+      const isWarn = !isUrgent && totalSec <= warnThreshold;
+
+      if (headerTimer) {
+        headerTimer.classList.toggle('urgent', isUrgent);
+        headerTimer.classList.toggle('warning', isWarn);
       }
+
       if (raidCfg.mode === 'solo' && remainingMs <= 0 && this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden')) {
         const limitLabel = (raidCfg.durationSec && raidCfg.durationSec < 120)
           ? `${raidCfg.durationSec}초`
@@ -8453,8 +8532,8 @@ class MainApp {
         this.showGameDialog('솔로 레이드 시간 초과', `${limitLabel} 제한 시간이 초과되어 보스전에서 물러났습니다!`, '⏳');
       }
     } else {
-      timerText.innerText = '⏱️ 남은 시간: 03:00';
-      if (timerBar) timerBar.classList.remove('urgent');
+      headerTimerVal.innerText = '03:00';
+      if (headerTimer) headerTimer.classList.remove('urgent', 'warning');
     }
   }
 
@@ -8512,7 +8591,12 @@ class MainApp {
     window.BOSS_CONFIG = {
       ...window.BOSS_CONFIG,
       ...state,
-      isWeakened: !!state.isWeakened
+      isWeakened: !!state.isWeakened,
+      leaderboard: Array.isArray(state.leaderboard)
+        ? state.leaderboard
+        : Object.values((state && state.participants) || {})
+            .filter(p => p && (Number(p.damage) || 0) > 0)
+            .sort((a, b) => (b.damage || 0) - (a.damage || 0))
     };
     if (this.engine && this.engine.dragonFx) {
       if (!state.active && state.stoppedByTeacher) {
@@ -8570,6 +8654,7 @@ class MainApp {
     window.BOSS_CONFIG.maxHp = data.maxHp;
     if (data.totalHealed !== undefined) window.BOSS_CONFIG.totalHealed = data.totalHealed;
     if (data.maxHealCap !== undefined) window.BOSS_CONFIG.maxHealCap = data.maxHealCap;
+    if (Array.isArray(data.leaderboard)) window.BOSS_CONFIG.leaderboard = data.leaderboard;
 
     const badge = document.getElementById('admin-boss-status-badge');
     if (badge && window.BOSS_CONFIG.active) {
@@ -8940,6 +9025,9 @@ class MainApp {
     }
     const bossHpFill = document.getElementById('boss-hp-fill');
     if (bossHpFill) bossHpFill.style.width = `${bossPct}%`;
+    const bossHpTrail = document.getElementById('boss-hp-trail');
+    if (bossHpTrail) bossHpTrail.style.width = `${bossPct}%`;
+    this.renderBossRaidDpsStrip();
 
     const playerNameLabel = document.getElementById('raid-player-name-label');
     if (playerNameLabel) {
@@ -8961,6 +9049,8 @@ class MainApp {
         playerHpFill.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
       }
     }
+    const playerHpTrail = document.getElementById('raid-player-hp-trail');
+    if (playerHpTrail) playerHpTrail.style.width = `${playerPct}%`;
 
     const cw = window.CampusWeather;
     const effRaidAtk = Math.round(this.playerData.atk * ((cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1));
@@ -8973,10 +9063,14 @@ class MainApp {
     this.updateCombatPotionButtons('raid');
 
     const scroll = this.playerData.inventory.find(i => i.item === 'item_revive_scroll');
-    const scrollCount = scroll ? scroll.count : 0;
+    const scrollCount = scroll ? (scroll.count || 0) : 0;
     const btnScroll = document.getElementById('btn-raid-use-revive-scroll');
     if (btnScroll) {
-      btnScroll.innerText = `📜 부활 주문서 (${scrollCount}개)`;
+      const emptyCls = scrollCount <= 0 ? ' is-empty' : '';
+      btnScroll.innerHTML =
+        `<span class="potion-slot-top"><span class="potion-slot-icon">📜</span><span class="potion-slot-qty${emptyCls}">${scrollCount}개</span></span>` +
+        `<span class="potion-slot-meta">부활 주문서</span>`;
+      btnScroll.title = `부활 주문서 (${scrollCount}개 보유 · 쓰러진 친구 부활)`;
       btnScroll.disabled = (scrollCount <= 0 || this.playerData.isFallen);
     }
 
@@ -8991,16 +9085,18 @@ class MainApp {
     const hpFullOrFallen = !this.playerData || this.playerData.hp >= this.playerData.maxHp || this.playerData.isFallen;
     const isSealed = (prefix === 'raid' && window.BattleMechanics && typeof window.BattleMechanics.isRaidPotionSealed === 'function' && window.BattleMechanics.isRaidPotionSealed());
     const potionDefs = [
-      { id: 'item_red_potion', suffix: 'red-potion', iconHtml: '<span class="icon-red-potion">🧪</span>', label: '빨간 물약 (+10)' },
-      { id: 'item_orange_potion', suffix: 'orange-potion', iconHtml: '<span class="icon-orange-potion">🧪</span>', label: '주홍 물약 (+25)' },
-      { id: 'item_clear_potion', suffix: 'clear-potion', iconHtml: '<span class="icon-clear-potion">🧪</span>', label: '맑은 물약 (+40)' },
+      { id: 'item_red_potion', suffix: 'red-potion', iconHtml: '<span class="icon-red-potion">🧪</span>', shortName: '빨간', healText: '+10', fullName: '빨간 물약 (+10)' },
+      { id: 'item_orange_potion', suffix: 'orange-potion', iconHtml: '<span class="icon-orange-potion">🧪</span>', shortName: '주홍', healText: '+25', fullName: '주홍 물약 (+25)' },
+      { id: 'item_clear_potion', suffix: 'clear-potion', iconHtml: '<span class="icon-clear-potion">🧪</span>', shortName: '맑은', healText: '+40', fullName: '맑은 물약 (+40)' },
       {
         id: 'item_elixir',
         suffix: 'elixir',
         iconHtml: (typeof window.renderItemIconHtml === 'function')
           ? window.renderItemIconHtml('item_elixir', '⚗️')
           : '<span class="icon-elixir">⚗️</span>',
-        label: '엘릭서 (+80)'
+        shortName: '엘릭서',
+        healText: '+80',
+        fullName: '엘릭서 (+80)'
       }
     ];
     potionDefs.forEach(p => {
@@ -9008,7 +9104,12 @@ class MainApp {
       if (!btn) return;
       const entry = inv.find(i => i && i.item === p.id);
       const count = entry ? (entry.count || 0) : 0;
-      btn.innerHTML = `${p.iconHtml} ${p.label} ${count}개${isSealed ? ' 🔒' : ''}`;
+      const emptyCls = count <= 0 ? ' is-empty' : '';
+      const qtyLabel = isSealed ? '🔒 봉인' : `${count}개`;
+      btn.innerHTML =
+        `<span class="potion-slot-top"><span class="potion-slot-icon">${p.iconHtml}</span><span class="potion-slot-qty${emptyCls}">${qtyLabel}</span></span>` +
+        `<span class="potion-slot-meta">${p.shortName} <span class="potion-slot-heal">${p.healText}</span></span>`;
+      btn.title = isSealed ? `${p.fullName} · 집중 방해로 봉인됨` : `${p.fullName} · ${count}개 보유`;
       btn.disabled = (count <= 0 || hpFullOrFallen || isSealed);
     });
   }
@@ -9126,13 +9227,101 @@ class MainApp {
     }
     if (!optionsEl) return;
 
-    q.options.forEach(opt => {
+    q.options.forEach((opt, idx) => {
       const btn = document.createElement('button');
-      btn.className = 'quiz-opt-btn';
-      btn.innerText = opt;
+      btn.className = 'quiz-opt-btn has-choice-num';
+      btn.dataset.optionValue = opt;
+      btn.innerHTML = `<span class="quiz-choice-num">${idx + 1}</span><span class="quiz-choice-text">${this.escapeHtml(opt)}</span>`;
       btn.addEventListener('click', () => this.handleBossRaidAnswer(opt, btn));
       optionsEl.appendChild(btn);
     });
+  }
+
+  triggerBattleJuice(modalType, target, text, opts = {}) {
+    const isRaid = (modalType === 'raid');
+    const cardEl = isRaid
+      ? (this.modalBossRaid && this.modalBossRaid.querySelector('.modal-card'))
+      : document.getElementById('battle-modal-card');
+    const boxId = isRaid
+      ? (target === 'enemy' ? 'raid-boss-status-box' : 'raid-player-status-box')
+      : (target === 'enemy' ? 'battle-mob-status-box' : 'battle-player-status-box');
+    const boxEl = document.getElementById(boxId);
+
+    if (cardEl && opts.shake !== false) {
+      cardEl.classList.remove('battle-card-shake');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('battle-card-shake');
+    }
+    if (boxEl) {
+      const flashCls = opts.isHeal ? 'battle-flash-heal' : 'battle-flash-hit';
+      boxEl.classList.remove('battle-flash-hit', 'battle-flash-heal');
+      void boxEl.offsetWidth;
+      boxEl.classList.add(flashCls);
+      setTimeout(() => boxEl.classList.remove(flashCls), 280);
+
+      if (text) {
+        const numEl = document.createElement('div');
+        numEl.className = 'battle-float-num';
+        numEl.textContent = text;
+        numEl.style.color = opts.isHeal ? '#4ade80' : (opts.isCrit ? '#fde047' : (target === 'player' ? '#f87171' : '#fb923c'));
+        numEl.style.fontSize = opts.isCrit ? '21px' : '18px';
+        boxEl.appendChild(numEl);
+        setTimeout(() => { if (numEl.parentNode) numEl.remove(); }, 1280);
+      }
+    }
+  }
+
+  renderBossRaidDpsStrip() {
+    const strip = document.getElementById('raid-dps-strip');
+    const ranksEl = document.getElementById('raid-dps-ranks');
+    const meEl = document.getElementById('raid-dps-me');
+    if (!strip || !ranksEl || !meEl) return;
+
+    const raidCfg = this.getActiveRaidConfig();
+    if (!raidCfg || raidCfg.mode !== 'coop' || !raidCfg.active) {
+      strip.classList.add('hidden');
+      return;
+    }
+
+    let list = Array.isArray(window.BOSS_CONFIG && window.BOSS_CONFIG.leaderboard)
+      ? window.BOSS_CONFIG.leaderboard
+      : [];
+    if (list.length === 0 && window.BOSS_CONFIG && window.BOSS_CONFIG.participants && typeof window.BOSS_CONFIG.participants === 'object') {
+      list = Object.values(window.BOSS_CONFIG.participants)
+        .filter(p => p && (Number(p.damage) || 0) > 0)
+        .sort((a, b) => (b.damage || 0) - (a.damage || 0));
+    }
+
+    strip.classList.remove('hidden');
+    if (list.length === 0) {
+      ranksEl.innerHTML = '<span style="color:#94a3b8;">🏆 실시간 기여도 TOP 3 · 첫 공격을 성공시켜 1위에 올라보세요!</span>';
+      meEl.textContent = '';
+      return;
+    }
+
+    const mySid = this.playerData && this.playerData.studentId;
+    const mySockId = this.networkManager && this.networkManager.socket && this.networkManager.socket.id;
+    const myName = this.playerData && this.playerData.name;
+    const isMeEntry = (entry) => {
+      if (!entry) return false;
+      if (mySid && mySid !== '교사' && entry.studentId && entry.studentId === mySid) return true;
+      if (mySockId && entry.socketId && entry.socketId === mySockId) return true;
+      return !!(myName && entry.name === myName);
+    };
+
+    const medals = ['🥇', '🥈', '🥉'];
+    const top3 = list.slice(0, 3);
+    ranksEl.innerHTML = top3.map((p, idx) => {
+      const cls = `raid-dps-chip${idx === 0 ? ' rank-1' : ''}${isMeEntry(p) ? ' is-me' : ''}`;
+      return `<span class="${cls}">${medals[idx]} ${this.escapeHtml(p.name || '학생')} ${(Number(p.damage) || 0).toLocaleString()}</span>`;
+    }).join('');
+
+    const myIdx = list.findIndex(isMeEntry);
+    if (myIdx >= 0) {
+      meEl.textContent = `내 딜량 ${(Number(list[myIdx].damage) || 0).toLocaleString()} (${myIdx + 1}위)`;
+    } else {
+      meEl.textContent = `내 딜량 ${(Number(this.bossState && this.bossState.damageDealt) || 0).toLocaleString()}`;
+    }
   }
 
   _applyBossAttackDamage(myDmg) {
@@ -9403,6 +9592,12 @@ class MainApp {
       this.updateBossRaidUI();
       this.saveProgress(true);
 
+      const isRaidCrit = !!(burstTag && burstTag.length > 0);
+      this.triggerBattleJuice('raid', 'enemy', isRaidCrit ? `⚡ 치명타 -${finalDmg}!` : `-${finalDmg}!`, { isCrit: isRaidCrit });
+      if (incomingDmg > 0) {
+        this.triggerBattleJuice('raid', 'player', `-${incomingDmg} HP`, { shake: false });
+      }
+
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
         const noteLine = extraNotes.length > 0 ? `<br><span style="color:#fde047; font-size:12px;">${extraNotes.join(' · ')}</span>` : '';
@@ -9436,6 +9631,9 @@ class MainApp {
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
       this.saveProgress(true);
+      if (incomingDmg > 0) {
+        this.triggerBattleJuice('raid', 'player', `-${incomingDmg} HP`);
+      }
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
@@ -9465,6 +9663,8 @@ class MainApp {
 
         this.updateBossRaidUI();
         this.saveProgress(true);
+        const isParryCrit = !!(bmRes && bmRes.burstUsed);
+        this.triggerBattleJuice('raid', 'enemy', isParryCrit ? `⚡ 치명타 -${myDmg}!` : `🛡️ 패링 -${myDmg}!`, { isCrit: isParryCrit });
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
           const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
@@ -9477,6 +9677,9 @@ class MainApp {
           window.BattleMechanics.onWrong('raid');
         }
         const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
+        if (incomingDmg > 0) {
+          this.triggerBattleJuice('raid', 'player', `-${incomingDmg} HP`);
+        }
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
           const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
@@ -9656,6 +9859,8 @@ class MainApp {
 
     const mobHpFill = document.getElementById('battle-mob-hp-fill');
     if (mobHpFill) mobHpFill.style.width = `${mobPct}%`;
+    const mobHpTrail = document.getElementById('battle-mob-hp-trail');
+    if (mobHpTrail) mobHpTrail.style.width = `${mobPct}%`;
 
     const pName = document.getElementById('battle-player-name-label');
     if (pName) pName.innerText = this.playerData.name ? `${this.playerData.name} (내 체력)` : '내 체력';
@@ -9680,6 +9885,8 @@ class MainApp {
       else if (pPct > 20) pHpFill.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
       else pHpFill.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
     }
+    const pHpTrail = document.getElementById('battle-player-hp-trail');
+    if (pHpTrail) pHpTrail.style.width = `${pPct}%`;
 
     this.updateCombatPotionButtons('battle');
 
@@ -9859,10 +10066,11 @@ class MainApp {
     if (qEl) qEl.innerText = q.question;
     if (!optEl) return;
 
-    q.options.forEach(opt => {
+    q.options.forEach((opt, idx) => {
       const btn = document.createElement('button');
-      btn.className = 'quiz-opt-btn';
-      btn.innerText = opt;
+      btn.className = 'quiz-opt-btn has-choice-num';
+      btn.dataset.optionValue = opt;
+      btn.innerHTML = `<span class="quiz-choice-num">${idx + 1}</span><span class="quiz-choice-text">${this.escapeHtml(opt)}</span>`;
       btn.addEventListener('click', () => this.handleFieldBattleAnswer(opt, btn));
       optEl.appendChild(btn);
     });
@@ -9985,6 +10193,8 @@ class MainApp {
       const { myDmg, weatherAtkTag } = this._computeFieldAttackDamage(mob, patternMult * bmMult);
       mob.hp = Math.max(0, mob.hp - myDmg);
       this.updateFieldBattleUI();
+      const isMiniCrit = !!(bmRes && bmRes.burstUsed);
+      this.triggerBattleJuice('field', 'enemy', isMiniCrit ? `⚡ 치명타 -${myDmg}!` : `-${myDmg}!`, { isCrit: isMiniCrit });
 
       const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
       const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
@@ -10031,6 +10241,9 @@ class MainApp {
         window.BattleMechanics.onWrong('field');
       }
       const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+      if (counterDmg > 0) {
+        this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+      }
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
         if (pattern === 'ox_parry') {
@@ -10075,6 +10288,8 @@ class MainApp {
       const { myDmg, weatherAtkTag } = this._computeFieldAttackDamage(mob, bmRes ? bmRes.totalMult : 1);
       mob.hp = Math.max(0, mob.hp - myDmg);
       this.updateFieldBattleUI();
+      const isFieldCrit = !!(bmRes && bmRes.burstUsed);
+      this.triggerBattleJuice('field', 'enemy', isFieldCrit ? `⚡ 치명타 -${myDmg}!` : `-${myDmg}!`, { isCrit: isFieldCrit });
 
       const listenLogTag = q.isListening
         ? '<br><span style="color:#38bdf8; font-weight:800;">🎧 리스닝 정답! 승리 시 EXP·골드 1.2배 적용!</span>'
@@ -10115,7 +10330,7 @@ class MainApp {
     } else {
       btnEl.classList.add('wrong');
       allBtns.forEach(b => {
-        if (b.innerText === q.answer) b.classList.add('correct');
+        if ((b.dataset.optionValue || b.innerText) === q.answer) b.classList.add('correct');
       });
       if (window.AudioManager) window.AudioManager.playWrong();
       if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
@@ -10123,6 +10338,9 @@ class MainApp {
       }
 
       const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+      if (counterDmg > 0) {
+        this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+      }
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
@@ -12823,6 +13041,7 @@ class MainApp {
     if (sock && sock.connected && this.playerData) {
       sock.emit('player_costume_update', this.playerData.equippedCostume || { head: null, outfit: null });
     }
+    this.renderHudAvatarPortrait();
   }
 
   _startCostumePreviewLoop() {

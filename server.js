@@ -5707,11 +5707,22 @@ io.on('connection', (socket) => {
     bossRaidEvent.participants[partKey].socketId = socket.id;
     bossRaidEvent.participants[partKey].damage += dmg;
 
+    const raidLeaderboard = Object.values(bossRaidEvent.participants)
+      .filter(p => p && (Number(p.damage) || 0) > 0)
+      .sort((a, b) => (b.damage || 0) - (a.damage || 0))
+      .map(p => ({
+        name: p.name || '학생',
+        studentId: p.studentId || null,
+        socketId: p.socketId || null,
+        damage: Number(p.damage) || 0
+      }));
+
     io.emit('boss_raid_hp_sync', {
       currentHp: bossRaidEvent.currentHp,
       maxHp: bossRaidEvent.maxHp,
       attackerName: pName,
-      damage: dmg
+      damage: dmg,
+      leaderboard: raidLeaderboard
     });
 
     if (bossRaidEvent.currentHp <= 0) {
@@ -6224,7 +6235,8 @@ const bossRaidMonitorTimer = setInterval(() => {
         currentHp: bossRaidEvent.maxHp,
         maxHp: bossRaidEvent.maxHp,
         totalHealed: 0,
-        maxHealCap: bossRaidEvent.maxHealCap || Math.round((bossRaidEvent.maxHp || 2000) * 0.50)
+        maxHealCap: bossRaidEvent.maxHealCap || Math.round((bossRaidEvent.maxHp || 2000) * 0.50),
+        leaderboard: []
       });
       io.emit('boss_raid_state', bossRaidEvent);
     }
