@@ -15735,16 +15735,21 @@ class MainApp {
 
       const priceEl = document.getElementById(`alchemy-price-${d.short}`);
       if (priceEl) {
-        if (soldOut) {
-          priceEl.textContent = '🔒 오늘 구매 완료 · 내일 오전 8시 초기화';
-          priceEl.style.color = '#94a3b8';
-        } else if (bought === limit - 1) {
-          priceEl.textContent = `현재 ${curCost}G (오늘 마지막 구매!)`;
-          priceEl.style.color = '#fb923c';
-        } else {
-          priceEl.textContent = `현재 ${curCost}G · 다음 ${nextCost}G (매회 2배)`;
-          priceEl.style.color = '#fde047';
+        const ladderChips = [];
+        for (let stepIdx = 0; stepIdx < limit; stepIdx++) {
+          const stepCost = d.base * Math.pow(2, stepIdx);
+          const isDone = stepIdx < bought;
+          const isCur = !soldOut && stepIdx === bought;
+          const isHigh = stepIdx >= 3;
+          const cls = `alchemy-step-chip${isDone ? ' is-done' : ''}${isCur ? ' is-current' : ''}${!isDone && isHigh ? ' is-high' : ''}`;
+          const prefix = isDone ? '✓ ' : (isCur ? '🔥 ' : '');
+          ladderChips.push(`<span class="${cls}">${prefix}${stepCost}G</span>`);
+          if (stepIdx < limit - 1) {
+            const arrCls = `alchemy-step-arrow${isCur ? ' is-next' : ''}`;
+            ladderChips.push(`<span class="${arrCls}">➔</span>`);
+          }
         }
+        priceEl.innerHTML = `<div class="alchemy-price-ladder">${ladderChips.join('')}</div>`;
       }
 
       const btn = document.getElementById(`btn-alchemy-buy-${d.short}`);

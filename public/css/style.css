@@ -6173,6 +6173,74 @@ button.modal-seg-tab:hover {
   }
 }
 
+/* Class 1-5 Alchemy 5-Step Escalating Price Ladder */
+.alchemy-price-ladder {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.alchemy-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #3f3f46;
+  background: #18181b;
+  color: #a1a1aa;
+  line-height: 1.25;
+  transition: all 0.18s ease;
+}
+
+.alchemy-step-chip.is-done {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.alchemy-step-chip.is-current {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.34), rgba(180, 83, 9, 0.42));
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 3px 9px;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+  transform: scale(1.04);
+}
+
+.alchemy-step-chip.is-high {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.25);
+}
+
+.alchemy-step-chip.is-current.is-high {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.42), rgba(153, 27, 27, 0.55));
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+}
+
+.alchemy-step-arrow {
+  font-size: 10px;
+  color: #71717a;
+  font-weight: 900;
+  user-select: none;
+}
+
+.alchemy-step-arrow.is-next {
+  color: #fbbf24;
+}
+
 
 
 
