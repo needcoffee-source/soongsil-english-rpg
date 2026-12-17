@@ -369,21 +369,30 @@ class GameEngine {
       return;
     }
     this.player.isDashing = isDashing;
-    // 신발 티어별 Shift 질주 배율: 1티어 +5%, 2티어 +7%, 3티어 +10%, 4티어 +12%, 5티어 +15%
+    // 신발 티어별 Shift 질주 배율: 1티어 +10%, 2티어 +14%, 3티어 +18%, 4티어 +22%, 5티어 +26%
     const equippedShoes = window.MainApp && window.MainApp.playerData && window.MainApp.playerData.equipment && window.MainApp.playerData.equipment.shoes;
-    let dashMult = 1.05;
+    let dashMult = 1.10;
     if (equippedShoes) {
       if (equippedShoes.item === 'equip_immortal_shoes') {
-        dashMult = 1.15;
+        dashMult = 1.26;
       } else if (equippedShoes.item === 'equip_heritage_boots') {
-        dashMult = 1.12;
+        dashMult = 1.22;
       } else if (equippedShoes.item === 'equip_bronze_shoes') {
-        dashMult = 1.10;
+        dashMult = 1.18;
       } else if (equippedShoes.item === 'equip_leather_shoes') {
-        dashMult = 1.07;
+        dashMult = 1.14;
       }
     }
     this.player.speed = isDashing ? +(baseWalkSpeed * dashMult).toFixed(3) : baseWalkSpeed;
+    if (this.onMoveCallback && this._lastSentDashState !== !!this.player.isDashing) {
+      this._lastSentDashState = !!this.player.isDashing;
+      this.onMoveCallback({
+        x: Math.round(this.player.x),
+        y: Math.round(this.player.y),
+        direction: this.player.direction,
+        isDashing: !!this.player.isDashing
+      });
+    }
   }
 
   // ========================================================
@@ -617,6 +626,9 @@ class GameEngine {
     }
 
     if (this.player.isDashing && this.player.room === 'hallway' && this.player.floor === 2) {
+      if (window.MainApp && typeof window.MainApp.stopDash === 'function') {
+        window.MainApp.stopDash(false, { skipCooldown: true });
+      }
       this.player.isDashing = false;
       this.player.speed = this.player.isTeacher ? 4.0 : 3.2;
       this.triggerLibraryShh();
@@ -624,6 +636,9 @@ class GameEngine {
 
     const hasAftereffect = !this.player.isTeacher && !!(this.player.aftereffectUntil && Date.now() < this.player.aftereffectUntil);
     if (hasAftereffect && this.player.isDashing) {
+      if (window.MainApp && typeof window.MainApp.stopDash === 'function') {
+        window.MainApp.stopDash(false, { skipCooldown: true });
+      }
       this.player.isDashing = false;
       this.player.speed = 3.2;
     }
@@ -675,25 +690,29 @@ class GameEngine {
       const now = performance.now();
       const inBrawlCourt = (this.player.room === 'playground' && window.BrawlBall && window.BrawlBall.isInsideCourtBox(this.player.x, this.player.y));
       const emitInterval = inBrawlCourt ? 33 : 66;
-      if (!this.lastMoveEmitTime || now - this.lastMoveEmitTime >= emitInterval || this.lastMoveDir !== this.player.direction) {
+      if (!this.lastMoveEmitTime || now - this.lastMoveEmitTime >= emitInterval || this.lastMoveDir !== this.player.direction || this._lastSentDashState !== !!this.player.isDashing) {
         this.lastMoveEmitTime = now;
         this.lastMoveDir = this.player.direction;
+        this._lastSentDashState = !!this.player.isDashing;
         if (this.onMoveCallback) {
           this.onMoveCallback({
             x: Math.round(this.player.x),
             y: Math.round(this.player.y),
-            direction: this.player.direction
+            direction: this.player.direction,
+            isDashing: !!this.player.isDashing
           });
         }
       }
     } else {
       if (this.isMovingPrev) {
         // Send exact stop position once when stopping
+        this._lastSentDashState = !!this.player.isDashing;
         if (this.onMoveCallback) {
           this.onMoveCallback({
             x: Math.round(this.player.x),
             y: Math.round(this.player.y),
-            direction: this.player.direction
+            direction: this.player.direction,
+            isDashing: !!this.player.isDashing
           });
         }
       }

@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=367">
+  <link rel="manifest" href="/manifest.json?v=368">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=367">
+  <link rel="stylesheet" href="css/style.css?v=368">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -169,6 +169,9 @@
             <span class="mobile-btn-label">슈퍼</span>
           </button>
           <button id="btn-mobile-b" class="mobile-action-btn mobile-btn-b btn-b-locked" title="질주 (SHIFT)" type="button">
+            <div id="btn-mobile-b-cooldown-overlay" class="mobile-b-cooldown-overlay hidden">
+              <span id="btn-mobile-b-cooldown-sec" class="mobile-b-cooldown-sec">4.0s</span>
+            </div>
             <span class="mobile-btn-key">B</span>
             <span class="mobile-btn-label">질주</span>
           </button>
@@ -270,7 +273,7 @@
                   <div class="clock-hand" id="btn-b-clock-hand"></div>
                 </div>
               </div>
-              <span id="btn-b-cooldown-sec" class="btn-cooldown-sec">5.0s</span>
+              <span id="btn-b-cooldown-sec" class="btn-cooldown-sec">4.0s</span>
             </div>
             <span class="btn-letter">SHIFT</span>
             <span class="btn-sub">🔒 달리기</span>
@@ -2630,9 +2633,9 @@
               <span class="roadmap-arrow-click" data-target="2" style="color: #38bdf8; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="2단계로 이동">➔</span>
               <button class="roadmap-step-pill" data-step="2" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">2. 1학년 2반</button>
               <span class="roadmap-arrow-click" data-target="3" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="3단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="3" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">3. 학교 탐험</button>
+              <button class="roadmap-step-pill" data-step="3" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">3. 농구장&amp;풋살장</button>
               <span class="roadmap-arrow-click" data-target="4" style="color: #475569; cursor: pointer; padding: 0 1px; font-size: 12px; user-select: none;" title="4단계로 이동">➔</span>
-              <button class="roadmap-step-pill" data-step="4" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">4. 농구장&amp;풋살장</button>
+              <button class="roadmap-step-pill" data-step="4" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">4. 학교 탐험</button>
             </div>
             <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 5px;">
               <button class="roadmap-step-pill" data-step="5" style="padding: 5px 9px; border-radius: 6px; border: 1.5px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s;">5. 숭실역사관</button>
@@ -2675,27 +2678,30 @@
           </div>
 
           <!-- Stage 3 -->
-          <div id="roadmap-card-3" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #4338ca; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(67, 56, 202, 0.1);">
+          <div id="roadmap-card-3" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #15803d; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(21, 128, 61, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #3730a3;">🚩 STEP 3. 학교 탐험</span>
-              <span style="font-size: 11px; font-weight: 800; background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 6px;">권장: Lv.4~6</span>
+              <span style="font-size: 14px; font-weight: 900; color: #166534;">🚩 STEP 3. 농구장 &amp; 풋살장</span>
+              <span style="font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 6px;">권장: Lv.3~6</span>
             </div>
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>이동</b>: 2층 도서관, 5층 진로실, 6층 교무실</li>
-              <li><b>교내 특별 활동</b>: 특별 퀘스트를 클리어해보세요!</li>
+              <li><b>위치</b>: 엘리베이터로 지상 운동장 이동 ➔ <code>농구장</code> &amp; <code>풋살장</code> 진입</li>
+              <li><b>목표</b>: 체육 몬스터 1:1 사냥으로 <code>농구공 가죽</code> · <code>풋살공 가죽</code> 수집</li>
+              <li><b>제작</b>: 7층 복도 제작대에서 2티어 <b>[가죽손잡이 세이버 · 가죽투구 · 가죽갑옷]</b> 세트 제작</li>
+              <li><b>핵심 팁</b>: 사냥 중 확률적으로 신발과 물약도 획득할 수 있습니다!</li>
             </ul>
           </div>
 
           <!-- Stage 4 -->
-          <div id="roadmap-card-4" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #15803d; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(21, 128, 61, 0.1);">
+          <div id="roadmap-card-4" class="roadmap-card" style="display: none; background: #ffffff; border: 2.5px solid #4338ca; border-radius: 12px; padding: 14px; box-shadow: 0 4px 8px rgba(67, 56, 202, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 14px; font-weight: 900; color: #166534;">🚩 STEP 4. 농구장 &amp; 풋살장</span>
-              <span style="font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 6px;">권장: Lv.3~7</span>
+              <span style="font-size: 14px; font-weight: 900; color: #3730a3;">🚩 STEP 4. 학교 탐험 &amp; 직업 전직</span>
+              <span style="font-size: 11px; font-weight: 800; background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 6px;">권장: Lv.5~8</span>
             </div>
             <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.7;">
-              <li><b>위치</b>: 지상 운동장 이동 후 <code>농구장</code> &amp; <code>풋살장</code> 진입</li>
-              <li><b>목표</b>: 체육 몬스터 1:1 사냥</li>
-              <li><b>제작</b>: 2티어 <b>[가죽손잡이 세이버 · 가죽투구 · 가죽갑옷]</b> 세트 제작</li>
+              <li><b>2층 도서관</b>: 서가 탐험 퀴즈 및 숨겨진 단서 탐색 (정숙 구역!)</li>
+              <li><b>5층 진로상담실</b>: 방탈출 미션 통과 후 <b>직업 전직</b> (나이트 · 러너 · 스칼라 · 메딕)</li>
+              <li><b>6층 교무실</b>: 선생님이 주시는 퀘스트 수행</li>
+              <li><b>핵심 팁</b>: 청동 드래곤 레이드에 참여해 3티어 <b>청동 장비</b>를 맞추면 숭실역사관 공략이 수월해집니다!</li>
             </ul>
           </div>
 
@@ -3329,28 +3335,28 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=367"></script>
-  <script src="js/dialog.js?v=367"></script>
+  <script src="js/audio.js?v=368"></script>
+  <script src="js/dialog.js?v=368"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=367"></script>
-  <script src="js/engine.js?v=367"></script>
-  <script src="js/hilltop_renderer.js?v=367"></script>
-  <script src="js/memorial_renderer.js?v=367"></script>
-  <script src="js/sky_panorama.js?v=367"></script>
-  <script src="js/treasure_wheel.js?v=367"></script>
-  <script src="js/quiz.js?v=367"></script>
-  <script src="js/crafting.js?v=367"></script>
-  <script src="js/network.js?v=367"></script>
-  <script src="js/acid_rain.js?v=367"></script>
-  <script src="js/brawl_ball.js?v=367"></script>
-  <script src="js/uphill_rush.js?v=367"></script>
-  <script src="js/codex_data.js?v=367"></script>
-  <script src="js/quests_data.js?v=367"></script>
-  <script src="js/campus_map.js?v=367"></script>
-  <script src="js/weather.js?v=367"></script>
-  <script src="js/battle_mechanics.js?v=367"></script>
-  <script src="js/main.js?v=367"></script>
+  <script src="js/world.js?v=368"></script>
+  <script src="js/engine.js?v=368"></script>
+  <script src="js/hilltop_renderer.js?v=368"></script>
+  <script src="js/memorial_renderer.js?v=368"></script>
+  <script src="js/sky_panorama.js?v=368"></script>
+  <script src="js/treasure_wheel.js?v=368"></script>
+  <script src="js/quiz.js?v=368"></script>
+  <script src="js/crafting.js?v=368"></script>
+  <script src="js/network.js?v=368"></script>
+  <script src="js/acid_rain.js?v=368"></script>
+  <script src="js/brawl_ball.js?v=368"></script>
+  <script src="js/uphill_rush.js?v=368"></script>
+  <script src="js/codex_data.js?v=368"></script>
+  <script src="js/quests_data.js?v=368"></script>
+  <script src="js/campus_map.js?v=368"></script>
+  <script src="js/weather.js?v=368"></script>
+  <script src="js/battle_mechanics.js?v=368"></script>
+  <script src="js/main.js?v=368"></script>
 
 </body>
 </html>

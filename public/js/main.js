@@ -310,9 +310,9 @@ const JOB_PASSIVE_DEFINITIONS = [
     title: '⚡ 질주의 러너',
     icon: '🏃‍♂️',
     skillName: '쾌속 질주 (Swift Sprint)',
-    effect: '기본 걷기 속도 +10% 상시 증가 & 질주(Shift) 대기 시간 단축 (5초 → 3.5초)',
+    effect: '기본 걷기 속도 +10% 상시 증가 & 질주(Shift) 대기 시간 단축 (4초 → 2.8초)',
     desc: '지치지 않는 체력과 빠른 스피드로 숭실을 누비는 육상 스타!',
-    stats: { speedBonus: 0.10, dashCooldownMs: 3500 }
+    stats: { speedBonus: 0.10, dashCooldownMs: 2800 }
   },
   {
     id: 'scholar',
@@ -1135,15 +1135,35 @@ class MainApp {
     const btnA = document.getElementById('btn-action-a');
     const btnB = document.getElementById('btn-action-b');
 
-    // Dashing state and cooldown management (3s sprint duration, 5s cooldown)
+    // Dashing state and cooldown management (학생: 3초 자동 질주 → 종료 후 4초 쿨타임 / 러너 2.8초)
     this.dashState = {
       isDashing: false,
       startTime: 0,
       durationMs: 3000,
-      cooldownMs: 5000,
+      cooldownMs: 4000,
       cooldownEndTime: 0,
       animInterval: null,
+      activeAnimInterval: null,
       durationTimeout: null
+    };
+
+    const setDashActiveVisual = (active, remainingMs = 0) => {
+      const btnBEl = document.getElementById('btn-action-b');
+      const mobileBtnBEl = document.getElementById('btn-mobile-b');
+      const remText = `${Math.max(0, remainingMs / 1000).toFixed(1)}s`;
+      if (btnBEl) {
+        btnBEl.classList.toggle('btn-b-dashing', !!active);
+        const sub = btnBEl.querySelector('.btn-sub');
+        if (sub && active) sub.textContent = `질주 ${remText}`;
+      }
+      if (mobileBtnBEl) {
+        mobileBtnBEl.classList.toggle('btn-b-dashing', !!active);
+        const label = mobileBtnBEl.querySelector('.mobile-btn-label');
+        if (label && active) label.textContent = remText;
+      }
+      if (!active && typeof this.updateDashButtonUI === 'function') {
+        this.updateDashButtonUI();
+      }
     };
 
     this.startDash = () => {
@@ -1159,6 +1179,12 @@ class MainApp {
 
       if (!hasShoes && !isTeacher) {
         // 신발 미착용 시 아무 알림 없이 조용히 무시 (사용자 요청)
+        return;
+      }
+
+      // 2층 도서관 정숙 구역: 대시 상태/쿨타임을 시작하지 않고 정숙 경고만 표시
+      if (this.engine.player.room === 'hallway' && this.engine.player.floor === 2) {
+        this.engine.setDashing(true);
         return;
       }
 
@@ -1183,6 +1209,17 @@ class MainApp {
 
       if (!isTeacher) {
         clearTimeout(this.dashState.durationTimeout);
+        clearInterval(this.dashState.activeAnimInterval);
+        const endAt = now + this.dashState.durationMs;
+        setDashActiveVisual(true, this.dashState.durationMs);
+        this.dashState.activeAnimInterval = setInterval(() => {
+          if (!this.dashState.isDashing) {
+            clearInterval(this.dashState.activeAnimInterval);
+            return;
+          }
+          const rem = Math.max(0, endAt - Date.now());
+          setDashActiveVisual(true, rem);
+        }, 100);
         this.dashState.durationTimeout = setTimeout(() => {
           if (this.dashState.isDashing) {
             this.stopDash(true);
@@ -1191,17 +1228,25 @@ class MainApp {
       }
     };
 
-    this.stopDash = (fromTimeout = false) => {
+    this.stopDash = (fromTimeout = false, opts = {}) => {
       if (!this.engine || !this.engine.player) return;
       if (!this.dashState.isDashing) return;
 
+      const isTeacher = !!this.engine.player.isTeacher;
+      // 학생은 3초 자동질주: 키/버튼을 떼도(fromRelease) 3초가 끝날 때까지 유지
+      if (!isTeacher && opts && opts.fromRelease) {
+        return;
+      }
+
       this.dashState.isDashing = false;
       clearTimeout(this.dashState.durationTimeout);
+      clearInterval(this.dashState.activeAnimInterval);
+      setDashActiveVisual(false, 0);
       this.engine.setDashing(false);
 
-      if (!this.engine.player.isTeacher) {
+      if (!isTeacher && !(opts && opts.skipCooldown)) {
         const isRunner = !!(this.playerData && (this.playerData.job === 'runner' || this.playerData.job === 'engineer'));
-        const cdMs = isRunner ? 3500 : this.dashState.cooldownMs;
+        const cdMs = isRunner ? 2800 : this.dashState.cooldownMs;
         this.triggerDashCooldown(cdMs);
       }
     };
@@ -1213,9 +1258,11 @@ class MainApp {
       const hand = document.getElementById('btn-b-clock-hand');
       const secText = document.getElementById('btn-b-cooldown-sec');
       const btnBEl = document.getElementById('btn-action-b');
+      const mobileOverlay = document.getElementById('btn-mobile-b-cooldown-overlay');
+      const mobileSecText = document.getElementById('btn-mobile-b-cooldown-sec');
 
-      if (!overlay || !secText) return;
-      overlay.classList.remove('hidden');
+      if (overlay) overlay.classList.remove('hidden');
+      if (mobileOverlay) mobileOverlay.classList.remove('hidden');
       if (btnBEl) btnBEl.style.cursor = 'not-allowed';
 
       clearInterval(this.dashState.animInterval);
@@ -1223,14 +1270,17 @@ class MainApp {
         const remaining = Math.max(0, this.dashState.cooldownEndTime - Date.now());
         const progress = 1 - (remaining / cooldownMs);
         const deg = Math.floor(progress * 360);
+        const secStr = `${(remaining / 1000).toFixed(1)}s`;
 
         if (dial) dial.style.setProperty('--cd-pct', `${deg}deg`);
         if (hand) hand.style.setProperty('--cd-deg', `${deg}deg`);
-        secText.innerText = `${(remaining / 1000).toFixed(1)}s`;
+        if (secText) secText.innerText = secStr;
+        if (mobileSecText) mobileSecText.innerText = secStr;
 
         if (remaining <= 0) {
           clearInterval(this.dashState.animInterval);
-          overlay.classList.add('hidden');
+          if (overlay) overlay.classList.add('hidden');
+          if (mobileOverlay) mobileOverlay.classList.add('hidden');
           if (btnBEl) btnBEl.style.cursor = 'pointer';
         }
       }, 40);
@@ -1259,11 +1309,11 @@ class MainApp {
     });
     btnB.addEventListener('pointerup', (e) => {
       e.preventDefault();
-      this.stopDash();
+      this.stopDash(false, { fromRelease: true });
     });
     btnB.addEventListener('pointercancel', (e) => {
       e.preventDefault();
-      this.stopDash();
+      this.stopDash(false, { fromRelease: true });
     });
 
     // Mobile On-Screen Floating A / B Buttons
@@ -1296,11 +1346,11 @@ class MainApp {
       });
       mobileBtnB.addEventListener('pointerup', (e) => {
         e.preventDefault();
-        this.stopDash();
+        this.stopDash(false, { fromRelease: true });
       });
       mobileBtnB.addEventListener('pointercancel', (e) => {
         e.preventDefault();
-        this.stopDash();
+        this.stopDash(false, { fromRelease: true });
       });
     }
 
@@ -1490,7 +1540,9 @@ class MainApp {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.engine.setDirectionInput('left', true);
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.engine.setDirectionInput('right', true);
       if (e.key === 'Shift' || e.key === 'b' || e.key === 'B') {
-        this.startDash();
+        if (!e.repeat) {
+          this.startDash();
+        }
       }
       if (e.key === 'q' || e.key === 'Q') {
         if (window.BrawlBall && this.engine && this.engine.player && this.engine.player.room === 'playground') {
@@ -1523,7 +1575,7 @@ class MainApp {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.engine.setDirectionInput('left', false);
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.engine.setDirectionInput('right', false);
       if (e.key === 'Shift' || e.key === 'b' || e.key === 'B') {
-        this.stopDash();
+        this.stopDash(false, { fromRelease: true });
       }
     });
 
@@ -5649,7 +5701,7 @@ class MainApp {
       `🌟 +500 EXP (경험치 획득)\n` +
       `👟 [3티어 신발] 🥉 청동 스파이크 획득!\n` +
       `   • 능력치: 공격력 +5, 방어력 +5, 체력 +10\n` +
-      `   • 특수 효과: 질주(+10%) 활성화!\n` +
+      `   • 특수 효과: 질주(+18%) 활성화!\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`
     );
     this.showToast('🎉 [보물함 개방!] 500 G, 500 EXP, 3티어 청동 스파이크를 획득했습니다!', 'success');
@@ -7487,6 +7539,9 @@ class MainApp {
     if (!this.playerData.equipment[slotKey]) return;
     this.playerData.equipment[slotKey] = null;
     if (slotKey === 'shoes') {
+      if (this.dashState && this.dashState.isDashing && typeof this.stopDash === 'function') {
+        this.stopDash(false, { skipCooldown: true });
+      }
       this.engine.player.hasRunningShoes = false;
       this.updateDashButtonUI();
     }
@@ -7824,11 +7879,11 @@ class MainApp {
         card.innerHTML = `
           <div class="inv-item-icon-box">
             ${iconHtml}
-            <span class="inv-item-count-badge">x${item.count}</span>
           </div>
           <div class="inv-item-details">
             <div class="inv-item-title-row">
               <span class="inv-item-name">${this.escapeHtml(this.getCleanItemDisplayName(item))}</span>
+              <span class="inv-item-qty-pill">${item.count}개</span>
               ${statusPillHtml}
             </div>
             ${statBadgeHtml}
@@ -7959,13 +8014,13 @@ class MainApp {
     if (id === 'equip_vintage_armband') parts.push('✨ EXP +10%');
     if (slot === 'shoes') {
       const dashPctMap = {
-        equip_shoes_samdidas: 5,
-        equip_leather_shoes: 7,
-        equip_bronze_shoes: 10,
-        equip_heritage_boots: 12,
-        equip_immortal_shoes: 15
+        equip_shoes_samdidas: 10,
+        equip_leather_shoes: 14,
+        equip_bronze_shoes: 18,
+        equip_heritage_boots: 22,
+        equip_immortal_shoes: 26
       };
-      const pct = dashPctMap[id] || 5;
+      const pct = dashPctMap[id] || 10;
       parts.push(`🏃 질주 +${pct}%`);
     }
     if (parts.length > 0) return parts.join(' · ');
@@ -10236,7 +10291,7 @@ class MainApp {
           slot: 'shoes',
           requiredLevel: 15,
           stats: { atk: 8, def: 6, hp: 15 },
-          effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +15%'
+          effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +26%'
         });
         dropsList.push('👟 불멸의 에어 농구화 (전설 신발 획득!)');
       }
@@ -15096,7 +15151,7 @@ class MainApp {
           ${hasShoes ? '<span style="font-size:11px; font-weight:800; background:#059669; color:#fff; padding:2px 8px; border-radius:12px;">보유/착용 중</span>' : '<span style="font-size:11px; font-weight:800; background:#0284c7; color:#fff; padding:2px 8px; border-radius:12px;">이벤트 장비</span>'}
         </div>
         <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">
-          누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화.<br>뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다.<br><span style="color:#67e8f9; font-weight:bold;">[특수 효과] Shift 키를 누르면 3초간 약한 질주(속도 15% 증가)가 가능합니다.</span>
+          누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화.<br>뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다.<br><span style="color:#67e8f9; font-weight:bold;">[특수 효과] Shift 키를 누르면 3초간 자동 질주(속도 10% 증가 · 쿨타임 4초)가 가능합니다.</span>
         </div>
         ${!hasShoes ? `
           <div style="font-size: 11.5px; margin-top: 6px; color: ${canAffordShoes ? '#4ade80' : '#f87171'}; font-weight: 700;">
@@ -15428,15 +15483,19 @@ class MainApp {
     if (canDash) {
       if (btnB) {
         btnB.classList.remove('btn-b-locked');
-        btnB.title = '달리기 (Shift를 누른 채 이동)';
+        btnB.title = (this.engine && this.engine.player && this.engine.player.isTeacher)
+          ? '달리기 (Shift를 누른 채 이동)'
+          : '질주 (Shift 또는 클릭으로 3초 자동 질주 · 쿨타임 4초)';
         const sub = btnB.querySelector('.btn-sub');
-        if (sub) sub.textContent = '달리기';
+        if (sub && !(this.dashState && this.dashState.isDashing)) sub.textContent = '달리기';
       }
       if (mobileBtnB) {
         mobileBtnB.classList.remove('btn-b-locked');
-        mobileBtnB.title = '질주 (SHIFT)';
+        mobileBtnB.title = (this.engine && this.engine.player && this.engine.player.isTeacher)
+          ? '질주 (SHIFT)'
+          : '질주 (터치로 3초 자동 질주 · 쿨타임 4초)';
         const label = mobileBtnB.querySelector('.mobile-btn-label');
-        if (label) label.textContent = '질주';
+        if (label && !(this.dashState && this.dashState.isDashing)) label.textContent = '질주';
       }
     } else {
       if (btnB) {

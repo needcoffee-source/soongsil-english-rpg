@@ -202,6 +202,7 @@ class NetworkManager {
         p.x = data.x;
         p.y = data.y;
         if (data.direction) p.direction = data.direction;
+        p.isDashing = !!data.isDashing;
       }
     });
 

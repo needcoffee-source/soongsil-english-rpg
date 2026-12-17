@@ -2697,13 +2697,32 @@ button.modal-seg-tab:hover {
   position: absolute;
   bottom: -4px;
   right: -4px;
-  background: #0f172a;
-  border: 1px solid #475569;
+  background: #1c1917;
+  border: 1.5px solid #f59e0b;
   border-radius: 9999px;
-  padding: 0 5px;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #93c5fd;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fef08a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.inv-item-qty-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.32) 100%);
+  border: 1.5px solid #f59e0b;
+  color: #fef08a;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.15;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  letter-spacing: -0.2px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
 }
 
 .inv-item-details {
@@ -3346,10 +3365,41 @@ button.modal-seg-tab:hover {
 }
 
 .mobile-btn-b {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, rgba(217, 119, 6, 0.85), rgba(180, 83, 9, 0.9));
   border-color: #fbbf24;
   color: #ffffff;
   margin-top: 18px; /* Classic Nintendo staggered B button */
+}
+
+.mobile-b-cooldown-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.mobile-b-cooldown-overlay.hidden {
+  display: none !important;
+}
+
+.mobile-b-cooldown-sec {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fef08a;
+  line-height: 1;
+}
+
+.btn-b-dashing {
+  border-color: #fef08a !important;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.85), inset 0 0 10px rgba(254, 240, 138, 0.35) !important;
+  filter: brightness(1.15);
 }
 
 .mobile-btn-key {
