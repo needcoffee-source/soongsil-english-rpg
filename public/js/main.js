@@ -19299,15 +19299,23 @@ class MainApp {
 
   onMemorialMidBossSpawned(state) {
     this.onMemorialMidBossSync(state);
-    this.showToast('⚡ [중간보스 출현] 100주년 기념관 평지 광장에 [🗿 백년의 대리석 수호거상]이 20분간 강림했습니다!', 'info');
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const pLv = (this.playerData && Number(this.playerData.level)) || 1;
+    if (isTeacher || pLv >= 20) {
+      this.showToast('⚡ [중간보스 출현] 100주년 기념관 평지 광장에 [🗿 백년의 대리석 수호거상]이 20분간 강림했습니다!', 'info');
+    }
   }
 
   onMemorialMidBossDefeated(data) {
     if (data && data.state) this.onMemorialMidBossSync(data.state);
     const winnerName = (data && data.winnerName) || '모험가';
     const isMe = !!(data && data.winnerStudentId && this.playerData && this.playerData.studentId === data.winnerStudentId);
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const pLv = (this.playerData && Number(this.playerData.level)) || 1;
     if (!isMe) {
-      this.showToast(`🏆 [선착순 토벌!] ${winnerName} 학생이 [🗿 백년의 대리석 수호거상]을 격파했습니다!`, 'success');
+      if (isTeacher || pLv >= 20) {
+        this.showToast(`🏆 [선착순 토벌!] ${winnerName} 학생이 [🗿 백년의 대리석 수호거상]을 격파했습니다!`, 'success');
+      }
       const isFightingColossus = !!(
         this.activeRaidConfig &&
         this.activeRaidConfig.isMemorialMidBoss &&
