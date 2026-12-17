@@ -1340,8 +1340,8 @@ const WORLD_DATA = {
     skyTelescope: {
       id: "memorial_sky_telescope",
       type: "memorial_sky_telescope",
-      x: 37.6,
-      y: 40.2,
+      x: 57.2,
+      y: 41.2,
       name: "🔭 하늘쉼터 전망 망원경",
       prompt: "동쪽 캠퍼스 전경 자동 감상하기"
     },

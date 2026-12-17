@@ -8375,8 +8375,10 @@ class MainApp {
         this.bossState.hasAttacked = false;
         this.bossState.damageDealt = 0;
 
+        const badgeEl = document.getElementById('boss-raid-badge');
+        if (badgeEl) badgeEl.innerText = '⚔️ 1학년 2반 보스 레이드';
         document.getElementById('boss-raid-title').innerText = '🪵 가죽 골렘 [1:1 솔로 상시 토벌]';
-        document.getElementById('boss-name-label').innerText = '🪵 가죽 골렘';
+        document.getElementById('boss-name-label').innerText = '❤️ 보스 체력';
 
         const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
         if (weaknessBanner) {
@@ -8512,9 +8514,11 @@ class MainApp {
     this.bossState.hasAttacked = false;
     this.bossState.damageDealt = 0;
 
+    const badgeEl = document.getElementById('boss-raid-badge');
+    if (badgeEl) badgeEl.innerText = '⚔️ 보스 레이드';
     const modeTag = raidCfg.mode === 'coop' ? '협동 레이드' : '1:1 솔로 레이드';
     document.getElementById('boss-raid-title').innerText = `${raidCfg.name} [${modeTag}]`;
-    document.getElementById('boss-name-label').innerText = raidCfg.name;
+    document.getElementById('boss-name-label').innerText = '❤️ 보스 체력';
 
     // 전투창 상단 비책 발동 점등 알림
     const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
@@ -9073,12 +9077,24 @@ class MainApp {
 
     const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
     const raidCfg = this.getActiveRaidConfig();
+    const isEnragedColossus = !!(
+      raidCfg &&
+      raidCfg.isMemorialMidBoss &&
+      this.bossState &&
+      this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1500) * 0.5)
+    );
+    if (raidCfg && raidCfg.isMemorialMidBoss) {
+      const nameLabelEl = document.getElementById('boss-name-label');
+      if (nameLabelEl) {
+        nameLabelEl.innerText = isEnragedColossus ? '🔥 2페이즈 광폭화 · 보스 체력' : '❤️ 보스 체력';
+      }
+    }
     if (weaknessBanner) {
       if (raidCfg && raidCfg.isWeakened) {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
         weaknessBanner.innerText = '✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!';
-      } else if (raidCfg && raidCfg.isMemorialMidBoss && this.bossState && this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1500) * 0.5)) {
+      } else if (isEnragedColossus) {
         weaknessBanner.style.display = 'block';
         weaknessBanner.classList.remove('hidden');
         weaknessBanner.innerText = '🔥 [2페이즈 광폭화] 백년의 대리석 수호거상이 격노합니다! 반격 피해 +25% 상승!';
@@ -19504,10 +19520,12 @@ class MainApp {
     this.bossState.hasAttacked = false;
     this.bossState.damageDealt = 0;
 
+    const badgeEl = document.getElementById('boss-raid-badge');
+    if (badgeEl) badgeEl.innerText = '🏛️ 100주년 기념관 평지 광장';
     const titleEl = document.getElementById('boss-raid-title');
     if (titleEl) titleEl.innerText = '🗿 백년의 대리석 수호거상';
     const nameEl = document.getElementById('boss-name-label');
-    if (nameEl) nameEl.innerText = '🗿 백년의 대리석 수호거상';
+    if (nameEl) nameEl.innerText = '❤️ 보스 체력';
 
     const logEl = document.getElementById('raid-battle-log');
     if (logEl) {

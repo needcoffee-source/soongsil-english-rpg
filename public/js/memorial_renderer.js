@@ -566,39 +566,186 @@
     ctx.stroke();
     ctx.restore();
 
-    // Left-Aligned 🏯 하늘쉼터 (Safe Zone Rest Pavilion!)
+    // Left-Aligned 🏯 하늘쉼터 (Option A: 2.5D Front-Angled Traditional Korean Hanok Pavilion!)
     const gcx = 446 * S, gcy = 490 * S;
-    const gw = 84 * S, gh = 58 * S;
-    const gx = gcx - gw / 2, gy = gcy - gh / 2;
-    ctx.fillStyle = '#334155';
-    ctx.beginPath(); ctx.roundRect(gx - 10 * S, gy - 10 * S, gw + 20 * S, gh + 20 * S, 16); ctx.fill();
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.6; ctx.stroke();
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(gcx - 20 * S, gy - 12 * S, 40 * S, 6 * S);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(gcx - 16 * S, gy - 10 * S, 32 * S, 2 * S);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(gx - 3 * S, gy - 3 * S, gw + 6 * S, gh + 6 * S);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.fillRect(gx + 3 * S, gy + 4 * S, gw, gh);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(gx, gy, gw, gh);
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.strokeRect(gx, gy, gw, gh);
-    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
-    [[gx, gy], [gx + gw, gy], [gx, gy + gh], [gx + gw, gy + gh]].forEach(([cx0, cy0]) => {
-      ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(gcx, gcy); ctx.stroke();
-    });
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(gcx - 12 * S, gcy - 3 * S, 24 * S, 6 * S);
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath(); ctx.arc(gcx, gcy, 3.6 * S, 0, Math.PI * 2); ctx.fill();
+    const gw = 84 * S;
+    const gx = gcx - gw / 2;
+    const pavW = 224, deckH = 74;
+    const baseY = gcy + 58;
+    const px0 = gcx - pavW / 2, py0 = baseY - deckH;
+    const lanternPulse = 0.65 + 0.35 * Math.sin(now * 0.003);
+
+    ctx.save();
+    // 1. 좌측 화단 관목 & 개나리 꽃송이 장식
     [[gx - 18 * S, gcy - 16 * S], [gx - 18 * S, gcy + 16 * S]].forEach(([sx, sy]) => {
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath(); ctx.arc(sx, sy, 6 * S, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#22c55e';
-      ctx.beginPath(); ctx.arc(sx - 3, sy - 3, 3 * S, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+      ctx.beginPath(); ctx.ellipse(sx + 2, sy + 4, 7.2 * S, 5.5 * S, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath(); ctx.arc(sx, sy, 6.8 * S, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath(); ctx.arc(sx - 2, sy - 2, 4.6 * S, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.arc(sx - 4, sy - 4, 2.4 * S, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(sx + 5, sy - 4, 2.2, 0, Math.PI * 2);
+      ctx.arc(sx - 5, sy + 4, 2.0, 0, Math.PI * 2);
+      ctx.arc(sx + 2, sy + 6, 1.9, 0, Math.PI * 2);
+      ctx.fill();
     });
-    engine.drawSharpLabel(gcx, gy + gh + 32, '🏯 하늘쉼터', {
+
+    // 2. 석조 기단 & 접지 그림자
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.48)';
+    ctx.beginPath(); ctx.roundRect(px0 - 4, py0 + 8, pavW + 12, deckH + 14, 12); ctx.fill();
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.roundRect(px0 - 4, py0 + deckH - 8, pavW + 8, 20, 6); ctx.fill();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // 3. 따뜻한 시더 원목 마루 (데크)
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.roundRect(px0, py0, pavW, deckH, 10); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(px0 + 3, py0 + 3, pavW - 6, deckH - 6, 8); ctx.clip();
+    ctx.fillStyle = '#9a4a16';
+    ctx.fillRect(px0, py0, pavW, deckH);
+    for (let ly = py0 + 8; ly < py0 + deckH; ly += 9) {
+      ctx.fillStyle = 'rgba(69, 26, 3, 0.34)';
+      ctx.fillRect(px0, ly, pavW, 1.4);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.09)';
+      ctx.fillRect(px0, ly + 1.4, pavW, 1);
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(px0, py0, pavW, deckH, 10); ctx.stroke();
+
+    // 지붕 아래 은은한 음영
+    const shadeGrad = ctx.createLinearGradient(0, py0, 0, py0 + deckH);
+    shadeGrad.addColorStop(0, 'rgba(15, 23, 42, 0.42)');
+    shadeGrad.addColorStop(0.55, 'rgba(15, 23, 42, 0.14)');
+    shadeGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = shadeGrad;
+    ctx.beginPath(); ctx.roundRect(px0 + 3, py0 + 3, pavW - 6, deckH - 6, 8); ctx.fill();
+
+    // 4. 탁 트인 정자 내부: 뒤쪽 난간 + 양옆 원목 벤치 + 중앙 찻상 & 방석 & 찻잔
+    ctx.fillStyle = '#5c260a';
+    ctx.fillRect(px0 + 12, py0 + 4, pavW - 24, 5);
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.roundRect(px0 + 16, py0 + 20, 32, 36, 4);
+    ctx.roundRect(px0 + pavW - 48, py0 + 20, 32, 36, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    ctx.fillStyle = '#065f46';
+    ctx.beginPath();
+    ctx.roundRect(gcx - 42, py0 + 28, 16, 18, 4);
+    ctx.roundRect(gcx + 26, py0 + 28, 16, 18, 4);
+    ctx.fill();
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath(); ctx.roundRect(gcx - 22, py0 + 24, 44, 28, 6); ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.roundRect(gcx - 19, py0 + 26, 38, 22, 4); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(gcx - 7, py0 + 36, 3.2, 0, Math.PI * 2); ctx.arc(gcx + 8, py0 + 38, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.arc(gcx - 7, py0 + 36, 1.8, 0, Math.PI * 2); ctx.arc(gcx + 8, py0 + 38, 1.8, 0, Math.PI * 2); ctx.fill();
+
+    // 정면 3단 화강암 계단
+    for (let st = 0; st < 3; st++) {
+      const sw = 64 - st * 6;
+      ctx.fillStyle = st === 0 ? '#e2e8f0' : (st === 1 ? '#cbd5e1' : '#94a3b8');
+      ctx.fillRect(gcx - sw / 2, baseY + 6 + st * 5, sw, 5);
+    }
+
+    // 5. 4개 붉은빛 전통 원목 기둥 & 주춧돌
+    const roofBottomY = py0 - 16;
+    const pillars = [
+      [px0 + 14, py0 + 8], [px0 + pavW - 22, py0 + 8],
+      [px0 + 12, baseY - 12], [px0 + pavW - 20, baseY - 12]
+    ];
+    pillars.forEach(([colX, colY], idx) => {
+      const pTop = idx < 2 ? roofBottomY - 6 : roofBottomY + 2;
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(colX - 1, pTop, 10, colY - pTop + 4);
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(colX, pTop, 8, colY - pTop + 2);
+      ctx.fillStyle = '#c2410c';
+      ctx.fillRect(colX + 1, pTop, 2.5, colY - pTop + 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(colX - 2, colY, 12, 4);
+    });
+
+    // 6. 앞처마 양옆 따뜻한 호박색 매달린 등불 2개
+    [px0 + 36, px0 + pavW - 36].forEach(lx => {
+      const ly = roofBottomY + 11;
+      const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 24);
+      g.addColorStop(0, `rgba(254, 240, 138, ${(0.52 * lanternPulse).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#78350f'; ctx.fillRect(lx - 4, ly - 6, 8, 2);
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.roundRect(lx - 4, ly - 4, 8, 9, 3); ctx.fill();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1; ctx.stroke();
+    });
+
+    // 7. 2.5D 정면 경사 한옥 팔작 기와지붕 (단청 처마 + 기와골 + 수막새 + 용마루 + 황금 보주)
+    const rTopY = roofBottomY - 64;
+    const rBotY = roofBottomY + 4;
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(px0 - 10, rBotY - 5, pavW + 20, 7);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(px0 - 6, rBotY - 3, pavW + 12, 3);
+
+    const roofGrad = ctx.createLinearGradient(0, rTopY, 0, rBotY);
+    roofGrad.addColorStop(0, '#475569');
+    roofGrad.addColorStop(0.5, '#334155');
+    roofGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = roofGrad;
+    ctx.beginPath();
+    ctx.moveTo(gcx - 56, rTopY);
+    ctx.lineTo(gcx + 56, rTopY);
+    ctx.quadraticCurveTo(gcx + 92, rTopY + 38, px0 + pavW + 22, rBotY - 4);
+    ctx.lineTo(px0 + pavW + 16, rBotY + 3);
+    ctx.lineTo(px0 - 16, rBotY + 3);
+    ctx.lineTo(px0 - 22, rBotY - 4);
+    ctx.quadraticCurveTo(gcx - 92, rTopY + 38, gcx - 56, rTopY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.2; ctx.stroke();
+
+    // 기와골 세로 리브 15줄
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)'; ctx.lineWidth = 1.6;
+    for (let i = -7; i <= 7; i++) {
+      const topX = gcx + i * 7.5;
+      const botX = gcx + i * 16.2;
+      ctx.beginPath(); ctx.moveTo(topX, rTopY + 3); ctx.lineTo(botX, rBotY); ctx.stroke();
+    }
+    // 처마 끝 흰 수막새
+    ctx.fillStyle = '#e2e8f0';
+    for (let i = -7; i <= 7; i++) {
+      ctx.beginPath(); ctx.arc(gcx + i * 16.2, rBotY + 2, 2.3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 상단 용마루 & 황금 연꽃 보주
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.roundRect(gcx - 60, rTopY - 5, 120, 8, 4); ctx.fill();
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(gcx, rTopY - 6, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(gcx - 1.5, rTopY - 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
+
+    // 처마 중앙 전통 현판 ('하 늘 쉼 터')
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath(); ctx.roundRect(gcx - 32, rBotY + 4, 64, 16, 4); ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 9.5px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('하 늘 쉼 터', gcx, rBotY + 12.5);
+    ctx.restore();
+
+    engine.drawSharpLabel(gcx, baseY + 36, '🏯 하늘쉼터', {
       bgColor: 'rgba(15, 23, 42, 0.94)',
       borderColor: '#4ade80',
       textColor: '#bbf7d0',
@@ -1083,8 +1230,8 @@
       ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(bx, by + 16, 42, 17, 0, 0, Math.PI * 2); ctx.stroke();
-      const nextStr = state.nextSpawnAt ? formatKstHhMm(state.nextSpawnAt) : '';
-      engine.drawSharpLabel(bx, by + 38, `✅ 토벌 완료 · 다음 출현 ${nextStr}`, {
+      const waitDefMs = Math.max(0, (state.nextSpawnAt || now) - now);
+      engine.drawSharpLabel(bx, by + 38, `✅ 토벌 완료 · 출현까지 ${formatMmSs(waitDefMs)}`, {
         bgColor: 'rgba(6, 78, 59, 0.94)',
         borderColor: '#34d399',
         textColor: '#d1fae5',
@@ -1104,8 +1251,7 @@
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
 
       const waitMs = Math.max(0, (state.nextSpawnAt || now) - now);
-      const nextStr = state.nextSpawnAt ? formatKstHhMm(state.nextSpawnAt) : '';
-      engine.drawSharpLabel(bx, by + 38, `⏳ 수호거상 출현까지 ${formatMmSs(waitMs)} (${nextStr})`, {
+      engine.drawSharpLabel(bx, by + 38, `⏳ 수호거상 출현까지 ${formatMmSs(waitMs)}`, {
         bgColor: 'rgba(15, 23, 42, 0.92)',
         borderColor: '#38bdf8',
         textColor: '#bae6fd',
