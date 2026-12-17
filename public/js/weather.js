@@ -270,7 +270,7 @@
     const btn = document.getElementById('btn-campus-weather');
     if (btn) {
       const lockPrefix = state.locked ? '🔒 ' : '';
-      btn.innerText = `${lockPrefix}${meta.icon} ${meta.shortName} ${formatRemaining()}`;
+      btn.innerHTML = `<span class="wx-icon">${lockPrefix}${meta.icon}</span><span class="wx-lbl">${meta.shortName}</span><span class="wx-time">${formatRemaining()}</span>`;
       btn.style.background = meta.badgeBg;
       btn.style.borderColor = meta.badgeBorder;
       btn.style.color = meta.badgeColor;

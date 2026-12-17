@@ -1584,10 +1584,24 @@ class MainApp {
     };
 
     this.engine.onLocationChangeCallback = (loc) => {
-      this.hudLocation.innerText = loc.roomName;
-      this.floorTag.innerText = (loc.room === 'playground' || loc.room === 'playground_gym' || loc.room === 'playground_memorial')
-        ? '야외 캠퍼스'
-        : (loc.floor ? `${loc.floor}층` : '숭실 캠퍼스');
+      const cleanLocName = String(loc.roomName || '')
+        .replace(/숭실\s+(?=운동장|체육관|급식실|비밀의|캠퍼스)/g, '')
+        .replace(/숭실역사관/g, '역사관')
+        .trim();
+      this.hudLocation.innerText = cleanLocName;
+
+      const locPill = this.hudLocation ? this.hudLocation.closest('.header-location-unified') : null;
+      const floorChip = this.floorTag ? this.floorTag.closest('.loc-floor-chip') : null;
+      const hideFloorChip = (loc.room === 'room_gym');
+      if (floorChip) floorChip.style.display = hideFloorChip ? 'none' : '';
+      if (locPill) locPill.classList.toggle('no-floor-chip', hideFloorChip);
+
+      if (!hideFloorChip && this.floorTag) {
+        const isOutdoor = (loc.room === 'playground' || loc.room === 'playground_gym' || loc.room === 'playground_memorial' || loc.room === 'playground_hilltop');
+        this.floorTag.innerText = isOutdoor
+          ? '야외 캠퍼스'
+          : (loc.floor ? `${loc.floor}층` : '캠퍼스');
+      }
       this.networkManager.changeLocation(loc);
     };
 
@@ -6648,6 +6662,7 @@ class MainApp {
         }
       }
       if (btnToggleGamepad) {
+        const gpSw = document.getElementById('header-gamepad-switch');
         if (enabled) {
           btnToggleGamepad.classList.add('gamepad-active');
           btnToggleGamepad.title = '가상 게임패드 끄기 (D-패드 & A/B 버튼 숨김)';
@@ -6655,8 +6670,41 @@ class MainApp {
           btnToggleGamepad.classList.remove('gamepad-active');
           btnToggleGamepad.title = '가상 게임패드 켜기 (D-패드 & A/B 버튼 표시)';
         }
+        if (gpSw) {
+          gpSw.textContent = enabled ? 'ON' : 'OFF';
+          gpSw.classList.toggle('is-off', !enabled);
+        }
       }
     };
+
+    // Header More (⋯) Popover Menu
+    const btnHeaderMore = document.getElementById('btn-header-more');
+    const headerMorePopover = document.getElementById('header-more-popover');
+    const closeHeaderMorePopover = () => {
+      if (headerMorePopover) headerMorePopover.classList.add('hidden');
+      if (btnHeaderMore) {
+        btnHeaderMore.classList.remove('open');
+        btnHeaderMore.setAttribute('aria-expanded', 'false');
+      }
+    };
+    if (btnHeaderMore && headerMorePopover) {
+      btnHeaderMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.AudioManager) window.AudioManager.playSelect();
+        const willOpen = headerMorePopover.classList.contains('hidden');
+        headerMorePopover.classList.toggle('hidden', !willOpen);
+        btnHeaderMore.classList.toggle('open', willOpen);
+        btnHeaderMore.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest || !e.target.closest('#header-more-wrap')) {
+          closeHeaderMorePopover();
+        }
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeHeaderMorePopover();
+      });
+    }
 
     const isTouchDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 768);
     const savedGamepad = localStorage.getItem('soongsil_virtual_gamepad');

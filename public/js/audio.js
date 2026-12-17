@@ -55,7 +55,14 @@ class AudioManager {
 
   updateMuteButtonUI() {
     const btn = document.getElementById('btn-toggle-sound');
-    if (btn) {
+    const lbl = document.getElementById('header-sound-label');
+    const sw = document.getElementById('header-sound-switch');
+    if (lbl && sw) {
+      lbl.textContent = this.muted ? '🔇 배경·효과음' : '🔊 배경·효과음';
+      sw.textContent = this.muted ? 'OFF' : 'ON';
+      sw.classList.toggle('is-off', !!this.muted);
+      if (btn) btn.title = this.muted ? '소리 켜기 (V)' : '소리 끄기 (V)';
+    } else if (btn) {
       btn.innerText = this.muted ? '🔇' : '🔊';
       btn.title = this.muted ? '소리 켜기 (V)' : '소리 끄기 (V)';
     }
