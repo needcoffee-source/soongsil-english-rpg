@@ -13,8 +13,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '1-1 교실 교탁과 6층 탕비실 안쪽을 조사하세요.',
     teacherAvatar: '👨‍🏫',
     category: '⭐ 입문 퀘스트',
-    title: '[3학년 영어] Joshua 선생님의 특별 지령: 흩어진 단어장',
-    story: `Hello, student! 나는 3학년 영어를 가르치고 있는 Joshua 선생님이란다. 👨‍🏫
+    title: '특별 지령: 흩어진 단어장',
+    story: `Hello, student! 마침 잘 왔구나. 👨‍🏫
 
 이번 3학년 단어 평가를 앞두고 핵심 영단어 메모를 검토하던 중, 그만 6층 탕비실에서 커피를 타다가 바닥 구석에 떨어뜨리고 말았지 뭐니!
 
@@ -65,9 +65,9 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '1-3 컴퓨터실 산성비 1,000점 & 교무실 인쇄실 교재를 찾으세요.',
     teacherAvatar: '👨‍🏫',
     category: '🏛️ 사회 탐구 퀘스트',
-    title: '[사회] 옥촣한 선생님의 특별 과제: 숭실 사회 탐구',
+    title: '특별 과제: 숭실 사회 탐구',
     cleanupItem: 'item_okchohan_textbook',
-    story: `반갑다! 숭실중학교에서 사회를 가르치는 옥촣한 선생님이란다. 👨‍🏫
+    story: `반갑다! 마침 도움이 필요한 참이었단다. 👨‍🏫
 
 사회를 배운다는 것은 빠른 정보 습득력과 민주시민의 순발력을 기르는 것이기도 하지!
 
@@ -119,9 +119,9 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '노란 개나리 꽃잎 3송이 & 운동장 스탠드 파란 벤치의 스케치북을 찾으세요.',
     teacherAvatar: '🎨',
     category: '🎨 숭실 예술 프로젝트',
-    title: '[미술] 김진믜 선생님의 예술 프로젝트: 숭실의 색채',
+    title: '예술 프로젝트: 숭실의 색채',
     cleanupItem: 'item_kimmijin_sketchbook',
-    story: `반갑다! 숭실중학교에서 미술을 가르치는 김진믜 선생님이란다. 🎨
+    story: `반갑다! 교내 미술전 준비로 도움이 필요한 참이었단다. 🎨
 
 미술은 우리 주변의 아름다운 색채를 관찰하고 표현하는 예술이란다!
 
@@ -177,9 +177,9 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '1-3 컴퓨터실 메인 서버 점검 & 1-2 교실 구석의 USB를 찾으세요.',
     teacherAvatar: '💻',
     category: '💻 숭실 정보·알고리즘 프로젝트',
-    title: '[정보] 요션유 선생님의 알고리즘 과제: 디지털 숭실',
+    title: '알고리즘 과제: 디지털 숭실',
     cleanupItem: 'item_yosunyu_usb',
-    story: `반갑다! 숭실중학교에서 정보를 가르치는 요션유 선생님이란다. 💻
+    story: `반갑다! 정보 실습 준비에 도움을 줄 학생을 찾고 있었단다. 💻
 
 정보 수업은 컴퓨터의 원리와 코딩, 논리적인 알고리즘적 사고력을 기르는 미래의 핵심 과목이란다!
 
@@ -232,7 +232,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '5층 진로상담실 안내서를 챙겨 6층 복도 동쪽 창가의 고민 학생에게 전달하세요.',
     teacherAvatar: '🌟',
     category: '🌟 숭실 진로·적성 멘토링 프로젝트',
-    title: '[진로] 귐즨숑 선생님의 진로 격려: 빛나는 재능의 씨앗',
+    title: '진로 격려: 빛나는 재능의 씨앗',
     cleanupItem: 'item_career_guidebook',
     story: `안녕! 숭실의 미래를 밝혀줄 친구구나. 여기까지 찾아와 주어 고맙단다.
 
@@ -280,8 +280,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '운동장 스탠드·6층 교무실·숭실역사관에서 분실도서 3권을 회수하세요.',
     teacherAvatar: '👩‍🏫',
     category: '📚 도서관 특별 의뢰',
-    title: '[도서관] 사서 선생님의 긴급 의뢰: 흩어진 3권의 도서 회수',
-    story: `안녕, 학생! 2층 도서관에 온 것을 환영한단다. 📚
+    title: '긴급 의뢰: 흩어진 3권의 도서 회수',
+    story: `안녕, 학생! 마침 급히 부탁할 일이 생겼단다. 📚
 
 하지만 지금 정말 큰일이란다... 며칠 전 대출되었던 소중한 학교 도서 3권이 제때 반납되지 않고 학교 곳곳에 흩어져 버렸어!
 
@@ -400,7 +400,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '배부대 앞 [반찬 더 달라는 학생]과 1:1 퀴즈 대결을 진행하세요.',
     teacherAvatar: '👨‍🏫',
     category: '🍱 급식실 질서 퀘스트 (1단계)',
-    title: '[급식실] 반찬 더 달라고 조르는 학생 진정시키기',
+    title: '반찬 더 달라고 조르는 학생 진정시키기',
     story: `반가워요, 학생! 마침 도움이 절실하던 참이었어요. 🍱
 
 배식대 쪽을 좀 보세요. 정량 배식이 급식실 규칙인데, 몇몇 학생들이 맛있는 소시지와 고기반찬만 잔뜩 더 달라고 떼를 쓰며 배식 줄을 멈춰 세우고 있어요!
@@ -436,7 +436,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '우측 식탁 좌석 [식탁에서 떠드는 학생]을 1:1 퀴즈로 진정시키세요.',
     teacherAvatar: '👨‍🏫',
     category: '🍽️ 급식실 예절 퀘스트 (2단계)',
-    title: '[급식실] 식탁에서 떠들며 먹는 학생들 진정시키기',
+    title: '식탁에서 떠들며 먹는 학생들 진정시키기',
     story: `배식대는 정돈되었는데 이번엔 학생 식당 좌석 쪽이 문제예요!
 
 밥을 입에 물고 큰 소리로 떠들며 장난치는 학생들이 있어요. 음식물이 튀거나 기도로 넘어가면 큰 사고로 이어질 수 있거든요.

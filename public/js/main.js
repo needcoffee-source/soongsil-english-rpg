@@ -5752,11 +5752,11 @@ class MainApp {
     if (!alreadyReceived && !this.playerData.isTeacher) {
       this.openSoongsilGiftModal();
     } else {
-      const page1 = `🐶 [마스코트 숭실이 - 기본 조작법 (1/2)]\n\n"멍멍! 안녕! 나는 숭실중 마스코트 숭실이야! 🐾\n기본 이동과 상호작용 방법을 알려줄게!\n\n🎮 [이동 & 달리기]\n• 키보드: WASD 키 또는 방향키 (Shift/B로 달리기)\n• 태블릿: 화면 왼쪽 아래 조이스틱 패드\n\n🟢 [상호작용 / 대화 / 입장]\n• 화면 우측 초록색 [SPACE] 버튼 터치 또는 Space 키\n• 문·책상·게시판·선생님·제단 앞에서 눌러봐!"`;
-      const page2 = `⌨️ [마스코트 숭실이 - 키보드 단축키 (2/2)]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 전환 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴\n\n💡 제작은 각 제작대와 역사관 제단에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
+      const page1 = `"멍멍! 안녕! 기본 이동과 상호작용 방법을 알려줄게! 🐾\n\n🎮 [이동 & 질주]\n• 키보드: WASD 또는 방향키 (Shift/B 1회 터치 시 3초 자동 질주)\n• 태블릿: 화면 왼쪽 아래 조이스틱 패드\n\n🟢 [상호작용 / 대화 / 입장]\n• 화면 우측 초록색 [SPACE] 버튼 터치 또는 Space 키\n• 문·책상·게시판·선생님·제단 앞에서 눌러봐!"`;
+      const page2 = `⌨️ [키보드 단축키 안내]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 전환 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴\n\n💡 제작은 각 제작대와 역사관 제단에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
       if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
-        window.RPGDialog.show('🐶 마스코트 숭실이', page1, '🐶');
-        window.RPGDialog.show('🐶 마스코트 숭실이', page2, '⌨️');
+        window.RPGDialog.show('🐶 마스코트 숭실이 (1/2)', page1, '🐶');
+        window.RPGDialog.show('🐶 마스코트 숭실이 (2/2)', page2, '⌨️');
       } else {
         alert(`${page1}\n\n${page2}`);
       }
