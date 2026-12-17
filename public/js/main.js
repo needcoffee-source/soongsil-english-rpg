@@ -9114,6 +9114,13 @@ class MainApp {
     const scrollCount = scroll ? (scroll.count || 0) : 0;
     const btnScroll = document.getElementById('btn-raid-use-revive-scroll');
     if (btnScroll) {
+      const isSoloMode = !!(raidCfg && raidCfg.mode === 'solo');
+      const potionGroup = btnScroll.closest('.raid-potion-group');
+      btnScroll.classList.toggle('hidden', isSoloMode);
+      if (potionGroup) {
+        potionGroup.classList.toggle('raid-potion-grid-4', isSoloMode);
+        potionGroup.classList.toggle('raid-potion-grid-5', !isSoloMode);
+      }
       const emptyCls = scrollCount <= 0 ? ' is-empty' : '';
       btnScroll.innerHTML =
         `<span class="potion-slot-top"><span class="potion-slot-icon">📜</span><span class="potion-slot-qty${emptyCls}">${scrollCount}개</span></span>` +
@@ -9372,7 +9379,7 @@ class MainApp {
     }
   }
 
-  _applyBossAttackDamage(myDmg) {
+  _applyBossAttackDamage(myDmg, opts = {}) {
     this.bossState.hasAttacked = true;
     this.bossState.damageDealt = (this.bossState.damageDealt || 0) + myDmg;
 
@@ -9384,15 +9391,22 @@ class MainApp {
     this.bossState.currentHp = Math.max(0, this.bossState.currentHp - myDmg);
     if (this.bossState.currentHp <= 0) {
       this.updateBossRaidUI();
-      this.bossState.currentHp = this.bossState.maxHp;
-      this.onBossRaidCleared({
+      const isCrit = !!opts.isCrit;
+      this.triggerBattleJuice('raid', 'enemy', isCrit ? `⚡ 치명타 -${myDmg}!` : `-${myDmg}!`, { isCrit });
+      const clearedSnapshot = {
         bossName: raidCfg.name,
         rewardGold: raidCfg.rewardGold,
         rewardExp: raidCfg.rewardExp,
         isSoloClear: true,
         participantIds: (this.networkManager && this.networkManager.socket) ? [this.networkManager.socket.id] : [],
         participantStudentIds: this.playerData.studentId ? [this.playerData.studentId] : []
-      });
+      };
+      if (this._soloBossClearTimer) clearTimeout(this._soloBossClearTimer);
+      this._soloBossClearTimer = setTimeout(() => {
+        this._soloBossClearTimer = null;
+        this.bossState.currentHp = this.bossState.maxHp;
+        this.onBossRaidCleared(clearedSnapshot);
+      }, 450);
       return true;
     }
     return false;
@@ -9634,13 +9648,13 @@ class MainApp {
         }
       }
 
-      if (this._applyBossAttackDamage(finalDmg)) return;
+      const isRaidCrit = !!(burstTag && burstTag.length > 0);
+      if (this._applyBossAttackDamage(finalDmg, { isCrit: isRaidCrit })) return;
 
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
       this.saveProgress(true);
 
-      const isRaidCrit = !!(burstTag && burstTag.length > 0);
       this.triggerBattleJuice('raid', 'enemy', isRaidCrit ? `⚡ 치명타 -${finalDmg}!` : `-${finalDmg}!`, { isCrit: isRaidCrit });
       if (incomingDmg > 0) {
         this.triggerBattleJuice('raid', 'player', `-${incomingDmg} HP`, { shake: false });
@@ -9707,11 +9721,11 @@ class MainApp {
           : null;
         const { baseDmg } = this._computeBossBaseDamage();
         const myDmg = Math.max(5, Math.round(baseDmg * 1.20 * (bmRes ? bmRes.totalMult : 1)));
-        if (this._applyBossAttackDamage(myDmg)) return;
+        const isParryCrit = !!(bmRes && bmRes.burstUsed);
+        if (this._applyBossAttackDamage(myDmg, { isCrit: isParryCrit })) return;
 
         this.updateBossRaidUI();
         this.saveProgress(true);
-        const isParryCrit = !!(bmRes && bmRes.burstUsed);
         this.triggerBattleJuice('raid', 'enemy', isParryCrit ? `⚡ 치명타 -${myDmg}!` : `🛡️ 패링 -${myDmg}!`, { isCrit: isParryCrit });
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
@@ -9821,6 +9835,9 @@ class MainApp {
       });
     } else {
       btnEl.classList.add('wrong');
+      allBtns.forEach(b => {
+        if ((b.dataset.optionValue || b.innerText) === q.answer) b.classList.add('correct');
+      });
       if (window.AudioManager) window.AudioManager.playWrong();
       if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
         window.BattleMechanics.onWrong('raid');
@@ -17038,7 +17055,7 @@ class MainApp {
       }
       if (btnNext) {
         btnNext.addEventListener('click', () => {
-          if (this.currentRoadmapStep < 7) {
+          if (this.currentRoadmapStep < 8) {
             this.showRoadmapStep(this.currentRoadmapStep + 1);
           } else {
             modal.classList.add('hidden');
@@ -17078,10 +17095,10 @@ class MainApp {
   }
 
   showRoadmapStep(step) {
-    this.currentRoadmapStep = Math.max(1, Math.min(7, step));
+    this.currentRoadmapStep = Math.max(1, Math.min(8, step));
 
     // Toggle card visibility
-    for (let i = 1; i <= 7; i++) {
+    for (let i = 1; i <= 8; i++) {
       const card = document.getElementById('roadmap-card-' + i);
       if (card) {
         card.style.display = (i === this.currentRoadmapStep) ? 'block' : 'none';
@@ -17091,7 +17108,7 @@ class MainApp {
     // Update step indicator
     const indicator = document.getElementById('roadmap-step-indicator');
     if (indicator) {
-      indicator.innerText = `STEP ${this.currentRoadmapStep} / 7`;
+      indicator.innerText = `STEP ${this.currentRoadmapStep} / 8`;
     }
 
     // Update Prev / Next buttons
@@ -17101,20 +17118,21 @@ class MainApp {
       btnPrev.style.visibility = (this.currentRoadmapStep === 1) ? 'hidden' : 'visible';
     }
     if (btnNext) {
-      btnNext.innerHTML = (this.currentRoadmapStep === 7) ? '확인 완료 ➔' : '다음 단계 ▶';
-      btnNext.style.background = (this.currentRoadmapStep === 7) ? '#15803d' : '#0284c7';
-      btnNext.style.borderColor = (this.currentRoadmapStep === 7) ? '#166534' : '#0369a1';
+      btnNext.innerHTML = (this.currentRoadmapStep === 8) ? '확인 완료 ➔' : '다음 단계 ▶';
+      btnNext.style.background = (this.currentRoadmapStep === 8) ? '#15803d' : '#0284c7';
+      btnNext.style.borderColor = (this.currentRoadmapStep === 8) ? '#166534' : '#0369a1';
     }
 
     // Update top flow pills & arrows styling
     const pillColors = {
       1: '#0284c7',
       2: '#be185d',
-      3: '#4338ca',
-      4: '#15803d',
+      3: '#15803d',
+      4: '#4338ca',
       5: '#6366f1',
       6: '#dc2626',
-      7: '#0284c7'
+      7: '#0284c7',
+      8: '#b45309'
     };
 
     document.querySelectorAll('.roadmap-step-pill').forEach(pill => {

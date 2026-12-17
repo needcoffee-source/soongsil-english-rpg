@@ -386,7 +386,13 @@ app.use((req, res, next) => {
       res.setHeader('Content-Type', mime);
       res.setHeader('Content-Encoding', 'gzip');
       res.setHeader('Vary', 'Accept-Encoding');
-      res.setHeader('Cache-Control', req.query && req.query.v ? 'public, max-age=3600' : 'no-cache');
+      if (ext === '.html') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      } else {
+        res.setHeader('Cache-Control', req.query && req.query.v ? 'public, max-age=3600' : 'no-cache');
+      }
       res.setHeader('Content-Length', String(gzBuf.length));
       if (req.method === 'HEAD') return res.status(200).end();
       return res.status(200).end(gzBuf);
@@ -411,7 +417,15 @@ app.use((req, res, next) => {
   });
 });
 
-app.use(express.static(PUBLIC_DIR));
+app.use(express.static(PUBLIC_DIR, {
+  setHeaders: (res, filePath) => {
+    if (String(filePath || '').toLowerCase().endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+}));
 
 // 🔒 Local Teacher-Only Privacy Lockdown Middleware (completely inactive in production/cloud)
 const LOCAL_BLOCKED_STUDENT_OR_SHEETS_PATHS = new Set([
