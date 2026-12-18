@@ -119,22 +119,24 @@
     V(6, 'write', 'wrote', 'written', '쓰다', ['writed', 'writ', 'written'], ['writed', 'wrote', 'wroten'])
   ];
 
-  const MOB_TO_GROUP = {
+  const MOB_TO_STAGE = {
     mem_mob_hill_1: 1,
-    mem_mob_book_2: 2,
-    mem_mob_magpie_3: 3,
-    mem_mob_knight_4: 4,
-    mem_mob_clock_5: 5,
-    mem_mob_lion_elite: 6
+    mem_mob_hill_2: 1,
+    mem_mob_knight_1: 2,
+    mem_mob_knight_2: 2,
+    mem_mob_lion_elite: 3
+  };
+
+  const STAGE_GROUPS = {
+    1: [1, 2],
+    2: [3, 4],
+    3: [5, 6]
   };
 
   const STAGE_LABELS = {
-    1: '과제1 · A-A-A / A-B-A (14종)',
-    2: '과제1 · A-B-B ① (12종)',
-    3: '과제2 · A-B-B ② (12종)',
-    4: '과제2 · A-B-B ③ (12종)',
-    5: '과제3 · A-B-C ① (18종)',
-    6: '과제3 · A-B-C ② (18종)'
+    1: '과제1 · A-A-A / A-B-A / A-B-B① (26종)',
+    2: '과제2 · A-B-B②③ (24종)',
+    3: '과제3 · A-B-C (36종)'
   };
 
   const decks = {};
@@ -167,17 +169,23 @@
 
   function getGroupForMob(mob) {
     const id = typeof mob === 'string' ? mob : (mob && mob.id);
-    return MOB_TO_GROUP[id] || null;
+    return MOB_TO_STAGE[id] || null;
+  }
+
+  function getStageKey(mob) {
+    const stage = getGroupForMob(mob);
+    return stage ? `stage_${stage}` : 'all';
   }
 
   function getStageLabel(mob) {
-    const g = getGroupForMob(mob);
-    return g ? STAGE_LABELS[g] : '불규칙동사 86종 총복습 · 주관식';
+    const stage = getGroupForMob(mob);
+    return stage ? STAGE_LABELS[stage] : '불규칙동사 주관식';
   }
 
-  function drawVerb(key, groupNum) {
-    const pool = groupNum
-      ? IRREGULAR_VERBS_DB.filter(v => v.group === groupNum)
+  function drawVerb(key, stageNum) {
+    const allowedGroups = stageNum && STAGE_GROUPS[stageNum] ? STAGE_GROUPS[stageNum] : null;
+    const pool = allowedGroups
+      ? IRREGULAR_VERBS_DB.filter(v => allowedGroups.includes(v.group))
       : IRREGULAR_VERBS_DB;
     if (!decks[key] || decks[key].length === 0) {
       decks[key] = shuffle(pool);
@@ -371,34 +379,36 @@
   }
 
   function resetBattleFormat(mobId) {
-    const key = mobId || 'all';
+    const key = getStageKey(mobId);
     turnParity[key] = Math.random() < 0.5 ? 0 : 1;
   }
 
   function recordResult(mobId, q, isCorrect) {
-    if (!mobId || mobId === 'all' || !q || !q.verb) return;
-    if (!Array.isArray(revengeQueues[mobId])) {
-      revengeQueues[mobId] = [];
+    const key = getStageKey(mobId);
+    if (!key || key === 'all' || !q || !q.verb) return;
+    if (!Array.isArray(revengeQueues[key])) {
+      revengeQueues[key] = [];
     }
     const baseKey = q.verb.base;
-    revengeQueues[mobId] = revengeQueues[mobId].filter(entry => entry && entry.verb && entry.verb.base !== baseKey);
+    revengeQueues[key] = revengeQueues[key].filter(entry => entry && entry.verb && entry.verb.base !== baseKey);
     if (!isCorrect) {
-      revengeQueues[mobId].push({ verb: q.verb, dueIn: 2 });
+      revengeQueues[key].push({ verb: q.verb, dueIn: 2 });
     }
   }
 
   function pickQuestion({ mobId = 'all', mode = 'mixed' } = {}) {
-    const groupNum = getGroupForMob(mobId);
+    const stageNum = getGroupForMob(mobId);
+    const key = getStageKey(mobId);
     let verb = null;
     let isRevenge = false;
 
-    if (mode === 'mixed' && mobId && mobId !== 'all' && Array.isArray(revengeQueues[mobId]) && revengeQueues[mobId].length > 0) {
-      revengeQueues[mobId].forEach(entry => {
+    if (mode === 'mixed' && key !== 'all' && Array.isArray(revengeQueues[key]) && revengeQueues[key].length > 0) {
+      revengeQueues[key].forEach(entry => {
         if (entry) entry.dueIn -= 1;
       });
-      const dueIdx = revengeQueues[mobId].findIndex(entry => entry && entry.dueIn <= 0);
+      const dueIdx = revengeQueues[key].findIndex(entry => entry && entry.dueIn <= 0);
       if (dueIdx >= 0) {
-        const picked = revengeQueues[mobId].splice(dueIdx, 1)[0];
+        const picked = revengeQueues[key].splice(dueIdx, 1)[0];
         if (picked && picked.verb) {
           verb = picked.verb;
           isRevenge = true;
@@ -407,16 +417,15 @@
     }
 
     if (!verb) {
-      verb = drawVerb(mobId || 'all', groupNum);
+      verb = drawVerb(key, stageNum);
     }
 
     let qObj;
     if (mode === 'subjective') {
       qObj = buildSubjectiveQuestion(verb);
     } else {
-      const key = mobId || 'all';
       if (typeof turnParity[key] !== 'number') {
-        resetBattleFormat(key);
+        resetBattleFormat(mobId);
       }
       const useSubjective = (turnParity[key] % 2 === 1);
       turnParity[key] += 1;

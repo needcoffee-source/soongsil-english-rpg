@@ -3,7 +3,7 @@
 // =========================================================================
 (function () {
   const ZONES = {
-    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15~20 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 구름다리(9층) · 하늘쉼터', route: '언덕 위 서쪽 진입로 직진 (Lv.15 이상)' },
+    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 구름다리(9층) · 하늘쉼터', route: '언덕 위 서쪽 진입로 직진 (Lv.15 이상)' },
     hilltop:   { id: 'hilltop',   kind: 'hilltop',  minLv: 10, x: 170, y: 18,  w: 218, h: 48,  rx: 8,  label: '🏔️ 언덕 위 · 숭실고 · 전망대', shortName: '🏔️ 언덕 위', sub: 'Lv.10 🔭', accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.16)', info: '언덕 위 (숭실고 · 별관 · 전망대 망원경 · LED 안내판)', route: '체육관 광장 서쪽 언덕길 직진' },
     gym:       { id: 'gym',       kind: 'building', minLv: 12, x: 14,  y: 86,  w: 82,  h: 108, rx: 8,  label: '체육관 실내', shortName: '🏀 체육관 실내', icon: '🏀', sub: 'Lv.12 🔑', accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.18)', info: '숭실 체육관 실내 (농구장 · 강연 무대)', route: '체육관 광장 → 정문 (열쇠 필요)' },
     gym_plaza: { id: 'gym_plaza', kind: 'plaza',    minLv: 10, x: 14,  y: 202, w: 82,  h: 108, rx: 8,  label: '체육관 광장', shortName: '🚗 체육관 광장', icon: '🚗', sub: 'Lv.10 🏃', accent: '#0284c7', tint: 'rgba(2, 132, 199, 0.16)',  info: '체육관 광장 & 교직원 주차장',          route: '운동장 서남쪽 게이트' },
