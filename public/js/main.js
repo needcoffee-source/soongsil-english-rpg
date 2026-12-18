@@ -8476,6 +8476,7 @@ class MainApp {
           maxHp: finalHp,
           currentHp: finalHp,
           atk: 35,
+          hitPower: 12,
           def: finalDef,
           rewardGold: 100,
           rewardExp: 200,
@@ -9745,6 +9746,12 @@ class MainApp {
       this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1000) * 0.5)
     );
     const effBossAtk = isEnragedColossus ? Math.round((bossAtk || 75) * 1.25) : bossAtk;
+    // 정답 시 반격 세기(hitPower)는 오답 응징(ATK 고정)과 분리 · 방어력 비율 경감 적용
+    const baseHitPower = (activeCfgForEnrage && Number(activeCfgForEnrage.hitPower) > 0)
+      ? Number(activeCfgForEnrage.hitPower)
+      : Math.max(5, Math.round((bossAtk || 35) * 0.27));
+    const effHitPower = isEnragedColossus ? Math.round(baseHitPower * 1.25) : baseHitPower;
+    const hitDmg = (mult = 1) => Math.max(1, Math.round(effHitPower * mult * 100 / (100 + Math.max(0, effDef || 0))));
     const cw = window.CampusWeather;
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
     const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
@@ -9760,7 +9767,7 @@ class MainApp {
     const wWrongTag = (wCounterMult !== 1 && cw)
       ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 ${wCounterMult}배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
       : '';
-    const normalCorrectDmg = isTeacher ? 0 : Math.max(0, effBossAtk - effDef);
+    const normalCorrectDmg = isTeacher ? 0 : hitDmg(1);
 
     if (isCorrect) {
       let finalDmg = myBaseDmg;
@@ -9769,7 +9776,7 @@ class MainApp {
 
       if (tier >= 1) {
         if (intentId === 'heavy_strike') {
-          const rawHeavy = isTeacher ? 0 : Math.max(1, effBossAtk * 3 - effDef);
+          const rawHeavy = isTeacher ? 0 : hitDmg(3);
           if (stance === 'defend') {
             finalDmg = myBaseDmg;
             incomingDmg = isTeacher ? 0 : Math.round(rawHeavy * 0.20);
@@ -9784,7 +9791,7 @@ class MainApp {
             extraNotes.push('⚡ 가시 보호막 파괴!');
           } else if (stance === 'attack') {
             finalDmg = Math.max(5, Math.round(myBaseDmg * 0.5));
-            incomingDmg = isTeacher ? 0 : Math.max(Math.round(effBossAtk * 0.6), Math.round(effBossAtk * 2 - effDef));
+            incomingDmg = isTeacher ? 0 : Math.max(Math.round(hitDmg(1) * 0.6), hitDmg(2));
             extraNotes.push('🛡️ 가시 보호막에 딜 반감 & 2배 강한 반격!');
           } else {
             finalDmg = Math.max(3, Math.round(myBaseDmg * 0.25));
@@ -20104,6 +20111,7 @@ class MainApp {
       maxHp,
       currentHp: maxHp,
       atk: (serverState && serverState.atk) || 75,
+      hitPower: 35,
       def: (serverState && serverState.def) || 55,
       rewardGold: (serverState && serverState.rewardGold) || 200,
       rewardExp: (serverState && serverState.rewardExp) || 500,
