@@ -900,6 +900,9 @@ async function ensureStartupSheetHydrated() {
       try {
         await syncAllFromGoogleSheet({ quiet: false, timeoutMs: 25000 });
         startupSheetHydrated = true;
+        if (typeof refreshDailyChatChampions === 'function') {
+          refreshDailyChatChampions(false);
+        }
         return true;
       } catch (err) {
         console.warn(`[Google Sheets Startup Sync Attempt ${attempt}/${maxAttempts} Failed]`, err && err.message ? err.message : err);
@@ -3380,6 +3383,7 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
 }
 
 app.get('/api/leaderboard', (req, res) => {
+  refreshDailyChatChampions(false);
   const sid = (req.query.studentId || '').trim();
   res.json({ success: true, ...buildLeaderboardPayload(sid) });
 });
@@ -3572,8 +3576,12 @@ function refreshDailyChatChampions(force = false) {
     dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null };
     return { updated: false, snapshot: dailyChatChampions };
   }
+  if (!force && !startupSheetHydrated && isGoogleSheetsReady()) {
+    return { updated: false, snapshot: dailyChatChampions };
+  }
   const currentCycle = getKstDailyCycleKey();
-  if (!force && dailyChatChampions.cycleKey === currentCycle) {
+  const hasAnyChampion = !!(dailyChatChampions.serverRank1 || dailyChatChampions.acidRainRank1 || dailyChatChampions.uphillRank1);
+  if (!force && dailyChatChampions.cycleKey === currentCycle && hasAnyChampion) {
     return { updated: false, snapshot: dailyChatChampions };
   }
 
@@ -3583,6 +3591,10 @@ function refreshDailyChatChampions(force = false) {
   const topAr = (arLb && Array.isArray(arLb.list) && arLb.list[0]) ? arLb.list[0] : null;
   const upLb = buildUphillLeaderboardPayload('');
   const topUp = (upLb && Array.isArray(upLb.list) && upLb.list[0]) ? upLb.list[0] : null;
+
+  if (!force && !topSrv && !topAr && !topUp) {
+    return { updated: false, snapshot: dailyChatChampions };
+  }
 
   dailyChatChampions = {
     cycleKey: currentCycle,
@@ -6678,12 +6690,15 @@ const onListening = () => {
   }
   console.log(`===================================================`);
   loadDailyChatChampions();
-  refreshDailyChatChampions(false);
   checkTreasureChestSchedule();
   if (isGoogleSheetsReady()) {
-    ensureStartupSheetHydrated().catch((err) => {
+    ensureStartupSheetHydrated().then(() => {
+      refreshDailyChatChampions(false);
+    }).catch((err) => {
       console.warn('[Google Sheets Startup Sync Warning]', err && err.message ? err.message : err);
     });
+  } else {
+    refreshDailyChatChampions(false);
   }
 };
 if (listenHost) {
