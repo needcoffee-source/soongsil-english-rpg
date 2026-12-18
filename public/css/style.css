@@ -7092,6 +7092,36 @@ button.modal-seg-tab:hover {
   border-color: #f59e0b !important;
 }
 
+.iv-revenge-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  background: rgba(225, 29, 72, 0.24);
+  border: 1px solid #fb7185;
+  color: #fecdd3;
+  flex-shrink: 0;
+}
+
+.battle-cooldown-clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+@keyframes battleClockSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.battle-clock-hand {
+  transform-origin: 12px 12px;
+  animation: battleClockSpin 1.5s linear 1 forwards;
+}
+
 
 
 

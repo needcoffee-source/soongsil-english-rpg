@@ -139,6 +139,7 @@
 
   const decks = {};
   const turnParity = {};
+  const revengeQueues = {};
 
   function shuffle(arr) {
     const out = arr.slice();
@@ -374,21 +375,55 @@
     turnParity[key] = Math.random() < 0.5 ? 0 : 1;
   }
 
+  function recordResult(mobId, q, isCorrect) {
+    if (!mobId || mobId === 'all' || !q || !q.verb) return;
+    if (!Array.isArray(revengeQueues[mobId])) {
+      revengeQueues[mobId] = [];
+    }
+    const baseKey = q.verb.base;
+    revengeQueues[mobId] = revengeQueues[mobId].filter(entry => entry && entry.verb && entry.verb.base !== baseKey);
+    if (!isCorrect) {
+      revengeQueues[mobId].push({ verb: q.verb, dueIn: 2 });
+    }
+  }
+
   function pickQuestion({ mobId = 'all', mode = 'mixed' } = {}) {
     const groupNum = getGroupForMob(mobId);
-    const verb = drawVerb(mobId || 'all', groupNum);
+    let verb = null;
+    let isRevenge = false;
 
+    if (mode === 'mixed' && mobId && mobId !== 'all' && Array.isArray(revengeQueues[mobId]) && revengeQueues[mobId].length > 0) {
+      revengeQueues[mobId].forEach(entry => {
+        if (entry) entry.dueIn -= 1;
+      });
+      const dueIdx = revengeQueues[mobId].findIndex(entry => entry && entry.dueIn <= 0);
+      if (dueIdx >= 0) {
+        const picked = revengeQueues[mobId].splice(dueIdx, 1)[0];
+        if (picked && picked.verb) {
+          verb = picked.verb;
+          isRevenge = true;
+        }
+      }
+    }
+
+    if (!verb) {
+      verb = drawVerb(mobId || 'all', groupNum);
+    }
+
+    let qObj;
     if (mode === 'subjective') {
-      return buildSubjectiveQuestion(verb);
+      qObj = buildSubjectiveQuestion(verb);
+    } else {
+      const key = mobId || 'all';
+      if (typeof turnParity[key] !== 'number') {
+        resetBattleFormat(key);
+      }
+      const useSubjective = (turnParity[key] % 2 === 1);
+      turnParity[key] += 1;
+      qObj = useSubjective ? buildSubjectiveQuestion(verb) : buildMc4Question(verb);
     }
-
-    const key = mobId || 'all';
-    if (typeof turnParity[key] !== 'number') {
-      resetBattleFormat(key);
-    }
-    const useSubjective = (turnParity[key] % 2 === 1);
-    turnParity[key] += 1;
-    return useSubjective ? buildSubjectiveQuestion(verb) : buildMc4Question(verb);
+    qObj.isRevenge = isRevenge;
+    return qObj;
   }
 
   function renderQuestionCardHTML(q) {
@@ -397,6 +432,7 @@
     const blanks = new Set(q.blankCols || []);
     const modeLabel = q.isSubjective ? '✍️ 주관식' : '🔘 객관식';
     const modeCls = q.isSubjective ? 'is-sub' : 'is-mc';
+    const revengeBadge = q.isRevenge ? '<span class="iv-revenge-badge">🔁 오답 복수전</span>' : '';
 
     const cell = (colKey, label, val) => {
       const isBlank = blanks.has(colKey);
@@ -412,6 +448,7 @@
       <div class="iv-card">
         <div class="iv-header">
           <span class="iv-mode-badge ${modeCls}">${modeLabel}</span>
+          ${revengeBadge}
           <span class="iv-task-text">${esc(q.prompt)}</span>
         </div>
         <div class="iv-table-grid">
@@ -520,6 +557,7 @@
         const val = normalizeAns(inp.value);
         const ok = f.accepted.includes(val);
         inp.disabled = true;
+        inp.blur();
         inp.classList.add(ok ? 'is-correct' : 'is-wrong');
         if (!ok) allCorrect = false;
       });
@@ -561,6 +599,7 @@
     getGroupForMob,
     getStageLabel,
     resetBattleFormat,
+    recordResult,
     pickQuestion,
     renderQuestionCardHTML,
     renderSubjectiveUI

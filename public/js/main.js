@@ -9673,8 +9673,8 @@ class MainApp {
       nextBtn.classList.remove('hidden');
       if (!isCorrect) {
         nextBtn.disabled = true;
-        nextBtn.innerText = '⏳ 1초 대기 중...';
-        nextBtn.style.opacity = '0.5';
+        nextBtn.innerHTML = this._renderCooldownClockHTML();
+        nextBtn.style.opacity = '0.88';
         nextBtn.style.cursor = 'not-allowed';
         this._raidNextCooldownTimer = setTimeout(() => {
           this._raidNextCooldownTimer = null;
@@ -9684,7 +9684,7 @@ class MainApp {
             nextBtn.style.opacity = '1';
             nextBtn.style.cursor = 'pointer';
           }
-        }, 1000);
+        }, 1500);
       } else {
         nextBtn.disabled = false;
         nextBtn.innerText = '다음 턴 ➔';
@@ -9980,6 +9980,9 @@ class MainApp {
       }
     }
     const isCorrect = (selectedOpt === q.answer);
+    if (q.isIrregularVerb && mob && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
+      window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
+    }
     const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
 
@@ -10494,8 +10497,8 @@ class MainApp {
     if (btnNext) {
       btnNext.classList.remove('hidden');
       btnNext.disabled = true;
-      btnNext.innerText = '⏳ 1초 대기 중...';
-      btnNext.style.opacity = '0.5';
+      btnNext.innerHTML = this._renderCooldownClockHTML();
+      btnNext.style.opacity = '0.88';
       btnNext.style.cursor = 'not-allowed';
       this._fieldNextCooldownTimer = setTimeout(() => {
         this._fieldNextCooldownTimer = null;
@@ -10505,8 +10508,12 @@ class MainApp {
           btnNext.style.opacity = '1';
           btnNext.style.cursor = 'pointer';
         }
-      }, 1000);
+      }, 1500);
     }
+  }
+
+  _renderCooldownClockHTML() {
+    return '<span class="battle-cooldown-clock" aria-label="1.5초 대기"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fbbf24" stroke-width="2"></circle><line class="battle-clock-hand" x1="12" y1="12" x2="12" y2="5.2" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"></line><circle cx="12" cy="12" r="1.6" fill="#fde047"></circle></svg></span>';
   }
 
   resolveFieldMiniTurn(pattern, res) {
@@ -10601,6 +10608,9 @@ class MainApp {
     }
 
     const isCorrect = (selectedOpt === q.answer);
+    if (q.isIrregularVerb && mob && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
+      window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
+    }
     const allBtns = document.getElementById('battle-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
 
@@ -10689,6 +10699,9 @@ class MainApp {
   handleFieldSubjectiveResult(q, isCorrect) {
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
+    if (q.isIrregularVerb && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
+      window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
+    }
     const logEl = document.getElementById('battle-action-log');
     const verbNote = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
 
