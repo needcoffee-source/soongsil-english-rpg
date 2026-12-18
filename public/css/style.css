@@ -923,11 +923,13 @@ body, html {
 .side-chat-logs {
   flex: 1;
   min-height: 96px;
+  min-width: 0;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid #2d3036;
   border-radius: 8px;
   padding: 6px 8px;
   overflow-y: auto;
+  overflow-x: hidden;
   font-size: 12px;
   display: flex;
   flex-direction: column;
@@ -936,6 +938,12 @@ body, html {
 
 .chat-bubble-row {
   line-height: 1.35;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .chat-sender {
   color: #60a5fa;
@@ -943,6 +951,8 @@ body, html {
 }
 .chat-text {
   color: #f4f4f5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .side-quick-phrases {
