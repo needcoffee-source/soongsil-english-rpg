@@ -4360,13 +4360,14 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_health_emergency': {
     minLevel: 11,
-    isComplete: (q, inv) => (!!q.cabinetChecked && !!q.libRecipeFound && getServerInventoryCount(inv, 'item_herb') >= 5),
-    cleanupItems: [{ item: 'item_herb', count: 5 }],
+    isComplete: (q, inv) => (!!q.cabinetChecked && !!q.libRecipeFound && getServerInventoryCount(inv, 'item_herb') >= 10),
+    cleanupItems: [{ item: 'item_herb', count: 10 }],
     rewards: [
       { type: 'gold', amount: 120 },
       { type: 'exp', amount: 250 },
-      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 회복' } },
-      { type: 'item', itemKey: 'item_elixir', itemName: '엘릭서', count: 1, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '체력 +80 대량 회복' } }
+      { type: 'item', itemKey: 'item_red_potion', itemName: '빨간 물약', count: 10, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' } },
+      { type: 'item', itemKey: 'item_orange_potion', itemName: '주홍 물약', count: 5, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' } },
+      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 회복' } }
     ]
   },
   'quest_wee_heart_signal': {
@@ -6664,7 +6665,7 @@ const MEMORIAL_MIDBOSS_CFG = {
   maxHp: 1000,
   atk: 75,
   def: 55,
-  durationSec: 150,
+  durationSec: 180,
   rewardGold: 200,
   rewardExp: 500,
   coinCount: 2,

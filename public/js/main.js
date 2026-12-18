@@ -9758,7 +9758,7 @@ class MainApp {
       return d;
     };
     const wWrongTag = (wCounterMult !== 1 && cw)
-      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 ${wCounterMult}배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
       : '';
     const normalCorrectDmg = isTeacher ? 0 : Math.max(0, effBossAtk - effDef);
 
@@ -19102,7 +19102,7 @@ class MainApp {
       this.removeItem('item_lib_book_of', 1);
       this.removeItem('item_lib_book_hi', 1);
     } else if (questId === 'quest_health_emergency') {
-      this.removeItem('item_herb', 5);
+      this.removeItem('item_herb', 10);
     }
 
     if (qDef.unlockTitle) {
@@ -20091,7 +20091,7 @@ class MainApp {
   openMemorialMidBossRaid(serverState) {
     this.recalcCombatStats();
     const maxHp = (serverState && serverState.maxHp) || 1000;
-    const durationSec = (serverState && serverState.durationSec) || 150;
+    const durationSec = (serverState && serverState.durationSec) || 180;
     this.activeRaidConfig = {
       id: 'boss_centennial_colossus',
       name: '🗿 백년의 대리석 수호거상',

@@ -534,7 +534,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     teacherRole: '3층 보건실',
     teacherSeat: '보건실 진료석',
     returnLocation: '3층 보건실',
-    progressHint: '보건실 캐비닛·2층 도서관 자연과학 서가·향긋한 허브 5개를 모으세요.',
+    progressHint: '보건실 캐비닛·2층 도서관 자연과학 서가·향긋한 허브 10개를 모으세요.',
     teacherAvatar: '🩺',
     category: '🩺 3층 특별 모험',
     title: '보건실 긴급 처방: 사라진 활력의 비약',
@@ -545,14 +545,14 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
 
 1. 💊 보건실 [응급 구급약 & 약초 캐비닛]에서 오래된 약초 처방 암호 해독하기
 2. 🔬 2층 도서관 [자연과학·연금 서가]에서 '고대 활력 비약 조제법' 찾아내기
-3. 🌿 가방에 [향긋한 허브] 5개 모아오기 (1학년 1반 채집 가능)
+3. 🌿 가방에 [향긋한 허브] 10개 모아오기 (1학년 1반 채집 가능)
 
 준비되면 바로 수락하고 학교를 탐험해 다오! (이 모험은 맞은편 Wee클래스로 이어지는 대장정의 시작이란다!)`,
     inProgressStory: `아직 활력의 비약 재료와 단서가 다 모이지 않았구나!
 
 1. 💊 보건실 [응급 구급약 & 약초 캐비닛] 조사 & 처방전 해독
 2. 🔬 2층 도서관 [자연과학·연금 서가] 조사 & 조제법 해독
-3. 🌿 [향긋한 허브] 5개 이상 소지
+3. 🌿 [향긋한 허브] 10개 이상 소지
 
 모두 준비되면 나에게 다시 보고하렴! 🩺`,
     completeStory: `대단하구나! 오래된 처방전과 도서관의 비전 조제법, 신선한 허브까지 모두 완벽하게 모았어! 👏✨
@@ -578,22 +578,23 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       },
       {
         id: 'collect_herbs',
-        text: '가방에 [🌿 향긋한 허브] 5개 모으기 (1-1반 채집 · 완료 시 납품)',
-        targetCount: 5,
+        text: '가방에 [🌿 향긋한 허브] 10개 모으기 (1-1반 채집 · 완료 시 납품)',
+        targetCount: 10,
         unit: '개',
         getCount: () => {
           const invCount = (window.MainApp && typeof window.MainApp.getItemCount === 'function')
             ? window.MainApp.getItemCount('item_herb')
             : 0;
-          return Math.min(5, invCount);
+          return Math.min(10, invCount);
         }
       }
     ],
     rewards: [
       { type: 'gold', amount: 120, label: '🪙 120 G (골드)' },
       { type: 'exp', amount: 250, label: '🌟 250 EXP (경험치)' },
-      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 회복' }, label: '🧪 맑은 물약 x2개' },
-      { type: 'item', itemKey: 'item_elixir', itemName: '엘릭서', count: 1, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '체력 +80 대량 회복' }, label: '🧪 엘릭서 x1개' }
+      { type: 'item', itemKey: 'item_red_potion', itemName: '빨간 물약', count: 10, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' }, label: '🧪 빨간 물약 x10개' },
+      { type: 'item', itemKey: 'item_orange_potion', itemName: '주홍 물약', count: 5, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' }, label: '🧪 주홍 물약 x5개' },
+      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 회복' }, label: '🧪 맑은 물약 x3개' }
     ]
   },
   'quest_wee_heart_signal': {
