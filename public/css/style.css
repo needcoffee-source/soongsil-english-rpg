@@ -6740,16 +6740,16 @@ button.modal-seg-tab:hover {
 }
 
 .qq-prompt {
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
   color: #7dd3fc;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   line-height: 1.4;
 }
 
 .qq-passage,
 .qq-single {
-  font-size: 15.5px;
+  font-size: clamp(18px, 2.1vw, 21px);
   font-weight: 800;
   color: #f8fafc;
   line-height: 1.55;
@@ -6760,34 +6760,34 @@ button.modal-seg-tab:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 56px;
-  padding: 0 10px;
-  margin: 0 3px;
+  min-width: 72px;
+  padding: 1px 12px;
+  margin: 0 4px;
   border-radius: 6px;
   background: rgba(56, 189, 248, 0.18);
   border: 1.5px dashed #38bdf8;
   color: #fde047;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 17px;
   letter-spacing: 0.5px;
   vertical-align: baseline;
 }
 
 .qq-translation {
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed rgba(148, 163, 184, 0.22);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #94a3b8;
-  line-height: 1.4;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.24);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  line-height: 1.45;
 }
 
 .qq-dialogue-line {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .qq-dialogue-line:last-child {
@@ -6796,20 +6796,52 @@ button.modal-seg-tab:hover {
 
 .qq-speaker {
   display: inline-block;
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
   background: rgba(59, 130, 246, 0.24);
   border: 1px solid rgba(96, 165, 250, 0.45);
   color: #93c5fd;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   flex-shrink: 0;
 }
 
 .qq-dialogue-text {
-  font-size: 14.5px;
+  font-size: 17.5px;
   font-weight: 700;
   color: #f8fafc;
+}
+
+.boss-raid-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.boss-raid-title-group h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.player-hp-header {
+  align-items: center;
+  gap: 6px;
+}
+
+#raid-player-hp,
+#battle-player-hp,
+#boss-hp-text,
+#battle-mob-hp-text {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.battle-pane-right .quiz-opt-btn {
+  font-size: 15.5px;
+  padding: 11px 13px;
 }
 
 

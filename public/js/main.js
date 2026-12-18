@@ -8475,8 +8475,8 @@ class MainApp {
         this.bossState.damageDealt = 0;
 
         const badgeEl = document.getElementById('boss-raid-badge');
-        if (badgeEl) badgeEl.innerText = '⚔️ 1학년 2반 보스 레이드';
-        document.getElementById('boss-raid-title').innerText = '🪵 가죽 골렘 [1:1 솔로 상시 토벌]';
+        if (badgeEl) badgeEl.innerText = '⚔️ 1:1 토벌';
+        document.getElementById('boss-raid-title').innerText = '🪵 가죽 골렘';
         document.getElementById('boss-name-label').innerText = '❤️ 보스 체력';
 
         const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
@@ -8614,9 +8614,8 @@ class MainApp {
     this.bossState.damageDealt = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
-    if (badgeEl) badgeEl.innerText = '⚔️ 보스 레이드';
-    const modeTag = raidCfg.mode === 'coop' ? '협동 레이드' : '1:1 솔로 레이드';
-    document.getElementById('boss-raid-title').innerText = `${raidCfg.name} [${modeTag}]`;
+    if (badgeEl) badgeEl.innerText = raidCfg.mode === 'coop' ? '⚔️ 협동 레이드' : '⚔️ 1:1 토벌';
+    document.getElementById('boss-raid-title').innerText = raidCfg.name;
     document.getElementById('boss-name-label').innerText = '❤️ 보스 체력';
 
     // 전투창 상단 비책 발동 점등 알림
@@ -9210,7 +9209,7 @@ class MainApp {
 
     const playerNameLabel = document.getElementById('raid-player-name-label');
     if (playerNameLabel) {
-      playerNameLabel.innerText = this.playerData.name ? `${this.playerData.name} (내 체력)` : '내 체력';
+      playerNameLabel.innerText = this.playerData.name || '내 체력';
     }
 
     const playerHpText = document.getElementById('raid-player-hp');
@@ -10082,7 +10081,7 @@ class MainApp {
     if (mobHpTrail) mobHpTrail.style.width = `${mobPct}%`;
 
     const pName = document.getElementById('battle-player-name-label');
-    if (pName) pName.innerText = this.playerData.name ? `${this.playerData.name} (내 체력)` : '내 체력';
+    if (pName) pName.innerText = this.playerData.name || '내 체력';
 
     const cwField = window.CampusWeather;
     const effFieldAtk = Math.round(this.playerData.atk * ((cwField && typeof cwField.getAtkMult === 'function') ? cwField.getAtkMult() : 1));
@@ -17685,7 +17684,7 @@ class MainApp {
 
         ${item.recipe ? `
         <div style="font-size: 10.5px; color: #64748b; text-align: right; margin-top: 4px;">
-          제작: <span style="font-weight: 700; color: #0f172a;">${item.recipe}</span>
+          재료: <span style="font-weight: 700; color: #0f172a;">${item.recipe}</span>
         </div>` : ''}
       `;
 
@@ -19706,7 +19705,7 @@ class MainApp {
     this.bossState.damageDealt = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
-    if (badgeEl) badgeEl.innerText = '🏛️ 100주년 기념관 평지 광장';
+    if (badgeEl) badgeEl.innerText = '🏛️ 중간 보스';
     const titleEl = document.getElementById('boss-raid-title');
     if (titleEl) titleEl.innerText = '🗿 백년의 대리석 수호거상';
     const nameEl = document.getElementById('boss-name-label');
