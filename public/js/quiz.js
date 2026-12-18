@@ -1067,8 +1067,16 @@ class QuizManager {
           if (!app.playerData.solvedMoralQuestionIds.includes(this.currentQuestion.id)) {
             app.playerData.solvedMoralQuestionIds.push(this.currentQuestion.id);
           }
-          app.addGold(50);
-          app.addExp(30);
+          let moralGold = 50;
+          let moralExp = 30;
+          if (app.playerData.job === 'researcher' || app.playerData.job === 'scholar') {
+            moralExp += Math.round(moralExp * 0.15);
+          }
+          if (app.playerData.job === 'scientist' || app.playerData.job === 'banker') {
+            moralGold += Math.max(1, Math.round(moralGold * 0.10));
+          }
+          app.addGold(moralGold);
+          app.addExp(moralExp);
           app.saveProgress();
         }
 
@@ -1184,7 +1192,7 @@ class QuizManager {
           jobBonusNotice += ' (📚 스칼라: EXP +15% 적용!)';
         }
         if (window.MainApp.playerData.job === 'scientist' || window.MainApp.playerData.job === 'banker') {
-          const extraGold = Math.round(earnedGold * 0.10);
+          const extraGold = earnedGold > 0 ? Math.max(1, Math.round(earnedGold * 0.10)) : 0;
           earnedGold += extraGold;
           jobBonusNotice += ' (🪙 뱅커: 골드 +10% 적용!)';
         }

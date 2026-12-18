@@ -3358,8 +3358,8 @@ const ALL_GAME_ITEMS = {
   'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35 (Lv.10 이상)' } },
   'equip_heritage_helmet': { name: '1897 숭실 헤리티지 투구', icon: '👑', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35 (Lv.10 이상)' } },
   'equip_heritage_armor': { name: '1897 숭실 헤리티지 갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35 (Lv.10 이상)' } },
-  'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', meta: { type: 'equipment', slot: 'shoes', stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발' } },
-  'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', meta: { type: 'equipment', slot: 'shoes', stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물' } },
+  'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 10, stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발 (Lv.10 이상)' } },
+  'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 5, stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물 (Lv.5 이상)' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
   'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', meta: { type: 'quest', isQuestItem: true, effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘 1:1 레이드 시 골렘 약화 (HP 2,000 ➔ 200, DEF 14 ➔ 5)' } },
   'item_cafeteria_key': { name: '급식실 열쇠', icon: '🔑', meta: { type: 'quest', isQuestItem: true, effect: '급식실 정문 출입용 황금 열쇠' } },
@@ -3390,7 +3390,7 @@ const ALL_GAME_ITEMS = {
   'equip_leather_sword': { name: '가죽손잡이 세이버', icon: '🗡️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 3, stats: { atk: 22, def: 0, hp: 0 }, effect: '공격력 +22 (Lv.3 이상)' } },
   'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28 (Lv.3 이상)' } },
   'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20 (Lv.3 이상)' } },
-  'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발' } },
+  'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)' } },
   'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)' } },
   'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 10, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)' } },
   'equip_bronze_sword': { name: '청동검', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 5, stats: { atk: 30, def: 0, hp: 0 }, effect: '공격력 +30 (Lv.5 이상)' } },
@@ -3398,11 +3398,11 @@ const ALL_GAME_ITEMS = {
   'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25 (Lv.5 이상)' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
   'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 5, hp: 30 }, effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5 (Lv.10 이상)' } },
-  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 35 }, effect: '5티어 투구 · 방어력 +25, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 35 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +35 (Lv.12 이상)' } },
-  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +26% (Lv.15 이상)' } },
-  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 20, def: 5, hp: 30 }, effect: '공격력 +20, 방어력 +5, 체력 +30 (Lv.15 이상)' } },
+  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 45 }, effect: '5티어 무기 · 공격력 +60, 체력 +45 (Lv.12 이상)' } },
+  'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 45 }, effect: '5티어 투구 · 방어력 +25, 체력 +45 (Lv.12 이상)' } },
+  'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 45 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +45 (Lv.12 이상)' } },
+  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 8, hp: 20 }, effect: '5티어 신발 · 공격력 +8, 방어력 +8, 체력 +20, 질주 +26% (Lv.15 이상)' } },
+  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 22, def: 8, hp: 40 }, effect: '공격력 +22, 방어력 +8, 체력 +40 (Lv.15 이상)' } },
   'equip_elevator_pass': { name: '엘리베이터 작동권', icon: '🪪', meta: { type: 'quest', isQuestItem: true, effect: '🛗 중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
   'item_okchohan_textbook': { name: '옥촣한의 사회 탐구 교재', icon: '📘', meta: { type: 'quest', isQuestItem: true, effect: '사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재' } },
@@ -4227,12 +4227,12 @@ const SERVER_ITEM_SELL_PRICES = {
   'equip_leather_sword': 10, 'equip_leather_helmet': 10, 'equip_leather_armor': 10, 'equip_leather_shoes': 10, 'equip_forsythia_ring': 20,
   'equip_bronze_sword': 100, 'equip_bronze_helmet': 60, 'equip_bronze_armor': 60, 'equip_ginkgo_talisman': 100,
   'item_history_essence': 5, 'item_unyielding_stone': 10,
-  'equip_heritage_blade': 160, 'equip_heritage_helmet': 100, 'equip_heritage_armor': 100, 'equip_bronze_shoes': 16, 'equip_heritage_boots': 30,
+  'equip_heritage_blade': 160, 'equip_heritage_helmet': 100, 'equip_heritage_armor': 100, 'equip_bronze_shoes': 30, 'equip_heritage_boots': 60,
   'item_nutrition_essence': 5, 'item_stainless_shard': 10,
   'equip_immortal_blade': 300, 'equip_immortal_helmet': 200, 'equip_immortal_armor': 240,
-  'equip_immortal_shoes': 50, 'equip_victory_medal': 200, 'item_golden_laurel': 10,
+  'equip_immortal_shoes': 100, 'equip_victory_medal': 200, 'item_golden_laurel': 10,
   'item_centennial_marble': 15, 'item_centennial_coin': 150,
-  'equip_omr_wand': 100, 'equip_vintage_armband': 0, 'equip_elevator_pass': 0,
+  'equip_omr_wand': 180, 'equip_vintage_armband': 0, 'equip_elevator_pass': 0,
   'item_golem_weakness_scroll': 0, 'item_cafeteria_key': 0, 'item_joshua_memo': 0,
   'item_okchohan_textbook': 0, 'item_kimmijin_sketchbook': 0, 'item_yosunyu_usb': 0,
   'item_career_guidebook': 0, 'item_gym_key': 0, 'item_lost_pe_ball': 0, 'item_wet_team_vests': 0
@@ -4360,10 +4360,13 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_health_emergency': {
     minLevel: 11,
-    isComplete: (q, inv) => (!!q.cabinetChecked && !!q.libRecipeFound && Math.max(getServerInventoryCount(inv, 'item_herb'), Number(q.herbCount) || 0) >= 5),
-    cleanupItems: [],
+    isComplete: (q, inv) => (!!q.cabinetChecked && !!q.libRecipeFound && getServerInventoryCount(inv, 'item_herb') >= 5),
+    cleanupItems: [{ item: 'item_herb', count: 5 }],
     rewards: [
-      { type: 'item', itemKey: 'item_orange_potion', itemName: '주홍 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' } }
+      { type: 'gold', amount: 120 },
+      { type: 'exp', amount: 250 },
+      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 회복' } },
+      { type: 'item', itemKey: 'item_elixir', itemName: '엘릭서', count: 1, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '체력 +80 대량 회복' } }
     ]
   },
   'quest_wee_heart_signal': {
@@ -5009,8 +5012,12 @@ app.post('/api/quest/complete', (req, res) => {
       record.titles.push(qDef.unlockTitle);
     }
   }
-  for (const cleanupId of (qDef.cleanupItems || [])) {
-    record.inventory = removeServerInventoryItem(record.inventory, record.equipment, cleanupId, 1);
+  for (const cleanupEntry of (qDef.cleanupItems || [])) {
+    const cleanupId = typeof cleanupEntry === 'string' ? cleanupEntry : cleanupEntry.item;
+    const cleanupCount = typeof cleanupEntry === 'string' ? 1 : Math.max(1, Number(cleanupEntry.count) || 1);
+    if (cleanupId) {
+      record.inventory = removeServerInventoryItem(record.inventory, record.equipment, cleanupId, cleanupCount);
+    }
   }
 
   record.updatedAt = Date.now();
@@ -6798,6 +6805,17 @@ app.post('/api/memorial-midboss/enter', (req, res) => {
   }
 
   if (!isTeacherHttp) {
+    const all = loadStudentsProgress();
+    const rec = all[sid];
+    const recLv = Math.max(1, Number(rec && rec.level) || 1);
+    if (recLv < 20) {
+      return res.status(403).json({
+        success: false,
+        levelLocked: true,
+        error: `🔒 백년의 대리석 수호거상 전투는 Lv.20 이상부터 도전할 수 있습니다! (현재: Lv.${recLv})`,
+        state: snap
+      });
+    }
     let attMap = memorialMidBossState.attemptedByWindow.get(snap.windowKey);
     if (!attMap) {
       attMap = new Map();

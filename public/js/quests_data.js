@@ -578,19 +578,22 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       },
       {
         id: 'collect_herbs',
-        text: '가방에 [🌿 향긋한 허브] 5개 이상 모으기 (1-1반 채집)',
+        text: '가방에 [🌿 향긋한 허브] 5개 모으기 (1-1반 채집 · 완료 시 납품)',
         targetCount: 5,
         unit: '개',
-        getCount: (quest) => {
+        getCount: () => {
           const invCount = (window.MainApp && typeof window.MainApp.getItemCount === 'function')
             ? window.MainApp.getItemCount('item_herb')
             : 0;
-          return Math.min(5, Math.max(invCount, (quest && quest.herbCount) || 0));
+          return Math.min(5, invCount);
         }
       }
     ],
     rewards: [
-      { type: 'item', itemKey: 'item_orange_potion', itemName: '주홍 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' }, label: '🧪 주홍 물약 x2개' }
+      { type: 'gold', amount: 120, label: '🪙 120 G (골드)' },
+      { type: 'exp', amount: 250, label: '🌟 250 EXP (경험치)' },
+      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 회복' }, label: '🧪 맑은 물약 x2개' },
+      { type: 'item', itemKey: 'item_elixir', itemName: '엘릭서', count: 1, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '체력 +80 대량 회복' }, label: '🧪 엘릭서 x1개' }
     ]
   },
   'quest_wee_heart_signal': {

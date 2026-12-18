@@ -86,7 +86,7 @@ const ALL_GAME_ITEMS = {
   'equip_leather_sword': { name: '가죽손잡이 세이버', icon: '🗡️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 3, stats: { atk: 22, def: 0, hp: 0 }, effect: '공격력 +22' } },
   'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28' } },
   'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20' } },
-  'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', count: 9999, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발' } },
+  'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', count: 9999, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)' } },
   'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)' } },
   'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 10, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)' } },
   'equip_elevator_pass': { name: '엘리베이터 작동권', icon: '🪪', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '🛗 중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)' } },
@@ -100,16 +100,16 @@ const ALL_GAME_ITEMS = {
   'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35' } },
   'equip_heritage_helmet': { name: '1897 숭실 헤리티지 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35' } },
   'equip_heritage_armor': { name: '1897 숭실 헤리티지 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35' } },
-  'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물' } },
-  'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발' } },
+  'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 5, stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물 (Lv.5 이상)' } },
+  'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 10, stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발 (Lv.10 이상)' } },
   'equip_shoes_samdidas': { name: '삼디다스 실내화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
 
   // 6. Tier 5 Immortal Equipment (5티어 불멸세트 · 12레벨 락 · 숭실 역사관 신비한 제단 제작)
-  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 35 }, effect: '5티어 무기 · 공격력 +60, 체력 +35' } },
-  'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 35 }, effect: '5티어 투구 · 방어력 +25, 체력 +35' } },
-  'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 35 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +35' } },
-  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 6, hp: 15 }, effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15' } },
-  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 20, def: 5, hp: 30 }, effect: '공격력 +20, 방어력 +5, 체력 +30' } },
+  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 45 }, effect: '5티어 무기 · 공격력 +60, 체력 +45' } },
+  'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 45 }, effect: '5티어 투구 · 방어력 +25, 체력 +45' } },
+  'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 45 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +45' } },
+  'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 8, hp: 20 }, effect: '5티어 신발 · 공격력 +8, 방어력 +8, 체력 +20' } },
+  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 22, def: 8, hp: 40 }, effect: '공격력 +22, 방어력 +8, 체력 +40' } },
   'item_golden_laurel': { name: '황금 월계수 잎', icon: '🏵️', count: 9999, meta: { type: 'material', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' } },
 
   // 7. Legendary Season Boss Artifacts & Rewards & New Potions
@@ -180,21 +180,21 @@ const ITEM_SELL_PRICES = {
   'equip_heritage_blade': 160, // 제작비 800G -> 20% = 160G
   'equip_heritage_helmet': 100, // 제작비 500G -> 20% = 100G
   'equip_heritage_armor': 100, // 제작비 500G -> 20% = 100G
-  'equip_bronze_shoes': 16, // 3티어 청동 신발 매각가
-  'equip_heritage_boots': 30, // 4티어 헤리티지 신발 매각가
+  'equip_bronze_shoes': 30, // 3티어 청동 신발 매각가
+  'equip_heritage_boots': 60, // 4티어 헤리티지 신발 매각가
   'equip_immortal_blade': 300,
   'equip_immortal_helmet': 200,
   'equip_immortal_armor': 240,
   'item_nutrition_essence': 5,
   'item_stainless_shard': 10,
-  'equip_immortal_shoes': 50, // 5티어 불멸의 에어 농구화 매각가
+  'equip_immortal_shoes': 100, // 5티어 불멸의 에어 농구화 매각가
   'equip_victory_medal': 200, // 제작비 1000G -> 20% = 200G
   'item_golden_laurel': 10, // 체육관 실내 농구장 Lv.15 재료
   'item_centennial_marble': 15, // 100주년 기념관 언덕 재료 매각가
   'item_centennial_coin': 150, // 100주년 기념관 언덕 환금 주화 매각가
 
   // 7. 최상위 엔드 레이드 전리품 & 퀘스트 아이템(매각 불가)
-  'equip_omr_wand': 100,
+  'equip_omr_wand': 180,
   'equip_vintage_armband': 0, // 2004년 유물 장신구 (매각 불가)
   'equip_elevator_pass': 0, // 작동권 매점 판매 불가 (퀘스트 핵심 아이템)
   'item_golem_weakness_scroll': 0,
@@ -5774,8 +5774,9 @@ class MainApp {
     this.addItem('equip_bronze_shoes', '🥉 청동 스파이크', 1, '👟', {
       type: 'equipment',
       slot: 'shoes',
+      requiredLevel: 5,
       stats: { atk: 5, def: 5, hp: 10 },
-      effect: '3티어 신발 · 숭실 역사관 보물'
+      effect: '3티어 신발 · 숭실 역사관 보물 (Lv.5 이상)'
     });
 
     this.recalcCombatStats();
@@ -8971,7 +8972,7 @@ class MainApp {
         const shoesRoll = Math.random() * 100;
         if (shoesRoll < 5) {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
-            type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발'
+            type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 전리품 획득!)');
         } else if (shoesRoll < 20) {
@@ -9011,7 +9012,7 @@ class MainApp {
         const dragonShoesRoll = Math.random() * 100;
         if (dragonShoesRoll < 25) {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
-            type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발'
+            type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
         } else if (dragonShoesRoll < 40) {
@@ -9076,7 +9077,7 @@ class MainApp {
         const beastShoesRoll = Math.random() * 100;
         if (beastShoesRoll < 25) {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
-            type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발'
+            type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
         } else if (beastShoesRoll < 40) {
@@ -9105,8 +9106,9 @@ class MainApp {
           this.addItem('equip_heritage_boots', '👑 1897 숭실 헤리티지 부츠', 1, '👟', {
             type: 'equipment',
             slot: 'shoes',
+            requiredLevel: 10,
             stats: { atk: 6, def: 6, hp: 15 },
-            effect: '4티어 신발'
+            effect: '4티어 신발 (Lv.10 이상)'
           });
           rewardItemsList.push('👟 👑 1897 숭실 헤리티지 부츠 (전설 신발 획득!)');
         }
@@ -9620,7 +9622,7 @@ class MainApp {
     this.updateBossRaidUI();
     this.saveProgress(true);
     const wTag = (wCounterMult !== 1 && cw)
-      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 ${wCounterMult}배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
       : '';
     return { incomingDmg, isMedic, wTag };
   }
@@ -10576,7 +10578,10 @@ class MainApp {
   _applyFieldWrongPenalty(mob) {
     const cw = window.CampusWeather;
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
-    let counterDmg = mob.counterDmg || Math.round(this.playerData.maxHp * 0.20);
+    const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
+    const rawCounterDmg = mob.counterDmg || Math.round(this.playerData.maxHp * 0.20);
+    const effFieldDef = Math.max(0, Math.round((this.playerData.def || 0) * wDefMult));
+    let counterDmg = Math.max(5, Math.round(rawCounterDmg * (100 / (100 + effFieldDef))));
     const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
     if (counterDmg > 0 && isMedic) {
       counterDmg = Math.max(1, Math.round(counterDmg * 0.9));
@@ -10589,7 +10594,7 @@ class MainApp {
     this.updateHpBar();
     this.saveProgress(true);
     const wCounterTag = (wCounterMult !== 1 && cw)
-      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 2배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
+      ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 ${wCounterMult}배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
       : '';
     return { counterDmg, isMedic, wCounterTag };
   }
@@ -10937,7 +10942,7 @@ class MainApp {
       finalExp += Math.round(finalExp * 0.15); // 스칼라: 경험치 +15%
     }
     if (this.playerData && (this.playerData.job === 'banker' || this.playerData.job === 'scientist')) {
-      finalGold += Math.round(finalGold * 0.10); // 뱅커: 모든 골드 +10%
+      finalGold += finalGold > 0 ? Math.max(1, Math.round(finalGold * 0.10)) : 0; // 뱅커: 모든 골드 +10% (최소 +1G)
     }
     const hadListeningBonus = Boolean(this.fieldBattleListeningBonus);
     this.fieldBattleListeningBonus = false;
@@ -10959,6 +10964,15 @@ class MainApp {
       } else if (mob.court === 'futsal') {
         if (pLv >= 11) fieldExpScale = 0.2;
         else if (pLv >= 9) fieldExpScale = 0.5;
+      } else if (mob.court === 'history') {
+        if (pLv >= 15) fieldExpScale = 0.2;
+        else if (pLv >= 13) fieldExpScale = 0.5;
+      } else if (mob.court === 'cafeteria') {
+        if (pLv >= 17) fieldExpScale = 0.2;
+        else if (pLv >= 15) fieldExpScale = 0.5;
+      } else if (mob.court === 'gym') {
+        if (pLv >= 20) fieldExpScale = 0.2;
+        else if (pLv >= 18) fieldExpScale = 0.5;
       }
       if (fieldExpScale < 1) {
         finalExp = Math.max(1, Math.round(finalExp * fieldExpScale));
@@ -11090,8 +11104,8 @@ class MainApp {
           type: 'equipment',
           slot: 'shoes',
           requiredLevel: 15,
-          stats: { atk: 8, def: 6, hp: 15 },
-          effect: '5티어 신발 · 공격력 +8, 방어력 +6, 체력 +15, 질주 +26%'
+          stats: { atk: 8, def: 8, hp: 20 },
+          effect: '5티어 신발 · 공격력 +8, 방어력 +8, 체력 +20, 질주 +26%'
         });
         dropsList.push('👟 불멸의 에어 농구화 (전설 신발 획득!)');
       }
@@ -11206,8 +11220,9 @@ class MainApp {
         this.addItem('equip_heritage_boots', '1897 숭실 헤리티지 부츠', 1, '👟', {
           type: 'equipment',
           slot: 'shoes',
+          requiredLevel: 10,
           stats: { atk: 6, def: 6, hp: 15 },
-          effect: '4티어 신발'
+          effect: '4티어 신발 (Lv.10 이상)'
         });
         dropsList.push('👟 1897 숭실 헤리티지 부츠 (4티어 희귀 신발 획득!)');
       }
@@ -11293,8 +11308,9 @@ class MainApp {
         this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
           type: 'equipment',
           slot: 'shoes',
+          requiredLevel: 3,
           stats: { atk: 3, def: 3, hp: 10 },
-          effect: '2티어 고급 신발'
+          effect: '2티어 고급 신발 (Lv.3 이상)'
         });
         dropsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
       }
@@ -11334,8 +11350,9 @@ class MainApp {
         this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
           type: 'equipment',
           slot: 'shoes',
+          requiredLevel: 3,
           stats: { atk: 3, def: 3, hp: 10 },
-          effect: '2티어 고급 신발'
+          effect: '2티어 고급 신발 (Lv.3 이상)'
         });
         dropsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
       }
@@ -19084,6 +19101,8 @@ class MainApp {
       this.removeItem('item_lib_book_pg', 1);
       this.removeItem('item_lib_book_of', 1);
       this.removeItem('item_lib_book_hi', 1);
+    } else if (questId === 'quest_health_emergency') {
+      this.removeItem('item_herb', 5);
     }
 
     if (qDef.unlockTitle) {
@@ -19889,7 +19908,7 @@ class MainApp {
     this.onMemorialMidBossSync(state);
     const isTeacher = !!(this.playerData && this.playerData.isTeacher);
     const pLv = (this.playerData && Number(this.playerData.level)) || 1;
-    if (isTeacher || pLv >= 20) {
+    if (isTeacher || pLv >= 15) {
       this.showToast('⚡ [중간보스 출현] 100주년 기념관 평지 광장에 [🗿 백년의 대리석 수호거상]이 20분간 강림했습니다!', 'info');
     }
   }
@@ -19901,7 +19920,7 @@ class MainApp {
     const isTeacher = !!(this.playerData && this.playerData.isTeacher);
     const pLv = (this.playerData && Number(this.playerData.level)) || 1;
     if (!isMe) {
-      if (isTeacher || pLv >= 20) {
+      if (isTeacher || pLv >= 15) {
         this.showToast(`🏆 [선착순 토벌!] ${winnerName} 학생이 [🗿 백년의 대리석 수호거상]을 격파했습니다!`, 'success');
       }
       const isFightingColossus = !!(
@@ -20002,6 +20021,16 @@ class MainApp {
           '⏳'
         );
       }
+      return;
+    }
+
+    const pLv = (this.playerData && Number(this.playerData.level)) || 1;
+    if (!isTeacher && pLv < 20) {
+      this.showGameDialog(
+        '🔒 입장 레벨 제한 (Lv.20 이상)',
+        `⚠️ [🗿 백년의 대리석 수호거상] 전투는 Lv.20 이상 모험가만 도전할 수 있습니다!\n(현재 레벨: Lv.${pLv})\n\n100주년 기념관 언덕길 몬스터를 사냥해 Lv.20을 달성한 뒤 도전해 보세요!`,
+        '🔒'
+      );
       return;
     }
 

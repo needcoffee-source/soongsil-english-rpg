@@ -428,7 +428,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 무기',
     tierColor: '#ef4444',
-    effect: '공격력 +60, 체력 +35',
+    effect: '공격력 +60, 체력 +45',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
@@ -439,7 +439,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 투구',
     tierColor: '#ef4444',
-    effect: '방어력 +25, 체력 +35',
+    effect: '방어력 +25, 체력 +45',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
@@ -450,7 +450,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 갑옷',
     tierColor: '#ef4444',
-    effect: '방어력 +30, 체력 +35',
+    effect: '방어력 +30, 체력 +45',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
@@ -475,7 +475,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     subCategory: 'shoes',
     tierBadge: '2티어 신발',
     tierColor: '#b45309',
-    effect: '공격력 +3, 방어력 +3, 체력 +10',
+    effect: '공격력 +3, 방어력 +3, 체력 +10 (Lv.3+)',
     source: '농구장 · 풋살장 몬스터 사냥'
   },
   {
@@ -486,7 +486,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     subCategory: 'shoes',
     tierBadge: '3티어 신발',
     tierColor: '#047857',
-    effect: '공격력 +5, 방어력 +5, 체력 +10',
+    effect: '공격력 +5, 방어력 +5, 체력 +10 (Lv.5+)',
     source: '숭실역사관 비밀 보상'
   },
   {
@@ -497,7 +497,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     subCategory: 'shoes',
     tierBadge: '4티어 신발',
     tierColor: '#6366f1',
-    effect: '공격력 +6, 방어력 +6, 체력 +15',
+    effect: '공격력 +6, 방어력 +6, 체력 +15 (Lv.10+)',
     source: '숭실역사관 몬스터 · 기말고사 파멸신 레이드'
   },
   {
@@ -508,7 +508,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     subCategory: 'shoes',
     tierBadge: '5티어 신발',
     tierColor: '#ef4444',
-    effect: '공격력 +8, 방어력 +6, 체력 +15',
+    effect: '공격력 +8, 방어력 +8, 체력 +20',
     source: '체육관 실내 몬스터 사냥 (Lv.15+)'
   },
 
@@ -543,10 +543,10 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '영광 장신구',
     tierColor: '#eab308',
-    effect: '공격력 +20, 방어력 +5, 체력 +30',
+    effect: '공격력 +22, 방어력 +8, 체력 +40',
     source: '7층 장신구 세공대 (Lv.15+)',
     recipe: '황금 월계수 잎',
-    stats: { atk: 20, def: 5, hp: 30 }
+    stats: { atk: 22, def: 8, hp: 40 }
   },
   {
     id: 'equip_vintage_armband',

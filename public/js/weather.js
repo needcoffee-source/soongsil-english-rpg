@@ -72,11 +72,11 @@
       chance: '9%',
       en: 'Thunder and lightning! High risk, high power!',
       ko: '천둥 번개가 쳐요! 위험하지만 공격력이 폭발해요!',
-      summary: '전투 공격력 +50% · 오답 반격 피해 2배 증가',
+      summary: '전투 공격력 +50% · 오답 반격 피해 1.5배 증가',
       badgeBg: 'rgba(168, 85, 247, 0.24)',
       badgeBorder: '#c084fc',
       badgeColor: '#f3e8ff',
-      effects: { atkMult: 1.50, counterDmgMult: 2.00 }
+      effects: { atkMult: 1.50, counterDmgMult: 1.50 }
     },
     sunset: {
       id: 'sunset',
