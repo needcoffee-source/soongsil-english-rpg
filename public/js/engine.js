@@ -23030,6 +23030,7 @@ class GameEngine {
     if (tx >= 2 && tx <= 6 && ty === 4) return true; // 음향 믹서 콘솔 & 앰프 데스크
     if (tx >= 9 && tx <= 11 && ty === 4) return true; // 고출력 스피커 랙
     if (tx === 2 && (ty === 6 || ty === 7)) return true; // 무선 마이크 & 케이블 캐비닛
+    if (tx >= 9 && tx <= 11 && ty === 8) return true; // 방송실 소비품 제작대 (음료·포션 보급 바)
 
     // 3. 좌측 중앙 강연 무대 (tx: 1..13, ty: 10..16)
     if (tx === 1 && ty >= 10 && ty <= 16) return true; // 무대 뒷막 벽
@@ -23209,6 +23210,78 @@ class GameEngine {
     ctx.fillRect(2 * 32 + 10, 6 * 32 + 14, 12, 8);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(2 * 32 + 10, 7 * 32 + 10, 12, 8);
+
+    // 🧪 방송실 소비품 제작대 (음료·포션 보급 바: tx: 9..11, ty: 8)
+    const cx = 9 * 32 + 2;
+    const cy = 8 * 32 + 2;
+    const cw = 3 * 32 - 4;
+    const ch = 28;
+    // 매트 다크 슬레이트 캐비닛 + 메탈릭 상판 + 시안/민트 LED 라인
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx, cy, cw, ch);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(cx + 2, cy + 15, cw - 4, 11);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(cx + 1, cy + 1, cw - 2, 13);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(cx + 1, cy + 1, cw - 2, 3);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(cx, cy, cw, ch);
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fillRect(cx + 4, cy + 14, cw - 8, 2);
+
+    // Left bay (tx: 9): 미니 냉장 쇼케이스 + 포션 3병
+    ctx.fillStyle = '#082f49';
+    ctx.fillRect(cx + 4, cy + 3, 24, 11);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx + 4, cy + 3, 24, 11);
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+    ctx.fillRect(cx + 6, cy + 4, 5, 8);
+    ['#ef4444', '#f97316', '#38bdf8'].forEach((col, i) => {
+      const bx = cx + 8 + i * 7;
+      ctx.fillStyle = col;
+      ctx.fillRect(bx, cy + 6, 4, 6);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(bx + 1, cy + 4, 2, 2);
+    });
+
+    // Center bay (tx: 10): 디지털 연금 믹서 패드 + 맥동 글로우
+    const pulse = 0.6 + 0.4 * Math.sin(Date.now() * 0.005);
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(cx + 34, cy + 3, 24, 11);
+    ctx.strokeStyle = `rgba(45, 212, 191, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx + 46, cy + 9, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(52, 211, 153, ${(0.35 + pulse * 0.45).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(cx + 46, cy + 9, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(cx + 44, cy + 3, 4, 2);
+
+    // Right bay (tx: 11): 구급 키트 & 황금 주문서 트레이
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(cx + 64, cy + 4, 12, 9);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(cx + 69, cy + 5, 2, 7);
+    ctx.fillRect(cx + 66, cy + 7.5, 8, 2);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(cx + 78, cy + 5, 10, 7);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(cx + 82, cy + 5, 2, 7);
+
+    this.drawSharpLabel(10.5 * 32, 7.62 * 32, '🧪 소비품 제작대', {
+      bgColor: '#0f172a',
+      borderColor: '#2dd4bf',
+      textColor: '#ccfbf1',
+      fontSize: 9.5,
+      paddingX: 7,
+      height: 18
+    });
 
     this.drawSharpLabel(7.5 * 32, 3.3 * 32, '🎛️ 체육관 방송실', {
       bgColor: '#0f172a',

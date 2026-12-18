@@ -1526,6 +1526,7 @@ class MainApp {
         }
         if (e.key === 'Enter' && (!window.RPGDialog || !window.RPGDialog.isOpen)) {
           const nextPairs = [
+            { modalId: 'modal-quiz', btnId: 'btn-next-quiz' },
             { modalId: 'modal-field-battle', btnId: 'btn-battle-next-turn' },
             { modalId: 'modal-boss-raid', btnId: 'btn-raid-next-turn' }
           ];
@@ -2007,7 +2008,7 @@ class MainApp {
         bName.includes('케르베로스') || bName.includes('3두마수') || bName.includes('cerberus') ||
         bName.includes('파멸신') || bName.includes('기말고사') || bName.includes('final_god') || bName.includes('finalgod') ||
         bName.includes('나태') || bName.includes('방학') || bName.includes('sloth');
-      if (isSoccerSpecialBoss && this.engine && this.engine.player && this.engine.player.room === 'playground' && typeof this.engine.triggerDragonRaidBreath === 'function') {
+      if (isSoccerSpecialBoss && window.BOSS_CONFIG && window.BOSS_CONFIG.active && this.engine && this.engine.player && this.engine.player.room === 'playground' && typeof this.engine.triggerDragonRaidBreath === 'function') {
         this.engine.triggerDragonRaidBreath(() => {
           this.openBossRaid(target.data);
         }, bName);
@@ -8554,16 +8555,14 @@ class MainApp {
     }
 
     // ========================================================
-    // 🏟️ 운동장/외부 보스 레이드 (교사 협동 레이드 또는 청동 드래곤 솔로)
+    // 🏟️ 운동장/외부 보스 레이드 (교사 협동 레이드 전용)
     // ========================================================
     const isDragonRaid = (
       (this.engine && this.engine.player && this.engine.player.room === 'playground' && bossData && (bossData.id === 'boss_bronze_dragon' || (bossData.name && bossData.name.includes('드래곤')))) ||
       (bossData && bossData.id === 'boss_bronze_dragon')
     );
 
-    const isSoloRaid = (!window.BOSS_CONFIG.active && isDragonRaid);
-
-    if (!window.BOSS_CONFIG.active && !isSoloRaid) {
+    if (!window.BOSS_CONFIG.active) {
       if (this.playerData.isTeacher) {
         const goSetup = await this.confirmGameDialog(
           '보스레이드 대기 중',
@@ -8576,37 +8575,34 @@ class MainApp {
           this.openTeacherTab('tab-boss-raid');
           return;
         }
+        this.activeRaidConfig = {
+          ...window.BOSS_CONFIG,
+          name: (bossData && bossData.name) || window.BOSS_CONFIG.name || '🐲 청동 드래곤',
+          level: (bossData && bossData.level) || window.BOSS_CONFIG.level || 15,
+          mode: 'solo',
+          maxHp: (bossData && bossData.maxHp) || window.BOSS_CONFIG.maxHp || 2500,
+          atk: (bossData && bossData.atk) || window.BOSS_CONFIG.atk || 45,
+          def: (bossData && bossData.def) || window.BOSS_CONFIG.def || 15,
+          expiresAt: Date.now() + 240 * 1000
+        };
       } else {
-        this.showToast('⏳ 현재 진행 중인 보스레이드 이벤트가 없습니다. 선생님이 시작하면 입장할 수 있습니다!', 'info');
+        this.showToast(
+          isDragonRaid
+            ? '🐲 청동 드래곤은 협동 보스 레이드 전용입니다! 선생님이 레이드를 시작하면 입장할 수 있습니다.'
+            : '⏳ 현재 진행 중인 보스레이드 이벤트가 없습니다. 선생님이 시작하면 입장할 수 있습니다!',
+          'info'
+        );
         return;
       }
-    }
-
-    if (isSoloRaid && isDragonRaid) {
-      const baseHp = (bossData && bossData.maxHp) || 5000;
-      this.activeRaidConfig = {
-        name: '🐲 청동 드래곤',
-        level: (bossData && bossData.level) || 15,
-        mode: 'solo',
-        unitFilter: 'ALL',
-        maxHp: baseHp,
-        currentHp: baseHp,
-        atk: (bossData && bossData.atk) || 45,
-        def: (bossData && bossData.def) || 20,
-        rewardGold: 250,
-        rewardExp: 400,
-        isWeakened: false,
-        expiresAt: Date.now() + 240 * 1000
-      };
     } else {
       this.activeRaidConfig = {
         ...window.BOSS_CONFIG,
-        mode: window.BOSS_CONFIG.active ? (window.BOSS_CONFIG.mode || 'coop') : 'solo'
+        mode: window.BOSS_CONFIG.mode || 'coop'
       };
     }
 
     const raidCfg = this.getActiveRaidConfig();
-    if (this.bossState.currentHp <= 0 || isSoloRaid) {
+    if (this.bossState.currentHp <= 0 || !window.BOSS_CONFIG.active) {
       this.bossState.currentHp = raidCfg.maxHp;
     }
     this.bossState.maxHp = raidCfg.maxHp;
@@ -9179,7 +9175,7 @@ class MainApp {
       raidCfg &&
       raidCfg.isMemorialMidBoss &&
       this.bossState &&
-      this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1500) * 0.5)
+      this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1000) * 0.5)
     );
     if (raidCfg && raidCfg.isMemorialMidBoss) {
       const nameLabelEl = document.getElementById('boss-name-label');
@@ -9731,7 +9727,7 @@ class MainApp {
       activeCfgForEnrage &&
       activeCfgForEnrage.isMemorialMidBoss &&
       this.bossState &&
-      this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1500) * 0.5)
+      this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1000) * 0.5)
     );
     const effBossAtk = isEnragedColossus ? Math.round((bossAtk || 75) * 1.25) : bossAtk;
     const cw = window.CampusWeather;
@@ -9982,6 +9978,8 @@ class MainApp {
     const isCorrect = (selectedOpt === q.answer);
     if (q.isIrregularVerb && mob && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
       window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
+    } else if (!q.isIrregularVerb) {
+      this._recordFieldRevenge(this._getFieldCourtKey(mob), q, isCorrect);
     }
     const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
@@ -10270,6 +10268,72 @@ class MainApp {
     }
   }
 
+  _getFieldCourtKey(mob) {
+    const room = this.engine && this.engine.player && this.engine.player.room;
+    if ((mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')))) || room === 'playground_memorial') {
+      return 'memorial';
+    }
+    if ((mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')))) || room === 'room_history') {
+      return 'history';
+    }
+    if ((mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))))) || room === 'room_cafeteria') {
+      return 'cafeteria';
+    }
+    if ((mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')))) || room === 'room_gym') {
+      return 'gym';
+    }
+    if (mob && mob.court === 'futsal') {
+      return 'futsal';
+    }
+    return 'basketball';
+  }
+
+  _recordFieldRevenge(courtKey, q, isCorrect) {
+    if (!courtKey || courtKey === 'memorial' || !q) return;
+    const key = q.subId || q.id;
+    if (!key) return;
+    if (!this._fieldRevengeQueues) this._fieldRevengeQueues = {};
+    if (!Array.isArray(this._fieldRevengeQueues[courtKey])) {
+      this._fieldRevengeQueues[courtKey] = [];
+    }
+    const queue = this._fieldRevengeQueues[courtKey].filter(entry => entry && entry.key !== key);
+    if (!isCorrect) {
+      queue.push({
+        key,
+        q: { ...q, isRevenge: false },
+        dueIn: 2
+      });
+      if (queue.length > 12) queue.shift();
+    }
+    this._fieldRevengeQueues[courtKey] = queue;
+  }
+
+  _popDueFieldRevenge(courtKey) {
+    if (!courtKey || courtKey === 'memorial' || !this._fieldRevengeQueues) return null;
+    const queue = this._fieldRevengeQueues[courtKey];
+    if (!Array.isArray(queue) || queue.length === 0) return null;
+    queue.forEach(entry => {
+      if (entry) entry.dueIn -= 1;
+    });
+    const idx = queue.findIndex(entry => entry && entry.dueIn <= 0);
+    if (idx < 0) return null;
+    const picked = queue.splice(idx, 1)[0];
+    if (!picked || !picked.q) return null;
+    const baseQ = picked.q;
+    const out = { ...baseQ, isRevenge: true };
+    if (Array.isArray(baseQ.options)) {
+      const opts = baseQ.options.slice();
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = opts[i];
+        opts[i] = opts[j];
+        opts[j] = tmp;
+      }
+      out.options = opts;
+    }
+    return out;
+  }
+
   loadNextFieldBattleQuestion() {
     const mob = this.currentFieldMob;
     const isHistory = !!(mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_history')));
@@ -10346,6 +10410,77 @@ class MainApp {
         optEl.appendChild(btn);
       });
       return;
+    }
+
+    const courtKey = this._getFieldCourtKey(mob);
+    const revengeQ = this._popDueFieldRevenge(courtKey);
+    if (revengeQ) {
+      if (revengeQ.isHistorySubjective && window.HistorySubjectiveQuiz && window.IrregularVerbQuiz) {
+        if (window.ListeningTTS) window.ListeningTTS.hideBar(battleListenBar);
+        this.fieldBattleQuestion = revengeQ;
+        if (qEl) {
+          qEl.innerHTML = window.HistorySubjectiveQuiz.renderQuestionCardHTML(revengeQ);
+        }
+        if (bm) bm.startTurn('field', 'irreg_subjective');
+        if (optEl) {
+          optEl.classList.add('battle-mini-options');
+          window.IrregularVerbQuiz.renderSubjectiveUI({
+            ctx: 'field',
+            q: revengeQ,
+            optionsEl: optEl,
+            onResolve: ({ isCorrect }) => this.handleFieldSubjectiveResult(revengeQ, isCorrect)
+          });
+        }
+        return;
+      }
+      this.fieldBattleQuestion = revengeQ;
+      if (bm) bm.startTurn('field', 'mc4');
+      if (window.ListeningTTS) {
+        if (revengeQ.isListening) {
+          window.ListeningTTS.mountBar(battleListenBar, revengeQ, true);
+        } else {
+          window.ListeningTTS.mountPronunciationBar(battleListenBar, revengeQ, { revealAnswer: false });
+        }
+      }
+      if (qEl) {
+        const qBody = (typeof window.formatQuizQuestionHTML === 'function')
+          ? window.formatQuizQuestionHTML(revengeQ.question)
+          : this.escapeHtml(revengeQ.question);
+        qEl.innerHTML = `<div class="field-revenge-bar"><span class="iv-revenge-badge">🔁 오답 복수전</span></div>${qBody}`;
+      }
+      if (!optEl) return;
+      (revengeQ.options || []).forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn has-choice-num';
+        btn.dataset.optionValue = opt;
+        btn.innerHTML = `<span class="quiz-choice-num">${idx + 1}</span><span class="quiz-choice-text">${this.escapeHtml(opt)}</span>`;
+        btn.addEventListener('click', () => this.handleFieldBattleAnswer(opt, btn));
+        optEl.appendChild(btn);
+      });
+      return;
+    }
+
+    if (isHistory && window.HistorySubjectiveQuiz && window.IrregularVerbQuiz) {
+      this._historyTurnCounter = (this._historyTurnCounter || 0) + 1;
+      if (this._historyTurnCounter % 5 === 2 || this._historyTurnCounter % 5 === 4) {
+        if (window.ListeningTTS) window.ListeningTTS.hideBar(battleListenBar);
+        const sq = window.HistorySubjectiveQuiz.pickQuestion();
+        this.fieldBattleQuestion = sq;
+        if (qEl) {
+          qEl.innerHTML = window.HistorySubjectiveQuiz.renderQuestionCardHTML(sq);
+        }
+        if (bm) bm.startTurn('field', 'irreg_subjective');
+        if (optEl) {
+          optEl.classList.add('battle-mini-options');
+          window.IrregularVerbQuiz.renderSubjectiveUI({
+            ctx: 'field',
+            q: sq,
+            optionsEl: optEl,
+            onResolve: ({ isCorrect }) => this.handleFieldSubjectiveResult(sq, isCorrect)
+          });
+        }
+        return;
+      }
     }
 
     const disableParry = !!(mob && mob.hp <= Math.max(10, Math.round((mob.maxHp || 60) * 0.15)));
@@ -10610,6 +10745,8 @@ class MainApp {
     const isCorrect = (selectedOpt === q.answer);
     if (q.isIrregularVerb && mob && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
       window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
+    } else if (!q.isIrregularVerb) {
+      this._recordFieldRevenge(this._getFieldCourtKey(mob), q, isCorrect);
     }
     const allBtns = document.getElementById('battle-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
@@ -10701,6 +10838,8 @@ class MainApp {
     if (!q || !mob) return;
     if (q.isIrregularVerb && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
       window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
+    } else if (q.isHistorySubjective) {
+      this._recordFieldRevenge(this._getFieldCourtKey(mob), q, isCorrect);
     }
     const logEl = document.getElementById('battle-action-log');
     const verbNote = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
@@ -19672,7 +19811,7 @@ class MainApp {
       nextSpawnAt: (min < 30 && !isDefeated) ? naturalStartAt : nextHourSpawnAt,
       defeatedBy: isDefeated && srv ? srv.defeatedBy : null,
       myAttempted: !!(srv && srv.windowKey === naturalWindowKey && srv.myAttempted),
-      maxHp: 1500,
+      maxHp: 1000,
       atk: 75,
       def: 55,
       durationSec: 150,
@@ -19868,7 +20007,7 @@ class MainApp {
 
   openMemorialMidBossRaid(serverState) {
     this.recalcCombatStats();
-    const maxHp = (serverState && serverState.maxHp) || 1500;
+    const maxHp = (serverState && serverState.maxHp) || 1000;
     const durationSec = (serverState && serverState.durationSec) || 150;
     this.activeRaidConfig = {
       id: 'boss_centennial_colossus',

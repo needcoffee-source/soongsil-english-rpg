@@ -6626,7 +6626,7 @@ const MEMORIAL_MIDBOSS_CFG = {
   id: 'boss_centennial_colossus',
   name: '백년의 대리석 수호거상',
   icon: '🗿',
-  maxHp: 1500,
+  maxHp: 1000,
   atk: 75,
   def: 55,
   durationSec: 150,

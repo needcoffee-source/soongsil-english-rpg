@@ -6268,5 +6268,755 @@
     ],
     "answer": "친구들에게 따뜻한 도움의 손길을 내밀어 주어서",
     "explanation": "\"Thank you for giving a warm hand to your friends.\" (친구들에게 따뜻한 손길을 내밀어 주어 고맙다.)"
+  },
+  {
+    "id": "q5_31",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 단어는?\n'Yi Sun-sin was a great _______.' (이순신은 위대한 해군 대장이었다.)",
+    "options": [
+      "admiral",
+      "magician",
+      "fisherman",
+      "nickname"
+    ],
+    "answer": "admiral",
+    "explanation": "admiral은 '해군 대장, 제독'을 뜻하는 명사입니다."
+  },
+  {
+    "id": "q5_32",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 단어는?\n'They won the _______ against the enemy.' (그들은 적과의 전투에서 승리했다.)",
+    "options": [
+      "battle",
+      "sunset",
+      "radish",
+      "pond"
+    ],
+    "answer": "battle",
+    "explanation": "battle은 '전투, 싸움'을 뜻합니다."
+  },
+  {
+    "id": "q5_33",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '절벽'을 뜻하는 단어는?\n'This _______ is very high and dangerous.'",
+    "options": [
+      "cliff",
+      "coast",
+      "temple",
+      "squid"
+    ],
+    "answer": "cliff",
+    "explanation": "cliff는 '절벽, 낭떠러지'를 의미합니다."
+  },
+  {
+    "id": "q5_34",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '해안'을 뜻하는 단어는?\n'They drove along the _______ this morning.'",
+    "options": [
+      "coast",
+      "statue",
+      "view",
+      "battle"
+    ],
+    "answer": "coast",
+    "explanation": "coast는 바다를 낀 '해안, 해안가'를 뜻합니다."
+  },
+  {
+    "id": "q5_35",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 형용사는?\n'The city is _______ for its beautiful lake.' (그 도시는 아름다운 호수로 유명하다.)",
+    "options": [
+      "famous",
+      "spicy",
+      "huge",
+      "peaceful"
+    ],
+    "answer": "famous",
+    "explanation": "be famous for ~는 '~로 유명하다'라는 뜻의 핵심 표현입니다."
+  },
+  {
+    "id": "q5_36",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '마침내'를 뜻하는 부사는?\n'_______, he found his cat.'",
+    "options": [
+      "Finally",
+      "Hardly",
+      "Early",
+      "Loudly"
+    ],
+    "answer": "Finally",
+    "explanation": "finally는 '마침내, 결국'을 뜻하는 부사입니다."
+  },
+  {
+    "id": "q5_37",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '어부'를 뜻하는 단어는?\n'A _______ is catching fish in the sea.'",
+    "options": [
+      "fisherman",
+      "magician",
+      "admiral",
+      "traveler"
+    ],
+    "answer": "fisherman",
+    "explanation": "fisherman은 '어부'를 의미합니다."
+  },
+  {
+    "id": "q5_38",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '거대한'을 뜻하는 단어는?\n'They live in a _______ house.'",
+    "options": [
+      "huge",
+      "spicy",
+      "a bit",
+      "peaceful"
+    ],
+    "answer": "huge",
+    "explanation": "huge는 '거대한, 엄청나게 큰'이라는 뜻입니다."
+  },
+  {
+    "id": "q5_39",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '상상하다'를 뜻하는 동사는?\n'I _______ my life in the future.'",
+    "options": [
+      "imagine",
+      "mean",
+      "roll",
+      "experience"
+    ],
+    "answer": "imagine",
+    "explanation": "imagine은 '상상하다, 마음속에 그리다'라는 뜻의 동사입니다."
+  },
+  {
+    "id": "q5_40",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 단어는?\n'The _______ changed a picture into a rabbit.'",
+    "options": [
+      "magician",
+      "fisherman",
+      "admiral",
+      "statue"
+    ],
+    "answer": "magician",
+    "explanation": "magician은 '마술사'를 뜻합니다."
+  },
+  {
+    "id": "q5_41",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '의미하다'를 뜻하는 동사는?\n'What does this word _______?'",
+    "options": [
+      "mean",
+      "imagine",
+      "view",
+      "roll"
+    ],
+    "answer": "mean",
+    "explanation": "mean은 '의미하다, 뜻하다'라는 동사입니다."
+  },
+  {
+    "id": "q5_42",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '별명'을 뜻하는 단어는?\n'His _______ is Happy Rabbit.'",
+    "options": [
+      "nickname",
+      "sunset",
+      "temple",
+      "pond"
+    ],
+    "answer": "nickname",
+    "explanation": "nickname은 '별명, 애칭'을 뜻합니다."
+  },
+  {
+    "id": "q5_43",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '평화로운'을 뜻하는 단어는?\n'The park is very _______ and quiet.'",
+    "options": [
+      "peaceful",
+      "spicy",
+      "huge",
+      "famous"
+    ],
+    "answer": "peaceful",
+    "explanation": "peaceful은 '평화로운, 고요한'이라는 뜻의 형용사입니다."
+  },
+  {
+    "id": "q5_44",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '매운'을 뜻하는 단어는?\n'Tteokbokki is _______ but delicious.'",
+    "options": [
+      "spicy",
+      "peaceful",
+      "huge",
+      "famous"
+    ],
+    "answer": "spicy",
+    "explanation": "spicy는 '(음식이) 매운, 양념이 강한'이라는 뜻입니다."
+  },
+  {
+    "id": "q5_45",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '조각상'을 뜻하는 단어는?\n'There is a _______ of a lion in the park.'",
+    "options": [
+      "statue",
+      "squid",
+      "radish",
+      "cliff"
+    ],
+    "answer": "statue",
+    "explanation": "statue는 '조각상, 동상'을 의미합니다."
+  },
+  {
+    "id": "q5_46",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '경치, 전망'을 뜻하는 단어는?\n'You can enjoy a beautiful _______ here.'",
+    "options": [
+      "view",
+      "radish",
+      "battle",
+      "pond"
+    ],
+    "answer": "view",
+    "explanation": "view는 '경치, 전망'을 뜻합니다."
+  },
+  {
+    "id": "q5_47",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 표현은?\n'There are _______ flowers in the garden.' (정원에는 수백 송이의 꽃이 있다.)",
+    "options": [
+      "hundreds of",
+      "a bit",
+      "on a trip",
+      "kinds of"
+    ],
+    "answer": "hundreds of",
+    "explanation": "hundreds of는 '수백의, 수백 명(송이)의'라는 뜻입니다."
+  },
+  {
+    "id": "q5_48",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '약간, 조금'을 뜻하는 표현은?\n'The soup was _______ spicy.'",
+    "options": [
+      "a bit",
+      "hundreds of",
+      "at first",
+      "in half"
+    ],
+    "answer": "a bit",
+    "explanation": "a bit은 형용사 앞에서 '약간, 조금'이라는 뜻으로 쓰입니다."
+  },
+  {
+    "id": "q5_49",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 문장의 빈칸에 들어갈 알맞은 be동사는?\n'There _______ still some butter in the fridge.'",
+    "options": [
+      "is",
+      "are",
+      "were",
+      "do"
+    ],
+    "answer": "is",
+    "explanation": "butter는 셀 수 없는 명사(불가산 명사)이므로 단수 동사 is를 씁니다."
+  },
+  {
+    "id": "q5_50",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 의문문의 빈칸에 알맞은 말은?\n'_______ there many ducks in the lake yesterday?'",
+    "options": [
+      "Were",
+      "Was",
+      "Did",
+      "Are"
+    ],
+    "answer": "Were",
+    "explanation": "many ducks(복수)와 yesterday(과거)가 함께 쓰였으므로 Were가 알맞습니다."
+  },
+  {
+    "id": "q5_51",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 문장의 빈칸에 알맞은 형태는?\n'_______ Spanish is difficult.' (스페인어를 말하는 것은 어렵다.)",
+    "options": [
+      "Speaking",
+      "Speak",
+      "Spoke",
+      "Speaks"
+    ],
+    "answer": "Speaking",
+    "explanation": "문장의 주어 자리에는 동명사(V-ing)인 Speaking을 써야 합니다."
+  },
+  {
+    "id": "q5_52",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 문장의 빈칸에 알맞은 be동사는?\n'Meeting new people _______ exciting.'",
+    "options": [
+      "is",
+      "are",
+      "were",
+      "am"
+    ],
+    "answer": "is",
+    "explanation": "동명사구(Meeting new people)가 주어일 때는 항상 단수 취급하여 is를 씁니다."
+  },
+  {
+    "id": "q5_53",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 동사의 알맞은 형태는?\n'Thank you for _______ me.' (나를 초대해 주셔서 감사합니다.)",
+    "options": [
+      "inviting",
+      "invite",
+      "to invite",
+      "invited"
+    ],
+    "answer": "inviting",
+    "explanation": "전치사 for의 목적어 자리에는 동명사(V-ing)를 씁니다."
+  },
+  {
+    "id": "q5_54",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 형태는?\n'Lucy finished _______ a robot.' (make)",
+    "options": [
+      "making",
+      "to make",
+      "make",
+      "made"
+    ],
+    "answer": "making",
+    "explanation": "동사 finish는 목적어로 동명사(V-ing)만을 취합니다."
+  },
+  {
+    "id": "q5_55",
+    "grade": 1,
+    "unit": "5단원 (L5. Walk into Korea)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 알맞은 형태는?\n'We enjoyed _______ a walk in the park.'",
+    "options": [
+      "taking",
+      "to take",
+      "take",
+      "took"
+    ],
+    "answer": "taking",
+    "explanation": "동사 enjoy는 목적어로 동명사(V-ing)를 취하므로 taking이 알맞습니다."
+  },
+  {
+    "id": "q7_31",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '휘젓다, 섞다'를 뜻하는 동사는?\n'You should _______ the eggs with a spoon.'",
+    "options": [
+      "beat",
+      "pour",
+      "wrap",
+      "order"
+    ],
+    "answer": "beat",
+    "explanation": "beat는 달걀 등을 '(휘저어) 섞다, 치다'라는 뜻입니다."
+  },
+  {
+    "id": "q7_32",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '쫄깃한'을 뜻하는 형용사는?\n'The freshly baked cookies were _______.'",
+    "options": [
+      "chewy",
+      "sour",
+      "thin",
+      "giant"
+    ],
+    "answer": "chewy",
+    "explanation": "chewy는 '(음식이) 쫄깃쫄깃한, 씹는 맛이 있는'이라는 뜻입니다."
+  },
+  {
+    "id": "q7_33",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '후식, 디저트'를 뜻하는 단어는?\n'What would you like for _______?'",
+    "options": [
+      "dessert",
+      "mixture",
+      "crab",
+      "army"
+    ],
+    "answer": "dessert",
+    "explanation": "dessert는 식사 후 먹는 '후식, 디저트'를 뜻합니다."
+  },
+  {
+    "id": "q7_34",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '(기름에) 튀기다, 부치다'를 뜻하는 동사는?\n'I am _______ing some fish in the pan.'",
+    "options": [
+      "fry",
+      "pour",
+      "wrap",
+      "order"
+    ],
+    "answer": "fry",
+    "explanation": "fry는 '(기름에) 튀기다, 부치다'라는 동사입니다."
+  },
+  {
+    "id": "q7_35",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '거대한'을 뜻하는 단어는?\n'We saw a _______ pizza at the restaurant.'",
+    "options": [
+      "giant",
+      "thin",
+      "sour",
+      "chewy"
+    ],
+    "answer": "giant",
+    "explanation": "giant는 '거대한, 엄청나게 큰'을 뜻합니다."
+  },
+  {
+    "id": "q7_36",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '반, 절반'을 뜻하는 단어는?\n'She cut the apple in _______.'",
+    "options": [
+      "half",
+      "step",
+      "tip",
+      "pan"
+    ],
+    "answer": "half",
+    "explanation": "in half는 '반으로, 절반으로'라는 뜻입니다."
+  },
+  {
+    "id": "q7_37",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '혼합물'을 뜻하는 단어는?\n'Add the eggs and some pepper to the _______.'",
+    "options": [
+      "mixture",
+      "dessert",
+      "crab",
+      "army"
+    ],
+    "answer": "mixture",
+    "explanation": "mixture는 여러 재료를 섞은 '혼합물'을 뜻합니다."
+  },
+  {
+    "id": "q7_38",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '주문하다'를 뜻하는 동사는?\n'Are you ready to _______? - Yes, I'd like curry.'",
+    "options": [
+      "order",
+      "pour",
+      "wrap",
+      "beat"
+    ],
+    "answer": "order",
+    "explanation": "order는 식당에서 음식을 '주문하다'라는 뜻입니다."
+  },
+  {
+    "id": "q7_39",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '인기 있는'을 뜻하는 형용사는?\n'Fried chicken is a _______ food around the world.'",
+    "options": [
+      "popular",
+      "sour",
+      "thin",
+      "giant"
+    ],
+    "answer": "popular",
+    "explanation": "popular는 '인기 있는, 대중적인'을 뜻합니다."
+  },
+  {
+    "id": "q7_40",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '붓다, 따르다'를 뜻하는 동사는?\n'Please _______ some oil into the pan.'",
+    "options": [
+      "pour",
+      "wrap",
+      "order",
+      "fry"
+    ],
+    "answer": "pour",
+    "explanation": "pour는 액체나 가루를 '붓다, 따르다'라는 동사입니다."
+  },
+  {
+    "id": "q7_41",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '(맛이) 신'을 뜻하는 단어는?\n'This lemon juice tastes really _______.'",
+    "options": [
+      "sour",
+      "sweet",
+      "thick",
+      "popular"
+    ],
+    "answer": "sour",
+    "explanation": "sour는 '(레몬처럼 맛이) 신, 시큼한'을 뜻합니다."
+  },
+  {
+    "id": "q7_42",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '두꺼운'을 뜻하는 단어는?\n'My glasses are _______.' (thin의 반의어)",
+    "options": [
+      "thick",
+      "thin",
+      "sour",
+      "chewy"
+    ],
+    "answer": "thick",
+    "explanation": "thick은 '두꺼운, 굵은'이라는 뜻으로 thin(얇은)의 반의어입니다."
+  },
+  {
+    "id": "q7_43",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '얇은'을 뜻하는 단어는?\n'This storybook is very _______.'",
+    "options": [
+      "thin",
+      "thick",
+      "giant",
+      "chewy"
+    ],
+    "answer": "thin",
+    "explanation": "thin은 '얇은, 가느다란'을 뜻합니다."
+  },
+  {
+    "id": "q7_44",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 들어갈 '싸다, 포장하다'를 뜻하는 동사는?\n'Let's _______ the gift with this pretty paper.'",
+    "options": [
+      "wrap",
+      "pour",
+      "beat",
+      "fry"
+    ],
+    "answer": "wrap",
+    "explanation": "wrap은 종이나 천으로 '싸다, 포장하다'라는 뜻입니다."
+  },
+  {
+    "id": "q7_45",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 감각동사 문장의 빈칸에 어법상 알맞은 말은?\n'This scarf feels _______.' (이 스카프는 부드럽게 느껴진다.)",
+    "options": [
+      "soft",
+      "softly",
+      "softness",
+      "softerly"
+    ],
+    "answer": "soft",
+    "explanation": "감각동사(feel, look, smell, taste, sound) 뒤에는 부사가 아니라 형용사(soft)가 옵니다."
+  },
+  {
+    "id": "q7_46",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 어법상 알맞은 말은?\n'The bread smells _______.' (그 빵은 나쁜 냄새가 난다.)",
+    "options": [
+      "bad",
+      "badly",
+      "worstly",
+      "well"
+    ],
+    "answer": "bad",
+    "explanation": "감각동사 smell 다음에는 형용사 보어(bad)를 써야 합니다."
+  },
+  {
+    "id": "q7_47",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 어법상 알맞은 말은?\n'The idea sounds _______.' (그 생각은 흥미롭게 들린다.)",
+    "options": [
+      "interesting",
+      "interestingly",
+      "interest",
+      "interestedly"
+    ],
+    "answer": "interesting",
+    "explanation": "감각동사 sound 뒤에는 형용사(interesting)가 보어로 옵니다."
+  },
+  {
+    "id": "q7_48",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 문장의 빈칸에 알맞은 표현은?\n'Your brother _______ a model.' (너의 남동생은 모델처럼 보인다.)",
+    "options": [
+      "looks like",
+      "looks",
+      "look like",
+      "smells"
+    ],
+    "answer": "looks like",
+    "explanation": "감각동사 뒤에 명사(a model)가 올 때는 '감각동사 + like + 명사' 형태를 쓰며 주어가 3인칭 단수이므로 looks like가 알맞습니다."
+  },
+  {
+    "id": "q7_49",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 어법상 알맞은 말은?\n'The air feels _______ after the rain.' (비 온 뒤 공기가 상쾌하게 느껴진다.)",
+    "options": [
+      "fresh",
+      "freshly",
+      "freshness",
+      "to fresh"
+    ],
+    "answer": "fresh",
+    "explanation": "감각동사 feel 뒤에는 형용사 fresh를 씁니다."
+  },
+  {
+    "id": "q7_50",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "형용사 fun의 올바른 비교급 형태는?\n'Playing soccer is _______ than watching TV.'",
+    "options": [
+      "more fun",
+      "funner",
+      "funer",
+      "most fun"
+    ],
+    "answer": "more fun",
+    "explanation": "fun은 1음절이지만 예외적으로 -er을 붙이지 않고 more fun을 비교급으로 씁니다."
+  },
+  {
+    "id": "q7_51",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 알맞은 비교급 형태는?\n'Lucas is _______ than his brother.' (famous)",
+    "options": [
+      "more famous",
+      "famouser",
+      "famousest",
+      "much famous"
+    ],
+    "answer": "more famous",
+    "explanation": "-ous로 끝나는 2음절 형용사 famous의 비교급은 more famous입니다."
+  },
+  {
+    "id": "q7_52",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 알맞은 비교급 형태는?\n'I get up _______ than Betty.' (early)",
+    "options": [
+      "earlier",
+      "earlyer",
+      "more early",
+      "earlyest"
+    ],
+    "answer": "earlier",
+    "explanation": "'자음 + y'로 끝나는 early는 y를 i로 고치고 -er을 붙여 earlier로 씁니다."
+  },
+  {
+    "id": "q7_53",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 알맞은 비교급 형태는?\n'This box is _______ than that one.' (heavy)",
+    "options": [
+      "heavier",
+      "heavyer",
+      "more heavy",
+      "heavily"
+    ],
+    "answer": "heavier",
+    "explanation": "heavy는 y를 i로 바꾸고 -er을 붙여 heavier가 됩니다."
+  },
+  {
+    "id": "q7_54",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 알맞은 비교급 형태는?\n'She works _______ than you.' (hard)",
+    "options": [
+      "harder",
+      "hardder",
+      "more hard",
+      "hardly"
+    ],
+    "answer": "harder",
+    "explanation": "부사 hard의 비교급은 -er을 붙인 harder입니다."
+  },
+  {
+    "id": "q7_55",
+    "grade": 1,
+    "unit": "7단원 (L7. Tasty World)",
+    "category": "curriculum",
+    "question": "다음 빈칸에 알맞은 비교급 형태는?\n'This red bike is _______ than that car.' (expensive)",
+    "options": [
+      "more expensive",
+      "expensiver",
+      "lesser expensive",
+      "most expensive"
+    ],
+    "answer": "more expensive",
+    "explanation": "3음절 이상의 긴 형용사 expensive의 비교급은 앞에 more을 붙여 more expensive로 씁니다."
   }
 ]

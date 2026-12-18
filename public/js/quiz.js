@@ -622,6 +622,7 @@ class QuizManager {
     this.unitDecks = {};
     this.listeningDecks = {};
     this.lastQuestionIdByDeck = {};
+    this._unansweredBySource = {};
     this.currentQuestion = null;
     this.currentSourceName = '영어 문제';
     this.currentSourceType = 'board';
@@ -758,6 +759,8 @@ class QuizManager {
   }
 
   nextQuiz() {
+    if (!this.isHandlingAnswer) return;
+    if (this.wrongCooldownUntil && Date.now() < this.wrongCooldownUntil) return;
     if (this.currentSourceType === 'moral_drum') {
       const app = window.MainApp;
       const solvedIds = (app && app.playerData && app.playerData.solvedMoralQuestionIds) || [];
@@ -779,6 +782,10 @@ class QuizManager {
       clearTimeout(this._nextCooldownTimer);
       this._nextCooldownTimer = null;
     }
+  }
+
+  _renderCooldownClockHTML() {
+    return '<span class="battle-cooldown-clock" aria-label="1.5초 대기"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fbbf24" stroke-width="2"></circle><line class="battle-clock-hand" x1="12" y1="12" x2="12" y2="5.2" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"></line><circle cx="12" cy="12" r="1.6" fill="#fde047"></circle></svg></span>';
   }
 
   showNotice(title, message, icon = '💬') {
@@ -811,9 +818,16 @@ class QuizManager {
     this.currentSourceType = sourceType || 'board';
     this.currentSpotData = spotData || null;
 
-    // 단원별 필터링 (리스닝 보너스 문제 포함)
-    const unitKey = this.getUnitFilterForSource(this.currentSourceType);
-    const q = this.getRandomQuestion(unitKey, { allowListening: true });
+    // 단원별 필터링 (미응답 문제 재사용으로 나가기/재입장 스킵 노가다 차단)
+    const pendingKey = this.currentSourceType || 'board';
+    let q = this._unansweredBySource[pendingKey];
+    if (q) {
+      q = { ...q, options: shuffleArray(q.options || []) };
+    } else {
+      const unitKey = this.getUnitFilterForSource(this.currentSourceType);
+      q = this.getRandomQuestion(unitKey, { allowListening: true });
+      this._unansweredBySource[pendingKey] = q;
+    }
     this.currentQuestion = q;
 
     // 단원명 및 제목 표시
@@ -836,8 +850,8 @@ class QuizManager {
     this.btnClose.classList.remove('hidden');
     this.btnClose.innerText = '나가기';
     if (this.btnNext) {
-      this.btnNext.classList.remove('hidden');
-      this.btnNext.disabled = false;
+      this.btnNext.classList.add('hidden');
+      this.btnNext.disabled = true;
       this.btnNext.innerText = '다음 문제 ➔';
       this.btnNext.style.opacity = '1';
       this.btnNext.style.cursor = 'pointer';
@@ -915,8 +929,12 @@ class QuizManager {
     this.currentSourceType = 'moral_drum';
     this.currentSpotData = null;
 
-    // 남은 문제 중 랜덤 1문항 선택
-    const rawQ = remaining[Math.floor(Math.random() * remaining.length)];
+    // 미응답 문제 재사용 (나가기 후 재입장 스킵 방지), 없으면 랜덤 1문항 선택
+    const cachedMoral = this._unansweredBySource['moral_drum'];
+    const rawQ = (cachedMoral && !solvedIds.includes(cachedMoral.id))
+      ? cachedMoral
+      : remaining[Math.floor(Math.random() * remaining.length)];
+    this._unansweredBySource['moral_drum'] = rawQ;
     this.currentQuestion = {
       ...rawQ,
       options: shuffleArray(rawQ.options || [])
@@ -938,8 +956,8 @@ class QuizManager {
     this.btnClose.classList.remove('hidden');
     this.btnClose.innerText = '나가기';
     if (this.btnNext) {
-      this.btnNext.classList.remove('hidden');
-      this.btnNext.disabled = false;
+      this.btnNext.classList.add('hidden');
+      this.btnNext.disabled = true;
       this.btnNext.innerText = '다음 문제 ➔';
       this.btnNext.style.opacity = '1';
       this.btnNext.style.cursor = 'pointer';
@@ -1018,8 +1036,15 @@ class QuizManager {
 
     // 🥁 1학년 4반 도덕&비트 퀴즈 전용 정답/오답 및 20문제 소거 판정
     if (this.currentSourceType === 'moral_drum') {
+      delete this._unansweredBySource['moral_drum'];
       if (isCorrect) {
         this.wrongCooldownUntil = 0;
+        this._clearNextCooldownTimer();
+        if (this.btnNext) {
+          this.btnNext.disabled = false;
+          this.btnNext.style.opacity = '1';
+          this.btnNext.style.cursor = 'pointer';
+        }
         if (window.AudioManager) {
           if (typeof window.AudioManager.playDrumBeat === 'function') {
             window.AudioManager.playDrumBeat();
@@ -1085,13 +1110,13 @@ class QuizManager {
         const expText = this.currentQuestion.explanation ? `\n해설: ${this.currentQuestion.explanation}` : '';
         this.feedbackExp.innerText = `정답: '${this.currentQuestion.answer}'${expText}\n\n⚠️ 오답 패널티: 체력 -${penalty} HP (현재 HP: ${currentHp} / ${maxHp})\n(틀린 문제는 소거되지 않으며 다시 출제됩니다!)`;
 
-        this.wrongCooldownUntil = Date.now() + 1000;
+        this.wrongCooldownUntil = Date.now() + 1500;
         this._clearNextCooldownTimer();
         if (this.btnNext) {
           this.btnNext.disabled = true;
-          this.btnNext.style.opacity = '0.5';
+          this.btnNext.style.opacity = '0.88';
           this.btnNext.style.cursor = 'not-allowed';
-          this.btnNext.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
+          this.btnNext.innerHTML = this._renderCooldownClockHTML();
           this._nextCooldownTimer = setTimeout(() => {
             this._nextCooldownTimer = null;
             if (this.btnNext && !this.modal.classList.contains('hidden')) {
@@ -1100,7 +1125,7 @@ class QuizManager {
               this.btnNext.style.cursor = 'pointer';
               this.btnNext.innerText = '다음 문제 ➔';
             }
-          }, 1000);
+          }, 1500);
         }
       }
 
@@ -1115,6 +1140,8 @@ class QuizManager {
       }
       return;
     }
+
+    delete this._unansweredBySource[this.currentSourceType || 'board'];
 
     if (isCorrect) {
       this.wrongCooldownUntil = 0;
@@ -1267,14 +1294,14 @@ class QuizManager {
       const expText = this.currentQuestion.explanation ? `\n해설: ${this.currentQuestion.explanation}` : '';
       this.feedbackExp.innerText = `정답: '${this.currentQuestion.answer}'${expText}\n\n⚠️ 오답 패널티: 체력 -${penalty} HP (현재 HP: ${currentHp} / ${maxHp})`;
 
-      // 🛑 틀렸을 때 1초간 다음 문제 및 연속 입력 차단 (광클 방지)
-      this.wrongCooldownUntil = Date.now() + 1000;
+      // 🛑 틀렸을 때 1.5초간 회전 시계 쿨타임 (광클 방지)
+      this.wrongCooldownUntil = Date.now() + 1500;
       this._clearNextCooldownTimer();
       if (this.btnNext) {
         this.btnNext.disabled = true;
-        this.btnNext.style.opacity = '0.5';
+        this.btnNext.style.opacity = '0.88';
         this.btnNext.style.cursor = 'not-allowed';
-        this.btnNext.innerText = '⏳ 1초 대기 (오답 쿨타임)...';
+        this.btnNext.innerHTML = this._renderCooldownClockHTML();
         this._nextCooldownTimer = setTimeout(() => {
           this._nextCooldownTimer = null;
           if (this.btnNext && !this.modal.classList.contains('hidden')) {
@@ -1283,7 +1310,7 @@ class QuizManager {
             this.btnNext.style.cursor = 'pointer';
             this.btnNext.innerText = '다음 문제 ➔';
           }
-        }, 1000);
+        }, 1500);
       }
     }
 
