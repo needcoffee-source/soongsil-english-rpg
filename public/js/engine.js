@@ -7789,10 +7789,12 @@ class GameEngine {
     this.ctx.fillRect(px + 12, py + 2, 2, 2);
 
     // Label
-    this.drawSharpLabel(px, py + 36, '🍂 교목 은행나무', {
+    const ginkgoLv = (this.player && this.player.level) || 1;
+    const ginkgoLocked = !(this.player && this.player.isTeacher) && ginkgoLv < 10;
+    this.drawSharpLabel(px, py + 36, ginkgoLocked ? '🔒 🍂 교목 은행나무 (Lv.10+)' : '🍂 교목 은행나무', {
       bgColor: 'rgba(15, 23, 42, 0.94)',
-      borderColor: '#eab308',
-      textColor: '#fef08a',
+      borderColor: ginkgoLocked ? '#94a3b8' : '#eab308',
+      textColor: ginkgoLocked ? '#cbd5e1' : '#fef08a',
       fontSize: 12,
       paddingX: 10,
       height: 21
@@ -7864,10 +7866,12 @@ class GameEngine {
     });
 
     // Label
-    this.drawSharpLabel(px, py + 36, '🌼 개나리', {
+    const forsythiaLv = (this.player && this.player.level) || 1;
+    const forsythiaLocked = !(this.player && this.player.isTeacher) && forsythiaLv < 5;
+    this.drawSharpLabel(px, py + 36, forsythiaLocked ? '🔒 🌼 개나리 (Lv.5+)' : '🌼 개나리', {
       bgColor: 'rgba(15, 23, 42, 0.94)',
-      borderColor: '#facc15',
-      textColor: '#fef08a',
+      borderColor: forsythiaLocked ? '#94a3b8' : '#facc15',
+      textColor: forsythiaLocked ? '#cbd5e1' : '#fef08a',
       fontSize: 12,
       paddingX: 10,
       height: 21

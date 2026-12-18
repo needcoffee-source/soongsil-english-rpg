@@ -110,7 +110,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   },
   'quest_kimmijin_art': {
     id: 'quest_kimmijin_art',
-    minLevel: 4,
+    minLevel: 5,
     teacherId: 'npc_teacher_kimmijin',
     teacherName: '김진믜 선생님',
     teacherRole: '미술',

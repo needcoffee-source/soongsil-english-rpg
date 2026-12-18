@@ -903,6 +903,9 @@ async function ensureStartupSheetHydrated() {
         if (typeof grantRetroactiveCareerBronzeHeartBatch === 'function') {
           grantRetroactiveCareerBronzeHeartBatch();
         }
+        if (typeof enforceEquipmentLevelRequirementsBatch === 'function') {
+          enforceEquipmentLevelRequirementsBatch();
+        }
         if (typeof refreshDailyChatChampions === 'function') {
           refreshDailyChatChampions(false);
         }
@@ -956,6 +959,57 @@ function grantRetroactiveCareerBronzeHeartBatch() {
     console.log('[RetroGrant] No pending students for quest_kwimjinsyong_career Bronze Heart grant.');
   }
   return { grantedCount: grantedNames.length, names: grantedNames };
+}
+
+function enforceEquipmentLevelRequirementsBatch() {
+  if (LOCAL_TEACHER_ONLY) return { updatedCount: 0, details: [] };
+  const all = getStudentsProgress() || {};
+  const details = [];
+  let changed = false;
+
+  for (const [sid, rec] of Object.entries(all)) {
+    if (!rec || typeof rec !== 'object') continue;
+    if (rec.isTeacher || sid === '교사') continue;
+    if (!rec.equipment || typeof rec.equipment !== 'object') continue;
+
+    const pLevel = Math.max(1, Math.floor(Number(rec.level) || 1));
+    const removedHere = [];
+    for (const slotKey of CANONICAL_EQUIP_SLOTS) {
+      const eq = rec.equipment[slotKey];
+      if (!eq || !eq.item) continue;
+      const canonItem = ALL_GAME_ITEMS[eq.item];
+      const reqLv = (canonItem && canonItem.meta && canonItem.meta.requiredLevel) || eq.requiredLevel || (eq.meta && eq.meta.requiredLevel) || 0;
+      if (reqLv > 0 && pLevel < reqLv) {
+        rec.inventory = Array.isArray(rec.inventory) ? rec.inventory : [];
+        if (!rec.inventory.some(it => it && it.item === eq.item)) {
+          addServerInventoryItem(
+            rec.inventory,
+            eq.item,
+            (canonItem && canonItem.name) || eq.name || eq.item,
+            1,
+            (canonItem && canonItem.icon) || eq.icon || '💍',
+            (canonItem && canonItem.meta) || {}
+          );
+        }
+        rec.equipment[slotKey] = null;
+        removedHere.push(`${(canonItem && canonItem.name) || eq.name || eq.item}(Lv.${reqLv}+)`);
+        changed = true;
+      }
+    }
+    if (removedHere.length > 0) {
+      rec.updatedAt = Date.now();
+      details.push(`${rec.name || sid}(Lv.${pLevel}): ${removedHere.join(', ')}`);
+      if (typeof scheduleSheetStudentSync === 'function') {
+        scheduleSheetStudentSync(sid);
+      }
+    }
+  }
+
+  if (changed) {
+    saveStudentsProgress(all, true);
+    console.log(`[EquipLvEnforce] Unequipped level-locked gear for ${details.length} students: ${details.join(' | ')}`);
+  }
+  return { updatedCount: details.length, details };
 }
 
 async function pullSingleStudentFromSheet(studentId) {
@@ -3281,8 +3335,8 @@ const ALL_GAME_ITEMS = {
   'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28 (Lv.3 이상)' } },
   'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20 (Lv.3 이상)' } },
   'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발' } },
-  'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', meta: { type: 'equipment', slot: 'accessory', stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20' } },
-  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.5 이상)' } },
+  'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)' } },
+  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', meta: { type: 'equipment', slot: 'accessory', requiredLevel: 10, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)' } },
   'equip_bronze_sword': { name: '청동검', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 5, stats: { atk: 30, def: 0, hp: 0 }, effect: '공격력 +30 (Lv.5 이상)' } },
   'equip_bronze_helmet': { name: '청동투구', icon: '🪖', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 5, stats: { atk: 0, def: 14, hp: 35 }, effect: '방어력 +14, 체력 +35 (Lv.5 이상)' } },
   'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25 (Lv.5 이상)' } },
@@ -3876,6 +3930,14 @@ app.post('/api/treasure/claim', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
+  }
+
   // Strictly claim atomically so only 1 student wins nationwide
   const claimedChest = activeTreasureChest;
   activeTreasureChest.active = false;
@@ -4156,7 +4218,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_kimmijin_art': {
-    minLevel: 4,
+    minLevel: 5,
     isComplete: (q, inv) => (Math.max(getServerInventoryCount(inv, 'item_forsythia'), q.forsythiaCount || 0) >= 3 && !!q.sketchbookCollected),
     cleanupItems: ['item_kimmijin_sketchbook'],
     rewards: [
@@ -4427,6 +4489,14 @@ app.post('/api/costume/buy', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
+  }
+
   const pLevel = Math.max(1, Number(record.level) || 1);
   if (!auth.isTeacher && pLevel < COSTUME_MIN_LEVEL) {
     return res.status(403).json({ success: false, error: `🔒 Lv.${COSTUME_MIN_LEVEL} 달성 시 1-6반 골드 코스튬을 구매할 수 있습니다! (현재: Lv.${pLevel})` });
@@ -4505,6 +4575,14 @@ app.post('/api/costume/equip', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
+  }
+
   const owned = Array.isArray(record.ownedCostumes)
     ? Array.from(new Set(record.ownedCostumes.filter(id => hasOwn(SERVER_COSTUME_CATALOG, id))))
     : [];
@@ -4555,6 +4633,14 @@ app.post('/api/craft', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
   }
 
   const pLevel = Math.max(1, Number(record.level) || 1);
@@ -4621,9 +4707,9 @@ app.post('/api/craft', (req, res) => {
 
 const SERVER_ALCHEMY_DAILY_LIMIT = 5;
 const SERVER_ALCHEMY_ITEMS = {
-  item_wood: { id: 'item_wood', name: '단단한 목재', icon: '🪵', basePrice: 10, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
-  item_herb: { id: 'item_herb', name: '향긋한 허브', icon: '🌿', basePrice: 20, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
-  item_forsythia: { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', basePrice: 50, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } }
+  item_wood: { id: 'item_wood', name: '단단한 목재', icon: '🪵', basePrice: 10, requiredLevel: 1, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
+  item_herb: { id: 'item_herb', name: '향긋한 허브', icon: '🌿', basePrice: 20, requiredLevel: 1, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
+  item_forsythia: { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', basePrice: 50, requiredLevel: 5, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } }
 };
 
 function getAlchemyResetDayKey(nowMs = Date.now()) {
@@ -4661,6 +4747,14 @@ app.post('/api/alchemy/transmute', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
   }
 
   const daily = normalizeAlchemyDaily(record.alchemyDaily);
@@ -4722,6 +4816,14 @@ app.post('/api/store/buy', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
   }
 
   const curLv = Math.max(1, Number(record.level) || 1);
@@ -4789,6 +4891,14 @@ app.post('/api/store/sell', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
+  }
+
   record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
   record.equipment = (record.equipment && typeof record.equipment === 'object') ? { ...record.equipment } : {};
 
@@ -4834,6 +4944,14 @@ app.post('/api/quest/complete', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
   }
 
   record.quests = (record.quests && typeof record.quests === 'object') ? { ...record.quests } : {};
@@ -4924,6 +5042,14 @@ app.post('/api/item/use-exp-potion', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
+  }
+
   const curLv = Math.max(1, Number(record.level) || 1);
   if (curLv >= SERVER_MAX_LEVEL) {
     return res.status(400).json({ success: false, error: `이미 최고 레벨(Lv.${SERVER_MAX_LEVEL})에 도달하여 경험치 물약을 사용할 수 없습니다!` });
@@ -4973,6 +5099,14 @@ app.post('/api/safe/cafeteria-key', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
+  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
+    return res.status(403).json({
+      success: false,
+      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
+    });
   }
 
   const pLevel = Math.max(1, Number(record.level) || 1);
@@ -6782,6 +6916,7 @@ const onListening = () => {
     });
   } else {
     grantRetroactiveCareerBronzeHeartBatch();
+    enforceEquipmentLevelRequirementsBatch();
     refreshDailyChatChampions(false);
   }
 };

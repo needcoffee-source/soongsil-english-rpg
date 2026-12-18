@@ -755,9 +755,10 @@
     "id": "recipe_forsythia_ring",
     "name": "성실의 개나리 반지 (Forsythia Ring)",
     "category": "accessory",
-    "description": "[장신구] (교화 개나리) 노란 개나리 꽃잎을 모아 빚은 반지입니다.",
+    "description": "[장신구] (교화 개나리) 노란 개나리 꽃잎을 모아 빚은 반지입니다. (Lv.5 이상)",
     "icon": "🏵️",
     "gradeLevel": 1,
+    "requiredLevel": 5,
     "requiredGold": 100,
     "requiredItems": [
       {
@@ -796,7 +797,7 @@
     "id": "recipe_ginkgo_talisman",
     "name": "황금 은행잎 부적 (Ginkgo Talisman)",
     "category": "accessory",
-    "description": "[장신구] (교목 은행나무) 황금 은행잎을 모아 만든 고급 장신구입니다.",
+    "description": "[장신구] (교목 은행나무) 황금 은행잎을 모아 만든 고급 장신구입니다. (Lv.10 이상)",
     "icon": "🍂",
     "gradeLevel": 1,
     "requiredGold": 500,
@@ -834,7 +835,7 @@
       },
       "effect": "공격력(ATK) +15, 방어력(DEF) +5, 최대체력 +30"
     },
-    "requiredLevel": 5
+    "requiredLevel": 10
   },
   {
     "id": "recipe_victory_medal",

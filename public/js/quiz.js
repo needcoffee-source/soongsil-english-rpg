@@ -23,6 +23,79 @@ window.ECONOMY_CONFIG = {
   }
 };
 
+window.formatQuizQuestionHTML = function(rawText) {
+  const str = String(rawText == null ? '' : rawText).trim();
+  if (!str) return '';
+  const esc = (s) => String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  const formatInline = (s) => esc(s).replace(/_{3,}/g, '<span class="qq-blank" aria-label="빈칸">?</span>');
+  const stripOuterQuotes = (s) => {
+    const t = s.trim();
+    if (t.length >= 2 && ((t[0] === "'" && t[t.length - 1] === "'") || (t[0] === '"' && t[t.length - 1] === '"'))) {
+      return t.slice(1, -1);
+    }
+    return t;
+  };
+  const extractTrailingTranslation = (s) => {
+    const m = s.match(/\s*\(([가-힣][^()]{1,})\)\s*$/);
+    if (!m) return { body: s.trim(), trans: '' };
+    return {
+      body: s.slice(0, m.index).trim(),
+      trans: m[1].trim()
+    };
+  };
+
+  const lines = str.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length >= 2) {
+    const first = lines[0];
+    const isSpeakerFirst = /^([A-Za-z가-힣0-9]{1,12}):\s+/.test(first);
+    const hasKoreanPrompt = /[가-힣]/.test(first) && !isSpeakerFirst;
+    const promptText = hasKoreanPrompt ? first : '';
+    const bodyLines = hasKoreanPrompt ? lines.slice(1) : lines;
+
+    let transText = '';
+    const lastIdx = bodyLines.length - 1;
+    if (lastIdx >= 0) {
+      const parsedLast = extractTrailingTranslation(bodyLines[lastIdx]);
+      if (parsedLast.trans) {
+        bodyLines[lastIdx] = parsedLast.body;
+        transText = parsedLast.trans;
+      }
+    }
+
+    const isDialogue = bodyLines.length >= 2 && bodyLines.every(l => /^([A-Za-z가-힣0-9]{1,12}):\s*/.test(l));
+    let passageHtml = '';
+    if (isDialogue) {
+      passageHtml = bodyLines.map(l => {
+        const dm = l.match(/^([A-Za-z가-힣0-9]{1,12}):\s*(.*)$/);
+        if (!dm) return `<div>${formatInline(l)}</div>`;
+        const speaker = esc(dm[1]);
+        const spoken = formatInline(stripOuterQuotes(dm[2]));
+        return `<div class="qq-dialogue-line"><span class="qq-speaker">${speaker}</span><span class="qq-dialogue-text">${spoken}</span></div>`;
+      }).join('');
+    } else {
+      passageHtml = bodyLines.map(l => formatInline(stripOuterQuotes(l))).join('<br>');
+    }
+
+    let html = '';
+    if (promptText) html += `<div class="qq-prompt">${formatInline(promptText)}</div>`;
+    if (passageHtml) html += `<div class="qq-passage">${passageHtml}</div>`;
+    if (transText) html += `<div class="qq-translation">💬 ${esc(transText)}</div>`;
+    return html || `<div class="qq-single">${formatInline(str)}</div>`;
+  }
+
+  const singleParsed = extractTrailingTranslation(str);
+  let html = `<div class="qq-single">${formatInline(stripOuterQuotes(singleParsed.body))}</div>`;
+  if (singleParsed.trans) {
+    html += `<div class="qq-translation">💬 ${esc(singleParsed.trans)}</div>`;
+  }
+  return html;
+};
+
 const ITEM_ICON_MAP = {
   item_wood: '🪵',
   item_herb: '🌿',
@@ -746,7 +819,11 @@ class QuizManager {
     // 단원명 및 제목 표시
     this.titleEl.innerText = q.isListening ? `🎧 ${this.currentSourceName} [리스닝]` : this.currentSourceName;
     this.unitEl.innerText = q.unit || `Grade ${q.grade}`;
-    this.questionEl.innerText = q.question;
+    if (typeof window.formatQuizQuestionHTML === 'function') {
+      this.questionEl.innerHTML = window.formatQuizQuestionHTML(q.question);
+    } else {
+      this.questionEl.innerText = q.question;
+    }
     if (window.ListeningTTS) {
       if (q.isListening) {
         window.ListeningTTS.mountBar(this.listeningBarEl, q, true);
@@ -848,7 +925,11 @@ class QuizManager {
     const solvedCount = solvedIds.length;
     this.titleEl.innerText = this.currentSourceName;
     this.unitEl.innerText = `진행도: ${solvedCount}/20 완파 (${20 - solvedCount}문제 남음) | ${rawQ.unit || '4단원 Words of Wisdom'}`;
-    this.questionEl.innerText = rawQ.question;
+    if (typeof window.formatQuizQuestionHTML === 'function') {
+      this.questionEl.innerHTML = window.formatQuizQuestionHTML(rawQ.question);
+    } else {
+      this.questionEl.innerText = rawQ.question;
+    }
     if (window.ListeningTTS) {
       window.ListeningTTS.mountPronunciationBar(this.listeningBarEl, this.currentQuestion, { revealAnswer: false });
     }
@@ -1082,6 +1163,19 @@ class QuizManager {
       if (wGoldMult !== 1) earnedGold = Math.round(earnedGold * wGoldMult);
       if (wExpMult !== 1) earnedExp = Math.round(earnedExp * wExpMult);
 
+      // 📉 저레벨 채집/교탁 구역 과레벨 EXP 감쇠 (골드·재료 드랍은 100% 유지)
+      let grindExpScale = 1;
+      const grindSources = ['gather_wood', 'gather_herb', 'gather_forsythia', 'gather_ginkgo', 'forsythia', 'ginkgo', 'teacher_desk', 'board'];
+      const isTeacherUser = !!(window.MainApp && window.MainApp.playerData && window.MainApp.playerData.isTeacher);
+      if (!isTeacherUser && grindSources.includes(this.currentSourceType)) {
+        const pLv = (window.MainApp && window.MainApp.playerData && window.MainApp.playerData.level) || 1;
+        if (pLv >= 8) grindExpScale = 0.2;
+        else if (pLv >= 5) grindExpScale = 0.5;
+        if (grindExpScale < 1) {
+          earnedExp = Math.max(1, Math.round(earnedExp * grindExpScale));
+        }
+      }
+
       const dropInfo = this.resolveTargetDropInfo();
       const roll = Math.random() * 100;
       const isItemDropped = roll < dropInfo.rate;
@@ -1127,6 +1221,9 @@ class QuizManager {
       if (cw && (wGoldMult !== 1 || wExpMult !== 1 || extraMatDropped || bonusPotion)) {
         const wMeta = cw.getMeta();
         rewardMsg += `\n${wMeta.icon} [날씨: ${wMeta.name}] 보너스 적용!`;
+      }
+      if (grindExpScale < 1) {
+        rewardMsg += `\n⚠️ [저레벨 구역 EXP ${Math.round(grindExpScale * 100)}% 적용] 상위 구역에서 더 많은 경험치를 얻으세요!`;
       }
 
       if (isItemDropped) {

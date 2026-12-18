@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=397">
+  <link rel="manifest" href="/manifest.json?v=398">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=397">
+  <link rel="stylesheet" href="css/style.css?v=398">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -1469,55 +1469,62 @@
           <button class="btn-modal-close" id="btn-close-boss-x">✕</button>
         </div>
       </div>
-      <div class="modal-body">
-        <!-- Golem Weakness Scroll Alert Banner (전투창 상단 점등 알림) -->
-        <div id="raid-weakness-alert-banner" class="raid-weakness-alert-banner hidden" style="display:none; background: linear-gradient(135deg, rgba(22, 101, 52, 0.95), rgba(21, 128, 61, 0.95)); border: 2px solid #eab308; box-shadow: 0 0 16px rgba(234, 179, 8, 0.45); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-weight: 800; font-size: 13.5px; color: #fef08a; text-align: center; animation: pulseGimmick 1.5s infinite alternate;">
-          ✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!
-        </div>
-        <!-- Boss HP Bar -->
-        <div class="boss-status-box" id="raid-boss-status-box">
-          <div class="boss-hp-header">
-            <span id="boss-name-label">👾 망각의 고목 골렘</span>
-            <span id="boss-hp-text">HP 300 / 300</span>
+      <div class="modal-body battle-split-body">
+        <div class="battle-pane-left">
+          <!-- Golem Weakness Scroll Alert Banner (전투창 상단 점등 알림) -->
+          <div id="raid-weakness-alert-banner" class="raid-weakness-alert-banner hidden" style="display:none; background: linear-gradient(135deg, rgba(22, 101, 52, 0.95), rgba(21, 128, 61, 0.95)); border: 2px solid #eab308; box-shadow: 0 0 16px rgba(234, 179, 8, 0.45); border-radius: 8px; padding: 8px 10px; font-weight: 800; font-size: 12.5px; color: #fef08a; text-align: center; animation: pulseGimmick 1.5s infinite alternate;">
+            ✨ [골렘 연화 비책 발동] 한강우 선생님의 비책으로 가죽 골렘의 갑옷이 크게 약화되었습니다!
           </div>
-          <div class="boss-hp-track">
-            <div id="boss-hp-trail" class="hp-trail-fill" style="width:100%;"></div>
-            <div id="boss-hp-fill" class="boss-hp-fill" style="width:100%;"></div>
+          <div class="battle-hp-pair">
+            <!-- Boss HP Bar -->
+            <div class="boss-status-box" id="raid-boss-status-box">
+              <div class="boss-hp-header">
+                <span id="boss-name-label">👾 망각의 고목 골렘</span>
+                <span id="boss-hp-text">HP 300 / 300</span>
+              </div>
+              <div class="boss-hp-track">
+                <div id="boss-hp-trail" class="hp-trail-fill" style="width:100%;"></div>
+                <div id="boss-hp-fill" class="boss-hp-fill" style="width:100%;"></div>
+              </div>
+              <!-- Live Coop Raid TOP 3 DPS Strip -->
+              <div id="raid-dps-strip" class="raid-dps-strip hidden">
+                <div class="raid-dps-ranks" id="raid-dps-ranks"></div>
+                <span class="raid-dps-me" id="raid-dps-me"></span>
+              </div>
+            </div>
+
+            <!-- Player HP Bar (Golem Style) & Potion Bar -->
+            <div class="player-status-box" id="raid-player-status-box">
+              <div class="player-hp-header">
+                <span>🛡️ <b id="raid-player-name-label">내 체력</b> <span class="player-substat-pill">(⚔️ 공격력 <b id="raid-player-atk" style="color:#f87171;">10</b> · 🛡️ 방어력 <b id="raid-player-def" style="color:#60a5fa;">2</b>)</span></span>
+                <span id="raid-player-hp" style="font-weight:900; color:#34d399;">HP 100 / 100</span>
+              </div>
+              <div class="player-hp-track">
+                <div id="raid-player-hp-trail" class="hp-trail-fill" style="width:100%;"></div>
+                <div id="raid-player-hp-fill" class="player-hp-fill" style="width:100%;"></div>
+              </div>
+              <div class="raid-potion-group raid-potion-grid-5">
+                <button id="btn-raid-use-red-potion" class="btn-potion-use potion-slot potion-red" type="button"></button>
+                <button id="btn-raid-use-orange-potion" class="btn-potion-use potion-slot potion-orange" type="button"></button>
+                <button id="btn-raid-use-clear-potion" class="btn-potion-use potion-slot potion-clear" type="button"></button>
+                <button id="btn-raid-use-elixir" class="btn-potion-use potion-slot potion-elixir" type="button"></button>
+                <button id="btn-raid-use-revive-scroll" class="btn-potion-use potion-slot potion-revive" type="button"></button>
+              </div>
+            </div>
           </div>
-          <!-- Live Coop Raid TOP 3 DPS Strip -->
-          <div id="raid-dps-strip" class="raid-dps-strip hidden">
-            <div class="raid-dps-ranks" id="raid-dps-ranks"></div>
-            <span class="raid-dps-me" id="raid-dps-me"></span>
-          </div>
+
+          <div id="raid-combo-bar" class="battle-combo-bar"></div>
+          <div id="raid-intent-bar" class="raid-intent-bar hidden"></div>
+          <div id="raid-battle-log" class="raid-battle-log" style="display:none;"></div>
         </div>
 
-        <!-- Player HP Bar (Golem Style) & Potion Bar -->
-        <div class="player-status-box" id="raid-player-status-box">
-          <div class="player-hp-header">
-            <span>🛡️ <b id="raid-player-name-label">내 체력</b> <span class="player-substat-pill">(⚔️ 공격력 <b id="raid-player-atk" style="color:#f87171;">10</b> · 🛡️ 방어력 <b id="raid-player-def" style="color:#60a5fa;">2</b>)</span></span>
-            <span id="raid-player-hp" style="font-weight:900; color:#34d399;">HP 100 / 100</span>
+        <div class="battle-pane-right">
+          <div class="battle-quiz-card">
+            <div id="raid-listening-bar" class="listening-bar hidden"></div>
+            <div class="quiz-question-text" id="raid-quiz-question">문제가 여기에 표시됩니다.</div>
           </div>
-          <div class="player-hp-track">
-            <div id="raid-player-hp-trail" class="hp-trail-fill" style="width:100%;"></div>
-            <div id="raid-player-hp-fill" class="player-hp-fill" style="width:100%;"></div>
-          </div>
-          <div class="raid-potion-group raid-potion-grid-5">
-            <button id="btn-raid-use-red-potion" class="btn-potion-use potion-slot potion-red" type="button"></button>
-            <button id="btn-raid-use-orange-potion" class="btn-potion-use potion-slot potion-orange" type="button"></button>
-            <button id="btn-raid-use-clear-potion" class="btn-potion-use potion-slot potion-clear" type="button"></button>
-            <button id="btn-raid-use-elixir" class="btn-potion-use potion-slot potion-elixir" type="button"></button>
-            <button id="btn-raid-use-revive-scroll" class="btn-potion-use potion-slot potion-revive" type="button"></button>
-          </div>
+          <div class="quiz-options-grid" id="raid-quiz-options"></div>
         </div>
-
-        <!-- Battle Log / Question Box -->
-        <div id="raid-combo-bar" class="battle-combo-bar"></div>
-        <div id="raid-intent-bar" class="raid-intent-bar hidden"></div>
-        <div id="raid-battle-log" class="raid-battle-log" style="display:none;"></div>
-
-        <div id="raid-listening-bar" class="listening-bar hidden"></div>
-        <p class="quiz-question-text" id="raid-quiz-question">문제가 여기에 표시됩니다.</p>
-        <div class="quiz-options-grid" id="raid-quiz-options"></div>
       </div>
       <div class="modal-footer">
         <button id="btn-raid-next-turn" class="btn-primary hidden">다음 공격 턴 진행 ⚔️</button>
@@ -1527,7 +1534,7 @@
 
   <!-- 4-C2. 1:1 Field Monster Battle Modal (농구장 1:1 퀴즈 배틀) -->
   <div id="modal-field-battle" class="modal-overlay hidden" style="z-index: 110;">
-    <div id="battle-modal-card" class="modal-card quiz-card field-battle-card" style="max-width: 540px; border: 2.5px solid #f97316;">
+    <div id="battle-modal-card" class="modal-card quiz-card field-battle-card" style="border: 2.5px solid #f97316;">
       <div id="battle-modal-header" class="modal-header field-battle-header" style="background: linear-gradient(135deg, #7c2d12, #c2410c); border-bottom: 2px solid #ea580c;">
         <div>
           <span id="battle-quiz-unit-badge" class="quiz-unit-badge" style="background:#ea580c; color:#fff;">🏀 농구장 1:1 배틀 · 5단원 (L5. Walk into Korea)</span>
@@ -1535,44 +1542,52 @@
         </div>
         <button class="btn-modal-close" id="btn-close-battle-x">✕</button>
       </div>
-      <div class="modal-body" style="padding: 14px 16px;">
-        <!-- Monster HP Bar -->
-        <div class="boss-status-box" id="battle-mob-status-box" style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.7); padding: 10px; border-radius: 8px; border: 1px solid #475569;">
-          <div class="boss-hp-header" style="display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
-            <span id="battle-mob-name-label" style="color: #fdba74;">🏀 덩크 고블린</span>
-            <span id="battle-mob-hp-text" style="color: #f97316;">HP 60 / 60</span>
+      <div class="modal-body battle-split-body">
+        <div class="battle-pane-left">
+          <div class="battle-hp-pair">
+            <!-- Monster HP Bar -->
+            <div class="boss-status-box" id="battle-mob-status-box" style="background: rgba(15, 23, 42, 0.7); padding: 10px; border-radius: 8px; border: 1px solid #475569;">
+              <div class="boss-hp-header" style="display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
+                <span id="battle-mob-name-label" style="color: #fdba74;">🏀 덩크 고블린</span>
+                <span id="battle-mob-hp-text" style="color: #f97316;">HP 60 / 60</span>
+              </div>
+              <div class="boss-hp-track" style="height: 12px; background: #334155; border-radius: 6px; overflow: hidden;">
+                <div id="battle-mob-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
+                <div id="battle-mob-hp-fill" class="boss-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #ea580c, #f97316); transition: width 0.22s ease;"></div>
+              </div>
+            </div>
+
+            <!-- Player HP Bar & Potion Bar -->
+            <div class="player-status-box" id="battle-player-status-box" style="background: rgba(15, 23, 42, 0.7); padding: 10px; border-radius: 8px; border: 1px solid #475569;">
+              <div class="player-hp-header" style="display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
+                <span>🛡️ <b id="battle-player-name-label">내 체력</b> <span class="player-substat-pill" style="font-size: 11px; color: #94a3b8; font-weight: 600;">(⚔️ <b id="battle-player-atk" style="color:#f87171;">22</b> · 🛡️ <b id="battle-player-def" style="color:#60a5fa;">25</b>)</span></span>
+                <span id="battle-player-hp" style="font-weight:900; color:#34d399;">HP 135 / 135</span>
+              </div>
+              <div class="player-hp-track" style="height: 12px; background: #334155; border-radius: 6px; overflow: hidden;">
+                <div id="battle-player-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
+                <div id="battle-player-hp-fill" class="player-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.22s ease;"></div>
+              </div>
+              <div class="raid-potion-group raid-potion-grid-4">
+                <button id="btn-battle-use-red-potion" class="btn-potion-use potion-slot potion-red" type="button"></button>
+                <button id="btn-battle-use-orange-potion" class="btn-potion-use potion-slot potion-orange" type="button"></button>
+                <button id="btn-battle-use-clear-potion" class="btn-potion-use potion-slot potion-clear" type="button"></button>
+                <button id="btn-battle-use-elixir" class="btn-potion-use potion-slot potion-elixir" type="button"></button>
+              </div>
+            </div>
           </div>
-          <div class="boss-hp-track" style="height: 12px; background: #334155; border-radius: 6px; overflow: hidden;">
-            <div id="battle-mob-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
-            <div id="battle-mob-hp-fill" class="boss-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #ea580c, #f97316); transition: width 0.22s ease;"></div>
-          </div>
+
+          <!-- Battle Action Log -->
+          <div id="battle-combo-bar" class="battle-combo-bar"></div>
+          <div id="battle-action-log" class="raid-battle-log" style="background:#0f172a; padding:8px 12px; border-radius:6px; font-size:12.5px; line-height:1.4; border-left:4px solid #ea580c; color:#e2e8f0; display:none;"></div>
         </div>
 
-        <!-- Player HP Bar & Potion Bar -->
-        <div class="player-status-box" id="battle-player-status-box" style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.7); padding: 10px; border-radius: 8px; border: 1px solid #475569;">
-          <div class="player-hp-header" style="display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
-            <span>🛡️ <b id="battle-player-name-label">내 체력</b> <span class="player-substat-pill" style="font-size: 11px; color: #94a3b8; font-weight: 600;">(⚔️ <b id="battle-player-atk" style="color:#f87171;">22</b> · 🛡️ <b id="battle-player-def" style="color:#60a5fa;">25</b>)</span></span>
-            <span id="battle-player-hp" style="font-weight:900; color:#34d399;">HP 135 / 135</span>
+        <div class="battle-pane-right">
+          <div class="battle-quiz-card">
+            <div id="battle-listening-bar" class="listening-bar hidden"></div>
+            <div class="quiz-question-text" id="battle-quiz-question">문제가 여기에 표시됩니다.</div>
           </div>
-          <div class="player-hp-track" style="height: 12px; background: #334155; border-radius: 6px; overflow: hidden;">
-            <div id="battle-player-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
-            <div id="battle-player-hp-fill" class="player-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.22s ease;"></div>
-          </div>
-          <div class="raid-potion-group raid-potion-grid-4">
-            <button id="btn-battle-use-red-potion" class="btn-potion-use potion-slot potion-red" type="button"></button>
-            <button id="btn-battle-use-orange-potion" class="btn-potion-use potion-slot potion-orange" type="button"></button>
-            <button id="btn-battle-use-clear-potion" class="btn-potion-use potion-slot potion-clear" type="button"></button>
-            <button id="btn-battle-use-elixir" class="btn-potion-use potion-slot potion-elixir" type="button"></button>
-          </div>
+          <div class="quiz-options-grid" id="battle-quiz-options"></div>
         </div>
-
-        <!-- Battle Action Log -->
-        <div id="battle-combo-bar" class="battle-combo-bar"></div>
-        <div id="battle-action-log" class="raid-battle-log" style="background:#0f172a; padding:8px 12px; border-radius:6px; font-size:12.5px; line-height:1.4; border-left:4px solid #ea580c; margin-bottom:12px; color:#e2e8f0; display:none;"></div>
-
-        <div id="battle-listening-bar" class="listening-bar hidden"></div>
-        <p class="quiz-question-text" id="battle-quiz-question" style="font-size:14.5px; font-weight:800; line-height:1.5; color:#f8fafc; margin-bottom:10px; background:#1e293b; padding:12px; border-radius:8px; border:1px solid #334155;">문제가 여기에 표시됩니다.</p>
-        <div class="quiz-options-grid" id="battle-quiz-options"></div>
       </div>
       <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#1e293b; border-top:1px solid #334155;">
         <button id="btn-battle-flee" class="btn-secondary" style="padding:8px 16px; font-size:13px; font-weight:700; border-radius:6px; background:#475569; color:#fff; border:none; cursor:pointer;">🏃 도망치기 (전투 이탈)</button>
@@ -3377,28 +3392,28 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=397"></script>
-  <script src="js/dialog.js?v=397"></script>
+  <script src="js/audio.js?v=398"></script>
+  <script src="js/dialog.js?v=398"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=397"></script>
-  <script src="js/engine.js?v=397"></script>
-  <script src="js/hilltop_renderer.js?v=397"></script>
-  <script src="js/memorial_renderer.js?v=397"></script>
-  <script src="js/sky_panorama.js?v=397"></script>
-  <script src="js/treasure_wheel.js?v=397"></script>
-  <script src="js/quiz.js?v=397"></script>
-  <script src="js/crafting.js?v=397"></script>
-  <script src="js/network.js?v=397"></script>
-  <script src="js/acid_rain.js?v=397"></script>
-  <script src="js/brawl_ball.js?v=397"></script>
-  <script src="js/uphill_rush.js?v=397"></script>
-  <script src="js/codex_data.js?v=397"></script>
-  <script src="js/quests_data.js?v=397"></script>
-  <script src="js/campus_map.js?v=397"></script>
-  <script src="js/weather.js?v=397"></script>
-  <script src="js/battle_mechanics.js?v=397"></script>
-  <script src="js/main.js?v=397"></script>
+  <script src="js/world.js?v=398"></script>
+  <script src="js/engine.js?v=398"></script>
+  <script src="js/hilltop_renderer.js?v=398"></script>
+  <script src="js/memorial_renderer.js?v=398"></script>
+  <script src="js/sky_panorama.js?v=398"></script>
+  <script src="js/treasure_wheel.js?v=398"></script>
+  <script src="js/quiz.js?v=398"></script>
+  <script src="js/crafting.js?v=398"></script>
+  <script src="js/network.js?v=398"></script>
+  <script src="js/acid_rain.js?v=398"></script>
+  <script src="js/brawl_ball.js?v=398"></script>
+  <script src="js/uphill_rush.js?v=398"></script>
+  <script src="js/codex_data.js?v=398"></script>
+  <script src="js/quests_data.js?v=398"></script>
+  <script src="js/campus_map.js?v=398"></script>
+  <script src="js/weather.js?v=398"></script>
+  <script src="js/battle_mechanics.js?v=398"></script>
+  <script src="js/main.js?v=398"></script>
 
 </body>
 </html>

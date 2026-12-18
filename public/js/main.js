@@ -87,8 +87,8 @@ const ALL_GAME_ITEMS = {
   'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28' } },
   'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20' } },
   'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', count: 9999, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발' } },
-  'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', count: 9999, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20' } },
-  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30' } },
+  'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)' } },
+  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 10, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)' } },
   'equip_elevator_pass': { name: '엘리베이터 작동권', icon: '🪪', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '🛗 중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)' } },
 
   // 4. Bronze Equipment (Boss Rare Drops)
@@ -1981,6 +1981,15 @@ class MainApp {
         } else {
           alert(serverMsg);
         }
+        return;
+      }
+      const gatherReqLv = (target.data && target.data.requiredLevel)
+        || ((target.type === 'gather_forsythia' || target.type === 'forsythia') ? 5
+          : ((target.type === 'gather_ginkgo' || target.type === 'ginkgo') ? 10 : 0));
+      const curPlayerLv = (this.playerData && this.playerData.level) || 1;
+      if (gatherReqLv > 0 && !(this.playerData && this.playerData.isTeacher) && curPlayerLv < gatherReqLv) {
+        if (window.AudioManager && window.AudioManager.playWrong) window.AudioManager.playWrong();
+        this.showToast(`🔒 [${target.name}] 채집은 Lv.${gatherReqLv} 이상부터 가능합니다! (현재: Lv.${curPlayerLv})`, 'warning');
         return;
       }
       this.quizManager.triggerQuiz(target.name, target.type, target.data);
@@ -6627,6 +6636,7 @@ class MainApp {
       const studentIdEl = document.getElementById('side-student-id');
       if (studentIdEl) studentIdEl.innerText = isTeacher ? '교사' : studentId;
       this.recalcCombatStats();
+      this.enforceEquipmentLevelRequirements({ silent: false, save: true });
       this.updateExpBar();
 
       // 시작 시점 프로필 즉시 영구 저장 동기화 (일반 학생만 저장)
@@ -7697,6 +7707,52 @@ class MainApp {
     if (!this.modalEquipment.classList.contains('hidden')) {
       this.openEquipmentModal();
     }
+  }
+
+  enforceEquipmentLevelRequirements({ silent = false, save = true } = {}) {
+    if (!this.playerData || this.playerData.isTeacher || this.playerData.studentId === '교사' || !this.playerData.equipment) {
+      return [];
+    }
+    const slots = ['weapon', 'helmet', 'armor', 'shoes', 'accessory', 'accessory2'];
+    const pLv = Math.max(1, Number(this.playerData.level) || 1);
+    const removed = [];
+    for (const slotKey of slots) {
+      const eq = this.playerData.equipment[slotKey];
+      if (!eq || !eq.item) continue;
+      const canon = ALL_GAME_ITEMS[eq.item];
+      const reqLv = (canon && canon.meta && canon.meta.requiredLevel) || eq.requiredLevel || (eq.meta && eq.meta.requiredLevel) || 0;
+      if (reqLv > 0 && pLv < reqLv) {
+        if (!Array.isArray(this.playerData.inventory)) this.playerData.inventory = [];
+        if (!this.playerData.inventory.some(it => it && it.item === eq.item)) {
+          this.addItem(
+            eq.item,
+            (canon && canon.name) || eq.name || eq.item,
+            1,
+            (canon && canon.icon) || eq.icon || '💍',
+            (canon && canon.meta) || { type: 'equipment', slot: slotKey, requiredLevel: reqLv, stats: eq.stats || {} }
+          );
+        }
+        this.playerData.equipment[slotKey] = null;
+        removed.push({ name: (canon && canon.name) || eq.name || eq.item, reqLv });
+      }
+    }
+    if (removed.length > 0) {
+      this.recalcCombatStats();
+      if (this.playerData.isFallen || this.playerData.hp <= 0) {
+        this.playerData.hp = 0;
+      } else {
+        this.playerData.hp = Math.min(this.playerData.maxHp, this.playerData.hp);
+      }
+      this.updateHpBar();
+      if (!silent && typeof this.showToast === 'function') {
+        const label = removed.map(r => `${r.name}(Lv.${r.reqLv}+)`).join(', ');
+        this.showToast(`⚠️ 레벨 제한 변경으로 [${label}] 장착이 해제되어 가방에 보관되었습니다.`, 'warning');
+      }
+      if (save && typeof this.saveProgress === 'function') {
+        this.saveProgress();
+      }
+    }
+    return removed;
   }
 
   usePotion(itemId = 'item_hp_potion') {
@@ -8874,7 +8930,7 @@ class MainApp {
       // 2. 개나리 반지 (5% 확률)
       if (Math.random() * 100 < 5) {
         this.addItem('equip_forsythia_ring', '성실의 개나리 반지', 1, '🌼', {
-          type: 'equipment', slot: 'accessory', stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20'
+          type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)'
         });
         rewardItemsList.push('🌼 성실의 개나리 반지');
       }
@@ -9064,9 +9120,9 @@ class MainApp {
           this.addItem('equip_ginkgo_talisman', '합심의 황금 은행잎 부적', 1, '🍂', {
             type: 'equipment',
             slot: 'accessory',
-            requiredLevel: 5,
+            requiredLevel: 10,
             stats: { atk: 15, def: 5, hp: 30 },
-            effect: '공격력 +15, 방어력 +5, 체력 +30'
+            effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)'
           });
           rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (전설 장신구 대박 획득!)');
         }
@@ -9347,7 +9403,13 @@ class MainApp {
       bm.startTurn('raid', 'mc4');
     }
 
-    if (questionEl) questionEl.innerText = q.question;
+    if (questionEl) {
+      if (typeof window.formatQuizQuestionHTML === 'function') {
+        questionEl.innerHTML = window.formatQuizQuestionHTML(q.question);
+      } else {
+        questionEl.innerText = q.question;
+      }
+    }
     if (window.ListeningTTS) {
       if (q.isListening) {
         window.ListeningTTS.mountBar(raidListenBar, q, true);
@@ -10220,7 +10282,13 @@ class MainApp {
       }
     }
 
-    if (qEl) qEl.innerText = q.question;
+    if (qEl) {
+      if (typeof window.formatQuizQuestionHTML === 'function') {
+        qEl.innerHTML = window.formatQuizQuestionHTML(q.question);
+      } else {
+        qEl.innerText = q.question;
+      }
+    }
     if (!optEl) return;
 
     q.options.forEach((opt, idx) => {
@@ -10540,6 +10608,21 @@ class MainApp {
     const wExpMult = (cw && typeof cw.getExpMult === 'function') ? cw.getExpMult() : 1;
     if (wGoldMult !== 1) finalGold = Math.round(finalGold * wGoldMult);
     if (wExpMult !== 1) finalExp = Math.round(finalExp * wExpMult);
+    let fieldExpScale = 1;
+    if (!mob.isStudent && !(this.playerData && this.playerData.isTeacher)) {
+      const pLv = (this.playerData && this.playerData.level) || 1;
+      if (mob.court === 'basketball' || !mob.court) {
+        if (pLv >= 10) fieldExpScale = 0.2;
+        else if (pLv >= 8) fieldExpScale = 0.5;
+      } else if (mob.court === 'futsal') {
+        if (pLv >= 11) fieldExpScale = 0.2;
+        else if (pLv >= 9) fieldExpScale = 0.5;
+      }
+      if (fieldExpScale < 1) {
+        finalExp = Math.max(1, Math.round(finalExp * fieldExpScale));
+      }
+    }
+    this._lastFieldExpScale = fieldExpScale;
     this.addGold(finalGold);
     this.addExp(finalExp);
 
@@ -10955,8 +11038,11 @@ class MainApp {
       const dropsSection = dropsList.length > 0 ? `\n\n🎁 획득 아이템:\n• ${dropsList.join('\n• ')}` : '';
       const listenTag = hadListeningBonus ? '\n🎧 [리스닝 보너스: EXP · 골드 1.2배 적용!]' : '';
       const weatherTag = (wGoldMult !== 1 || wExpMult !== 1) && cw ? `\n${cw.getMeta().icon} [날씨: ${cw.getMeta().name} 보너스 적용!]` : '';
+      const softCapTag = (this._lastFieldExpScale && this._lastFieldExpScale < 1)
+        ? `\n⚠️ [저레벨 구역 EXP ${Math.round(this._lastFieldExpScale * 100)}% 적용 — 청동 드래곤·역사관 등 상위 구역 도전 추천!]`
+        : '';
       this.showAlertDialog(
-        `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}${weatherTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
+        `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}${weatherTag}${softCapTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
       );
     }
   }
@@ -14481,6 +14567,7 @@ class MainApp {
 
     if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
     if (this.hudLevel) this.hudLevel.innerText = `Lv.${this.playerData.level}`;
+    if (typeof this.enforceEquipmentLevelRequirements === 'function') this.enforceEquipmentLevelRequirements({ silent: false, save: true });
     if (typeof this.recalcCombatStats === 'function') this.recalcCombatStats();
     if (typeof this.updateExpBar === 'function') this.updateExpBar();
     if (typeof this.updateHpBar === 'function') this.updateHpBar();
@@ -15831,10 +15918,12 @@ class MainApp {
 
     const daily = this.getNormalizedAlchemyDaily();
     const limit = 5;
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const pLv = (this.playerData && this.playerData.level) || 1;
     const defs = [
-      { key: 'item_wood', short: 'wood', base: 10 },
-      { key: 'item_herb', short: 'herb', base: 20 },
-      { key: 'item_forsythia', short: 'forsythia', base: 50 }
+      { key: 'item_wood', short: 'wood', base: 10, requiredLevel: 1 },
+      { key: 'item_herb', short: 'herb', base: 20, requiredLevel: 1 },
+      { key: 'item_forsythia', short: 'forsythia', base: 50, requiredLevel: 5 }
     ];
 
     defs.forEach(d => {
@@ -15842,14 +15931,20 @@ class MainApp {
       if (cntEl) cntEl.innerText = getInvCount(d.key);
 
       const bought = daily.counts[d.key] || 0;
+      const isLvLocked = Boolean(!isTeacher && d.requiredLevel && pLv < d.requiredLevel);
       const soldOut = bought >= limit;
       const curCost = d.base * Math.pow(2, bought);
       const nextCost = d.base * Math.pow(2, bought + 1);
 
       const dailyEl = document.getElementById(`alchemy-daily-${d.short}`);
       if (dailyEl) {
-        dailyEl.textContent = soldOut ? `오늘 완료 (${limit}/${limit})` : `오늘 ${bought} / ${limit}`;
-        dailyEl.style.opacity = soldOut ? '0.65' : '1';
+        if (isLvLocked) {
+          dailyEl.textContent = `🔒 Lv.${d.requiredLevel}+ 해금`;
+          dailyEl.style.opacity = '0.75';
+        } else {
+          dailyEl.textContent = soldOut ? `오늘 완료 (${limit}/${limit})` : `오늘 ${bought} / ${limit}`;
+          dailyEl.style.opacity = soldOut ? '0.65' : '1';
+        }
       }
 
       const priceEl = document.getElementById(`alchemy-price-${d.short}`);
@@ -15873,10 +15968,12 @@ class MainApp {
 
       const btn = document.getElementById(`btn-alchemy-buy-${d.short}`);
       if (btn) {
-        btn.disabled = soldOut;
-        btn.textContent = soldOut ? '🔒 오늘 완료' : `⚗️ +1개 (${curCost}G)`;
-        btn.style.opacity = soldOut ? '0.45' : '1';
-        btn.style.cursor = soldOut ? 'not-allowed' : 'pointer';
+        btn.disabled = isLvLocked || soldOut;
+        btn.textContent = isLvLocked
+          ? `🔒 Lv.${d.requiredLevel}+ 필요`
+          : (soldOut ? '🔒 오늘 완료' : `⚗️ +1개 (${curCost}G)`);
+        btn.style.opacity = (isLvLocked || soldOut) ? '0.45' : '1';
+        btn.style.cursor = (isLvLocked || soldOut) ? 'not-allowed' : 'pointer';
       }
     });
   }
@@ -15884,12 +15981,20 @@ class MainApp {
   async transmuteAlchemyItem(itemKey) {
     if (this._alchemyBusy) return;
     const defs = {
-      item_wood: { name: '단단한 목재', icon: '🪵', base: 10, effect: '단단한 목재 · 기본 장비 제작 재료' },
-      item_herb: { name: '향긋한 허브', icon: '🌿', base: 20, effect: '향긋한 허브 · 포션 조제 재료' },
-      item_forsythia: { name: '노란 개나리 꽃잎', icon: '🌼', base: 50, effect: '노란 개나리 꽃잎 · 개나리 반지 및 주홍 물약 재료' }
+      item_wood: { name: '단단한 목재', icon: '🪵', base: 10, requiredLevel: 1, effect: '단단한 목재 · 기본 장비 제작 재료' },
+      item_herb: { name: '향긋한 허브', icon: '🌿', base: 20, requiredLevel: 1, effect: '향긋한 허브 · 포션 조제 재료' },
+      item_forsythia: { name: '노란 개나리 꽃잎', icon: '🌼', base: 50, requiredLevel: 5, effect: '노란 개나리 꽃잎 · 개나리 반지 및 주홍 물약 재료' }
     };
     const def = defs[itemKey];
     if (!def) return;
+
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const pLv = (this.playerData && this.playerData.level) || 1;
+    if (!isTeacher && def.requiredLevel && pLv < def.requiredLevel) {
+      this.showToast(`🔒 [${def.name}]은(는) Lv.${def.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${pLv})`, 'warning');
+      if (window.AudioManager && window.AudioManager.playWrong) window.AudioManager.playWrong();
+      return;
+    }
 
     const daily = this.getNormalizedAlchemyDaily();
     const boughtToday = daily.counts[itemKey] || 0;
@@ -15900,7 +16005,6 @@ class MainApp {
     }
 
     const expectedCost = def.base * Math.pow(2, boughtToday);
-    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
     if (!isTeacher && (this.playerData.gold || 0) < expectedCost) {
       this.showToast(`골드가 부족합니다! (필요: ${expectedCost}G / 보유: ${this.playerData.gold || 0}G)`, 'error');
       if (window.AudioManager && window.AudioManager.playWrong) window.AudioManager.playWrong();

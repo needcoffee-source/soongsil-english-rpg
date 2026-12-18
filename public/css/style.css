@@ -57,9 +57,9 @@ body, html {
   overflow: hidden;
 }
 
-/* ----------------- LEFT: GAME VIEWPORT (71% - Slightly Larger) ----------------- */
+/* ----------------- LEFT: GAME VIEWPORT (Flexible Main Area) ----------------- */
 #game-viewport-col {
-  flex: 71;
+  flex: 1;
   height: 100%;
   min-width: 0;
   background: #0f1012;
@@ -530,16 +530,17 @@ body, html {
   font-size: 11px !important;
 }
 
-/* ----------------- RIGHT: SIDEBAR DASHBOARD (29%) ----------------- */
+/* ----------------- RIGHT: SIDEBAR DASHBOARD (SLIM 270~305px) ----------------- */
 #game-sidebar-col {
-  flex: 29;
+  flex: 0 0 clamp(270px, 22vw, 305px);
+  width: clamp(270px, 22vw, 305px);
   height: 100%;
   min-width: 0;
   background: #18191d;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 10px;
   overflow-y: auto;
 }
 
@@ -547,7 +548,7 @@ body, html {
   background: var(--card-bg);
   border: 1.5px solid var(--card-border);
   border-radius: 12px;
-  padding: 12px;
+  padding: 10px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
 }
 
@@ -555,18 +556,18 @@ body, html {
 .status-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .status-header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
 }
 
 .trainer-avatar {
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   background: radial-gradient(circle at 50% 35%, #334155 0%, #0f172a 100%);
   border: 2px solid #fbbf24;
   border-radius: 13px;
@@ -662,7 +663,7 @@ body, html {
 }
 
 .act-btn {
-  height: 72px;
+  height: 60px;
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.3);
   color: #fff;
@@ -6594,6 +6595,221 @@ button.modal-seg-tab:hover {
 
 .alchemy-step-arrow.is-next {
   color: #fbbf24;
+}
+
+/* ========================================================
+   BATTLE MODAL B-PLAN (2-PANE SPLIT) & 3-TIER QUESTION CARD
+   ======================================================== */
+@media (min-width: 760px) {
+  #modal-boss-raid .boss-raid-card,
+  #modal-field-battle .field-battle-card {
+    max-width: min(940px, 95vw);
+    width: 95vw;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+  }
+  #modal-boss-raid .battle-split-body,
+  #modal-field-battle .battle-split-body {
+    display: grid;
+    grid-template-columns: minmax(290px, 41%) 1fr;
+    gap: 14px;
+    align-items: stretch;
+    padding: 12px 14px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  .battle-pane-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .battle-hp-pair {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .battle-pane-right {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    justify-content: space-between;
+  }
+  .battle-pane-left .boss-status-box,
+  .battle-pane-left .player-status-box {
+    margin-bottom: 0 !important;
+    padding: 9px 10px !important;
+  }
+  .battle-pane-left .raid-potion-group {
+    grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)) !important;
+    gap: 4px !important;
+    margin-top: 6px !important;
+  }
+  .battle-pane-left .battle-combo-bar {
+    margin-bottom: 0;
+    padding: 7px 9px;
+  }
+  .battle-pane-left .raid-intent-bar {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 759px) {
+  #modal-boss-raid .battle-split-body,
+  #modal-field-battle .battle-split-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow-y: auto;
+  }
+  #modal-boss-raid .battle-hp-pair,
+  #modal-field-battle .battle-hp-pair {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.96);
+    padding: 4px 0 6px;
+    backdrop-filter: blur(6px);
+  }
+  #modal-boss-raid .battle-hp-pair .boss-status-box,
+  #modal-boss-raid .battle-hp-pair .player-status-box,
+  #modal-field-battle .battle-hp-pair .boss-status-box,
+  #modal-field-battle .battle-hp-pair .player-status-box {
+    margin-bottom: 0 !important;
+    padding: 7px 8px !important;
+  }
+  #modal-boss-raid .battle-hp-pair .boss-hp-header,
+  #modal-boss-raid .battle-hp-pair .player-hp-header,
+  #modal-field-battle .battle-hp-pair .boss-hp-header,
+  #modal-field-battle .battle-hp-pair .player-hp-header {
+    font-size: 11.5px !important;
+  }
+  #modal-boss-raid .battle-hp-pair .player-substat-pill,
+  #modal-field-battle .battle-hp-pair .player-substat-pill {
+    display: none;
+  }
+  #modal-boss-raid .battle-hp-pair .raid-dps-strip {
+    display: none !important;
+  }
+  .battle-pane-left,
+  .battle-pane-right {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+.battle-quiz-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(17, 24, 39, 0.98));
+  border: 1.5px solid #334155;
+  border-left: 4px solid #38bdf8;
+  border-radius: 10px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  justify-content: center;
+}
+
+#modal-field-battle .battle-quiz-card {
+  border-left-color: #f97316;
+}
+
+.battle-quiz-card .listening-bar {
+  margin: 0 !important;
+  padding: 0 0 8px 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.28) !important;
+  border-radius: 0 !important;
+}
+
+.battle-quiz-card .quiz-question-text {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.qq-prompt {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 7px;
+  line-height: 1.4;
+}
+
+.qq-passage,
+.qq-single {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.qq-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  padding: 0 10px;
+  margin: 0 3px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1.5px dashed #38bdf8;
+  color: #fde047;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  vertical-align: baseline;
+}
+
+.qq-translation {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.22);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.qq-dialogue-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.qq-dialogue-line:last-child {
+  margin-bottom: 0;
+}
+
+.qq-speaker {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.24);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.qq-dialogue-text {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
 }
 
 

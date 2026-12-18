@@ -538,7 +538,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교화 장신구',
     tierColor: '#ca8a04',
     effect: '공격력 +10, 방어력 +5, 체력 +20 증가',
-    source: '복도 식물존 옆 악세서리 세공대에서 제작',
+    source: '복도 식물존 옆 악세서리 세공대에서 제작 (Lv.5+)',
     recipe: '노란 개나리 꽃잎 기반 (악세서리 세공대 확인)'
   },
   {
@@ -549,7 +549,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교목 장신구',
     tierColor: '#d97706',
     effect: '공격력 +15, 방어력 +5, 체력 +30 증가',
-    source: '복도 식물존 옆 악세서리 세공대에서 제작 (Lv.5+)',
+    source: '복도 식물존 옆 악세서리 세공대에서 제작 (Lv.10+)',
     recipe: '황금 은행잎 기반 (악세서리 세공대 확인)',
     stats: { atk: 15, def: 5, hp: 30 }
   },
