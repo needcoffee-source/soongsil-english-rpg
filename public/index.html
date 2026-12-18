@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=407">
+  <link rel="manifest" href="/manifest.json?v=408">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=407">
+  <link rel="stylesheet" href="css/style.css?v=408">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -119,7 +119,7 @@
 
         <!-- 🔭 Sky Shelter West-to-East Auto Panoramic Telescope Overlay -->
         <div id="modal-sky-panorama" class="modal-overlay hidden" style="z-index: 9400; background: rgba(2, 6, 23, 0.92); backdrop-filter: blur(6px); padding: 14px;">
-          <div style="position: relative; width: min(1160px, 96vw); aspect-ratio: 16 / 9; max-height: 88vh; border-radius: 18px; overflow: hidden; border: 2px solid rgba(245, 158, 11, 0.65); box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.28) inset; background: #020617;">
+          <div style="position: relative; width: min(1160px, 96vw, calc(88dvh * 16 / 9)); aspect-ratio: 16 / 9; max-height: 88dvh; border-radius: 18px; overflow: hidden; border: 2px solid rgba(245, 158, 11, 0.65); box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.28) inset; background: #020617;">
             <canvas id="sky-panorama-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
             <div style="position: absolute; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none;">
               <div style="background: rgba(8, 13, 25, 0.84); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
@@ -767,7 +767,7 @@
         </div>
 
         <p style="font-size: 11px; color: #94a3b8; margin: 8px 0 0;">
-          💡 받은 재료는 [장비 제작대]에서 2티어 가죽 장비나 물약을 제작할 때 사용할 수 있습니다.
+          💡 받은 재료는 [장비 제작대 · 소비품 제작대]에서 2티어 가죽 장비나 물약을 제작할 때 사용할 수 있습니다.
         </p>
       </div>
     </div>
@@ -1479,7 +1479,7 @@
             <!-- Boss HP Bar -->
             <div class="boss-status-box" id="raid-boss-status-box">
               <div class="boss-hp-header">
-                <span id="boss-name-label">👾 망각의 고목 골렘</span>
+                <span id="boss-name-label">❤️ 보스 체력</span>
                 <span id="boss-hp-text">HP 300 / 300</span>
               </div>
               <div class="boss-hp-track">
@@ -1533,7 +1533,7 @@
   </div>
 
   <!-- 4-C2. 1:1 Field Monster Battle Modal (농구장 1:1 퀴즈 배틀) -->
-  <div id="modal-field-battle" class="modal-overlay hidden" style="z-index: 110;">
+  <div id="modal-field-battle" class="modal-overlay hidden">
     <div id="battle-modal-card" class="modal-card quiz-card field-battle-card" style="border: 2.5px solid #f97316;">
       <div id="battle-modal-header" class="modal-header field-battle-header" style="background: linear-gradient(135deg, #7c2d12, #c2410c); border-bottom: 2px solid #ea580c;">
         <div>
@@ -1685,7 +1685,7 @@
         <canvas id="acid-rain-canvas" width="720" height="380" style="width: 100%; height: 100%; display: block;"></canvas>
 
         <!-- Start Overlay -->
-        <div id="ar-overlay-start" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.88); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 20px; text-align: center;">
+        <div id="ar-overlay-start" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.88); display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: 14px; padding: 20px; text-align: center;">
           <div style="font-size: 42px;">🌧️ ⌨️ ⚡</div>
           <h2 style="color: #38bdf8; margin: 0; font-size: 22px;">영어 단어 산성비 방어전</h2>
           <p style="color: #cbd5e1; font-size: 13.5px; max-width: 440px; margin: 0; line-height: 1.6;">
@@ -1717,7 +1717,7 @@
         </div>
 
         <!-- Game Over / Result Overlay -->
-        <div id="ar-overlay-gameover" class="hidden" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.94); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 20px; text-align: center;">
+        <div id="ar-overlay-gameover" class="hidden" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(3, 7, 18, 0.94); display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: 12px; padding: 20px; text-align: center;">
           <div id="ar-result-icon" style="font-size: 44px;">💥</div>
           <h2 id="ar-result-title" style="color: #f87171; margin: 0; font-size: 24px;">방어 실패</h2>
           <div style="background: rgba(15, 23, 42, 0.8); border: 1.5px solid #334155; border-radius: 10px; padding: 14px 24px; min-width: 280px; text-align: left; font-size: 14px; line-height: 1.8;">
@@ -1736,7 +1736,7 @@
       <!-- Bottom Typing Input Bar -->
       <div style="flex-shrink: 0; padding: 14px 18px; background: #0f172a; display: flex; align-items: center; gap: 12px;">
         <span style="font-size: 20px;">⌨️</span>
-        <input type="text" id="acid-rain-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="떨어지는 영단어를 타이핑하고 Enter를 누르세요..." style="flex: 1; padding: 12px 16px; font-size: 17px; font-weight: 800; background: #1e293b; border: 2px solid #38bdf8; border-radius: 8px; color: #f8fafc; outline: none; font-family: monospace; box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);">
+        <input type="text" id="acid-rain-input" inputmode="latin" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="떨어지는 영단어를 타이핑하고 Enter를 누르세요..." style="flex: 1; padding: 12px 16px; font-size: 17px; font-weight: 800; background: #1e293b; border: 2px solid #38bdf8; border-radius: 8px; color: #f8fafc; outline: none; font-family: monospace; box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);">
         <button id="btn-ar-submit" class="btn-primary" style="padding: 12px 20px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #0284c7, #38bdf8); border-radius: 8px; cursor: pointer;">
           입력 (Enter)
         </button>
@@ -2062,7 +2062,7 @@
                   <option value="L5">🏀 5단원만 (L5. Walk into Korea)</option>
                   <option value="L6">⚽ 6단원만 (L6. The Beauty of Art)</option>
                   <option value="L7">🍔 7단원만 (L7. Tasty World)</option>
-                  <option value="L8">🌟 8단원만 (L8)</option>
+                  <option value="L8">🌟 8단원만 (L8. Give Your Hand, Give Your Heart)</option>
                 </select>
               </label>
             </div>
@@ -2071,10 +2071,10 @@
                 <input type="number" id="admin-boss-hp" value="2000" min="50" max="999999" step="100">
               </label>
               <label style="flex:1; font-size:12px; color:#fb923c;">보스 공격력 (ATK)
-                <input type="number" id="admin-boss-atk" value="17" min="1" max="9999">
+                <input type="number" id="admin-boss-atk" value="35" min="1" max="9999">
               </label>
               <label style="flex:1; font-size:12px; color:#93c5fd;">보스 방어력 (DEF)
-                <input type="number" id="admin-boss-def" value="8" min="0" max="9999">
+                <input type="number" id="admin-boss-def" value="14" min="0" max="9999">
               </label>
             </div>
             <div class="input-row">
@@ -2160,10 +2160,14 @@
                   <optgroup label="🧪 회복 물약 & 부활 주문서">
                     <option value="item_red_potion">🧪 빨간 물약 (HP +10 회복)</option>
                     <option value="item_orange_potion">🧪 주홍 물약 (HP +25 회복)</option>
+                    <option value="item_clear_potion">🧪 맑은 물약 (HP +40 회복)</option>
+                    <option value="item_elixir">⚗️ 엘릭서 (HP +80 회복)</option>
                     <option value="item_revive_scroll">📜 부활 주문서 (동료 50% 부활)</option>
                     <option value="item_return_scroll">🌀 귀환 주문서 (소비 · 7층 복도 즉시 귀환)</option>
+                    <option value="item_teleport_scroll">🌀 순간이동 주문서 (층별 복도·운동장·언덕 즉시 이동)</option>
                     <option value="item_green_potion">🧪 초록 물약 (1분간 기본 이속 +10%)</option>
                     <option value="item_courage_potion">🧪 용기의 물약 (보라) (1분간 공격력 +5)</option>
+                    <option value="item_protection_potion">🧪 수호의 물약 (1분간 방어력 +3)</option>
                     <option value="item_tiny_exp_potion">🧪 초소형 경험치 물약 (사용 시 EXP +50)</option>
                   </optgroup>
                   <optgroup label="🥋 스포츠 가죽 장비 (농구장 & 풋살장)">
@@ -2187,12 +2191,27 @@
                     <option value="equip_bronze_armor">🛡️ 청동갑옷 (DEF +20, HP +25)</option>
                     <option value="equip_bronze_shoes">👟 청동 스파이크 (3티어 신발 · ATK +5, DEF +5, HP +10, 질주 4.75)</option>
                   </optgroup>
-                  <optgroup label="👑 기말고사 파멸신 전리품 장비">
+                  <optgroup label="🏛️ 4·5티어 헤리티지 &amp; 불멸 장비">
+                    <option value="item_history_essence">📜 정제된 역사의 정수 (재료)</option>
+                    <option value="item_unyielding_stone">🪨 불굴의 의지석 (재료)</option>
+                    <option value="equip_heritage_blade">⚔️ 1897 숭실 헤리티지 소드 (ATK +45)</option>
+                    <option value="equip_heritage_helmet">🪖 1897 숭실 헤리티지 투구 (DEF +18, HP +35)</option>
+                    <option value="equip_heritage_armor">🛡️ 1897 숭실 헤리티지 갑옷 (DEF +25, HP +35)</option>
+                    <option value="item_nutrition_essence">🍱 정제된 영양의 정수 (재료)</option>
+                    <option value="item_stainless_shard">✨ 특수 강화 스텐 조각 (재료)</option>
+                    <option value="equip_immortal_blade">⚔️ 불멸의 열정 대검 (ATK +60, HP +35)</option>
+                    <option value="equip_immortal_helmet">👑 불멸의 열정 투구 (DEF +25, HP +35)</option>
+                    <option value="equip_immortal_armor">🛡️ 불멸의 열정 갑옷 (DEF +30, HP +35)</option>
+                  </optgroup>
+                  <optgroup label="👑 기말고사 파멸신 전리품 · 열쇠 · 특수">
                     <option value="equip_heritage_boots">👟 👑 1897 숭실 헤리티지 부츠 (4티어 신발 · ATK +6, DEF +6, HP +15, 질주 4.75)</option>
                     <option value="equip_immortal_shoes">👟 불멸의 에어 농구화 (5티어 신발 · ATK +8, DEF +6, HP +15, Lv.15+)</option>
                     <option value="item_golden_laurel">🏵️ 황금 월계수 잎 (Lv.15 장신구 제작 재료)</option>
                     <option value="equip_victory_medal">🏅 승리의 월계관 메달 (Lv.15 장신구 · ATK +20, DEF +5, HP +30)</option>
                     <option value="equip_omr_wand">🖊️ 컴싸 마법봉 (ATK +45, DEF +5, HP +30)</option>
+                    <option value="equip_vintage_armband">🎗️ 선배의 낡은 승리 완장 (ATK/DEF +3, EXP +10%)</option>
+                    <option value="item_cafeteria_key">🔑 급식실 열쇠</option>
+                    <option value="item_gym_key">🔑 2학년 체육관 열쇠</option>
                   </optgroup>
                   <optgroup label="🏛️ 100주년 기념관 언덕 (Lv.15~20)">
                     <option value="item_centennial_marble">🏛️ 백년 대리석 조각 (재료 · 매각 15G)</option>
@@ -2241,7 +2260,7 @@
               <div class="preset-pill-group">
                 <span style="font-size:12px; color:#94a3b8; font-weight:700;">빠른 문구:</span>
                 <button type="button" class="btn-preset-pill" onclick="document.getElementById('input-broadcast').value='📢 지금 모두 1학년 2반으로 집결하세요! 보스전이 시작됩니다!'">2반 집결</button>
-                <button type="button" class="btn-preset-pill" onclick="document.getElementById('input-broadcast').value='⏰ 수업 종료 5분 전입니다. 활동을 마무리하고 1층 로비로 모이세요.'">수업 종료 5분전</button>
+                <button type="button" class="btn-preset-pill" onclick="document.getElementById('input-broadcast').value='⏰ 수업 종료 5분 전입니다. 활동을 마무리하고 7층 복도로 모이세요.'">수업 종료 5분전</button>
                 <button type="button" class="btn-preset-pill" onclick="document.getElementById('input-broadcast').value='🎉 오늘 영어 RPG 수업 퀘스트 모두 수고 많았습니다!'">수고 인사</button>
               </div>
 
@@ -2707,7 +2726,7 @@
               </div>
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">7층 1학년 복도 서쪽 끝 ➔ <span class="roadmap-chip">1학년 1반</span> 입장</div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">책상·사물함·교탁·화분 퀴즈로 <span class="roadmap-chip">🪵 단단한 목재</span> 등 재료 수집</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">교탁(골드) · 4대 채집 스팟(목재·허브 Lv.1+ / 개나리 Lv.5+ / 은행나무 Lv.10+)으로 재료 수집</div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">복도 장비 제작대 ➔ <span class="roadmap-chip">나무검 · 나무투구 · 나무갑옷</span> 제작 및 장착</div></div>
               </div>
               <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>나무 3종 세트를 모두 장착한 상태로 1-2반 앞 한강우 선생님과 대화하세요.</div></div>
@@ -2738,7 +2757,7 @@
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">체육 몬스터 1:1 사냥으로 <span class="roadmap-chip">농구공 가죽</span> · <span class="roadmap-chip">풋살공 가죽</span> 수집</div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">7층 제작대에서 2티어 <span class="roadmap-chip">가죽손잡이 세이버 · 가죽투구 · 가죽갑옷</span> 제작</div></div>
               </div>
-              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>사냥 중 확률적으로 신발과 물약도 획득할 수 있습니다!</div></div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>전 구역 전투에서 틀린 문제는 2턴 뒤 <b>🔁 오답 복수전</b>으로 다시 출제됩니다. (사냥 중 신발·물약 확률 드랍!)</div></div>
             </div>
 
             <!-- Stage 4 -->
@@ -2750,9 +2769,9 @@
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📖 2층 도서관</span><div class="roadmap-info-val">서가 탐험 퀴즈 및 숨겨진 단서 탐색</div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">✨ 5층 진로실</span><div class="roadmap-info-val">방탈출 미션 통과 후 <span class="roadmap-chip">직업 전직</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🏛️ 6층 교무실</span><div class="roadmap-info-val">선생님이 주시는 퀘스트 수행</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🏛️ 6층 교무실</span><div class="roadmap-info-val">선생님 퀘스트 수행 (옥촣한 Lv.5 · 귐즨숑 Lv.7에서 <span class="roadmap-chip">❤️‍🔥 청동 드래곤의 심장</span> 획득)</div></div>
               </div>
-              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>청동 드래곤 레이드로 청동 장비를 맞춰 숭실역사관에 입장해 보세요!</div></div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>선생님 개방 <b>청동 드래곤 협동 레이드</b> 및 6층 교무실 퀘스트로 청동 장비를 맞추고, 7층 <span class="roadmap-chip">장신구 세공대(Lv.5+)</span> · <span class="roadmap-chip">1-5반 연금술</span>도 활용해 보세요!</div></div>
             </div>
 
             <!-- Stage 5 -->
@@ -2763,9 +2782,9 @@
               </div>
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">운동장 오른쪽 아래 ➔ <span class="roadmap-chip">숭실역사관</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🔒 입장</span><div class="roadmap-info-val"><span class="roadmap-chip">Lv.8+</span> · <span class="roadmap-chip">⚔️ 청동검·청동투구·청동갑옷 장착</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">역사관 몬스터 사냥 및 역사 재료 수집</div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">중앙 신비한 제단에서 4티어 <span class="roadmap-chip">1897 숭실 장비</span> 제작</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔒 입장</span><div class="roadmap-info-val"><span class="roadmap-chip">Lv.8+</span> · <span class="roadmap-chip">⚔️ 청동검·청동투구·청동갑옷 장착 (최초 1회 인증)</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">역사관 몬스터 사냥 (<span class="roadmap-chip">5·6단원 서술형 · 🔁 오답 복수전</span>) 및 역사 재료 수집</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 제작</span><div class="roadmap-info-val">중앙 신비한 제단에서 4티어 <span class="roadmap-chip">1897 숭실 장비 (Lv.10+)</span> 제작</div></div>
               </div>
               <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>역사관 내 4개 전시관의 히든 퀘스트를 찾아보세요.</div></div>
             </div>
@@ -2778,11 +2797,11 @@
               </div>
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">운동장 엘리베이터 오른쪽 ➔ <span class="roadmap-chip">학생 급식실</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🔒 입장</span><div class="roadmap-info-val"><span class="roadmap-chip">Lv.10+</span> · <span class="roadmap-chip">🔑 급식실 열쇠</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔒 입장</span><div class="roadmap-info-val"><span class="roadmap-chip">Lv.10+</span> · <span class="roadmap-chip">🔑 급식실 열쇠</span> (6층 소회의실 보관함 · 1897 3종 세트 착용)</div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">급식실 몬스터 사냥 및 급식실 퀘스트 수행</div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 장비</span><div class="roadmap-info-val">급식실 재료로 <span class="roadmap-chip">불멸의 열정 장비</span> 제작 및 착용 가능</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔨 장비</span><div class="roadmap-info-val">역사관 신비한 제단에서 5티어 <span class="roadmap-chip">불멸의 열정 장비 (Lv.12+)</span> 제작</div></div>
               </div>
-              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>6층 교무실 어딘가에서 급식실 열쇠의 단서를 찾아보세요.</div></div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>7층 세공대 <span class="roadmap-chip">은행잎 부적(Lv.10+)</span>, 3층 <span class="roadmap-chip">보건실(Lv.11) · Wee클래스(Lv.12)</span> 퀘스트도 함께 진행해 보세요!</div></div>
             </div>
 
             <!-- Stage 7 -->
@@ -2794,8 +2813,8 @@
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val">체육관 광장 ➔ <span class="roadmap-chip">체육관</span></div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🔒 입장</span><div class="roadmap-info-val"><span class="roadmap-chip">Lv.12+</span> · <span class="roadmap-chip">🔑 체육관 열쇠</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">실내 농구장 몬스터 토벌 및 체육선생님 의뢰 수행</div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🎁 보상</span><div class="roadmap-info-val">체육관 전리품으로 최고급 신발 및 <span class="roadmap-chip">승리의 월계관 메달</span> 획득</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">실내 농구장 몬스터 토벌 및 체육선생님 의뢰 수행 (방송실 <span class="roadmap-chip">🧪 소비품 제작대</span> 이용 가능)</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎁 보상</span><div class="roadmap-info-val"><span class="roadmap-chip">불멸의 에어 농구화 (Lv.15+)</span> 드랍 및 황금 월계수 잎 ➔ <span class="roadmap-chip">승리의 월계관 메달 (Lv.15+)</span> 세공</div></div>
               </div>
               <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>6층 교무실에서 체육선생님의 흔적을 찾아 열쇠를 챙겨오세요.</div></div>
             </div>
@@ -2808,10 +2827,10 @@
               </div>
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val"><span class="roadmap-chip">100주년 기념관 언덕길</span> · <span class="roadmap-chip">Lv.15+</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">언덕길 몬스터 사냥 · <span class="roadmap-chip">불규칙동사</span></div></div>
-                <div class="roadmap-info-row"><span class="roadmap-info-label">🗿 중간보스</span><div class="roadmap-info-val">매시각 30분 상단 평지 광장에 <span class="roadmap-chip">🗿 백년의 대리석 수호거상</span> 출현!</div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">언덕길 몬스터 사냥 · <span class="roadmap-chip">불규칙동사 (객/주 1:1 · 🔁 오답 복수전)</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🗿 중간보스</span><div class="roadmap-info-val">매시각 :30~:50 상단 광장에 <span class="roadmap-chip">🗿 백년의 대리석 수호거상</span> 출현 (HP 1,000 · 선착순 1명 · 86종 주관식)!</div></div>
               </div>
-              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>🏯 하늘쉼터에서 체력을 회복하거나 안내인을 통해 7층 복도로 복귀할 수 있습니다!</div></div>
+              <div class="roadmap-tip-box"><span class="roadmap-tip-icon">💡</span><div>🏯 하늘쉼터에서 체력 70%+ 회복 후 수호거상에 도전하고, <b>1-6반 코스튬 상점 (Lv.15+)</b>도 확인해 보세요!</div></div>
             </div>
           </div>
 
@@ -2869,7 +2888,7 @@
                 <li><span>브롤볼 슈퍼 스킬</span><span class="roadmap-shortcut-keys"><kbd class="roadmap-kbd">Q</kbd></span></li>
               </ul>
               <div style="margin-top: 8px; font-size: 11px; color: #94a3b8; line-height: 1.45;">
-                ※ 🔨 제작은 학교 안 <b>제작대 · 역사관 제단</b>에서 직접 이용할 수 있습니다.
+                ※ 🔨 제작은 학교 안 <b>제작대 · 체육관 방송실 · 역사관 제단</b>에서 직접 이용할 수 있습니다.
               </div>
             </div>
           </div>
@@ -2918,6 +2937,7 @@
           <button class="codex-tab-btn" data-tab="accessory">💍 장신구</button>
           <button class="codex-tab-btn" data-tab="material">🪵 재료</button>
           <button class="codex-tab-btn" data-tab="consumable">🧪 소비품</button>
+          <button class="codex-tab-btn" data-tab="quest">🔑 퀘스트</button>
         </div>
 
         <!-- Item Cards Grid -->
@@ -2960,10 +2980,10 @@
 
       <div style="position: relative; width: 100%; display: flex; justify-content: center; background: #020617;">
         <canvas id="canvas-uphill" width="480" height="500" style="display: block; max-width: 100%; max-height: calc(94dvh - 190px); width: auto; height: auto;"></canvas>
-        <div id="uphill-overlay" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(15, 23, 42, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;"></div>
+        <div id="uphill-overlay" style="position: absolute; inset: 0; overflow-y: auto; background: rgba(15, 23, 42, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 20px; text-align: center;"></div>
       </div>
 
-      <div id="uphill-touch-controls" style="flex-shrink: 0; background: #1e293b; padding: 10px 14px; border-top: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+      <div id="uphill-touch-controls" style="flex-shrink: 0; touch-action: none; background: #1e293b; padding: 10px 14px; border-top: 1.5px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <button id="btn-uphill-left" class="btn-primary" style="flex: 1; padding: 12px; font-size: 17px; font-weight: 900; background: #334155; border: 1.5px solid #64748b; border-radius: 10px; cursor: pointer; user-select: none;">⬅️ 좌</button>
         <button id="btn-uphill-jump" class="btn-primary" style="flex: 1.2; padding: 12px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: 1.5px solid #60a5fa; border-radius: 10px; cursor: pointer; user-select: none; color: #fff;">🦘 점프</button>
         <button id="btn-uphill-boost" class="btn-primary" style="flex: 1.3; padding: 12px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #f59e0b, #d97706); border: 1.5px solid #fbbf24; border-radius: 10px; cursor: pointer; user-select: none; color: #fff;">⚡ 질주</button>
@@ -3395,30 +3415,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=407"></script>
-  <script src="js/dialog.js?v=407"></script>
+  <script src="js/audio.js?v=408"></script>
+  <script src="js/dialog.js?v=408"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=407"></script>
-  <script src="js/engine.js?v=407"></script>
-  <script src="js/hilltop_renderer.js?v=407"></script>
-  <script src="js/memorial_renderer.js?v=407"></script>
-  <script src="js/sky_panorama.js?v=407"></script>
-  <script src="js/treasure_wheel.js?v=407"></script>
-  <script src="js/irregular_verbs.js?v=407"></script>
-<script src="js/history_subjective.js?v=407"></script>
-  <script src="js/quiz.js?v=407"></script>
-  <script src="js/crafting.js?v=407"></script>
-  <script src="js/network.js?v=407"></script>
-  <script src="js/acid_rain.js?v=407"></script>
-  <script src="js/brawl_ball.js?v=407"></script>
-  <script src="js/uphill_rush.js?v=407"></script>
-  <script src="js/codex_data.js?v=407"></script>
-  <script src="js/quests_data.js?v=407"></script>
-  <script src="js/campus_map.js?v=407"></script>
-  <script src="js/weather.js?v=407"></script>
-  <script src="js/battle_mechanics.js?v=407"></script>
-  <script src="js/main.js?v=407"></script>
+  <script src="js/world.js?v=408"></script>
+  <script src="js/engine.js?v=408"></script>
+  <script src="js/hilltop_renderer.js?v=408"></script>
+  <script src="js/memorial_renderer.js?v=408"></script>
+  <script src="js/sky_panorama.js?v=408"></script>
+  <script src="js/treasure_wheel.js?v=408"></script>
+  <script src="js/irregular_verbs.js?v=408"></script>
+<script src="js/history_subjective.js?v=408"></script>
+  <script src="js/quiz.js?v=408"></script>
+  <script src="js/crafting.js?v=408"></script>
+  <script src="js/network.js?v=408"></script>
+  <script src="js/acid_rain.js?v=408"></script>
+  <script src="js/brawl_ball.js?v=408"></script>
+  <script src="js/uphill_rush.js?v=408"></script>
+  <script src="js/codex_data.js?v=408"></script>
+  <script src="js/quests_data.js?v=408"></script>
+  <script src="js/campus_map.js?v=408"></script>
+  <script src="js/weather.js?v=408"></script>
+  <script src="js/battle_mechanics.js?v=408"></script>
+  <script src="js/main.js?v=408"></script>
 
 </body>
 </html>

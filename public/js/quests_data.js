@@ -240,8 +240,8 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
 
 모든 사람은 저마다 빛나는 재능의 씨앗을 품고 있는데 스스로를 믿지 못하는 모습이 참 안타까웠어.
 
-내가 정성껏 쓴 [귐즨숑의 진로 격려 편지]와 함께, 5층 진로상담실 책상에 놓인 [진로 적성 검사 안내서]를 챙겨서 전해주겠니?`,
-    inProgressStory: `어서 오렴! 5층 진로상담실 책상 위의 [진로 적성 검사 안내서]를 챙겨서 6층 복도 동쪽 창가의 [진로를 고민하는 학생]에게 나의 격려 편지와 함께 전해주렴! 🌟`,
+내가 정성껏 쓴 [귐즨숑의 진로 격려 편지]와 함께, 5층 진로상담실 우측 [1:1 상담실 1] 구석에 놓인 [진로 적성 검사 안내서]를 챙겨서 전해주겠니?`,
+    inProgressStory: `어서 오렴! 5층 진로상담실 우측 [1:1 상담실 1] 구석의 [진로 적성 검사 안내서]를 챙겨서 6층 복도 동쪽 창가의 [진로를 고민하는 학생]에게 나의 격려 편지와 함께 전해주렴! 🌟`,
     completeStory: `친구의 표정이 한결 밝아졌다고 하니 정말 다행이구나. 타인의 꿈을 응원해주는 너의 따뜻한 마음씨야말로 가장 훌륭한 재능이란다!
 
 약속했던 경험치와 용기의 물약, 그리고 앞으로의 여정에 큰 힘이 되어줄 [청동 드래곤의 심장]을 선물로 줄게! 너의 빛나는 앞날을 언제나 축복한단다!`,
@@ -251,7 +251,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     objectives: [
       {
         id: 'guidebook',
-        text: '5층 진로상담실에 들러 책상 위의 [진로 적성 검사 안내서] 1부 회수',
+        text: '5층 진로상담실 우측 [1:1 상담실 1] 구석의 [진로 적성 검사 안내서] 1부 회수',
         targetCount: 1,
         unit: '부',
         getCount: (quest) => (quest && quest.guidebookCollected ? 1 : 0)
@@ -429,6 +429,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   'quest_cafeteria_manners': {
     id: 'quest_cafeteria_manners',
     minLevel: 10,
+    requiresDone: 'quest_cafeteria_order',
     teacherId: 'npc_cafeteria_teacher',
     teacherName: '급식지도 선생님',
     teacherRole: '영양 및 급식지도',

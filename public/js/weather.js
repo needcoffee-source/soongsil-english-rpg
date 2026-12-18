@@ -759,6 +759,8 @@
     PUDDLE_QUIZ_POOL,
     applyServerState,
     fetchInitial,
+    get current() { return state.id; },
+    get currentWeatherId() { return state.id; },
     getCurrent: () => ({ ...state, meta: getMeta() }),
     getMeta,
     formatRemaining,

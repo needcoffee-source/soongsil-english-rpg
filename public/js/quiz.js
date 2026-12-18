@@ -336,6 +336,10 @@ window.ListeningTTS = {
     return best[0] ? best[0].v : null;
   },
   stop() {
+    if (this._autoPlayTimer) {
+      clearTimeout(this._autoPlayTimer);
+      this._autoPlayTimer = null;
+    }
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
@@ -665,6 +669,7 @@ class QuizManager {
       this.questions = data;
       this.unitDecks = {};
       this.listeningDecks = {};
+      this._unansweredBySource = {};
     } catch (e) {
       console.error('[Quiz] Failed to load questions', e);
     }
@@ -1093,6 +1098,7 @@ class QuizManager {
         const app = window.MainApp;
         if (app) {
           app.takeQuizDamage(penalty);
+          if (!this.currentQuestion || (app.playerData && app.playerData.hp <= 0)) return;
           currentHp = app.playerData.hp;
           maxHp = app.playerData.maxHp;
         }
@@ -1119,6 +1125,7 @@ class QuizManager {
           this.btnNext.innerHTML = this._renderCooldownClockHTML();
           this._nextCooldownTimer = setTimeout(() => {
             this._nextCooldownTimer = null;
+            this.wrongCooldownUntil = 0;
             if (this.btnNext && !this.modal.classList.contains('hidden')) {
               this.btnNext.disabled = false;
               this.btnNext.style.opacity = '1';
@@ -1275,6 +1282,7 @@ class QuizManager {
 
       if (window.MainApp) {
         window.MainApp.takeQuizDamage(penalty);
+        if (!this.currentQuestion || (window.MainApp.playerData && window.MainApp.playerData.hp <= 0)) return;
         currentHp = window.MainApp.playerData.hp;
         maxHp = window.MainApp.playerData.maxHp;
       }
@@ -1304,6 +1312,7 @@ class QuizManager {
         this.btnNext.innerHTML = this._renderCooldownClockHTML();
         this._nextCooldownTimer = setTimeout(() => {
           this._nextCooldownTimer = null;
+          this.wrongCooldownUntil = 0;
           if (this.btnNext && !this.modal.classList.contains('hidden')) {
             this.btnNext.disabled = false;
             this.btnNext.style.opacity = '1';

@@ -3244,7 +3244,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 감탄사는?\n'_______ an old palace!' (정말 오래된 궁전이구나!)",
+    "question": "다음 빈칸에 알맞은 감탄문을 이끄는 말는?\n'_______ an old palace!' (정말 오래된 궁전이구나!)",
     "options": [
       "How",
       "Who",
@@ -3259,7 +3259,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 감탄사는?\n'_______ big eyes you have!' (너는 정말 큰 눈을 가졌구나!)",
+    "question": "다음 빈칸에 알맞은 감탄문을 이끄는 말는?\n'_______ big eyes you have!' (너는 정말 큰 눈을 가졌구나!)",
     "options": [
       "What",
       "Where",
@@ -3274,7 +3274,7 @@
     "grade": 1,
     "unit": "4단원 (L4. Words of Wisdom)",
     "category": "curriculum",
-    "question": "다음 빈칸에 알맞은 감탄사는?\n'_______ high the frog jumps!' (그 개구리는 정말 높이 뛰는구나!)",
+    "question": "다음 빈칸에 알맞은 감탄문을 이끄는 말는?\n'_______ high the frog jumps!' (그 개구리는 정말 높이 뛰는구나!)",
     "options": [
       "What a",
       "Who",
@@ -5209,7 +5209,7 @@
     "grade": 1,
     "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
     "category": "curriculum",
-    "question": "다음 대화에서 A가 바자회를 여는 목적은?\nA: Why are you selling your old toys?\nB: Because I want to donate the money to a shelter.",
+    "question": "다음 대화에서 B가 바자회를 여는 목적은?\nA: Why are you selling your old toys?\nB: Because I want to donate the money to a shelter.",
     "options": [
       "모은 돈을 보호소에 기부하려고",
       "새 게임기를 혼자 사려고",
@@ -5419,15 +5419,15 @@
     "grade": 1,
     "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
     "category": "curriculum",
-    "question": "빈칸에 들어갈 올바른 비교급 표현은?\n\"This wool coat is _______ _______ than that thin jacket.\"",
+    "question": "다음 문장의 빈칸에 알맞은 불규칙 비교급은?\n'She has _______ books than I do.' (그녀는 나보다 더 많은 책을 가지고 있다.)",
     "options": [
-      "more expensive",
-      "expensiver",
-      "most expensive",
-      "expensive"
+      "more",
+      "manyer",
+      "mucher",
+      "most"
     ],
-    "answer": "more expensive",
-    "explanation": "3음절 이상 긴 형용사 'expensive'의 비교급은 앞에 'more'를 붙입니다."
+    "answer": "more",
+    "explanation": "many와 much의 불규칙 비교급은 more입니다."
   },
   {
     "id": "q8_38",
@@ -5524,15 +5524,15 @@
     "grade": 1,
     "unit": "8단원 (L8. Give Your Hand, Give Your Heart)",
     "category": "curriculum",
-    "question": "'bad(나쁜)'의 비교급으로 알맞은 것은?",
+    "question": "다음 중 형용사 little('적은')의 올바른 불규칙 비교급은?",
     "options": [
-      "worse",
-      "badder",
-      "more bad",
-      "worst"
+      "less",
+      "littler",
+      "least",
+      "more little"
     ],
-    "answer": "worse",
-    "explanation": "'bad'의 비교급은 불규칙 형태인 'worse(더 나쁜)', 최상급은 'worst'입니다."
+    "answer": "less",
+    "explanation": "little의 비교급은 불규칙 변화하여 less가 됩니다."
   },
   {
     "id": "q8_45",

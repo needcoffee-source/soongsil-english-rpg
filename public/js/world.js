@@ -166,7 +166,7 @@ const WORLD_DATA = {
           x: 14,
           y: 9,
           avatar: "graduate",
-          dialogue: "안녕! 숭실중학교 영어 RPG에 온 후배들을 환영해! 🎓\n선배로서 모험을 위한 핵심 가이드를 알려줄게!\n\n📝 [1단계: 퀴즈 풀기 & 재료 모으기]\n• [1학년 1반] 교실로 들어가서 책상 앞에서 SPACE를 눌러봐.\n• 영어 문제를 풀면 단단한 목재, 허브, 개나리 꽃잎과 골드를 얻을 수 있어!\n• (주의: 오답을 고르면 1~2 HP의 패널티를 입으니 문제를 신중히 읽어봐!)\n\n🔨 [2단계: 장비 & 포션 제작]\n• [1학년 복도] 아래쪽의 '장비 제작대'와 '소비품 제작대'를 찾아가 봐.\n• 영어 문장 퍼즐을 맞추고 재료와 골드로 무기, 방어구, 물약을 직접 만들 수 있어!\n\n🎒 [꿀팁 1: 장비 착용법]\n• 제작한 무기나 방어구는 우측 [가방(🎒)]에서 직접 터치해 '착용'해야 공격력과 방어력, 체력이 올라가!\n\n❤️ [꿀팁 2: 체력 회복 & 부활]\n• 다쳤을 땐 언제든 [가방(🎒)]을 열어 빨간/주홍 물약을 마실 수 있어!\n• 복도나 1반 교실에서 안전하게 쉬면 3초마다 1 HP씩 서서히 자연 회복돼!\n• 친구가 쓰러지면 [부활 주문서]를 사용해서 50% 체력으로 살려줄 수도 있어!\n\n✨ [선배의 조언]\n모든 장비 준비가 완료되면 1학년 2반 앞의 한강우 선생님에게 찾아가 봐!"
+          dialogue: "안녕! 숭실중학교 영어 RPG에 온 후배들을 환영해! 🎓\n선배로서 모험을 위한 핵심 가이드를 알려줄게!\n\n📝 [1단계: 퀴즈 풀기 & 4대 채집 스팟]\n• [1학년 1반] 교실에서 책상·목재·허브(Lv.1+), 개나리(Lv.5+), 교목 은행나무(Lv.10+) 앞에서 SPACE를 눌러봐.\n• 영어 문제를 풀면 장비·포션·장신구 재료와 골드를 얻을 수 있어!\n• (주의: 오답을 고르면 1~2 HP의 패널티를 입으니 문제를 신중히 읽어봐!)\n\n🔨 [2단계: 3종 제작대 활용]\n• [1학년 복도]의 '장비 제작대'와 '소비품 제작대', '액세서리 세공대'를 찾아가 봐.\n• 영어 문장 퍼즐을 맞추고 재료와 골드로 무기, 방어구, 물약, 장신구를 직접 만들 수 있어!\n\n🎒 [꿀팁 1: 장비 착용법]\n• 제작한 무기나 방어구는 우측 [가방(🎒)]에서 직접 터치해 '착용'해야 공격력과 방어력, 체력이 올라가!\n\n❤️ [꿀팁 2: 체력 회복 & 부활]\n• 다쳤을 땐 언제든 [가방(🎒)]을 열어 빨간/주홍 물약을 마실 수 있어!\n• 복도나 1반 교실에서 안전하게 쉬면 3초마다 1 HP씩 서서히 자연 회복돼!\n• 친구가 쓰러지면 [부활 주문서]를 사용해서 50% 체력으로 살려줄 수도 있어!\n\n✨ [선배의 조언]\n모든 장비 준비가 완료되면 1학년 2반 앞의 한강우 선생님에게 찾아가 봐!"
         },
         {
           id: "npc_teacher_kangwoo",
@@ -174,7 +174,7 @@ const WORLD_DATA = {
           x: 22,
           y: 5,
           avatar: "teacher",
-          dialogue: "안녕! 1학년 2반 담임 한강우 선생님이란다. 👨‍🏫\n\n🪵 [1-2반 가죽 골렘 1:1 레이드 상시 개방]\n이 2반 문으로 들어가면 1차 관문 수호 거수 '가죽 골렘'이 기다리고 있단다!\n\n⚔️ [선생님의 골렘 연화 비책]\n가죽 골렘의 두터운 외피를 연화시키고 싶다면, 1-1반 화단과 나무에서 재료를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나에게 말을 걸어보렴. 골렘의 갑옷을 크게 약화시켜주는 특별한 비책을 전수해 주마!\n\n🐲 [청동 드래곤 출현지]\n참고로 2차 보스인 '청동 드래곤'은 지상 운동장 넓은 천연잔디 축구장으로 이동하여 학생들의 도전을 기다리고 있단다!"
+          dialogue: "안녕! 1학년 2반 담임 한강우 선생님이란다. 👨‍🏫\n\n🪵 [1-2반 가죽 골렘 1:1 레이드 상시 개방]\n이 2반 문으로 들어가면 1차 관문 수호 거수 '가죽 골렘'이 기다리고 있단다!\n\n⚔️ [선생님의 골렘 연화 비책]\n가죽 골렘의 두터운 외피를 연화시키고 싶다면, 1-1반 화단과 나무에서 재료를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나에게 말을 걸어보렴. 골렘의 갑옷을 크게 약화시켜주는 특별한 비책을 전수해 주마!\n\n🐲 [청동 드래곤 협동 레이드]\n참고로 2차 보스 '청동 드래곤'은 지상 운동장 천연잔디 축구장에 나타나는 선생님 개방 협동 레이드 전용 보스란다! 선생님이 레이드를 시작하면 친구들과 함께 입장해 토벌해보렴!"
         },
         {
           id: "npc_teacher_sangdae",
@@ -193,6 +193,7 @@ const WORLD_DATA = {
     name: "🌟 진로상담실",
     exitDoor: { x: 30, y: 17 },
     blackboard: {
+      type: "career_board",
       x: 30,
       y: 2,
       name: "🌟 진로 비전 보드",
@@ -226,17 +227,13 @@ const WORLD_DATA = {
     name: "🏥 보건실",
     exitDoor: { x: 10, y: 17 },
     blackboard: {
+      type: "health_board",
       x: 10,
       y: 2,
       name: "🏥 숭실 건강 증진 게시판",
       prompt: "보건 게시판 확인"
     },
-    teacherDesk: {
-      x: 6,
-      y: 6,
-      name: "🩺 보건 선생님 진료석",
-      prompt: "건강 상담 및 진료"
-    },
+    teacherDesk: null,
     gatherSpots: [],
     desks: [],
     npcs: [
@@ -265,17 +262,13 @@ const WORLD_DATA = {
     name: "🕊️ Wee클래스",
     exitDoor: { x: 10, y: 17 },
     blackboard: {
+      type: "wee_board",
       x: 10,
       y: 2,
       name: "🕊️ Wee클래스 따뜻한 마음 나눔터",
       prompt: "마음 나눔 보드 확인"
     },
-    teacherDesk: {
-      x: 6,
-      y: 6,
-      name: "💬 전문상담 선생님 상담석",
-      prompt: "마음 고민 상담하기"
-    },
+    teacherDesk: null,
     gatherSpots: [],
     desks: [],
     npcs: [
@@ -588,7 +581,7 @@ const WORLD_DATA = {
     desks: [],
     npcs: [
       { id: "npc_cafeteria_teacher", name: "급식지도 선생님", avatar: "teacher", role: "영양 및 급식지도", x: 14, y: 19.3, questId: "quest_cafeteria_order" },
-      { id: "npc_demanding_student", name: "반찬 더 달라는 학생", avatar: "student", icon: "🍖", x: 6, y: 18, prompt: "대화하기" },
+      { id: "npc_demanding_student", name: "반찬 더 달라는 학생", avatar: "student", icon: "🍖", x: 3.5, y: 18.2, prompt: "대화하기" },
       { id: "npc_noisy_student", name: "식탁에서 떠드는 학생", avatar: "student", icon: "🗣️", x: 28, y: 6, prompt: "대화하기" },
       { id: "npc_eating_student_1", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 13.1, y: 5.1, noNameplate: true, shirtColor: "#0f766e", prompt: "대화하기" },
       { id: "npc_eating_student_2", name: "급식 먹는 학생", avatar: "student", icon: "🍱", x: 15.7, y: 7.9, noNameplate: true, shirtColor: "#0369a1", prompt: "대화하기" },
@@ -894,7 +887,7 @@ const WORLD_DATA = {
     ],
     interactive: [
       { id: "gym_stage_podium", type: "gym_stage_podium", x: 11, y: 13, name: "🎤 강연 무대", prompt: "강연 무대 살펴보기" },
-      { id: "gym_broadcast_storage", type: "gym_broadcast_storage", x: 6, y: 6, name: "🎛️ 체육관 방송실", prompt: "체육관 방송실 살펴보기" },
+      { id: "gym_broadcast_storage", type: "gym_broadcast_storage", x: 4.5, y: 5.5, name: "🎛️ 체육관 방송실", prompt: "체육관 방송실 살펴보기" },
       { id: "craft_potion_gym", type: "craft", category: "potion", x: 10, y: 8, name: "🧪 소비품 제작대", prompt: "소비품(포션·주문서) 제작하기" },
       { id: "gym_equipment_storage", type: "gym_equipment_storage", x: 6, y: 20, name: "📦 창고", prompt: "창고 선반 정돈·살펴보기" },
       { id: "quest_gym_team_vests", type: "quest_gym_team_vests", x: 29, y: 4.5, name: "🦺 땀에 젖은 팀 조끼 다발", prompt: "팀 조끼 다발 회수하기" },
@@ -1089,6 +1082,7 @@ const WORLD_DATA = {
     name: "1학년 5반",
     exitDoor: { x: 15, y: 17 },
     blackboard: {
+      type: "alchemy_board",
       x: 15,
       y: 2,
       name: "⚗️ 연금술 비전 레시피 칠판",

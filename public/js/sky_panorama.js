@@ -80,7 +80,7 @@
 
     getLiveAtmosphere() {
       const cw = window.CampusWeather;
-      const wId = (cw && cw.current) ? cw.current : 'sunny';
+      const wId = (cw && typeof cw.getCurrent === 'function' ? cw.getCurrent().id : null) || 'sunny';
       const wMeta = (cw && typeof cw.getMeta === 'function') ? cw.getMeta() : null;
       const hr = new Date().getHours();
 

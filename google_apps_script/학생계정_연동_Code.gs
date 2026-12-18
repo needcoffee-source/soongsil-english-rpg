@@ -206,8 +206,8 @@ function readAllStudentRows_(sheet, backupSheet) {
       name: normalizeTextCell_(r[1]),
       email: normalizeTextCell_(r[2]).toLowerCase(),
       pin: normalizeTextCell_(r[3]),
-      level: Number(r[4]) || 1,
-      gold: Number(r[5]) || 0,
+      level: Number(String(r[4] || '').replace(/,/g, '')) || 1,
+      gold: Number(String(r[5] || '').replace(/,/g, '')) || 0,
       registeredAt: normalizeTextCell_(r[6]),
       updatedAt: normalizeTextCell_(r[7]),
       progressJson: bk ? bk.progressJson : ''

@@ -125,7 +125,10 @@ const ALL_GAME_ITEMS = {
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
   'item_yosunyu_usb': { name: '요션유의 알고리즘 USB', icon: '💾', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '정보 요션유 선생님의 파이썬 코딩과 알고리즘 강의 자료가 담긴 고속 USB' } },
   'item_career_guidebook': { name: '진로 적성 검사 안내서', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '진로 귐즨숑 선생님의 진로 적성 검사 안내서' } },
-  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치 +10% 증가 (매각 불가)' } },
+  'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', isQuestItem: true, stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치 +10% 증가 (매각 불가)' } },
+  'item_lib_book_pg': { name: '운동장 도서', icon: '📕', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '운동장 구석에서 수거한 연체 도서' } },
+  'item_lib_book_of': { name: '교무실 도서', icon: '📘', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '교무실 앞에서 수거한 연체 도서' } },
+  'item_lib_book_hi': { name: '역사관 도서', icon: '📗', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '역사관 앞에서 수거한 연체 도서' } },
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
 
   // 8. 100주년 기념관 언덕길 (Lv.15~20) 전리품
@@ -538,15 +541,15 @@ window.BOSS_CONFIG = {
   active: false,
   stoppedByTeacher: true,
   name: '🐲 청동 드래곤',
-  level: 10,
+  level: 15,
   mode: 'coop',
   unitFilter: 'ALL',
-  maxHp: 3500,
-  currentHp: 3500,
-  atk: 30,
-  def: 14,
-  rewardGold: 50,
-  rewardExp: 100
+  maxHp: 2500,
+  currentHp: 2500,
+  atk: 45,
+  def: 15,
+  rewardGold: 150,
+  rewardExp: 300
 };
 
 // QUEST_DEFINITIONS loaded from js/quests_data.js
@@ -1994,8 +1997,18 @@ class MainApp {
         return;
       }
       this.quizManager.triggerQuiz(target.name, target.type, target.data);
-    } else if (target.type === 'board') {
-      this.showGameDialog('복도 게시판', '"숭실중학교 학생 공지사항이 게시되어 있습니다."', '📋');
+    } else if (target.type === 'board' || target.type === 'career_board' || target.type === 'health_board' || target.type === 'wee_board' || target.type === 'alchemy_board') {
+      if (target.type === 'career_board') {
+        this.showGameDialog('진로실 안내판', '"5층 진로진학상담실입니다. 적성 탐색과 1:1 진로 상담을 통해 나만의 목표를 세워보세요!"', '🧭');
+      } else if (target.type === 'health_board') {
+        this.showGameDialog('보건실 안내판', '"3층 보건실입니다. 전투 후 지친 체력을 회복하거나 보건 선생님과 건강한 습관을 확인해보세요."', '🩺');
+      } else if (target.type === 'wee_board') {
+        this.showGameDialog('위클래스 안내판', '"3층 위클래스(상담실)입니다. 고민이 있을 땐 언제든 편안하게 이야기를 나눌 수 있어요."', '💬');
+      } else if (target.type === 'alchemy_board') {
+        this.showGameDialog('연금술 · 특수 제작실 안내', '"희귀 재료와 조각을 조합해 더 강력한 아이템으로 연성할 수 있는 공간입니다."', '⚗️');
+      } else {
+        this.showGameDialog('복도 게시판', '"숭실중학교 학생 공지사항이 게시되어 있습니다."', '📋');
+      }
     } else if (target.type === 'craft') {
       const cat = (target.data && target.data.category) || target.category || (target.name && target.name.includes('포션') ? 'potion' : 'equipment');
       this.craftingManager.open(cat);
@@ -2776,7 +2789,7 @@ class MainApp {
     if (ownsAllThree) {
       msg += `💡 [선생님의 조언: 장비 착용 필요!]\n가방을 보니 나무검, 나무투구, 나무갑옷을 모두 제작해 두었구나!\n하지만 아직 직접 몸에 [착용]하지 않았단다.\n\n우측 가방(🎒)을 열어 3개 장비를 모두 착용한 상태로 나에게 다시 말을 걸면, 골렘의 거친 갑옷을 크게 약화시키는 특수 비책을 전수해주마!`;
     } else {
-      msg += `⚔️ [선생님의 비책: 골렘 연화 비책]\n가죽 골렘의 거친 외피가 너무 단단해 버겁다면... 1-1반 교실 화단과 복도에서 목재를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나를 찾아오렴!\n골렘을 크게 약화시키는 [📜 골렘 연화 비책]을 전수해 주겠네!\n\n🐲 [청동 드래곤 출현]\n참고로 2차 보스인 '청동 드래곤'은 운동장 넓은 천연잔디 축구장으로 이동했단다! 골렘을 쓰러뜨리고 엘리베이터를 개방해 축구장으로 진출해보렴!`;
+      msg += `⚔️ [선생님의 비책: 골렘 연화 비책]\n가죽 골렘의 거친 외피가 너무 단단해 버겁다면... 1-1반 교실 화단과 복도에서 목재를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나를 찾아오렴!\n골렘을 크게 약화시키는 [📜 골렘 연화 비책]을 전수해 주겠네!\n\n🐲 [청동 드래곤 협동 레이드]\n참고로 2차 보스 '청동 드래곤'은 운동장 천연잔디 축구장에 나타나는 협동 레이드 전용 보스란다! 선생님이 레이드를 열면 친구들과 함께 힘을 합쳐 토벌해보렴!`;
     }
 
     if (window.RPGDialog) {
@@ -7756,7 +7769,7 @@ class MainApp {
     return removed;
   }
 
-  usePotion(itemId = 'item_hp_potion') {
+  usePotion(itemId = 'item_red_potion') {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
       this.showToast('💀 기절한 상태에서는 스스로 물약을 마실 수 없습니다!', 'error');
       return false;
@@ -9754,7 +9767,7 @@ class MainApp {
 
       if (tier >= 1) {
         if (intentId === 'heavy_strike') {
-          const rawHeavy = isTeacher ? 0 : Math.max(1, bossAtk * 3 - effDef);
+          const rawHeavy = isTeacher ? 0 : Math.max(1, effBossAtk * 3 - effDef);
           if (stance === 'defend') {
             finalDmg = myBaseDmg;
             incomingDmg = isTeacher ? 0 : Math.round(rawHeavy * 0.20);
@@ -9769,7 +9782,7 @@ class MainApp {
             extraNotes.push('⚡ 가시 보호막 파괴!');
           } else if (stance === 'attack') {
             finalDmg = Math.max(5, Math.round(myBaseDmg * 0.5));
-            incomingDmg = isTeacher ? 0 : Math.max(Math.round(bossAtk * 0.6), Math.round(bossAtk * 2 - effDef));
+            incomingDmg = isTeacher ? 0 : Math.max(Math.round(effBossAtk * 0.6), Math.round(effBossAtk * 2 - effDef));
             extraNotes.push('🛡️ 가시 보호막에 딜 반감 & 2배 강한 반격!');
           } else {
             finalDmg = Math.max(3, Math.round(myBaseDmg * 0.25));
@@ -11368,7 +11381,7 @@ class MainApp {
       const listenTag = hadListeningBonus ? '\n🎧 [리스닝 보너스: EXP · 골드 1.2배 적용!]' : '';
       const weatherTag = (wGoldMult !== 1 || wExpMult !== 1) && cw ? `\n${cw.getMeta().icon} [날씨: ${cw.getMeta().name} 보너스 적용!]` : '';
       const softCapTag = (this._lastFieldExpScale && this._lastFieldExpScale < 1)
-        ? `\n⚠️ [저레벨 구역 EXP ${Math.round(this._lastFieldExpScale * 100)}% 적용 — 청동 드래곤·역사관 등 상위 구역 도전 추천!]`
+        ? `\n⚠️ [저레벨 구역 EXP ${Math.round(this._lastFieldExpScale * 100)}% 적용 — 역사관·급식실·협동 보스 레이드 등 상위 구역 도전 추천!]`
         : '';
       this.showAlertDialog(
         `🏆 [${mob.name}] 1:1 대결 승리!${listenTag}${weatherTag}${softCapTag}\n\n🪙 골드 +${finalGold}G, 🌟 경험치 +${finalExp} EXP${dropsSection}`
@@ -15261,8 +15274,7 @@ class MainApp {
     const top10 = list.slice(0, 10);
     const mySid = String(this.playerData.studentId || '').trim();
     const isEntryMe = (entry) => !this.playerData.isTeacher && (
-      (mySid && String(entry.studentId || '').trim() === mySid) ||
-      (entry.name && entry.name === this.playerData.name)
+      mySid ? String(entry.studentId || '').trim() === mySid : (entry.name && entry.name === this.playerData.name)
     );
 
     let myRank = (payload && typeof payload.myRank === 'number') ? payload.myRank : -1;
@@ -15996,7 +16008,7 @@ class MainApp {
     const btnExchangeShoes = eventCard.querySelector('.btn-exchange-shoes');
     if (btnExchangeShoes && canAffordShoes) {
       btnExchangeShoes.addEventListener('click', () => {
-        const useExam = (examCount >= 1);
+        const useExam = (evalCount < 1 && examCount >= 1);
         const costItemId = useExam ? 'item_perfect_exam' : 'item_eval_paper';
         const costItemName = useExam ? '💯 백점만점 시험지' : '📜 A+ 만점 수행평가지';
         
@@ -16104,11 +16116,13 @@ class MainApp {
             <button class="btn-equip-card btn-primary" style="font-size: 12px; padding: 7px 16px; font-weight:800; background:#0284c7; border-color:#0369a1;">
               착용하기
             </button>
+          ` : (card.requiresQuest && !this.hasQuestDone(card.requiresQuest) ? `
+            <span style="font-size:11.5px; color:#fbbf24; font-weight:800; padding:6px 10px;">🔒 미획득 (퀘스트 필요)</span>
           ` : `
             <button class="btn-exchange-card btn-primary" ${!canAfford ? 'disabled' : ''} style="font-size: 12px; padding: 7px 16px; font-weight:800; ${!canAfford ? 'background:#334155; border-color:#475569; color:#64748b; cursor:not-allowed;' : 'background:#d97706; border-color:#b45309;'}">
               교환하기
             </button>
-          `)}
+          `))}
         </div>
       `;
 
@@ -16343,6 +16357,9 @@ class MainApp {
     if (this.canUseAuthoritativeServerApi()) {
       this._alchemyBusy = true;
       try {
+        if (typeof this.flushProgressSync === 'function') {
+          await this.flushProgressSync();
+        }
         const res = await fetch('/api/alchemy/transmute', {
           method: 'POST',
           headers: this.getAuthoritativeApiHeaders(),
@@ -18358,12 +18375,13 @@ class MainApp {
     }
 
     if (!quest) {
+      if (this.playerData && this.playerData.isTeacher) return 'available';
       const pLevel = (this.playerData && this.playerData.level) || 1;
       const minLevel = qDef.minLevel || 1;
       if (pLevel < minLevel) return 'locked';
       if (qDef.requiresDone) {
         const pre = this.playerData.quests[qDef.requiresDone];
-        if (!pre || pre.status !== 'done') return 'locked';
+        if (!pre || pre.status !== 'done') return 'prereq_locked';
       }
       return 'available';
     }
@@ -18706,7 +18724,8 @@ class MainApp {
     return !!(q.memoCollected || q.status === 'done');
   }
 
-  openQuestDispatchModal(questId) {
+  openQuestDispatchModal(questId, opts = {}) {
+    const readOnly = !!(opts && opts.readOnly);
     const qDef = QUEST_DEFINITIONS[questId] || QUEST_DEFINITIONS['quest_joshua_intro'];
     if (!qDef) return;
 
@@ -18844,12 +18863,17 @@ class MainApp {
     if (actContainer) {
       actContainer.innerHTML = '';
 
-      if (status === 'locked') {
+      if (status === 'locked' || status === 'prereq_locked') {
         const pLevel = (this.playerData && this.playerData.level) || 1;
         const btnLocked = document.createElement('button');
         btnLocked.disabled = true;
         btnLocked.style.cssText = 'padding: 8px 20px; font-size: 13px; font-weight: 800; background: #64748b; color: #cbd5e1; border: 1.5px solid #475569; border-radius: 8px; cursor: not-allowed;';
-        btnLocked.innerText = `🔒 Lv.${qDef.minLevel} 달성 후 수락 가능 (현재 Lv.${pLevel})`;
+        if (status === 'prereq_locked') {
+          const preDef = qDef.requiresDone && QUEST_DEFINITIONS[qDef.requiresDone];
+          btnLocked.innerText = preDef ? `🔒 선행 의뢰 [${preDef.title}] 완료 후 수락 가능` : '🔒 선행 의뢰 완료 후 수락 가능';
+        } else {
+          btnLocked.innerText = `🔒 Lv.${qDef.minLevel} 달성 후 수락 가능 (현재 Lv.${pLevel})`;
+        }
         actContainer.appendChild(btnLocked);
 
         const btnClose = document.createElement('button');
@@ -18860,19 +18884,34 @@ class MainApp {
         actContainer.appendChild(btnClose);
 
       } else if (status === 'available') {
-        const btnReject = document.createElement('button');
-        btnReject.className = 'btn-secondary';
-        btnReject.style.cssText = 'padding: 8px 18px; font-size: 13px; border-radius: 8px; cursor: pointer;';
-        btnReject.innerText = '❌ 나중에 하기';
-        btnReject.addEventListener('click', () => this.closeQuestDispatchModal());
-        actContainer.appendChild(btnReject);
+        if (readOnly) {
+          const btnNpcInfo = document.createElement('button');
+          btnNpcInfo.disabled = true;
+          btnNpcInfo.style.cssText = 'padding: 8px 18px; font-size: 12.5px; font-weight: 800; background: #334155; color: #cbd5e1; border: 1.5px solid #475569; border-radius: 8px; cursor: not-allowed;';
+          btnNpcInfo.innerText = '📍 해당 NPC를 직접 찾아가 수락하세요';
+          actContainer.appendChild(btnNpcInfo);
 
-        const btnAccept = document.createElement('button');
-        btnAccept.className = 'btn-primary';
-        btnAccept.style.cssText = 'padding: 8px 22px; font-size: 13.5px; font-weight: 900; background: linear-gradient(135deg, #15803d, #16a34a); border: 2px solid #86efac; color: #fff; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);';
-        btnAccept.innerText = '📜 의뢰 수락하기 (Accept)';
-        btnAccept.addEventListener('click', () => this.acceptQuest(qDef.id));
-        actContainer.appendChild(btnAccept);
+          const btnClose = document.createElement('button');
+          btnClose.className = 'btn-secondary';
+          btnClose.style.cssText = 'padding: 8px 18px; font-size: 13px; border-radius: 8px; cursor: pointer;';
+          btnClose.innerText = '닫기';
+          btnClose.addEventListener('click', () => this.closeQuestDispatchModal());
+          actContainer.appendChild(btnClose);
+        } else {
+          const btnReject = document.createElement('button');
+          btnReject.className = 'btn-secondary';
+          btnReject.style.cssText = 'padding: 8px 18px; font-size: 13px; border-radius: 8px; cursor: pointer;';
+          btnReject.innerText = '❌ 나중에 하기';
+          btnReject.addEventListener('click', () => this.closeQuestDispatchModal());
+          actContainer.appendChild(btnReject);
+
+          const btnAccept = document.createElement('button');
+          btnAccept.className = 'btn-primary';
+          btnAccept.style.cssText = 'padding: 8px 22px; font-size: 13.5px; font-weight: 900; background: linear-gradient(135deg, #15803d, #16a34a); border: 2px solid #86efac; color: #fff; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);';
+          btnAccept.innerText = '📜 의뢰 수락하기 (Accept)';
+          btnAccept.addEventListener('click', () => this.acceptQuest(qDef.id));
+          actContainer.appendChild(btnAccept);
+        }
 
       } else if (status === 'in_progress') {
         const btnClose = document.createElement('button');
@@ -18883,12 +18922,27 @@ class MainApp {
         actContainer.appendChild(btnClose);
 
       } else if (status === 'completed') {
-        const btnTurnIn = document.createElement('button');
-        btnTurnIn.className = 'btn-primary';
-        btnTurnIn.style.cssText = 'padding: 10px 24px; font-size: 14px; font-weight: 900; background: linear-gradient(135deg, #16a34a, #22c55e); border: 2px solid #bbf7d0; color: #fff; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.45); animation: pulse 1.5s infinite;';
-        btnTurnIn.innerText = '🎁 의뢰 완료 보고 & 특별 보상 수령하기!';
-        btnTurnIn.addEventListener('click', () => this.completeQuest(qDef.id));
-        actContainer.appendChild(btnTurnIn);
+        if (readOnly) {
+          const btnNpcTurnIn = document.createElement('button');
+          btnNpcTurnIn.disabled = true;
+          btnNpcTurnIn.style.cssText = 'padding: 8px 18px; font-size: 12.5px; font-weight: 800; background: #1e293b; color: #86efac; border: 1.5px solid #22c55e; border-radius: 8px; cursor: not-allowed;';
+          btnNpcTurnIn.innerText = '📍 해당 NPC에게 가서 보상을 수령하세요!';
+          actContainer.appendChild(btnNpcTurnIn);
+
+          const btnClose = document.createElement('button');
+          btnClose.className = 'btn-secondary';
+          btnClose.style.cssText = 'padding: 8px 18px; font-size: 13px; border-radius: 8px; cursor: pointer;';
+          btnClose.innerText = '닫기';
+          btnClose.addEventListener('click', () => this.closeQuestDispatchModal());
+          actContainer.appendChild(btnClose);
+        } else {
+          const btnTurnIn = document.createElement('button');
+          btnTurnIn.className = 'btn-primary';
+          btnTurnIn.style.cssText = 'padding: 10px 24px; font-size: 14px; font-weight: 900; background: linear-gradient(135deg, #16a34a, #22c55e); border: 2px solid #bbf7d0; color: #fff; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.45); animation: pulse 1.5s infinite;';
+          btnTurnIn.innerText = '🎁 의뢰 완료 보고 & 특별 보상 수령하기!';
+          btnTurnIn.addEventListener('click', () => this.completeQuest(qDef.id));
+          actContainer.appendChild(btnTurnIn);
+        }
 
       } else if (status === 'done') {
         const btnDone = document.createElement('button');
@@ -19543,7 +19597,7 @@ class MainApp {
           }
           return;
         }
-        this.openQuestDispatchModal(active.id);
+        this.openQuestDispatchModal(active.id, { readOnly: true });
       });
     }
 

@@ -3,17 +3,17 @@
 // =========================================================================
 (function () {
   const ZONES = {
-    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 구름다리(9층) · 하늘쉼터', route: '언덕 위 서쪽 진입로 직진 (Lv.15 이상)' },
+    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 하늘쉼터 · 전망 망원경 · 수호거상(:30~:50)', route: '언덕 위 서쪽 진입로 직진 (Lv.15 이상)' },
     hilltop:   { id: 'hilltop',   kind: 'hilltop',  minLv: 10, x: 170, y: 18,  w: 218, h: 48,  rx: 8,  label: '🏔️ 언덕 위 · 숭실고 · 전망대', shortName: '🏔️ 언덕 위', sub: 'Lv.10 🔭', accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.16)', info: '언덕 위 (숭실고 · 별관 · 전망대 망원경 · LED 안내판)', route: '체육관 광장 서쪽 언덕길 직진' },
-    gym:       { id: 'gym',       kind: 'building', minLv: 12, x: 14,  y: 86,  w: 82,  h: 108, rx: 8,  label: '체육관 실내', shortName: '🏀 체육관 실내', icon: '🏀', sub: 'Lv.12 🔑', accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.18)', info: '숭실 체육관 실내 (농구장 · 강연 무대)', route: '체육관 광장 → 정문 (열쇠 필요)' },
+    gym:       { id: 'gym',       kind: 'building', minLv: 12, x: 14,  y: 86,  w: 82,  h: 108, rx: 8,  label: '체육관 실내', shortName: '🏀 체육관 실내', icon: '🏀', sub: 'Lv.12 🔑', accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.18)', info: '숭실 체육관 실내 (농구장 · 강연 무대 · 방송실 소비품 제작대)', route: '체육관 광장 → 정문 (열쇠 필요)' },
     gym_plaza: { id: 'gym_plaza', kind: 'plaza',    minLv: 10, x: 14,  y: 202, w: 82,  h: 108, rx: 8,  label: '체육관 광장', shortName: '🚗 체육관 광장', icon: '🚗', sub: 'Lv.10 🏃', accent: '#0284c7', tint: 'rgba(2, 132, 199, 0.16)',  info: '체육관 광장 & 교직원 주차장',          route: '운동장 서남쪽 게이트' },
-    soccer:    { id: 'soccer',    kind: 'field',    minLv: 1,  x: 114, y: 94,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',   shortName: '⚽ 축구장',    sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장',                    route: '운동장 서쪽 구역' },
+    soccer:    { id: 'soccer',    kind: 'field',    minLv: 1,  x: 114, y: 94,  w: 134, h: 214, rx: 8,  label: '⚽ 축구장',   shortName: '⚽ 축구장',    sub: '보스 레이드', accent: '#22c55e', tint: 'rgba(34, 197, 94, 0.16)',   info: '축구장 · 협동 보스 레이드 · 브롤볼 · 호칭 교환소 · 타임캡슐', route: '운동장 서쪽 구역' },
     bb:        { id: 'bb',        kind: 'field',    minLv: 1,  x: 256, y: 94,  w: 126, h: 102, rx: 8,  label: '🏀 농구장',   shortName: '🏀 농구장',    sub: 'Lv.3~6',      accent: '#f97316', tint: 'rgba(249, 115, 22, 0.19)',  info: '농구장',                    route: '운동장 동북쪽 코트' },
     ft:        { id: 'ft',        kind: 'field',    minLv: 1,  x: 256, y: 206, w: 126, h: 102, rx: 8,  label: '⚽ 풋살장',   shortName: '⚽ 풋살장',    sub: 'Lv.5~7',      accent: '#10b981', tint: 'rgba(16, 185, 129, 0.17)',  info: '풋살장',                    route: '운동장 동남쪽 구장' },
     caf:       { id: 'caf',       kind: 'annex',    minLv: 10, x: 398, y: 94,  w: 74,  h: 44,  rx: 6,  label: '🍱 급식실',   shortName: '🍱 급식실',    sub: 'Lv.10 🔑',    accent: '#eab308', tint: 'rgba(234, 179, 8, 0.18)',   info: '학생 급식실',               route: '농구장 우측 상단 입구' },
-    hist:      { id: 'hist',      kind: 'annex',    minLv: 8,  x: 398, y: 268, w: 74,  h: 44,  rx: 6,  label: '🏛️ 역사관',   shortName: '🏛️ 역사관',    sub: 'Lv.8 🛡️',     accent: '#6366f1', tint: 'rgba(99, 102, 241, 0.20)',  info: '숭실역사관',                route: '풋살장 우측 하단 입구' },
+    hist:      { id: 'hist',      kind: 'annex',    minLv: 8,  x: 398, y: 268, w: 74,  h: 44,  rx: 6,  label: '🏛️ 역사관',   shortName: '🏛️ 역사관',    sub: 'Lv.8 🛡️',     accent: '#6366f1', tint: 'rgba(99, 102, 241, 0.20)',  info: '숭실역사관 · 신비한 제단(4·5티어 제작) · 청동세트 최초 인증', route: '풋살장 우측 하단 입구' },
 
-    f7:        { id: 'f7',        kind: 'floor',    minLv: 1,  x: 562, y: 92,  w: 178, h: 39,  rx: 6, badge: '7F', label: '📘 1학년',     shortName: '🏫 7층 복도',  elevY: 111, accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.14)',  info: '7층 1학년 구역',             route: '🛗 엘베 7F / 귀환 주문서' },
+    f7:        { id: 'f7',        kind: 'floor',    minLv: 1,  x: 562, y: 92,  w: 178, h: 39,  rx: 6, badge: '7F', label: '📘 1학년',     shortName: '🏫 7층 복도',  elevY: 111, accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.14)',  info: '7층 1학년 구역 (제작대·세공대 · 1-5 연금술 · 1-6 코스튬 Lv.15+)', route: '🛗 엘베 7F / 귀환 주문서' },
     f6:        { id: 'f6',        kind: 'floor',    minLv: 1,  x: 562, y: 137, w: 178, h: 39,  rx: 6, badge: '6F', label: '🏛️ 교무실',    shortName: '🏛️ 6층 복도',  elevY: 156, accent: '#fbbf24', tint: 'rgba(251, 191, 36, 0.14)',  info: '6층 교무실',                 route: '🛗 엘베 6F → 교무실' },
     f5:        { id: 'f5',        kind: 'floor',    minLv: 1,  x: 562, y: 182, w: 178, h: 39,  rx: 6, badge: '5F', label: '🌟 진로실',    shortName: '🌟 5층 복도',  elevY: 201, accent: '#a78bfa', tint: 'rgba(167, 139, 250, 0.14)', info: '5층 진로상담실',             route: '🛗 엘베 5F → 진로상담실' },
     f3:        { id: 'f3',        kind: 'floor',    minLv: 1,  x: 562, y: 227, w: 178, h: 39,  rx: 6, badge: '3F', label: '🏥 보건·Wee',  shortName: '🏥 3층 복도',  elevY: 246, accent: '#fb7185', tint: 'rgba(251, 113, 133, 0.14)', info: '3층 보건실 · Wee클래스',     route: '🛗 엘베 3F' },
@@ -23,7 +23,7 @@
   const PORTALS = [
     { x: 101, y: 256, target: 'gym_plaza', color: '#0284c7' },
     { x: 55,  y: 198, target: 'gym',       color: '#0ea5e9' },
-    { x: 32,  y: 68,  target: 'hilltop',   color: '#38bdf8' },
+    { x: 200, y: 68,  target: 'hilltop',   color: '#38bdf8' },
     { x: 166, y: 42,  target: 'memorial',  color: '#facc15' },
     { x: 394, y: 110, target: 'caf',       color: '#eab308' },
     { x: 394, y: 290, target: 'hist',      color: '#6366f1' }
@@ -276,9 +276,9 @@
       if (pd.hiddenQuestCareer1 === 'in_progress') {
         if (!activeTitle) activeTitle = '📜 10년 전 선배의 고민';
         if (pd.hasHangangwooBookmark) {
-          pushTarget('career', '🎁 보상 수령 (1:1 상담실 1)');
+          pushTarget('f5', '🎁 보상 수령 (5층 1:1 상담실 1)');
         } else {
-          pushTarget('staff_office', '🔖 한강우 연구석 책갈피 회수');
+          pushTarget('f6', '🔖 한강우 연구석 책갈피 회수');
         }
       }
       if (pd.hiddenQuestCareer2 === 'in_progress') {
@@ -286,9 +286,9 @@
         const hCnt = (typeof app.getItemCount === 'function' ? app.getItemCount('item_herb') : 0) || 0;
         const fCnt = (typeof app.getItemCount === 'function' ? app.getItemCount('item_forsythia') : 0) || 0;
         if (hCnt >= 5 && fCnt >= 2) {
-          pushTarget('career', '🎁 허브티 달이기 (1:1 상담실 2)');
+          pushTarget('f5', '🎁 허브티 달이기 (5층 1:1 상담실 2)');
         } else {
-          pushTarget('career', `🍵 허브 ${Math.min(5, hCnt)}/5 · 개나리 ${Math.min(2, fCnt)}/2`);
+          pushTarget('f7', `🍵 허브 ${Math.min(5, hCnt)}/5 · 개나리 ${Math.min(2, fCnt)}/2 (1-1반 채집)`);
         }
       }
     }
@@ -366,9 +366,9 @@
       } else if (toId === 'gym') {
         pts.push([252, pgDoorY], [101, 256], [55, 256], [55, 198], [b.cx, b.cy]);
       } else if (toId === 'hilltop') {
-        pts.push([252, pgDoorY], [101, 256], [10, 256], [10, 42], [b.cx, b.cy]);
+        pts.push([252, pgDoorY], [101, 256], [101, 74], [200, 74], [200, 68], [b.cx, b.cy]);
       } else if (toId === 'memorial') {
-        pts.push([252, pgDoorY], [101, 256], [10, 256], [10, 42], [166, 42], [b.cx, b.cy]);
+        pts.push([252, pgDoorY], [101, 256], [101, 74], [200, 74], [200, 68], [166, 42], [b.cx, b.cy]);
       } else {
         pts.push([b.cx, b.cy]);
       }
@@ -376,9 +376,9 @@
       waypoints.push({ x: pgDoorX, y: pgDoorY, num: '2' });
     } else if (!isFromBld && isToBld) {
       if (fromId === 'memorial') {
-        pts.push([166, 42], [10, 42], [10, 256], [101, 256]);
+        pts.push([166, 42], [200, 68], [200, 74], [101, 74], [101, 256]);
       } else if (fromId === 'hilltop') {
-        pts.push([10, 42], [10, 256], [101, 256]);
+        pts.push([200, 68], [200, 74], [101, 74], [101, 256]);
       } else if (fromId === 'gym') {
         pts.push([55, 198], [55, 256], [101, 256]);
       }
@@ -392,12 +392,11 @@
         pts.push([166, 42], [b.cx, b.cy]);
       } else if (isFromUpper && !isToUpper) {
         if (fromId === 'memorial') pts.push([166, 42]);
-        pts.push([10, 42], [10, 256]);
-        if (toId !== 'gym_plaza') pts.push([101, 256]);
+        pts.push([200, 68], [200, 74], [101, 74], [101, 256]);
         pts.push([b.cx, b.cy]);
       } else if (!isFromUpper && isToUpper) {
         if (fromId !== 'gym_plaza') pts.push([101, 256]);
-        pts.push([10, 256], [10, 42]);
+        pts.push([101, 256], [101, 74], [200, 74], [200, 68]);
         if (toId === 'memorial') pts.push([166, 42]);
         pts.push([b.cx, b.cy]);
       } else {
@@ -714,7 +713,7 @@
           </defs>
 
           <rect x="6" y="8" width="498" height="322" rx="14" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1" />
-          <path d="M 14 256 L 10 256 L 10 42 L 14 42" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" opacity="0.55" />
+          <path d="M 96 256 L 102 256 L 102 74 L 200 74 L 200 66" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" opacity="0.55" />
           <line x1="55" y1="194" x2="55" y2="202" stroke="#0ea5e9" stroke-width="2.2" />
           <rect x="106" y="84" width="284" height="234" rx="16" fill="rgba(15, 23, 42, 0.72)" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 3" />
           <text x="116" y="77" fill="#94a3b8" font-size="12" font-weight="700">🌳 운동장</text>

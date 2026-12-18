@@ -250,10 +250,11 @@ class AcidRainGame {
 
   resizeCanvas() {
     if (!this.canvas) return;
-    const rect = this.canvas.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      this.canvas.width = rect.width;
-      this.canvas.height = rect.height;
+    const logicalW = 720;
+    const logicalH = 380;
+    if (this.canvas.width !== logicalW || this.canvas.height !== logicalH) {
+      this.canvas.width = logicalW;
+      this.canvas.height = logicalH;
     }
   }
 

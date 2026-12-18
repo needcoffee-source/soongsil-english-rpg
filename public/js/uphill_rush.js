@@ -133,6 +133,7 @@ class UphillRushGame {
       btn.addEventListener('mouseleave', end);
       btn.addEventListener('touchstart', start, { passive: false });
       btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('touchcancel', end, { passive: false });
     };
 
     bindTouch(btnLeft, 'left');
@@ -733,16 +734,17 @@ class UphillRushGame {
           // Harmful Obstacle
           // 🦘 JUMP OVER CHECK!
           if (this.playerZ > 14) {
-            // Successfully jumped over!
-            this.addFloatingText('JUMP! 🦘', this.playerX, this.playerY - this.playerZ - 10, '#4ade80');
-            // Little sparkle
-            for (let s = 0; s < 4; s++) {
-              this.particles.push({
-                x: obs.x, y: obs.y,
-                vx: (Math.random() - 0.5) * 3,
-                vy: (Math.random() - 0.5) * 3,
-                radius: 2, alpha: 0.8, color: '#fef08a'
-              });
+            if (!obs.jumpedOver) {
+              obs.jumpedOver = true;
+              this.addFloatingText('JUMP! 🦘', this.playerX, this.playerY - this.playerZ - 10, '#4ade80');
+              for (let s = 0; s < 4; s++) {
+                this.particles.push({
+                  x: obs.x, y: obs.y,
+                  vx: (Math.random() - 0.5) * 3,
+                  vy: (Math.random() - 0.5) * 3,
+                  radius: 2, alpha: 0.8, color: '#fef08a'
+                });
+              }
             }
           } else if (Date.now() > this.invincibleUntil) {
             // Player hit on ground

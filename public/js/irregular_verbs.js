@@ -1,7 +1,7 @@
 // ============================================================================
 // ⛰️ 100주년 기념관 언덕길 전용: 2026 숭실중 1학년 겨울방학 불규칙동사 86종
 // - 과제1 (A-A-A, A-B-A, A-B-B①) / 과제2 (A-B-B②, A-B-B③) / 과제3 (A-B-C①, A-B-C②)
-// - 언덕길 몬스터 6종: 객관식 : 주관식 1:1 교차 출제
+// - 언덕길 몬스터 3종(5마리): 과제1(26종) / 과제2(24종) / 과제3(36종) 단계별 객관식:주관식 1:1 교차 출제
 // - 정상 중간보스(백년의 대리석 수호거상): 86종 전체 주관식 총복습
 // ============================================================================
 (function (global) {
@@ -41,11 +41,11 @@
     V(2, 'build', 'built', 'built', '짓다', ['builded', 'bild', 'bult'], ['builded', 'builden', 'bult']),
     V(2, 'buy', 'bought', 'bought', '사다', ['buyed', 'brought', 'thought'], ['buyed', 'brought', 'boughten']),
     V(2, 'catch', 'caught', 'caught', '붙잡다', ['catched', 'cought', 'taught'], ['catched', 'cought', 'taught']),
-    V(2, 'feed', 'fed', 'fed', '먹이를주다', ['feeded', 'fead', 'fod'], ['feeded', 'fedden', 'fead']),
+    V(2, 'feed', 'fed', 'fed', '먹이를 주다', ['feeded', 'fead', 'fod'], ['feeded', 'fedden', 'fead']),
     V(2, 'feel', 'felt', 'felt', '느끼다', ['feeled', 'fell', 'fellt'], ['feeled', 'fell', 'felten']),
     V(2, 'fight', 'fought', 'fought', '싸우다', ['fighted', 'faught', 'caught'], ['fighted', 'faught', 'foughten']),
     V(2, 'find', 'found', 'found', '발견하다', ['finded', 'founded', 'fand'], ['finded', 'founded', 'founden']),
-    V(2, 'get', 'got', 'got', '얻다', ['getted', 'gat', 'get'], ['getted', 'getten', 'gat']),
+    V(2, 'get', 'got', 'got', '얻다', ['getted', 'gat', 'get'], ['getted', 'getten', 'gat'], ['got'], ['got', 'gotten']),
     V(2, 'hang', 'hung', 'hung', '걸다', ['hanged', 'hang', 'hong'], ['hanged', 'hangen', 'hong']),
     V(2, 'have', 'had', 'had', '갖다, 먹다', ['haved', 'has', 'hed'], ['haved', 'hadden', 'hed']),
     V(2, 'hear', 'heard', 'heard', '듣다', ['heared', 'heerd', 'hard'], ['heared', 'hearden', 'hard']),
@@ -82,7 +82,7 @@
     V(5, 'be', 'was, were', 'been', '이다, 있다', ['beed', 'is, are', 'been'], ['beed', 'was', 'were'], ['was', 'were', 'was, were', 'was,were', 'was/were', 'was / were'], ['been']),
     V(5, 'bear', 'bore', 'born', '낳다', ['beared', 'bar', 'born'], ['beared', 'bore', 'boren']),
     V(5, 'begin', 'began', 'begun', '시작하다', ['begined', 'begun', 'begin'], ['begined', 'began', 'begin']),
-    V(5, 'bite', 'bit', 'bitten', '(이빨로)물다', ['bited', 'bite', 'bitten'], ['bited', 'bit', 'bited']),
+    V(5, 'bite', 'bit', 'bitten', '(이빨로)물다', ['bited', 'bite', 'bitten'], ['bited', 'bit', 'bittened']),
     V(5, 'blow', 'blew', 'blown', '불다', ['blowed', 'blaw', 'blown'], ['blowed', 'blew', 'blewn']),
     V(5, 'break', 'broke', 'broken', '부수다', ['breaked', 'braked', 'broken'], ['breaked', 'broke', 'broked']),
     V(5, 'choose', 'chose', 'chosen', '선택하다', ['choosed', 'chased', 'chosen'], ['choosed', 'chose', 'chosed']),
@@ -92,14 +92,14 @@
     V(5, 'drive', 'drove', 'driven', '운전하다', ['drived', 'drave', 'driven'], ['drived', 'drove', 'droven']),
     V(5, 'eat', 'ate', 'eaten', '먹다', ['eated', 'eat', 'eaten'], ['eated', 'ate', 'aten']),
     V(5, 'fall', 'fell', 'fallen', '떨어지다', ['falled', 'felt', 'fallen'], ['falled', 'fell', 'felten']),
-    V(5, 'fly', 'flew', 'flown', '날다', ['flied', 'flaw', 'flown'], ['flied', 'flew', 'flied']),
+    V(5, 'fly', 'flew', 'flown', '날다', ['flied', 'flaw', 'flown'], ['flied', 'flew', 'flowed']),
     V(5, 'forget', 'forgot', 'forgotten', '잊다', ['forgetted', 'forgat', 'forgotten'], ['forgetted', 'forgot', 'forgetten']),
     V(5, 'give', 'gave', 'given', '주다', ['gived', 'giv', 'given'], ['gived', 'gave', 'gaved']),
-    V(5, 'go', 'went', 'gone', '가다', ['goed', 'want', 'gone'], ['goed', 'went', 'goed']),
+    V(5, 'go', 'went', 'gone', '가다', ['goed', 'want', 'gone'], ['goed', 'went', 'goned']),
     V(5, 'grow', 'grew', 'grown', '자라다', ['growed', 'graw', 'grown'], ['growed', 'grew', 'grewn']),
 
     // Group 6 (mem_mob_lion_elite): 과제3 · A-B-C형 ② = 18개
-    V(6, 'hide', 'hid', 'hidden', '숨다', ['hided', 'hade', 'hidden'], ['hided', 'hid', 'hided']),
+    V(6, 'hide', 'hid', 'hidden', '숨다', ['hided', 'hade', 'hidden'], ['hided', 'hid', 'hiddened']),
     V(6, 'know', 'knew', 'known', '알다', ['knowed', 'knaw', 'known'], ['knowed', 'knew', 'knawn']),
     V(6, 'lie', 'lay', 'lain', '눕다', ['lied', 'laid', 'lain'], ['lied', 'laid', 'lay']),
     V(6, 'mistake', 'mistook', 'mistaken', '오해하다', ['mistaked', 'mistoak', 'mistaken'], ['mistaked', 'mistook', 'mistooken']),
@@ -107,12 +107,12 @@
     V(6, 'ring', 'rang', 'rung', '울리다', ['ringed', 'rung', 'ring'], ['ringed', 'rang', 'rungen']),
     V(6, 'rise', 'rose', 'risen', '오르다', ['rised', 'rase', 'risen'], ['rised', 'rose', 'rosen']),
     V(6, 'see', 'saw', 'seen', '보다', ['seed', 'sew', 'seen'], ['seed', 'saw', 'sawed']),
-    V(6, 'shake', 'shook', 'shaken', '흔들다', ['shaked', 'shaked', 'shaken'], ['shaked', 'shook', 'shooken']),
+    V(6, 'shake', 'shook', 'shaken', '흔들다', ['shaked', 'shoke', 'shaken'], ['shaked', 'shook', 'shooken']),
     V(6, 'show', 'showed', 'shown', '보여주다', ['shew', 'shaw', 'shown'], ['showed', 'shewn', 'shaw']),
     V(6, 'sing', 'sang', 'sung', '노래하다', ['singed', 'sung', 'sing'], ['singed', 'sang', 'sungen']),
     V(6, 'speak', 'spoke', 'spoken', '말하다', ['speaked', 'spake', 'spoken'], ['speaked', 'spoke', 'spoked']),
     V(6, 'swim', 'swam', 'swum', '수영하다', ['swimmed', 'swum', 'swim'], ['swimmed', 'swam', 'swummen']),
-    V(6, 'take', 'took', 'taken', '가지고 가다', ['taked', 'taked', 'taken'], ['taked', 'took', 'tooken']),
+    V(6, 'take', 'took', 'taken', '가지고 가다', ['taked', 'toke', 'taken'], ['taked', 'took', 'tooken']),
     V(6, 'tear', 'tore', 'torn', '찢다, 뜯어지다', ['teared', 'tar', 'torn'], ['teared', 'tore', 'toren']),
     V(6, 'throw', 'threw', 'thrown', '던지다', ['throwed', 'thraw', 'thrown'], ['throwed', 'threw', 'threwn']),
     V(6, 'wear', 'wore', 'worn', '입다', ['weared', 'war', 'worn'], ['weared', 'wore', 'woren']),
@@ -527,12 +527,19 @@
     q._revealHint = () => {
       const hints = q.fields.map(f => {
         const primary = normalizeAns(f.accepted[0] || f.expectedDisplay).split(',')[0].trim();
-        const masked = primary.length > 1
-          ? `${primary[0]} ${'_ '.repeat(Math.max(1, primary.length - 1)).trim()} (${primary.length}글자)`
-          : `${primary[0]} (1글자)`;
-        return `${f.label}: <b>${esc(masked)}</b>`;
+        const words = primary.split(/\s+/).filter(Boolean);
+        const showTwo = Boolean(q.isHistorySubjective && q.clue && q.clue.includes('로 시작'));
+        const maskedWords = words.map(w => {
+          const revealLen = showTwo && w.length > 2 ? 2 : 1;
+          if (w.length <= revealLen) return w;
+          return `${w.slice(0, revealLen)} ${'_ '.repeat(w.length - revealLen).trim()}`;
+        });
+        const meta = words.length > 1
+          ? `${words.length}단어 · ${primary.replace(/\s+/g, '').length}글자`
+          : `${primary.length}글자`;
+        return `${f.label}: <b>${esc(maskedWords.join(' / '))}</b> (${meta})`;
       });
-      hintBox.innerHTML = `💡 첫 글자 힌트: ${hints.join(' · ')}`;
+      hintBox.innerHTML = `💡 ${q.isHistorySubjective ? '철자 힌트' : '첫 글자 힌트'}: ${hints.join(' · ')}`;
       hintBox.classList.remove('hidden');
     };
 
@@ -598,8 +605,22 @@
     });
 
     setTimeout(() => {
-      if (inputEls[0] && !submitted) inputEls[0].focus();
+      if (inputEls[0] && !submitted) {
+        inputEls[0].focus();
+        if (typeof inputEls[0].scrollIntoView === 'function') {
+          try { inputEls[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
+        }
+      }
     }, 60);
+    inputEls.forEach(inp => {
+      inp.addEventListener('focus', () => {
+        if (typeof inp.scrollIntoView === 'function') {
+          setTimeout(() => {
+            try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
+          }, 220);
+        }
+      });
+    });
   }
 
   global.IRREGULAR_VERBS_DB = IRREGULAR_VERBS_DB;

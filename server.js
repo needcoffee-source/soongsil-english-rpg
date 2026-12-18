@@ -1039,7 +1039,7 @@ async function pushSingleStudentToSheet(studentId, opts = {}) {
     await callGoogleAppsScript({
       action: 'upsertOne',
       row: buildSheetRowFromRecord(studentId, rec, opts)
-    }, 4500);
+    }, 12000);
     googleSheetsConfig.lastSyncAt = Date.now();
     googleSheetsConfig.lastSyncMessage = `[자동 반영] ${studentId} 동기화 완료`;
     saveGoogleSheetsConfig();
@@ -1052,14 +1052,19 @@ async function pushSingleStudentToSheet(studentId, opts = {}) {
 }
 
 const pendingSheetSyncTimers = new Map();
+const pendingSheetSyncOpts = new Map();
 function scheduleSheetStudentSync(studentId, opts = {}) {
   if (!isGoogleSheetsReady() || !googleSheetsConfig.autoPushChanges || !studentId || studentId === '교사') return;
+  const mergedOpts = { ...(pendingSheetSyncOpts.get(studentId) || {}), ...(opts || {}) };
+  pendingSheetSyncOpts.set(studentId, mergedOpts);
   if (pendingSheetSyncTimers.has(studentId)) {
     clearTimeout(pendingSheetSyncTimers.get(studentId));
   }
   const t = setTimeout(() => {
     pendingSheetSyncTimers.delete(studentId);
-    pushSingleStudentToSheet(studentId, opts).catch(() => {});
+    const finalOpts = pendingSheetSyncOpts.get(studentId) || {};
+    pendingSheetSyncOpts.delete(studentId);
+    pushSingleStudentToSheet(studentId, finalOpts).catch(() => {});
   }, 1500);
   pendingSheetSyncTimers.set(studentId, t);
 }
@@ -1348,8 +1353,15 @@ function savePlantProgress(immediate = false) {
     plantWaterTimer = setTimeout(() => {
       plantWaterTimer = null;
       plantWaterDirty = false;
-      fs.writeFile(PLANT_FILE, JSON.stringify({ waterCount: plantWaterCount }, null, 2), 'utf8', (e) => {
-        if (e) console.error('[Plant Progress Async Save Error]', e);
+      const tmpPlant = PLANT_FILE + '.tmp';
+      fs.writeFile(tmpPlant, JSON.stringify({ waterCount: plantWaterCount }, null, 2), 'utf8', (e) => {
+        if (e) {
+          console.error('[Plant Progress Async Save Error]', e);
+          return;
+        }
+        fs.rename(tmpPlant, PLANT_FILE, (re) => {
+          if (re) console.error('[Plant Progress Rename Error]', re);
+        });
       });
     }, 1500);
   }
@@ -1758,6 +1770,12 @@ app.post('/api/auth/student-login', async (req, res) => {
 
   // Emergency mode shortcut (when enabled by teacher and student omits email/pin)
   if (serverGateState.allowEmergencyStudentLogin && (!rawEmail || !rawPin)) {
+    if (existing && existing.pinHash && existing.pinSalt) {
+      return res.status(401).json({
+        success: false,
+        error: '🔒 이미 PIN이 설정된 계정입니다. 4자리 PIN으로 로그인하거나 선생님께 [PIN 초기화]를 요청해 주세요.'
+      });
+    }
     if (existing && existing.name && existing.name.trim() !== name) {
       return res.status(409).json({
         success: false,
@@ -1926,7 +1944,11 @@ app.post('/api/auth/student-login', async (req, res) => {
   });
 });
 
-app.post('/api/auth/emergency-student', (req, res) => {
+app.post('/api/auth/emergency-student', async (req, res) => {
+  const ip = getClientIp(req);
+  if (!checkRateLimit(loginAttemptsByIp, ip, 30, 60 * 1000)) {
+    return res.status(429).json({ success: false, error: '⚠️ 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.' });
+  }
   if (!serverGateState.isOpen) {
     const closedMsg = serverGateState.closedMessage || '지금은 서버 점검 및 수업 준비 중입니다.\n선생님께서 서버를 개방하실 때까지 잠시 대기해주세요!';
     return res.status(403).json({
@@ -1940,6 +1962,9 @@ app.post('/api/auth/emergency-student', (req, res) => {
       success: false,
       error: `🔒 현재 선생님이 [@${ALLOWED_EMAIL_DOMAIN} 이메일 + 4자리 PIN 전용 모드]를 적용 중입니다.`
     });
+  }
+  if (isGoogleSheetsReady() && !startupSheetHydrated) {
+    await ensureStartupSheetHydrated();
   }
   const body = parseJsonBody(req.body);
   const studentId = String(body.studentId || '').trim();
@@ -1965,6 +1990,12 @@ app.post('/api/auth/emergency-student', (req, res) => {
   }
   const all = getStudentsProgress() || {};
   const existing = hasOwn(all, studentId) ? all[studentId] : undefined;
+  if (existing && existing.pinHash && existing.pinSalt) {
+    return res.status(401).json({
+      success: false,
+      error: '🔒 이미 PIN이 설정된 계정입니다. 4자리 PIN으로 로그인하거나 선생님께 [PIN 초기화]를 요청해 주세요.'
+    });
+  }
   if (existing && existing.name && existing.name.trim() !== name) {
     return res.status(409).json({
       success: false,
@@ -1981,7 +2012,7 @@ app.post('/api/auth/emergency-student', (req, res) => {
 
 app.get('/api/load-progress', async (req, res) => {
   const studentId = String(req.query.studentId || '').trim();
-  if (!isValidStudentIdKey(studentId)) return res.status(400).json({ error: 'Invalid studentId' });
+  if (studentId !== '교사' && !isValidStudentIdKey(studentId)) return res.status(400).json({ error: 'Invalid studentId' });
   const isTeacherHttp = isAuthorizedTeacherHttp(req);
   if (!isTeacherHttp) {
     const providedToken = req.headers['x-student-token'];
@@ -2063,12 +2094,23 @@ app.post('/api/save-progress', (req, res) => {
 
   let sanitizedEquipment = cleanProgress.equipment !== undefined ? cleanProgress.equipment : existingRecord.equipment;
   if (!isTeacherRecord && sanitizedEquipment && typeof sanitizedEquipment === 'object') {
+    const acc2Unlocked = Boolean(
+      (cleanProgress.isAccessory2Unlocked !== undefined ? cleanProgress.isAccessory2Unlocked : existingRecord.isAccessory2Unlocked)
+    );
     const nextEq = { weapon: null, helmet: null, armor: null, shoes: null, accessory: null, accessory2: null };
     for (const slotKey of CANONICAL_EQUIP_SLOTS) {
+      if (slotKey === 'accessory2' && !acc2Unlocked) continue;
       const eq = sanitizedEquipment[slotKey];
       if (!eq || !eq.item || eq.item === 'equip_elevator_pass') continue;
       const canonItem = ALL_GAME_ITEMS[eq.item];
       if (!canonItem) continue;
+      const canonSlot = canonItem.meta && canonItem.meta.slot;
+      if (slotKey === 'accessory2') {
+        if (canonSlot !== 'accessory') continue;
+        if (nextEq.accessory && nextEq.accessory.item === eq.item) continue;
+      } else if (canonSlot && canonSlot !== slotKey) {
+        continue;
+      }
       const canonReqLv = canonItem.meta && canonItem.meta.requiredLevel;
       if (canonReqLv && nextLevel < canonReqLv) continue;
       nextEq[slotKey] = {
@@ -2082,12 +2124,19 @@ app.post('/api/save-progress', (req, res) => {
 
   let sanitizedInventory = cleanProgress.inventory !== undefined ? cleanProgress.inventory : existingRecord.inventory;
   if (!isTeacherRecord && Array.isArray(sanitizedInventory)) {
-    sanitizedInventory = sanitizedInventory
-      .filter(it => it && typeof it.item === 'string' && ALL_GAME_ITEMS[it.item] && (isTeacherHttp || it.item !== 'item_soongsil_secret_gem'))
-      .map(it => ({
-        ...it,
-        count: Math.max(1, Math.min(9999, Math.floor(Number(it.count) || 1)))
-      }));
+    const dedupMap = new Map();
+    for (const it of sanitizedInventory) {
+      if (!it || typeof it.item !== 'string' || !ALL_GAME_ITEMS[it.item]) continue;
+      if (!isTeacherHttp && it.item === 'item_soongsil_secret_gem') continue;
+      const qty = Math.max(1, Math.min(9999, Math.floor(Number(it.count) || 1)));
+      const prev = dedupMap.get(it.item);
+      if (prev) {
+        prev.count = Math.min(9999, prev.count + qty);
+      } else {
+        dedupMap.set(it.item, { ...it, count: qty });
+      }
+    }
+    sanitizedInventory = Array.from(dedupMap.values());
     if (!isTeacherHttp && Array.isArray(existingRecord.inventory)) {
       const serverGem = existingRecord.inventory.find(it => it && it.item === 'item_soongsil_secret_gem' && Number(it.count) > 0);
       if (serverGem) {
@@ -2754,7 +2803,7 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
         level: Math.max(1, Number(row.level) || (snap && Number(snap.level)) || 1),
         exp: (snap && Number.isFinite(Number(snap.exp))) ? Number(snap.exp) : 0,
         gold: row.gold !== undefined && row.gold !== ''
-          ? Math.max(0, Number(row.gold) || 0)
+          ? Math.max(0, Number(String(row.gold).replace(/,/g, '')) || 0)
           : ((snap && snap.gold !== undefined) ? Math.max(0, Number(snap.gold) || 0) : 10),
         email: sEmail || (snap && snap.email) || '',
         authProvider: 'pin',
@@ -2827,7 +2876,14 @@ app.post('/api/admin/delete-students-by-grade', requireTeacherHttp, (req, res) =
 
   if (deletedIds.length > 0) {
     const revokeTs = Date.now();
-    deletedIds.forEach(sid => revokedStudentBefore.set(sid, revokeTs));
+    deletedIds.forEach(sid => {
+      revokedStudentBefore.set(sid, revokeTs);
+      if (pendingSheetSyncTimers.has(sid)) {
+        clearTimeout(pendingSheetSyncTimers.get(sid));
+        pendingSheetSyncTimers.delete(sid);
+      }
+      pendingSheetSyncOpts.delete(sid);
+    });
     for (const [tok, sess] of activeStudentSessions.entries()) {
       if (deletedIds.includes(sess.studentId)) activeStudentSessions.delete(tok);
     }
@@ -3360,7 +3416,10 @@ const ALL_GAME_ITEMS = {
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
   'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료' } },
-  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득' } }
+  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득' } },
+  'item_lib_book_pg': { name: '잃어버린 도서관 책 (운동장)', icon: '📕', meta: { type: 'quest', isQuestItem: true, effect: '운동장 구석에서 회수한 숭실 도서관 분실 도서' } },
+  'item_lib_book_of': { name: '잃어버린 도서관 책 (교무실)', icon: '📗', meta: { type: 'quest', isQuestItem: true, effect: '6층 교무실에서 회수한 숭실 도서관 분실 도서' } },
+  'item_lib_book_hi': { name: '잃어버린 도서관 책 (역사관)', icon: '📘', meta: { type: 'quest', isQuestItem: true, effect: '숭실역사관에서 회수한 숭실 도서관 분실 도서' } }
 };
 
 function computeStudentCombatStats(record = {}) {
@@ -3378,11 +3437,19 @@ function computeStudentCombatStats(record = {}) {
   if (eqMap) {
     const firstAccItem = (eqMap.accessory && eqMap.accessory.item) ? eqMap.accessory.item : null;
     for (const slot of CANONICAL_EQUIP_SLOTS) {
+      if (slot === 'accessory2' && !record.isAccessory2Unlocked) continue;
       const eq = eqMap[slot];
       if (!eq || !eq.item) continue;
       if (slot === 'accessory2' && firstAccItem && eq.item === firstAccItem) continue;
-      const canonStats = (ALL_GAME_ITEMS[eq.item] && ALL_GAME_ITEMS[eq.item].meta && ALL_GAME_ITEMS[eq.item].meta.stats)
-        ? ALL_GAME_ITEMS[eq.item].meta.stats
+      const itemDef = ALL_GAME_ITEMS[eq.item];
+      const canonSlot = itemDef && itemDef.meta && itemDef.meta.slot;
+      if (slot === 'accessory2') {
+        if (canonSlot !== 'accessory') continue;
+      } else if (canonSlot && canonSlot !== slot) {
+        continue;
+      }
+      const canonStats = (itemDef && itemDef.meta && itemDef.meta.stats)
+        ? itemDef.meta.stats
         : null;
       if (canonStats) {
         bonusAtk += Number(canonStats.atk) || 0;
@@ -3930,14 +3997,6 @@ app.post('/api/treasure/claim', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
-  }
-
   // Strictly claim atomically so only 1 student wins nationwide
   const claimedChest = activeTreasureChest;
   activeTreasureChest.active = false;
@@ -4277,6 +4336,7 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_cafeteria_manners': {
     minLevel: 10,
+    requiresDone: 'quest_cafeteria_order',
     isComplete: (q) => !!q.targetCalmed,
     cleanupItems: [],
     rewards: [
@@ -4489,14 +4549,6 @@ app.post('/api/costume/buy', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
-  }
-
   const pLevel = Math.max(1, Number(record.level) || 1);
   if (!auth.isTeacher && pLevel < COSTUME_MIN_LEVEL) {
     return res.status(403).json({ success: false, error: `🔒 Lv.${COSTUME_MIN_LEVEL} 달성 시 1-6반 골드 코스튬을 구매할 수 있습니다! (현재: Lv.${pLevel})` });
@@ -4575,14 +4627,6 @@ app.post('/api/costume/equip', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
-  }
-
   const owned = Array.isArray(record.ownedCostumes)
     ? Array.from(new Set(record.ownedCostumes.filter(id => hasOwn(SERVER_COSTUME_CATALOG, id))))
     : [];
@@ -4633,14 +4677,6 @@ app.post('/api/craft', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
-  }
-
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
   }
 
   const pLevel = Math.max(1, Number(record.level) || 1);
@@ -4818,14 +4854,6 @@ app.post('/api/store/buy', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
-  }
-
   const curLv = Math.max(1, Number(record.level) || 1);
   if (!auth.isTeacher && storeItem.requiredLevel && curLv < storeItem.requiredLevel) {
     return res.status(403).json({
@@ -4891,14 +4919,6 @@ app.post('/api/store/sell', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
-  }
-
   record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
   record.equipment = (record.equipment && typeof record.equipment === 'object') ? { ...record.equipment } : {};
 
@@ -4944,14 +4964,6 @@ app.post('/api/quest/complete', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
-  }
-
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
   }
 
   record.quests = (record.quests && typeof record.quests === 'object') ? { ...record.quests } : {};
@@ -5042,14 +5054,6 @@ app.post('/api/item/use-exp-potion', (req, res) => {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
   }
 
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
-  }
-
   const curLv = Math.max(1, Number(record.level) || 1);
   if (curLv >= SERVER_MAX_LEVEL) {
     return res.status(400).json({ success: false, error: `이미 최고 레벨(Lv.${SERVER_MAX_LEVEL})에 도달하여 경험치 물약을 사용할 수 없습니다!` });
@@ -5099,14 +5103,6 @@ app.post('/api/safe/cafeteria-key', (req, res) => {
   const record = all[auth.studentId];
   if (!record) {
     return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
-  }
-
-  const recLevel = Math.max(1, Math.floor(Number(record.level) || 1));
-  if (!auth.isTeacher && alchItem.requiredLevel && recLevel < alchItem.requiredLevel) {
-    return res.status(403).json({
-      success: false,
-      error: `🔒 [${alchItem.name}]은(는) Lv.${alchItem.requiredLevel} 이상부터 구매할 수 있습니다! (현재: Lv.${recLevel})`
-    });
   }
 
   const pLevel = Math.max(1, Number(record.level) || 1);
@@ -5432,10 +5428,10 @@ io.on('connection', (socket) => {
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
     socket.emit('field_monsters_state', defeatedFieldMobs);
     socket.emit('treasure_chest_update', getPublicTreasureState());
-    socket.emit('memorial_midboss_sync', getMemorialMidBossSnapshot());
+    socket.emit('memorial_midboss_sync', getMemorialMidBossSnapshot(Date.now(), verifiedStudentId));
     socket.emit('daily_champions_update', dailyChatChampions);
     if (reboundBrawlMatch && brawlMatch && brawlMatch.status !== 'ended') {
-      socket.emit('brawl_match_started', brawlMatch);
+      socket.emit('brawl_match_started', { match: brawlMatch });
     }
     socket.emit('brawl_queue_updated', {
       queue: brawlQueue.map(p => ({ socketId: p.socketId, name: p.name, studentId: p.studentId, avatar: p.avatar })),
@@ -5505,14 +5501,13 @@ io.on('connection', (socket) => {
   });
 
   // Level-up celebration visual sync (레벨업 황금 빛기둥 연출 같은 방 브로드캐스트)
-  socket.on('player_level_up', (payload = {}) => {
+  socket.on('player_level_up', () => {
     const player = players[socket.id];
     if (!player) return;
     const now = Date.now();
     if (socket.lastLevelUpFxAt && (now - socket.lastLevelUpFxAt) < 800) return;
     socket.lastLevelUpFxAt = now;
-    const safeLevel = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(payload && payload.level) || player.level || 1)));
-    player.level = Math.max(Number(player.level) || 1, safeLevel);
+    const safeLevel = Math.max(1, Math.min(SERVER_MAX_LEVEL, Number(player.level) || 1));
     const currentRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.to(currentRoom).emit('player_level_up_effect', { id: socket.id, level: safeLevel });
   });
@@ -5613,7 +5608,7 @@ io.on('connection', (socket) => {
     const now = Date.now();
     if (!player.isTeacher && socket.lastChatAt && (now - socket.lastChatAt) < 400) return;
     socket.lastChatAt = now;
-    const text = rawText.trim().slice(0, 200);
+    const text = rawText.replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
     if (!text) return;
 
     if (isStudentMuted(player)) {
@@ -5633,7 +5628,7 @@ io.on('connection', (socket) => {
       isTeacher: player.isTeacher || false,
       bubbleStyle: resolveChatBubbleEffect(player),
       text: cleanText,
-      time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+      time: new Date().toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' })
     };
 
     chatLogs.push(chatItem);
@@ -5810,6 +5805,8 @@ io.on('connection', (socket) => {
     if (!isAuthorizedTeacherSocket(socket, payload)) return rejectUnauthorizedTeacherSocket(socket);
     const chatId = typeof payload.chatId === 'string' ? payload.chatId.trim() : '';
     if (!chatId || !chatId.startsWith('chat_')) return;
+    const logIdx = chatLogs.findIndex(c => c && c.id === chatId);
+    if (logIdx !== -1) chatLogs.splice(logIdx, 1);
     io.emit('chat_deleted', { chatId });
   });
 
@@ -6054,7 +6051,7 @@ io.on('connection', (socket) => {
   socket.on('boss_raid_heal', () => {
     if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
     const player = players[socket.id];
-    if (!player) return;
+    if (!player || player.isFallen) return;
     const expectedRoom = isSoccerFieldBoss(bossRaidEvent.name) ? 'playground' : 'room_702';
     if (!player.isTeacher && player.room !== expectedRoom) return;
     if (bossRaidEvent.currentHp <= 0 || bossRaidEvent.currentHp >= bossRaidEvent.maxHp) return;
@@ -6098,10 +6095,14 @@ io.on('connection', (socket) => {
   socket.on('use_revive_scroll', (rawPayload) => {
     const sender = players[socket.id];
     const { targetSocketId } = asPlainObject(rawPayload);
-    if (!sender || typeof targetSocketId !== 'string' || targetSocketId === socket.id) return;
+    if (!sender || sender.isFallen || typeof targetSocketId !== 'string' || targetSocketId === socket.id) return;
     const target = players[targetSocketId];
     if (!target || !target.isFallen) return;
     if (sender.grade !== target.grade || sender.floor !== target.floor || sender.room !== target.room) return;
+    if (pendingReviveOffers.has(targetSocketId)) {
+      socket.emit('teacher_action_alert', { message: '⏳ 이미 다른 동료가 부활 주문서를 보냈습니다.' });
+      return;
+    }
 
     if (!sender.isTeacher) {
       const all = getStudentsProgress() || {};
@@ -6115,15 +6116,37 @@ io.on('connection', (socket) => {
       all[sender.studentId] = rec;
       saveStudentsProgress(all, true);
       scheduleSheetStudentSync(sender.studentId);
+      socket.emit('revive_scroll_inventory_sync', { inventory: rec.inventory });
     }
 
-    pendingReviveOffers.set(targetSocketId, { fromId: socket.id, at: Date.now() });
+    pendingReviveOffers.set(targetSocketId, { fromId: socket.id, fromStudentId: sender.studentId, isTeacher: !!sender.isTeacher, at: Date.now() });
     const currentRoom = `server_${sender.grade}_f${sender.floor}_${sender.room}`;
     io.to(currentRoom).emit('teacher_action_alert', {
       message: `📜 [부활 주문서] ${sender.name || '친구'} 학생이 ${target.name || '친구'} 친구에게 부활 주문서를 보냈습니다!`
     });
     const payload = { revivedBy: sender.name || '친구', senderId: socket.id };
     io.to(targetSocketId).emit('player_revive_offered', payload);
+  });
+
+  socket.on('player_revive_declined', () => {
+    const offer = pendingReviveOffers.get(socket.id);
+    if (!offer) return;
+    pendingReviveOffers.delete(socket.id);
+    if (!offer.isTeacher && offer.fromStudentId) {
+      const all = getStudentsProgress() || {};
+      const rec = (hasOwn(all, offer.fromStudentId) && all[offer.fromStudentId]) ? all[offer.fromStudentId] : null;
+      if (rec) {
+        rec.inventory = Array.isArray(rec.inventory) ? [...rec.inventory] : [];
+        addServerInventoryItem(rec.inventory, 'item_revive_scroll', '부활의 주문서', 1, '📜', ALL_GAME_ITEMS.item_revive_scroll.meta);
+        rec.updatedAt = Date.now();
+        all[offer.fromStudentId] = rec;
+        saveStudentsProgress(all, true);
+        scheduleSheetStudentSync(offer.fromStudentId);
+        if (offer.fromId && io.sockets.sockets.get(offer.fromId)) {
+          io.to(offer.fromId).emit('revive_scroll_inventory_sync', { inventory: rec.inventory });
+        }
+      }
+    }
   });
 
   socket.on('player_revive_accepted', () => {
@@ -6175,16 +6198,18 @@ io.on('connection', (socket) => {
     const killer = players[socket.id];
     const { mobId, respawnSec } = asPlainObject(rawPayload);
     if (!killer || typeof mobId !== 'string') return;
+    const validRooms = ['playground', 'room_history', 'room_cafeteria', 'room_gym', 'playground_memorial'];
+    if (!killer.isTeacher && !validRooms.includes(killer.room)) return;
     const now = Date.now();
     if (!killer.isTeacher && socket.lastMobDefeatAt && (now - socket.lastMobDefeatAt) < 500) return;
     socket.lastMobDefeatAt = now;
     const cleanMobId = mobId.trim().slice(0, 64);
-    if (!cleanMobId || !/^[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
+    if (!cleanMobId || !/^(mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
     for (const mId of Object.keys(defeatedFieldMobs)) {
       if (now >= defeatedFieldMobs[mId]) delete defeatedFieldMobs[mId];
     }
     if (Object.keys(defeatedFieldMobs).length >= 200) return;
-    const clampedSec = Math.max(5, Math.min(120, parseInt(respawnSec, 10) || 15));
+    const clampedSec = Math.max(5, Math.min(30, parseInt(respawnSec, 10) || 15));
     const respawnAt = now + clampedSec * 1000;
     defeatedFieldMobs[cleanMobId] = respawnAt;
     io.emit('field_monster_defeated_sync', {
@@ -6205,6 +6230,10 @@ io.on('connection', (socket) => {
       return;
     }
     const isTeacher = !!(socket.isTeacher || p.isTeacher);
+    if (!isTeacher && p.room !== 'room_703') {
+      if (typeof cb === 'function') cb({ allowed: false, message: '1학년 3반 컴퓨터실에서만 이용할 수 있습니다.' });
+      return;
+    }
 
     if (activeAcidRainPlayers.has(socket.id)) {
       if (typeof cb === 'function') {
@@ -6265,6 +6294,7 @@ io.on('connection', (socket) => {
   socket.on('brawl_queue_join', () => {
     const p = players[socket.id];
     if (!p || (!p.isTeacher && p.room !== 'playground')) return;
+    if (isBrawlParticipant(socket.id)) return;
 
     if (!brawlQueue.some(q => q.socketId === socket.id)) {
       brawlQueue.push({
@@ -6405,24 +6435,18 @@ io.on('connection', (socket) => {
   socket.on('brawl_goal_scored', (rawData) => {
     const data = asPlainObject(rawData);
     if (!brawlMatch || brawlMatch.status !== 'playing') return;
+    if (Date.now() < (brawlMatch.kickoffUntil || 0)) return;
     if (!isBrawlParticipant(socket.id)) return;
     const goalMatchId = brawlMatch.matchId;
     const scoringTeam = data.team;
     if (scoringTeam !== 'blue' && scoringTeam !== 'red') return;
-    if (Number.isFinite(data.ballX) && Number.isFinite(data.ballY)) {
-      brawlMatch.ball = {
-        ...brawlMatch.ball,
-        x: Math.max(30 * 32, Math.min(56 * 32, data.ballX)),
-        y: Math.max(20 * 32, Math.min(50 * 32, data.ballY))
-      };
-    }
     const curBall = brawlMatch.ball;
     if (curBall && Number.isFinite(curBall.x) && Number.isFinite(curBall.y)) {
       const ballX = curBall.x;
       const ballY = curBall.y;
-      if (ballX < 38 * 32 || ballX > 48 * 32) return;
-      if (scoringTeam === 'blue' && ballY > 25 * 32) return;
-      if (scoringTeam === 'red' && ballY < 45 * 32) return;
+      if (ballX < 37 * 32 || ballX > 49 * 32) return;
+      if (scoringTeam === 'blue' && ballY > 26 * 32) return;
+      if (scoringTeam === 'red' && ballY < 44 * 32) return;
     }
     brawlMatch.status = 'goal_celebration';
     brawlMatch.score[scoringTeam]++;
@@ -6540,16 +6564,20 @@ const bossRaidMonitorTimer = setInterval(() => {
     }
   }
 
-  // 2. 보스방 파티 전멸(Wipe) 감지 (전투 중 보스방 안의 생존 도전자/교사가 0명일 때)
+  // 2. 보스방 파티 전멸(Wipe) 감지 (실제 레이드 참여 도전자 기준)
   if (bossRaidEvent.currentHp < bossRaidEvent.maxHp && bossRaidEvent.currentHp > 0) {
     const isSoccerBoss = isSoccerFieldBoss(bossRaidEvent.name);
     const targetRoom = isSoccerBoss ? 'playground' : 'room_702';
+    const participantEntries = Object.values(bossRaidEvent.participants || {});
+    const participantSocketIds = new Set(participantEntries.map(pt => pt && pt.socketId).filter(Boolean));
+    const activeParticipantsInRoom = Object.values(players).filter(p =>
+      p.room === targetRoom && participantSocketIds.has(p.id)
+    );
+    const studentParticipants = activeParticipantsInRoom.filter(p => !p.isTeacher);
+    const aliveStudents = studentParticipants.filter(p => !p.isFallen);
 
-    const studentsInRoom = Object.values(players).filter(p => !p.isTeacher && p.room === targetRoom);
-    const aliveStudents = studentsInRoom.filter(p => !p.isFallen);
-
-    if (aliveStudents.length === 0) {
-      const reason = studentsInRoom.length === 0 ? '도전자 전원 후퇴/이탈' : '전원 기절로 파티 전멸';
+    if (studentParticipants.length > 0 && aliveStudents.length === 0) {
+      const reason = '전원 기절로 파티 전멸';
       bossRaidEvent.currentHp = bossRaidEvent.maxHp;
       bossRaidEvent.totalHealed = 0;
       bossRaidEvent.lastHealAt = 0;
@@ -6719,7 +6747,9 @@ function getMemorialMidBossSnapshot(now = Date.now(), studentId = null) {
 }
 
 function pruneMemorialAttemptHistory(keepWindowKey) {
-  for (const k of memorialMidBossState.attemptedByWindow.keys()) {
+  const keys = Array.from(memorialMidBossState.attemptedByWindow.keys());
+  while (keys.length > 2) {
+    const k = keys.shift();
     if (k !== keepWindowKey) memorialMidBossState.attemptedByWindow.delete(k);
   }
 }
@@ -6768,12 +6798,12 @@ app.post('/api/memorial-midboss/enter', (req, res) => {
   }
 
   if (!isTeacherHttp) {
-    let set = memorialMidBossState.attemptedByWindow.get(snap.windowKey);
-    if (!set) {
-      set = new Set();
-      memorialMidBossState.attemptedByWindow.set(snap.windowKey, set);
+    let attMap = memorialMidBossState.attemptedByWindow.get(snap.windowKey);
+    if (!attMap) {
+      attMap = new Map();
+      memorialMidBossState.attemptedByWindow.set(snap.windowKey, attMap);
     }
-    if (set.has(sid)) {
+    if (attMap.has(sid)) {
       return res.status(409).json({
         success: false,
         alreadyAttempted: true,
@@ -6781,7 +6811,7 @@ app.post('/api/memorial-midboss/enter', (req, res) => {
         state: { ...snap, myAttempted: true }
       });
     }
-    set.add(sid);
+    attMap.set(sid, Date.now());
   }
 
   return res.json({
@@ -6805,7 +6835,8 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     }
   }
 
-  const snap = getMemorialMidBossSnapshot(Date.now(), sid);
+  const now = Date.now();
+  const snap = getMemorialMidBossSnapshot(now, sid);
 
   // 교사 테스트 처치: 서버 선착순 슬롯을 소모하지 않고 보상 미리보기만 반환
   if (isTeacherHttp) {
@@ -6817,7 +6848,24 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     });
   }
 
-  if (!snap.active || (reqWindowKey && reqWindowKey !== snap.windowKey) || memorialMidBossState.defeatedWindowKey === snap.windowKey) {
+  const targetWindowKey = reqWindowKey || snap.windowKey;
+  const attMap = memorialMidBossState.attemptedByWindow.get(targetWindowKey);
+  const enteredAt = attMap ? attMap.get(sid) : 0;
+  if (!enteredAt) {
+    return res.status(403).json({
+      success: false,
+      error: '⚠️ 정상적인 수호거상 전투 입장 기록이 없습니다.',
+      state: snap
+    });
+  }
+
+  const graceValid = (
+    reqWindowKey &&
+    reqWindowKey === snap.windowKey &&
+    (now - enteredAt) <= (MEMORIAL_MIDBOSS_CFG.durationSec + 20) * 1000 &&
+    memorialMidBossState.defeatedWindowKey !== targetWindowKey
+  );
+  if ((!snap.active && !graceValid) || (reqWindowKey && reqWindowKey !== snap.windowKey) || memorialMidBossState.defeatedWindowKey === snap.windowKey) {
     return res.status(409).json({
       success: false,
       alreadyDefeated: true,
@@ -6825,29 +6873,51 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
       error: memorialMidBossState.defeatedBy
         ? `⚡ 아쉽게도 ${memorialMidBossState.defeatedBy.name}님이 먼저 백년의 대리석 수호거상을 토벌했습니다!`
         : '⏳ 수호거상 출현 시간이 종료되었습니다.',
-      state: getMemorialMidBossSnapshot(Date.now(), sid)
+      state: getMemorialMidBossSnapshot(now, sid)
     });
   }
 
-  // 원자적 선착순 1명 확정!
+  const all = getStudentsProgress() || {};
+  const record = all[sid];
+  const resolvedName = (record && record.name) ? String(record.name).trim().slice(0, 20) : studentName;
+
+  // 원자적 선착순 1명 확정 + 서버 보상 직접 지급!
   memorialMidBossState.defeatedWindowKey = snap.windowKey;
-  memorialMidBossState.defeatedBy = { name: studentName, studentId: sid };
-  memorialMidBossState.defeatedAt = Date.now();
+  memorialMidBossState.defeatedBy = { name: resolvedName, studentId: sid };
+  memorialMidBossState.defeatedAt = now;
   memorialMidBossState.lastBroadcastActive = false;
   memorialMidBossState.lastBroadcastKey = snap.windowKey;
 
-  const nextSnap = getMemorialMidBossSnapshot(Date.now(), sid);
+  if (record) {
+    record.gold = (Number(record.gold) || 0) + MEMORIAL_MIDBOSS_CFG.rewardGold;
+    applyServerExpAndLevelUp(record, MEMORIAL_MIDBOSS_CFG.rewardExp);
+    record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
+    addServerInventoryItem(record.inventory, 'item_centennial_coin', '백년 기념 주화', MEMORIAL_MIDBOSS_CFG.coinCount, '💰', ALL_GAME_ITEMS.item_centennial_coin.meta);
+    addServerInventoryItem(record.inventory, 'item_centennial_marble', '백년 대리석 조각', MEMORIAL_MIDBOSS_CFG.marbleCount, '🏛️', ALL_GAME_ITEMS.item_centennial_marble.meta);
+    record.titles = Array.isArray(record.titles) ? [...record.titles] : [];
+    if (!record.titles.includes(MEMORIAL_MIDBOSS_CFG.titleName)) {
+      record.titles.push(MEMORIAL_MIDBOSS_CFG.titleName);
+    }
+    record.updatedAt = now;
+    all[sid] = record;
+    saveStudentsProgress(all, true);
+    syncActivePlayerAfterMutation(sid, record);
+  }
+
+  const nextSnap = getMemorialMidBossSnapshot(now, sid);
   io.emit('memorial_midboss_sync', nextSnap);
   io.emit('memorial_midboss_defeated', {
-    winnerName: studentName,
+    winnerName: resolvedName,
     winnerStudentId: sid,
     state: nextSnap
   });
-  console.log(`[Memorial MidBoss] First-clear claimed by ${studentName} (${sid}) for window ${snap.windowKey}`);
+  console.log(`[Memorial MidBoss] First-clear claimed by ${resolvedName} (${sid}) for window ${snap.windowKey}`);
 
   return res.json({
     success: true,
     firstClear: true,
+    serverCredited: !!record,
+    progress: record || null,
     state: nextSnap
   });
 });
@@ -6864,7 +6934,7 @@ app.post('/api/admin/memorial-midboss/control', requireTeacherHttp, (req, res) =
     memorialMidBossState.defeatedWindowKey = null;
     memorialMidBossState.defeatedBy = null;
     memorialMidBossState.defeatedAt = 0;
-    memorialMidBossState.attemptedByWindow.set(forcedKey, new Set());
+    memorialMidBossState.attemptedByWindow.set(forcedKey, new Map());
     const snap = getMemorialMidBossSnapshot(now);
     memorialMidBossState.lastBroadcastActive = true;
     memorialMidBossState.lastBroadcastKey = snap.windowKey;
@@ -6896,6 +6966,12 @@ const memorialMidBossTimer = setInterval(() => {
 if (typeof memorialMidBossTimer.unref === 'function') {
   memorialMidBossTimer.unref();
 }
+
+app.use((err, req, res, next) => {
+  console.error('[Express Unhandled Error]', req.method, req.originalUrl, err && err.stack ? err.stack : err);
+  if (res.headersSent) return next(err);
+  return res.status(500).json({ success: false, error: '서버 내부 오류가 발생했습니다.' });
+});
 
 const listenHost = LOCAL_TEACHER_ONLY ? '127.0.0.1' : undefined;
 const onListening = () => {

@@ -1082,7 +1082,8 @@
     const ctx = this.ctx;
     const TILE = 32;
     const roadW = 8.5 * TILE;
-    const wId = window.CampusWeather && window.CampusWeather.currentWeatherId;
+    const cw = window.CampusWeather;
+    const wId = (cw && typeof cw.getCurrent === 'function' ? cw.getCurrent().id : null) || 'sunny';
     const winLit = (wId === 'sunset' || wId === 'starry' || wId === 'meteor' || wId === 'aurora' || wId === 'thunder' || wId === 'snow');
     const seasonTheme = (wId === 'forsythia')
       ? { leafDark: '#854d0e', leafMid: '#eab308', leafTop: '#fde047', leafHi: '#fef9c3', lawnTop: '#166534', lawnBot: '#064e3b', snowRoof: false }

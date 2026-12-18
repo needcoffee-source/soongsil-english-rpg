@@ -8,31 +8,31 @@
     { id: 'sc_u1_2', unit: '1단원', ko: '너는 어느 반이니?', chunks: ['What', 'class', 'are', 'you in?'], full: 'What class are you in?' },
     { id: 'sc_u1_3', unit: '1단원', ko: '나의 가장 좋아하는 과목은 영어예요.', chunks: ['My favorite', 'subject', 'is', 'English.'], full: 'My favorite subject is English.' },
     { id: 'sc_u1_4', unit: '1단원', ko: '여기서 만나서 정말 반가워요.', chunks: ['Nice', 'to meet', 'you', 'here.'], full: 'Nice to meet you here.' },
-    // 2단원
-    { id: 'sc_u2_1', unit: '2단원', ko: '나는 매일 아침 7시에 일어나요.', chunks: ['I', 'get up', 'at', 'seven.'], full: 'I get up at seven.' },
-    { id: 'sc_u2_2', unit: '2단원', ko: '그녀는 방과 후에 피아노를 쳐요.', chunks: ['She', 'plays', 'the piano', 'after school.'], full: 'She plays the piano after school.' },
-    { id: 'sc_u2_3', unit: '2단원', ko: '그는 매일 밤 일기를 써요.', chunks: ['He', 'writes', 'a diary', 'every night.'], full: 'He writes a diary every night.' },
-    { id: 'sc_u2_4', unit: '2단원', ko: '우리는 걸어서 학교에 가요.', chunks: ['We', 'walk', 'to school', 'together.'], full: 'We walk to school together.' },
-    // 3단원
-    { id: 'sc_u3_1', unit: '3단원', ko: '우리는 영어 공부하는 것을 즐겨요.', chunks: ['We', 'enjoy', 'studying', 'English.'], full: 'We enjoy studying English.' },
-    { id: 'sc_u3_2', unit: '3단원', ko: '그녀는 동아리 방에서 그림을 그려요.', chunks: ['She', 'draws', 'pictures', 'in the club.'], full: 'She draws pictures in the club.' },
-    { id: 'sc_u3_3', unit: '3단원', ko: '함께 학교 동아리에 가입하자!', chunks: ['Let us', 'join', 'a school', 'club!'], full: 'Let us join a school club!' },
-    { id: 'sc_u3_4', unit: '3단원', ko: '너는 주말에 보통 무엇을 하니?', chunks: ['What', 'do you do', 'on', 'weekends?'], full: 'What do you do on weekends?' },
+    // 2단원 (L2. I Love My School — 현재진행형 be + -ing)
+    { id: 'sc_u2_1', unit: '2단원', ko: '나는 지금 영어 책을 읽고 있어요.', chunks: ['I am', 'reading', 'an English', 'book now.'], full: 'I am reading an English book now.' },
+    { id: 'sc_u2_2', unit: '2단원', ko: '그녀는 음악실에서 피아노를 치고 있어요.', chunks: ['She is', 'playing', 'the piano', 'now.'], full: 'She is playing the piano now.' },
+    { id: 'sc_u2_3', unit: '2단원', ko: '우리는 교실에서 점심을 먹고 있어요.', chunks: ['We are', 'eating', 'lunch', 'in class.'], full: 'We are eating lunch in class.' },
+    { id: 'sc_u2_4', unit: '2단원', ko: '그는 운동장에서 달리고 있지 않아요.', chunks: ['He is', 'not running', 'on the', 'field.'], full: 'He is not running on the field.' },
+    // 3단원 (L3. Let's Go Green! — 환경 보호, 명령문, can/will)
+    { id: 'sc_u3_1', unit: '3단원', ko: '우리는 플라스틱 병을 재활용해야 해요.', chunks: ['We should', 'recycle', 'plastic', 'bottles.'], full: 'We should recycle plastic bottles.' },
+    { id: 'sc_u3_2', unit: '3단원', ko: '교실을 나갈 때 불을 끄세요.', chunks: ['Turn off', 'the lights', 'when you', 'leave.'], full: 'Turn off the lights when you leave.' },
+    { id: 'sc_u3_3', unit: '3단원', ko: '일회용 컵을 사용하지 마세요.', chunks: ['Do not', 'use', 'plastic', 'cups.'], full: 'Do not use plastic cups.' },
+    { id: 'sc_u3_4', unit: '3단원', ko: '우리는 함께 지구를 구할 수 있어요.', chunks: ['We can', 'save', 'the Earth', 'together.'], full: 'We can save the Earth together.' },
     // 4단원
     { id: 'sc_u4_1', unit: '4단원', ko: '네가 얼마나 정직한지!', chunks: ['How', 'honest', 'you', 'are!'], full: 'How honest you are!' },
     { id: 'sc_u4_2', unit: '4단원', ko: '그 왕은 백성들과 쌀을 나누었어요.', chunks: ['The king', 'shared', 'his rice', 'with people.'], full: 'The king shared his rice with people.' },
     { id: 'sc_u4_3', unit: '4단원', ko: '라니는 정말 지혜로운 소녀였어요!', chunks: ['What', 'a wise', 'girl', 'she was!'], full: 'What a wise girl she was!' },
     { id: 'sc_u4_4', unit: '4단원', ko: '우리는 서로를 존중해야 해요.', chunks: ['We', 'should', 'respect', 'each other.'], full: 'We should respect each other.' },
-    // 5단원
-    { id: 'sc_u5_1', unit: '5단원', ko: '우리 가족은 지난 주말에 부산을 방문했어요.', chunks: ['We', 'visited', 'Busan', 'last weekend.'], full: 'We visited Busan last weekend.' },
-    { id: 'sc_u5_2', unit: '5단원', ko: '한복은 매우 아름답고 전통적이에요.', chunks: ['Hanbok', 'is very', 'pretty and', 'traditional.'], full: 'Hanbok is very pretty and traditional.' },
-    { id: 'sc_u5_3', unit: '5단원', ko: '경주에서 어떤 사진을 찍었니?', chunks: ['Did you', 'take', 'nice photos', 'there?'], full: 'Did you take nice photos there?' },
-    { id: 'sc_u5_4', unit: '5단원', ko: '너는 언제든 한국에 올 수 있어요.', chunks: ['You', 'can visit', 'Korea', 'anytime.'], full: 'You can visit Korea anytime.' },
-    // 6단원
-    { id: 'sc_u6_1', unit: '6단원', ko: '나는 멋진 그림을 그릴 수 있어요.', chunks: ['I', 'can paint', 'a cool', 'picture.'], full: 'I can paint a cool picture.' },
-    { id: 'sc_u6_2', unit: '6단원', ko: '저 음악은 들리기에 정말 훌륭해요.', chunks: ['That', 'music', 'sounds', 'great.'], full: 'That music sounds great.' },
-    { id: 'sc_u6_3', unit: '6단원', ko: '예술은 사람들에게 큰 기쁨을 주어요.', chunks: ['Art', 'brings', 'great joy', 'to people.'], full: 'Art brings great joy to people.' },
-    { id: 'sc_u6_4', unit: '6단원', ko: '이 미술 작품은 정말 놀라워요.', chunks: ['This', 'artwork', 'looks', 'amazing.'], full: 'This artwork looks amazing.' },
+    // 5단원 (L5. Walk into Korea — There is/are, be going to, 동명사)
+    { id: 'sc_u5_1', unit: '5단원', ko: '서울에는 아름다운 궁전이 많이 있어요.', chunks: ['There are', 'many', 'palaces', 'in Seoul.'], full: 'There are many palaces in Seoul.' },
+    { id: 'sc_u5_2', unit: '5단원', ko: '나는 이번 주말에 경주에 갈 거예요.', chunks: ['I am', 'going to', 'visit', 'Gyeongju.'], full: 'I am going to visit Gyeongju.' },
+    { id: 'sc_u5_3', unit: '5단원', ko: '전통 음식을 맛보는 것은 즐거워요.', chunks: ['Tasting', 'Korean food', 'is', 'fun.'], full: 'Tasting Korean food is fun.' },
+    { id: 'sc_u5_4', unit: '5단원', ko: '나는 내년에 한옥 마을에 가고 싶어요.', chunks: ['We are', 'going to', 'walk into', 'Korea.'], full: 'We are going to walk into Korea.' },
+    // 6단원 (L6. The Beauty of Art — 접속사 that, to부정사)
+    { id: 'sc_u6_1', unit: '6단원', ko: '나는 네가 어제 캠핑 갔다는 것을 알아요.', chunks: ['I know', 'that you', 'went', 'camping.'], full: 'I know that you went camping.' },
+    { id: 'sc_u6_2', unit: '6단원', ko: '그녀는 유명한 화가가 되기를 바라요.', chunks: ['She hopes', 'to be', 'a famous', 'painter.'], full: 'She hopes to be a famous painter.' },
+    { id: 'sc_u6_3', unit: '6단원', ko: '이 미술관에는 많은 작품이 있어요.', chunks: ['I want', 'to see', 'his cool', 'artworks.'], full: 'I want to see his cool artworks.' },
+    { id: 'sc_u6_4', unit: '6단원', ko: '그녀는 꿈을 포기하지 않기로 결심했어요.', chunks: ['She decided', 'not to', 'give up', 'her dream.'], full: 'She decided not to give up her dream.' },
     // 7단원
     { id: 'sc_u7_1', unit: '7단원', ko: '점심 메뉴로 비빔밥은 어때요?', chunks: ['How about', 'bibimbap', 'for', 'lunch?'], full: 'How about bibimbap for lunch?' },
     { id: 'sc_u7_2', unit: '7단원', ko: '이 수프는 정말 맛있어 보여요.', chunks: ['This', 'soup', 'looks', 'delicious.'], full: 'This soup looks delicious.' },
@@ -51,31 +51,31 @@
     { id: 'ox_u1_2', unit: '1단원', statement: '문장 "Are you in Class 1?" 에 대한 알맞은 긍정 대답은 "Yes, I am." 이다.', answer: 'O', explanation: 'Are you ~? 로 물었을 때는 Yes, I am. / No, I\'m not. 으로 대답합니다.' },
     { id: 'ox_u1_3', unit: '1단원', statement: '단어 "favorite" 는 \'가장 싫어하는\' 이라는 뜻이다.', answer: 'X', explanation: 'favorite은 \'가장 좋아하는\'을 뜻합니다.' },
     { id: 'ox_u1_4', unit: '1단원', statement: '문장 "We are good friends." 는 주어와 be동사가 알맞게 짝지어졌다.', answer: 'O', explanation: '복수 주어 We 뒤에는 are가 옵니다.' },
-    // 2단원
-    { id: 'ox_u2_1', unit: '2단원', statement: '문장 "He go to school by bus." 는 옳은 현재시제 문장이다.', answer: 'X', explanation: '주어가 3인칭 단수(He)인 현재시제이므로 goes를 써야 합니다.' },
-    { id: 'ox_u2_2', unit: '2단원', statement: '문장 "Do you get up early?" 는 자연스러운 영어 의문문이다.', answer: 'O', explanation: '일반동사(get up)의 현재 의문문은 Do + 주어 + 동사원형 순서입니다.' },
-    { id: 'ox_u2_3', unit: '2단원', statement: '문장 "She doesn\'t likes apples." 는 올바른 부정문이다.', answer: 'X', explanation: '조동사 doesn\'t 뒤에는 동사원형(like)을 써야 합니다.' },
-    { id: 'ox_u2_4', unit: '2단원', statement: '"always" 는 \'항상, 언제나\' 라는 뜻의 빈도부사이다.', answer: 'O', explanation: 'always(항상) - usually - often - sometimes - never 순서로 쓰입니다.' },
-    // 3단원
-    { id: 'ox_u3_1', unit: '3단원', statement: '동사 "enjoy" 뒤에는 보통 동명사(-ing) 형태를 쓴다. (예: enjoy reading)', answer: 'O', explanation: 'enjoy는 동명사(-ing)를 목적어로 취하는 대표 동사입니다.' },
-    { id: 'ox_u3_2', unit: '3단원', statement: '표현 "Let\'s playing basketball!" 은 올바른 권유 문장이다.', answer: 'X', explanation: 'Let\'s 뒤에는 동사원형(play)을 써야 합니다.' },
-    { id: 'ox_u3_3', unit: '3단원', statement: '문장 "Does Mina play the guitar?" 는 3인칭 단수 의문문으로 올바르다.', answer: 'O', explanation: '주어가 Mina(3인칭 단수)이므로 Does + 주어 + 동사원형(play)이 맞습니다.' },
-    { id: 'ox_u3_4', unit: '3단원', statement: '단어 "library" 는 \'체육관\' 이라는 뜻이다.', answer: 'X', explanation: 'library는 \'도서관\', 체육관은 gym입니다.' },
+    // 2단원 (L2. I Love My School — 현재진행형)
+    { id: 'ox_u2_1', unit: '2단원', statement: '문장 "He is runing on the playground." 는 올바른 현재진행형 문장이다.', answer: 'X', explanation: 'run은 단모음+단자음으로 끝나므로 n을 한 번 더 써서 running이 됩니다.' },
+    { id: 'ox_u2_2', unit: '2단원', statement: '문장 "Are they studying English now?" 는 올바른 현재진행형 의문문이다.', answer: 'O', explanation: '현재진행형 의문문은 Be동사 + 주어 + V-ing 순서입니다.' },
+    { id: 'ox_u2_3', unit: '2단원', statement: '문장 "She is makeing a poster." 는 철자가 올바르다.', answer: 'X', explanation: '-e로 끝나는 동사는 e를 빼고 -ing를 붙여 making이 됩니다.' },
+    { id: 'ox_u2_4', unit: '2단원', statement: '"cafeteria" 는 학교 안의 \'급식실, 구내식당\' 을 뜻한다.', answer: 'O', explanation: 'school cafeteria는 학교 급식실을 의미합니다.' },
+    // 3단원 (L3. Let's Go Green! — 환경·명령문·조동사)
+    { id: 'ox_u3_1', unit: '3단원', statement: '단어 "recycle" 은 \'재활용하다\' 라는 뜻의 환경 동사이다.', answer: 'O', explanation: 'reuse(재사용하다), reduce(줄이다), recycle(재활용하다)는 3단원 핵심 어휘입니다.' },
+    { id: 'ox_u3_2', unit: '3단원', statement: '부정 명령문 "Don\'t wasting water!" 는 문법상 올바른 문장이다.', answer: 'X', explanation: 'Don\'t 뒤에는 반드시 동사원형(waste)을 써야 합니다.' },
+    { id: 'ox_u3_3', unit: '3단원', statement: '문장 "We can save energy by turning off lights." 는 올바른 표현이다.', answer: 'O', explanation: '조동사 can 뒤에는 동사원형(save)이 오고, by + V-ing는 \'~함으로써\'를 뜻합니다.' },
+    { id: 'ox_u3_4', unit: '3단원', statement: '표현 "throw away" 는 \'소중히 간직하다\' 라는 뜻이다.', answer: 'X', explanation: 'throw away는 \'버리다\'라는 뜻입니다.' },
     // 4단원
     { id: 'ox_u4_1', unit: '4단원', statement: '감탄문 "How wise she is!" 는 올바른 어순이다.', answer: 'O', explanation: 'How + 형용사(wise) + 주어(she) + 동사(is) 공식에 맞습니다.' },
     { id: 'ox_u4_2', unit: '4단원', statement: '동사 "give" 의 과거형은 "gived" 이다.', answer: 'X', explanation: 'give는 불규칙 동사이므로 과거형은 gave입니다.' },
     { id: 'ox_u4_3', unit: '4단원', statement: '단어 "honest" 는 \'정직한\' 이라는 뜻이며 발음할 때 h 소리가 나지 않는다.', answer: 'O', explanation: 'honest는 묵음 h로 시작하며 \'정직한\'을 뜻합니다.' },
     { id: 'ox_u4_4', unit: '4단원', statement: '감탄문 "How a nice boy he is!" 는 올바른 문장이다.', answer: 'X', explanation: 'a + 형용사 + 명사가 있을 때는 How가 아니라 What을 써야 합니다.' },
-    // 5단원
-    { id: 'ox_u5_1', unit: '5단원', statement: '문장 "Did you went to Seoul yesterday?" 는 올바른 과거 의문문이다.', answer: 'X', explanation: 'Did 뒤에는 동사원형(go)을 써야 합니다.' },
-    { id: 'ox_u5_2', unit: '5단원', statement: '동사 "take" 의 과거형은 "took" 이다.', answer: 'O', explanation: 'take - took - taken 불규칙 변화입니다.' },
+    // 5단원 (L5. Walk into Korea — There is/are, 동명사)
+    { id: 'ox_u5_1', unit: '5단원', statement: '문장 "There are an old stone tower in the temple." 는 올바른 문장이다.', answer: 'X', explanation: 'an old stone tower는 단수이므로 There are가 아니라 There is를 써야 합니다.' },
+    { id: 'ox_u5_2', unit: '5단원', statement: '동명사구 "Speaking Spanish" 가 주어일 때는 단수 취급하여 is를 쓴다.', answer: 'O', explanation: '동명사 주어는 항상 단수 취급합니다.' },
     { id: 'ox_u5_3', unit: '5단원', statement: '단어 "traditional" 은 \'전통적인\' 이라는 뜻이다.', answer: 'O', explanation: 'traditional food(전통 음식), traditional clothes(전통 의상) 등에 쓰입니다.' },
-    { id: 'ox_u5_4', unit: '5단원', statement: '문장 "We didn\'t saw the palace." 는 옳은 과거 부정문이다.', answer: 'X', explanation: 'didn\'t 뒤에는 동사원형(see)을 써야 합니다.' },
-    // 6단원
-    { id: 'ox_u6_1', unit: '6단원', statement: '감각동사 "look / sound / taste" 뒤에는 보통 형용사가 온다.', answer: 'O', explanation: 'look happy, sound great, taste good처럼 형용사가 보어로 옵니다.' },
-    { id: 'ox_u6_2', unit: '6단원', statement: '문장 "That song sounds wonderfully." 는 올바른 표현이다.', answer: 'X', explanation: '감각동사 sound 뒤에는 부사(-ly)가 아닌 형용사(wonderful)를 씁니다.' },
+    { id: 'ox_u5_4', unit: '5단원', statement: '문장 "Lucy finished to make a robot." 는 문법상 올바르다.', answer: 'X', explanation: 'finish는 목적어로 to부정사가 아니라 동명사(making)를 씁니다.' },
+    // 6단원 (L6. The Beauty of Art — 접속사 that, to부정사)
+    { id: 'ox_u6_1', unit: '6단원', statement: '동사 know, think, believe 뒤에 오는 목적어절 접속사 that은 생략할 수 있다.', answer: 'O', explanation: '타동사의 목적어 역할을 하는 명사절 접속사 that은 생략 가능합니다.' },
+    { id: 'ox_u6_2', unit: '6단원', statement: '문장 "She hopes to is a famous pianist." 는 올바른 표현이다.', answer: 'X', explanation: 'to부정사는 \'to + 동사원형(to be)\' 형태로 씁니다.' },
     { id: 'ox_u6_3', unit: '6단원', statement: '단어 "exhibition" 은 \'전시회\' 라는 뜻이다.', answer: 'O', explanation: 'art exhibition(미술 전시회)에서 자주 쓰이는 핵심 어휘입니다.' },
-    { id: 'ox_u6_4', unit: '6단원', statement: '조동사 "can" 뒤에는 동사에 -s 나 -ing 를 붙인다.', answer: 'X', explanation: '조동사 can 뒤에는 항상 동사원형이 옵니다.' },
+    { id: 'ox_u6_4', unit: '6단원', statement: 'to부정사의 부정형은 "to not + 동사원형" 순서로 쓴다.', answer: 'X', explanation: 'to부정사의 부정은 to 앞에 not을 붙여 "not to + 동사원형"으로 씁니다.' },
     // 7단원
     { id: 'ox_u7_1', unit: '7단원', statement: '제안 표현 "How about pizza?" 는 \'피자 어때?\' 라는 뜻이다.', answer: 'O', explanation: 'How about + 명사/동명사(-ing)? 는 제안을 나타내는 표현입니다.' },
     { id: 'ox_u7_2', unit: '7단원', statement: '단어 "delicious" 는 \'매우 짠\' 이라는 뜻이다.', answer: 'X', explanation: 'delicious는 \'아주 맛있는\'이라는 뜻입니다. (짠 = salty)' },
@@ -460,6 +460,7 @@
     const s = getCtx(ctx);
     clearParryTimer(ctx);
     s.turnCount += 1;
+    s.lastPattern = pattern;
     s.currentPattern = pattern;
     s.answered = false;
     s.hintUsedThisTurn = false;

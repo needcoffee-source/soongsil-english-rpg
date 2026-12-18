@@ -1497,12 +1497,16 @@ body, html {
   font-weight: 800;
   color: #f8fafc;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .recipe-name-en {
   font-size: 11.5px;
   font-weight: 600;
   color: #94a3b8;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .recipe-can-craft-icon {
   margin-left: auto;
@@ -4190,10 +4194,10 @@ button.modal-seg-tab:hover {
   #game-sidebar-col .action-card {
     padding: 6px 8px;
   }
-  #game-sidebar-col .action-btn-grid {
+  #game-sidebar-col .action-buttons-grid {
     gap: 6px;
   }
-  #game-sidebar-col .btn-gba {
+  #game-sidebar-col .act-btn {
     padding: 7px 10px;
     min-height: 40px;
   }
@@ -5414,7 +5418,7 @@ button.modal-seg-tab:hover {
 
 @media (max-height: 820px) {
   #modal-boss-raid .boss-raid-card {
-    max-height: 94vh;
+    max-height: 94dvh;
     padding: 12px 14px;
   }
   #modal-boss-raid .boss-raid-header {
@@ -6628,7 +6632,7 @@ button.modal-seg-tab:hover {
   #modal-field-battle .field-battle-card {
     max-width: min(940px, 95vw);
     width: 95vw;
-    max-height: 92vh;
+    max-height: 92dvh;
     display: flex;
     flex-direction: column;
   }

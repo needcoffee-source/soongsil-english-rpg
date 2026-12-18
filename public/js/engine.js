@@ -192,10 +192,29 @@ class GameEngine {
       if (window.MainApp && typeof window.MainApp.hasOpenModal === 'function' && window.MainApp.hasOpenModal()) return;
 
       const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.width / rect.width;
-      const scaleY = this.height / rect.height;
-      const clickX = (e.clientX - rect.left) * scaleX + this.camera.x;
-      const clickY = (e.clientY - rect.top) * scaleY + this.camera.y;
+      const aspect = this.width / this.height;
+      const rectAspect = rect.width / Math.max(1, rect.height);
+      let drawW = rect.width;
+      let drawH = rect.height;
+      let offX = 0;
+      let offY = 0;
+      if (rectAspect > aspect) {
+        drawW = rect.height * aspect;
+        offX = (rect.width - drawW) / 2;
+      } else if (rectAspect < aspect) {
+        drawH = rect.width / aspect;
+        offY = (rect.height - drawH) / 2;
+      }
+      const localX = e.clientX - rect.left - offX;
+      const localY = e.clientY - rect.top - offY;
+      if (localX < 0 || localY < 0 || localX > drawW || localY > drawH) return;
+      const clickX = localX * (this.width / drawW) + this.camera.x;
+      const clickY = localY * (this.height / drawH) + this.camera.y;
+
+      // Enforce player proximity for canvas clicks (prevents clicking through walls or across the map)
+      if (Math.hypot(clickX - this.player.x, clickY - this.player.y) > 136) {
+        return;
+      }
 
       // Check if clicking another player to trade
       for (const id in this.otherPlayers) {
@@ -213,7 +232,7 @@ class GameEngine {
       const nearby = this.getInteractableAt(clickX, clickY);
       if (nearby) {
         if (nearby.type === 'exit') {
-          this.exitClassroom();
+          this.triggerFadeWarp(() => this.exitClassroom());
         } else if (this.onInteractCallback) {
           this.onInteractCallback(nearby);
         }
@@ -746,11 +765,17 @@ class GameEngine {
     // Check nearby interactable
     this.checkNearbyInteractable();
 
-    // Camera follow player
+    // Camera follow player (center small maps inside viewport)
     const curMapWidth = this.getMapWidth();
     const curMapHeight = this.getMapHeight();
-    this.camera.x = Math.max(0, Math.min(curMapWidth * 32 - this.width, this.player.x - this.width / 2));
-    this.camera.y = Math.max(0, Math.min(curMapHeight * 32 - this.height, this.player.y - this.height / 2));
+    const mapPxW = curMapWidth * 32;
+    const mapPxH = curMapHeight * 32;
+    this.camera.x = mapPxW <= this.width
+      ? (mapPxW - this.width) / 2
+      : Math.max(0, Math.min(mapPxW - this.width, this.player.x - this.width / 2));
+    this.camera.y = mapPxH <= this.height
+      ? (mapPxH - this.height) / 2
+      : Math.max(0, Math.min(mapPxH - this.height, this.player.y - this.height / 2));
   }
 
   getMapWidth() {
@@ -1023,12 +1048,12 @@ class GameEngine {
       }
 
       if (this.player.room === 'room_career') {
-        if (tileY <= 2 || tileY >= curMapHeight - 2) return true;
-        if (tileX <= 1 || tileX >= curMapWidth - 2) return true;
-        // Exit Door area is ALWAYS passable
-        if (cr && cr.exitDoor && Math.abs(tileX - cr.exitDoor.x) <= 1 && tileY >= cr.exitDoor.y) {
+        // Exit Door area is ALWAYS passable (checked before outer wall clamp)
+        if (cr && cr.exitDoor && Math.abs(tileX - cr.exitDoor.x) <= 1 && tileY >= cr.exitDoor.y && tileY <= curMapHeight - 1) {
           return false;
         }
+        if (tileY <= 2 || tileY >= curMapHeight - 2) return true;
+        if (tileX <= 1 || tileX >= curMapWidth - 2) return true;
         if (this.isCareerRoomWall(tileX, tileY)) return true;
         return false;
       }
@@ -1588,7 +1613,8 @@ class GameEngine {
     }
 
     let closest = null;
-    let minDist = 80;
+    let minDist = Infinity;
+    const multiQuestNpcIds = ['npc_librarian', 'npc_nurse', 'npc_counselor_wee', 'npc_cafeteria_teacher', 'npc_teacher_pe_grade2'];
 
     if (this.player.room === 'hallway') {
       const floorData = WORLD_DATA.floors[this.player.floor];
@@ -1597,8 +1623,9 @@ class GameEngine {
         if (floorData.npcs) {
           for (const npc of floorData.npcs) {
             const dist = Math.hypot(npc.x * 32 - this.player.x, npc.y * 32 - this.player.y);
+            const qLookupId = multiQuestNpcIds.includes(npc.id) ? npc.id : (npc.questId || npc.id);
             const qStatus = (npc.questId && window.MainApp && typeof window.MainApp.getTeacherQuestStatus === 'function')
-              ? window.MainApp.getTeacherQuestStatus(npc.questId || npc.id)
+              ? window.MainApp.getTeacherQuestStatus(qLookupId)
               : null;
             let prompt = `대화하기 (${npc.name})`;
             if (qStatus === 'locked') {
@@ -2140,8 +2167,9 @@ class GameEngine {
       if (cr.npcs) {
         for (const npc of cr.npcs) {
           const nDist = Math.hypot(npc.x * 32 - this.player.x, npc.y * 32 - this.player.y);
+          const qLookupId = multiQuestNpcIds.includes(npc.id) ? npc.id : (npc.questId || npc.id);
           const qStatus = (npc.questId && window.MainApp && typeof window.MainApp.getTeacherQuestStatus === 'function')
-            ? window.MainApp.getTeacherQuestStatus(npc.questId || npc.id)
+            ? window.MainApp.getTeacherQuestStatus(qLookupId)
             : null;
           let prompt = `대화하기 (${npc.name})`;
           if (qStatus === 'locked') {
@@ -2309,8 +2337,11 @@ class GameEngine {
               continue;
             }
           }
+          if (this.player.room === 'room_gym' && (item.id === 'craft_potion_gym' || item.id === 'gym_broadcast_storage')) {
+            if (this.player.y >= 9 * 32) continue;
+          }
           const dist = Math.hypot((item.x + 0.5) * 32 - this.player.x, (item.y + 0.5) * 32 - this.player.y);
-          const maxDist = (item.type === 'cafeteria_key_safe' || item.type === 'quest_library_book_of' || item.type === 'quest_gym_key') ? 80 : 64;
+          const maxDist = (item.type === 'cafeteria_key_safe' || item.type === 'quest_library_book_of' || item.type === 'quest_gym_key' || item.id === 'craft_potion_gym' || item.id === 'gym_broadcast_storage') ? 80 : 64;
           if (dist < maxDist && dist < minDist) {
             let promptText = item.prompt || '조사하기';
             if (item.type === 'door_secret_history') {
@@ -2425,6 +2456,13 @@ class GameEngine {
         }
         closest = { type: 'exit', name: exitName, prompt: exitPrompt };
         minDist = exitDist;
+      }
+      if (cr.exitDoorEast) {
+        const eastDist = Math.hypot(cr.exitDoorEast.x * 32 - this.player.x, cr.exitDoorEast.y * 32 - this.player.y);
+        if (eastDist < 48 && eastDist < minDist) {
+          closest = { type: 'exit', doorType: 'east', name: cr.exitDoorEast.name || '동쪽 복도 출구', prompt: cr.exitDoorEast.prompt || '복도로 나가기' };
+          minDist = eastDist;
+        }
       }
     }
 
@@ -3156,21 +3194,37 @@ class GameEngine {
     // Render deferred World, NPC, Material, and Guidance Labels ON TOP of characters!
     if (this.deferredWorldLabels && this.deferredWorldLabels.length > 0) {
       const activeName = (this.activeInteractable && !this.activeInteractable.hiddenPrompt && this.activeInteractable.name) ? this.activeInteractable.name : null;
-      let activeItem = null;
+      const activeItems = [];
 
-      // Single-pass render: 일반 라벨을 먼저 그리고, 활성 대상은 마지막에 최상단으로 렌더 (매 프레임 .sort() 제거)
+      // Single-pass render: 일반 라벨을 먼저 그리고, 활성 대상은 마지막에 최상단으로 렌더
       for (let i = 0; i < this.deferredWorldLabels.length; i++) {
         const item = this.deferredWorldLabels[i];
         if (activeName && item.text && item.text.includes(activeName)) {
-          activeItem = item;
+          activeItems.push(item);
         } else {
           this._renderSharpLabelDirect(item.cx, item.cy, item.text, item.options);
         }
       }
 
-      if (activeItem) {
-        const opts = { ...activeItem.options, borderColor: '#fbbf24', borderWidth: 2.2 };
-        this._renderSharpLabelDirect(activeItem.cx, activeItem.cy, activeItem.text, opts);
+      if (activeItems.length > 0) {
+        let bestIdx = 0;
+        if (activeItems.length > 1 && this.player) {
+          let bestDist = Infinity;
+          for (let i = 0; i < activeItems.length; i++) {
+            const d = Math.hypot(activeItems[i].cx - (this.player.x + 16), activeItems[i].cy - this.player.y);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+        }
+        for (let i = 0; i < activeItems.length; i++) {
+          const it = activeItems[i];
+          const opts = (i === bestIdx)
+            ? { ...it.options, borderColor: '#fbbf24', borderWidth: 2.2 }
+            : it.options;
+          this._renderSharpLabelDirect(it.cx, it.cy, it.text, opts);
+        }
       }
       this.deferredWorldLabels.length = 0;
     }
@@ -8244,11 +8298,15 @@ class GameEngine {
     const cr = this.getCurrentClassroomData();
     const isBossRoom = (this.player.room === 'room_702');
 
-    // 1. Polished Wood Plank Flooring & Interior Walls
+    // 1. Polished Wood Plank Flooring & Interior Walls (Viewport Culled)
     const curW = this.getMapWidth();
     const curH = this.getMapHeight();
-    for (let tx = 0; tx < curW; tx++) {
-      for (let ty = 0; ty < curH; ty++) {
+    const minTx = Math.max(0, Math.floor(this.camera.x / 32) - 1);
+    const maxTx = Math.min(curW - 1, Math.ceil((this.camera.x + this.width) / 32) + 1);
+    const minTy = Math.max(0, Math.floor(this.camera.y / 32) - 1);
+    const maxTy = Math.min(curH - 1, Math.ceil((this.camera.y + this.height) / 32) + 1);
+    for (let tx = minTx; tx <= maxTx; tx++) {
+      for (let ty = minTy; ty <= maxTy; ty++) {
         if (ty <= 2 || tx === 0 || tx === curW - 1 || ty >= curH - 2) {
           this.drawHighResWall(tx, ty, true);
         } else if (this.player.room === 'room_health') {
@@ -9253,7 +9311,8 @@ class GameEngine {
   // 17. High-Res Soongsil History Hall Entrance (풋살장 우하단 정면형 미니멀 모던 입구)
   drawHighResHistoryEntrance(px, py) {
     const ctx = this.ctx;
-    const wId = window.CampusWeather && window.CampusWeather.currentWeatherId;
+    const cw = window.CampusWeather;
+    const wId = (cw && typeof cw.getCurrent === 'function' ? cw.getCurrent().id : null) || 'sunny';
     const isNight = (wId === 'starry' || wId === 'meteor' || wId === 'aurora' || wId === 'night');
     ctx.save();
 
@@ -16258,7 +16317,7 @@ class GameEngine {
           if (now >= (mob.nextMoveTime || 0)) {
             if (mob.id === 'caf_mob_kitchen_1') {
               mob.targetX = Math.round((4 + Math.random() * 3) * 10) / 10;
-              mob.targetY = Math.round((5 + Math.random() * 2) * 10) / 10;
+              mob.targetY = Math.round((6.2 + Math.random() * 1.1) * 10) / 10;
             } else if (mob.id === 'caf_mob_kitchen_2') {
               mob.targetX = Math.round((6 + Math.random() * 3) * 10) / 10;
               mob.targetY = Math.round((10 + Math.random() * 2) * 10) / 10;
@@ -16270,7 +16329,7 @@ class GameEngine {
               mob.targetY = Math.round((11.5 + Math.random() * 1.5) * 10) / 10;
             } else if (mob.zone === 'tray_return') {
               mob.targetX = Math.round((34 + Math.random() * 4) * 10) / 10;
-              mob.targetY = Math.round((17 + Math.random() * 3) * 10) / 10;
+              mob.targetY = Math.round((17 + Math.random() * 1.1) * 10) / 10;
             } else if (mob.id === 'caf_mob_table_1') {
               mob.targetX = 18;
               mob.targetY = Math.round((6 + Math.random() * 7) * 10) / 10;

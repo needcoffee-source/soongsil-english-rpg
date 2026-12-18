@@ -1154,7 +1154,11 @@ class BrawlBallManager {
     const vx = vec.dx * speed;
     const vy = vec.dy * speed;
 
-    this.addSuperGauge(15); // +15% Super gauge on shooting
+    const nowSuper = Date.now();
+    if (!this._lastKickSuperAt || (nowSuper - this._lastKickSuperAt) >= 2500) {
+      this.addSuperGauge(15); // +15% Super gauge on shooting (2.5s cooldown)
+      this._lastKickSuperAt = nowSuper;
+    }
 
     this.ball.vx = vx;
     this.ball.vy = vy;
@@ -1491,7 +1495,7 @@ class BrawlBallManager {
           this.ball.y = pos.cy - 18;
         } else if (dir === 'down') {
           this.ball.x = pos.cx;
-          this.ball.y = pos.feetY + 6;
+          this.ball.y = pos.cy + 18;
         } else if (dir === 'left') {
           this.ball.x = pos.cx - 18;
           this.ball.y = pos.feetY - 4;

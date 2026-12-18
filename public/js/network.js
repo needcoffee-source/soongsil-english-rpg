@@ -174,6 +174,9 @@ class NetworkManager {
       if (selfData.teacherToken && window.MainApp && window.MainApp.playerData) {
         window.MainApp.playerData.teacherToken = selfData.teacherToken;
         window.MainApp.playerData.teacherPwd = '';
+        if (userData && typeof userData === 'object') {
+          delete userData.teacherPwd;
+        }
       }
     });
 
@@ -349,8 +352,20 @@ class NetworkManager {
 
     // Real-Time Student Progress Sync & Reset by Teacher
     this.socket.on('student_progress_sync_from_admin', (progress) => {
+      if (progress && progress.studentAuthToken && window.MainApp && window.MainApp.playerData) {
+        window.MainApp.playerData.studentAuthToken = progress.studentAuthToken;
+      }
       if (window.MainApp && window.MainApp.onAdminProgressSynced) {
         window.MainApp.onAdminProgressSynced(progress);
+      }
+    });
+
+    this.socket.on('revive_scroll_inventory_sync', (data) => {
+      if (data && Array.isArray(data.inventory) && window.MainApp && window.MainApp.playerData) {
+        window.MainApp.playerData.inventory = data.inventory;
+        if (typeof window.MainApp.saveProgress === 'function') {
+          window.MainApp.saveProgress(false);
+        }
       }
     });
 
@@ -494,7 +509,7 @@ class NetworkManager {
     });
 
     this.socket.on('brawl_match_started', (data) => {
-      if (window.BrawlBall && window.BrawlBall.onMatchStarted) {
+      if (data && data.match && window.BrawlBall && window.BrawlBall.onMatchStarted) {
         window.BrawlBall.onMatchStarted(data.match);
       }
     });

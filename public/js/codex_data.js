@@ -240,7 +240,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '경험치 물약',
     tierColor: '#f59e0b',
     effect: '경험치 +50 획득',
-    source: '퀘스트 · 급식실/체육관 몬스터'
+    source: '퀘스트 · 급식실·체육관·100주년 기념관 몬스터'
   },
   {
     id: 'item_revive_scroll',
@@ -271,8 +271,8 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'consumable',
     tierBadge: '주문서',
     tierColor: '#9333ea',
-    effect: '각 층 복도·운동장으로 즉시 이동',
-    source: '소비품 제작대',
+    effect: '각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동',
+    source: '소비품 제작대 · 매점(100G) · 100주년 기념관 언덕길 몬스터',
     recipe: '목재 · 허브'
   },
 
@@ -601,7 +601,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '야외 전리품',
     tierColor: '#cbd5e1',
     effect: '100주년 기념관 언덕길 몬스터 전리품',
-    source: '100주년 기념관 언덕길 몬스터'
+    source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
   },
   {
     id: 'item_centennial_coin',
@@ -611,7 +611,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '희귀 전리품',
     tierColor: '#eab308',
     effect: '100주년 기념관 언덕길 몬스터 전리품',
-    source: '100주년 기념관 언덕길 몬스터'
+    source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
   }
 ];
 

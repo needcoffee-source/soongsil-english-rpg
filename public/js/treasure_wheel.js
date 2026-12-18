@@ -76,6 +76,7 @@
     },
 
     playTick(pitch = 620) {
+      if (window.AudioManager && window.AudioManager.muted) return;
       try {
         if (!this.audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -307,11 +308,15 @@
             btnSpin.disabled = false;
             btnSpin.textContent = this.previewMode ? '🎁 한 번 더 돌려보기' : '✅ 확인하고 닫기';
           }
+          if (this._spinRafId) {
+            this._spinRafId = null;
+          }
           this.playFinishSound(win.tier);
           this.spawnConfetti(win.tier);
         }
       };
-      requestAnimationFrame(step);
+      if (this._spinRafId) cancelAnimationFrame(this._spinRafId);
+      this._spinRafId = requestAnimationFrame(step);
     },
 
     spawnConfetti(tier) {
