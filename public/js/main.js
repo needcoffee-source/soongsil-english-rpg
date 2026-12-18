@@ -6595,6 +6595,7 @@ class MainApp {
           (saved && saved.hasHistoryHallUnlocked) ||
           (studentId && localStorage.getItem('soongsil_history_unlocked_' + studentId) === 'true')
         );
+        this.playerData.retroGrantedCareerBronzeHeart = !!(saved && saved.retroGrantedCareerBronzeHeart);
 
         // 골렘 클리어 학생 엘리베이터 작동권 소급 보장 및 기존 장신구 슬롯 점유 해제
         if (this.playerData.hasClearedFirstBoss && !this.hasItem('equip_elevator_pass') && !this.isItemEquipped('equip_elevator_pass')) {
@@ -14381,6 +14382,7 @@ class MainApp {
       hasClearedClass704: !!this.playerData.hasClearedClass704,
       hasCafeteriaKey: !!this.playerData.hasCafeteriaKey,
       hasHistoryHallUnlocked: !!this.playerData.hasHistoryHallUnlocked,
+      retroGrantedCareerBronzeHeart: !!this.playerData.retroGrantedCareerBronzeHeart,
       job: this.playerData.job || null,
       hasEscapedCareerRoom: !!this.playerData.hasEscapedCareerRoom,
       careerClues: Array.isArray(this.playerData.careerClues) ? this.playerData.careerClues : [false, false, false, false, false, false],
@@ -14475,6 +14477,7 @@ class MainApp {
     if (Array.isArray(data.titles)) this.playerData.titles = data.titles;
     if (data.hasCafeteriaKey !== undefined) this.playerData.hasCafeteriaKey = !!data.hasCafeteriaKey;
     if (data.hasHistoryHallUnlocked !== undefined) this.playerData.hasHistoryHallUnlocked = !!data.hasHistoryHallUnlocked;
+    if (data.retroGrantedCareerBronzeHeart !== undefined) this.playerData.retroGrantedCareerBronzeHeart = !!data.retroGrantedCareerBronzeHeart;
 
     if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
     if (this.hudLevel) this.hudLevel.innerText = `Lv.${this.playerData.level}`;

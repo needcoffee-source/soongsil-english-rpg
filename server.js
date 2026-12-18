@@ -900,6 +900,9 @@ async function ensureStartupSheetHydrated() {
       try {
         await syncAllFromGoogleSheet({ quiet: false, timeoutMs: 25000 });
         startupSheetHydrated = true;
+        if (typeof grantRetroactiveCareerBronzeHeartBatch === 'function') {
+          grantRetroactiveCareerBronzeHeartBatch();
+        }
         if (typeof refreshDailyChatChampions === 'function') {
           refreshDailyChatChampions(false);
         }
@@ -917,6 +920,42 @@ async function ensureStartupSheetHydrated() {
   });
 
   return startupSheetSyncPromise;
+}
+
+function grantRetroactiveCareerBronzeHeartBatch() {
+  if (LOCAL_TEACHER_ONLY) return { grantedCount: 0, names: [] };
+  const all = getStudentsProgress() || {};
+  const grantedNames = [];
+  let changed = false;
+
+  for (const [sid, rec] of Object.entries(all)) {
+    if (!rec || typeof rec !== 'object') continue;
+    if (rec.isTeacher || sid === '교사') continue;
+    const careerQuest = rec.quests && rec.quests['quest_kwimjinsyong_career'];
+    if (!careerQuest || careerQuest.status !== 'done') continue;
+    if (rec.retroGrantedCareerBronzeHeart) continue;
+
+    rec.inventory = Array.isArray(rec.inventory) ? rec.inventory : [];
+    addServerInventoryItem(rec.inventory, 'item_bronze_heart', '청동 드래곤의 심장', 1, '❤️‍🔥', {
+      type: 'material',
+      effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료'
+    });
+    rec.retroGrantedCareerBronzeHeart = true;
+    rec.updatedAt = Date.now();
+    grantedNames.push(`${rec.name || sid}(${sid})`);
+    changed = true;
+    if (typeof scheduleSheetStudentSync === 'function') {
+      scheduleSheetStudentSync(sid);
+    }
+  }
+
+  if (changed) {
+    saveStudentsProgress(all, true);
+    console.log(`[RetroGrant] Granted ❤️‍🔥 청동 드래곤의 심장 x1 to ${grantedNames.length} students who completed quest_kwimjinsyong_career: ${grantedNames.join(', ')}`);
+  } else {
+    console.log('[RetroGrant] No pending students for quest_kwimjinsyong_career Bronze Heart grant.');
+  }
+  return { grantedCount: grantedNames.length, names: grantedNames };
 }
 
 async function pullSingleStudentFromSheet(studentId) {
@@ -2065,6 +2104,7 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.hasClearedCerberusRaid && !isTeacherHttp ? { hasClearedCerberusRaid: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
     ...(existingRecord.hasHistoryHallUnlocked && !isTeacherHttp ? { hasHistoryHallUnlocked: true } : {}),
+    ...(existingRecord.retroGrantedCareerBronzeHeart && !isTeacherHttp ? { retroGrantedCareerBronzeHeart: true } : {}),
     ...(mergedQuests ? { quests: mergedQuests } : {}),
     ...(Array.isArray(sanitizedInventory) ? { inventory: sanitizedInventory } : {}),
     ownedCostumes: nextOwnedCostumes,
@@ -4821,6 +4861,9 @@ app.post('/api/quest/complete', (req, res) => {
   }
 
   record.quests[questId] = { ...quest, status: 'done', completedAt: Date.now() };
+  if (questId === 'quest_kwimjinsyong_career') {
+    record.retroGrantedCareerBronzeHeart = true;
+  }
   for (const r of qDef.rewards) {
     if (r.type === 'gold') {
       record.gold = (Number(record.gold) || 0) + r.amount;
@@ -6733,6 +6776,7 @@ const onListening = () => {
       console.warn('[Google Sheets Startup Sync Warning]', err && err.message ? err.message : err);
     });
   } else {
+    grantRetroactiveCareerBronzeHeartBatch();
     refreshDailyChatChampions(false);
   }
 };
