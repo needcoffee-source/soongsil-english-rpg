@@ -8480,8 +8480,8 @@ class MainApp {
           rewardGold: 100,
           rewardExp: 200,
           isWeakened: useWeaknessScroll,
-          durationSec: 150,
-          expiresAt: Date.now() + 150 * 1000
+          durationSec: 180,
+          expiresAt: Date.now() + 180 * 1000
         };
 
         this.bossState.currentHp = finalHp;
@@ -8549,7 +8549,7 @@ class MainApp {
         return;
       }
 
-      const warnText = "가죽 골렘의 외피가 매우 단단해 [📜 골렘 연화 비책] 없이는 2분 30초 안에 쓰러뜨리기 어렵습니다.\n\n💡 나무 장비 3종(검·투구·갑옷)을 모두 착용한 뒤, 복도의 한강우 선생님께 말을 걸어 비책을 받아보세요!\n\n비책 없이 그대로 도전하시겠습니까?";
+      const warnText = "가죽 골렘의 외피가 매우 단단해 [📜 골렘 연화 비책] 없이는 3분 안에 쓰러뜨리기 어렵습니다.\n\n💡 나무 장비 3종(검·투구·갑옷)을 모두 착용한 뒤, 복도의 한강우 선생님께 말을 걸어 비책을 받아보세요!\n\n비책 없이 그대로 도전하시겠습니까?";
       if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
         window.RPGDialog.confirm(
           '⚠️ 가죽 골렘 경고',
@@ -19887,7 +19887,7 @@ class MainApp {
       maxHp: 1000,
       atk: 75,
       def: 55,
-      durationSec: 150,
+      durationSec: 180,
       rewardGold: 200,
       rewardExp: 500
     };

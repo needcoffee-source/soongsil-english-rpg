@@ -3333,7 +3333,7 @@ let bossRaidEvent = {
   def: 15,
   rewardGold: 150,
   rewardExp: 300,
-  duration: 240,      // 기본 4분 제한 시간 (가죽 골렘은 2분 30초)
+  duration: 240,      // 기본 4분 제한 시간 (가죽 골렘은 3분)
   startedAt: 0,
   expiresAt: 0,
   totalHealed: 0,
@@ -5852,8 +5852,8 @@ io.on('connection', (socket) => {
     const bossName = opts.name || '👾 가죽 골렘';
     const isGolemBoss = bossName.includes('골렘') || bossName.toLowerCase().includes('golem');
     const maxHp = Math.max(50, parseInt(opts.maxHp, 10) || 2000);
-    const duration = isGolemBoss ? 150 : 240; // 가죽 골렘 2분 30초, 그 외 보스 4분
-    const durLabel = (duration === 150) ? '2분 30초' : `${Math.round(duration / 60)}분`;
+    const duration = isGolemBoss ? 180 : 240; // 가죽 골렘 3분, 그 외 보스 4분
+    const durLabel = `${Math.round(duration / 60)}분`;
     const now = Date.now();
     bossRaidEvent = {
       active: true,
@@ -6562,7 +6562,7 @@ const bossRaidMonitorTimer = setInterval(() => {
       bossRaidEvent.lastHealAt = 0;
       bossRaidEvent.participants = {};
       const durSec = bossRaidEvent.duration || 240;
-      const durLabel = (durSec === 150) ? '2분 30초' : `${Math.round(durSec / 60)}분`;
+      const durLabel = `${Math.round(durSec / 60)}분`;
       io.emit('boss_raid_timeout', {
         message: `⏰ [레이드 시간 초과] ${durLabel} 제한 시간이 초과되었습니다! 보스가 광폭화하여 체력을 완전히 회복하고 모두를 복도로 밀어냈습니다!`
       });
