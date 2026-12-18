@@ -5958,6 +5958,7 @@ button.modal-seg-tab:hover {
 
 .modal-body.roadmap-modal-body {
   padding: 12px 14px;
+  gap: 0;
   overflow-y: auto;
   flex: 1;
   background: #0b1324;

@@ -1177,9 +1177,10 @@
 
   function renderMemorialMidBoss(engine, ctx, midBoss, now) {
     const app = window.MainApp;
+    const adjNow = now + ((app && Number(app._memorialClockOffset)) || 0);
     const state = (app && typeof app.getMemorialMidBossClientState === 'function')
       ? app.getMemorialMidBossClientState(now)
-      : { active: false, status: 'waiting', endsAt: 0, nextSpawnAt: now + 600000 };
+      : { active: false, status: 'waiting', endsAt: 0, nextSpawnAt: adjNow + 600000 };
 
     const bx = midBoss.x * 32;
     const by = midBoss.y * 32;
@@ -1577,7 +1578,7 @@
       ctx.fillRect(bx - 41, cy - 67.5, 82, 1.8);
 
       // 4. 깔끔한 단일 이름표 (남은 시간 통합)
-      const remTxt = state.endsAt > now ? ` · ${formatMmSs(state.endsAt - now)}` : '';
+      const remTxt = state.endsAt > adjNow ? ` · ${formatMmSs(state.endsAt - adjNow)}` : '';
       engine.drawSharpLabel(bx, by + 50, `🗿 백년의 대리석 수호거상${remTxt}`, {
         bgColor: 'rgba(15, 23, 42, 0.95)',
         borderColor: '#f59e0b',
@@ -1671,7 +1672,7 @@
         });
       }
 
-      const waitDefMs = Math.max(0, (state.nextSpawnAt || now) - now);
+      const waitDefMs = Math.max(0, (state.nextSpawnAt || adjNow) - adjNow);
       drawTwoLineLabel(
         ctx,
         bx,
@@ -1783,7 +1784,7 @@
       ctx.arc(bx, by - 18.5, 2.3, 0, Math.PI * 2);
       ctx.fill();
 
-      const waitMs = Math.max(0, (state.nextSpawnAt || now) - now);
+      const waitMs = Math.max(0, (state.nextSpawnAt || adjNow) - adjNow);
       drawTwoLineLabel(
         ctx,
         bx,

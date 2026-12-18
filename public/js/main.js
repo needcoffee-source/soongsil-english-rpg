@@ -129,8 +129,8 @@ const ALL_GAME_ITEMS = {
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
 
   // 8. 100주년 기념관 언덕길 (Lv.15~20) 전리품
-  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료' } },
-  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득' } }
+  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕길 몬스터 전리품' } },
+  'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕길 몬스터 전리품' } }
 
 };
 
@@ -10655,7 +10655,7 @@ class MainApp {
           : (isAdv ? (Math.floor(Math.random() * 3) + 1) : (Math.floor(Math.random() * 2) + 1));
         this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', {
           type: 'material',
-          effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료'
+          effect: '100주년 기념관 언덕길 몬스터 전리품'
         });
         dropsList.push(`🏛️ 백년 대리석 조각 x${marbleCount}개`);
       }
@@ -10665,7 +10665,7 @@ class MainApp {
       if (Math.random() * 100 < coinRate) {
         this.addItem('item_centennial_coin', '백년 기념 주화', 1, '💰', {
           type: 'material',
-          effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득'
+          effect: '100주년 기념관 언덕길 몬스터 전리품'
         });
         dropsList.push('💰 백년 기념 주화 1개 (희귀 환금 전리품! 150G)');
       }
@@ -10890,7 +10890,7 @@ class MainApp {
         let extraMat = { id: 'item_basketball_leather', name: '농구공 가죽 조각', icon: '🏀', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' };
         if (mob.court === 'cafeteria') extraMat = { id: 'item_nutrition_essence', name: '정제된 영양의 정수', icon: '🍱', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' };
         else if (mob.court === 'gym') extraMat = { id: 'item_golden_laurel', name: '황금 월계수 잎', icon: '🏵️', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' };
-        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🏛️', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료' };
+        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🏛️', effect: '100주년 기념관 언덕길 몬스터 전리품' };
         else if (mob.court === 'history') extraMat = { id: 'item_history_essence', name: '🏛️ 숭실 역사의 정수', icon: '🏛️', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' };
         else if (mob.court === 'futsal') extraMat = { id: 'item_futsal_leather', name: '탄력있는 풋살공 가죽', icon: '⚽', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' };
         this.addItem(extraMat.id, extraMat.name, 1, extraMat.icon, { type: 'material', effect: extraMat.effect });
@@ -17291,14 +17291,6 @@ class MainApp {
           this.showRoadmapStep(step);
         });
       });
-
-      // Flow arrows click
-      document.querySelectorAll('.roadmap-arrow-click').forEach(arrow => {
-        arrow.addEventListener('click', () => {
-          const targetStep = parseInt(arrow.dataset.target) || 1;
-          this.showRoadmapStep(targetStep);
-        });
-      });
     }
   }
 
@@ -19353,7 +19345,9 @@ class MainApp {
     if (state.serverNow) {
       this._memorialClockOffset = Number(state.serverNow) - Date.now();
     }
-    this.memorialMidBossState = { ...state };
+    const prev = this.memorialMidBossState;
+    const keepAttempted = !!(prev && prev.windowKey === state.windowKey && prev.myAttempted && !state.myAttempted);
+    this.memorialMidBossState = { ...state, ...(keepAttempted ? { myAttempted: true } : {}) };
     this.updateAdminMemorialBossBadge();
   }
 
@@ -19453,9 +19447,10 @@ class MainApp {
     };
 
     if (!st.active) {
+      const adjNow = Date.now() + (Number(this._memorialClockOffset) || 0);
       if (st.status === 'defeated') {
         const who = st.defeatedBy && st.defeatedBy.name ? st.defeatedBy.name : '선착순 영웅';
-        const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || Date.now()) - Date.now()) / 1000));
+        const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || adjNow) - adjNow) / 1000));
         const mm = String(Math.floor(waitSec / 60)).padStart(2, '0');
         const ss = String(waitSec % 60).padStart(2, '0');
         this.showGameDialog(
@@ -19464,7 +19459,7 @@ class MainApp {
           '🏆'
         );
       } else {
-        const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || Date.now()) - Date.now()) / 1000));
+        const waitSec = Math.max(0, Math.ceil(((st.nextSpawnAt || adjNow) - adjNow) / 1000));
         const mm = String(Math.floor(waitSec / 60)).padStart(2, '0');
         const ss = String(waitSec % 60).padStart(2, '0');
         this.showGameDialog(
@@ -19626,11 +19621,11 @@ class MainApp {
     this.addExp(500);
     this.addItem('item_centennial_coin', '백년 기념 주화', 2, '💰', {
       type: 'material',
-      effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득'
+      effect: '100주년 기념관 언덕길 몬스터 전리품'
     });
     this.addItem('item_centennial_marble', '백년 대리석 조각', 3, '🏛️', {
       type: 'material',
-      effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료'
+      effect: '100주년 기념관 언덕길 몬스터 전리품'
     });
 
     const titleId = 'title_centennial_guardian';

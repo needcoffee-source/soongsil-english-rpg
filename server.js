@@ -6456,7 +6456,7 @@ function getMemorialMidBossSnapshot(now = Date.now(), studentId = null) {
   const isDefeated = (memorialMidBossState.defeatedWindowKey === windowKey);
   const active = inWindow && !isDefeated;
   const status = active ? 'active' : (isDefeated ? 'defeated' : 'waiting');
-  if (isDefeated) {
+  if (isDefeated && !isForced) {
     nextSpawnAt = nextHourSpawnAt;
   }
 

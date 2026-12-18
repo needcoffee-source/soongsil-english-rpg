@@ -559,9 +559,14 @@
         const cy = z.y + z.h / 2;
 
         if (z.id === 'hilltop' || z.id === 'memorial') {
+          const midBossActive = (z.id === 'memorial' && app && typeof app.getMemorialMidBossClientState === 'function' && app.getMemorialMidBossClientState().active);
+          const bossBadgeHtml = midBossActive
+            ? `<g><rect x="${z.x + z.w - 64}" y="${z.y - 9}" width="62" height="17" rx="8.5" fill="#991b1b" stroke="#fbbf24" stroke-width="1.3"/><text x="${z.x + z.w - 33}" y="${z.y + 3}" text-anchor="middle" fill="#fef08a" font-size="9.5" font-weight="800">🔥 수호거상</text></g>`
+            : '';
           return `
             <g class="campus-zone-hit" data-zone="${z.id}" opacity="${groupOpacity}">
               ${shell}
+              ${bossBadgeHtml}
               <text x="${cx}" y="${z.y + 22}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="800">${z.label}</text>
               <text x="${cx}" y="${z.y + 38}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${locked ? `🔒 Lv.${z.minLv}` : z.sub}</text>
             </g>
