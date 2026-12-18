@@ -88,7 +88,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '보스 전리품',
     tierColor: '#dc2626',
     effect: '3티어 청동 장비(청동검·투구·갑옷) 제작 필수 재료',
-    source: '운동장 청동 드래곤 레이드 / 6층 교무실 옥충한 선생님 퀘스트',
+    source: '운동장 청동 드래곤 레이드 / 6층 교무실 옥충한·귐즨숑 선생님 퀘스트',
     recipe: '보스 레이드 및 퀘스트 전리품'
   },
   {

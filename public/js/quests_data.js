@@ -244,7 +244,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     inProgressStory: `어서 오렴! 5층 진로상담실 책상 위의 [진로 적성 검사 안내서]를 챙겨서 6층 복도 동쪽 창가의 [진로를 고민하는 학생]에게 나의 격려 편지와 함께 전해주렴! 🌟`,
     completeStory: `친구의 표정이 한결 밝아졌다고 하니 정말 다행이구나. 타인의 꿈을 응원해주는 너의 따뜻한 마음씨야말로 가장 훌륭한 재능이란다!
 
-약속했던 경험치와 앞으로의 여정에 큰 힘이 되어줄 용기의 물약을 선물로 줄게! 너의 빛나는 앞날을 언제나 축복한단다!`,
+약속했던 경험치와 용기의 물약, 그리고 앞으로의 여정에 큰 힘이 되어줄 [청동 드래곤의 심장]을 선물로 줄게! 너의 빛나는 앞날을 언제나 축복한단다!`,
     doneStory: `그 친구가 진로상담실을 찾아와서 함께 즐겁게 상담을 나누었단다. 너의 따뜻한 관심이 한 친구의 미래를 활짝 열어주었어!
 
 언제든 꿈과 진로가 고민된다면 언제든 편하게 찾아오렴! 🌟✨`,
@@ -265,6 +265,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       }
     ],
     rewards: [
+      { type: 'item', itemKey: 'item_bronze_heart', itemName: '청동 드래곤의 심장', count: 1, icon: '❤️‍🔥', meta: { type: 'material', effect: '3티어 청동 장비 제작 핵심 재료' }, label: '❤️‍🔥 청동 드래곤의 심장 x1개' },
       { type: 'exp', amount: 150, label: '🌟 150 EXP (경험치)' },
       { type: 'item', itemKey: 'item_courage_potion', itemName: '용기의 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' }, label: '🧪 용기의 물약 x2 (새로운 길을 나아갈 용기! 1분간 공격력 +5)' }
     ]

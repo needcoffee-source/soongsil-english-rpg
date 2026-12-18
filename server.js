@@ -4138,6 +4138,7 @@ const SERVER_QUEST_DEFINITIONS = {
     isComplete: (q) => (!!q.guidebookCollected && !!q.studentComforted),
     cleanupItems: ['item_career_guidebook'],
     rewards: [
+      { type: 'item', itemKey: 'item_bronze_heart', itemName: '청동 드래곤의 심장', count: 1, icon: '❤️‍🔥' },
       { type: 'exp', amount: 150 },
       { type: 'item', itemKey: 'item_courage_potion', itemName: '용기의 물약', count: 2, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' } }
     ]
