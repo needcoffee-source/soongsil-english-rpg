@@ -6223,7 +6223,7 @@ class GameEngine {
     });
   }
 
-  // 11-E. High-Res Season 1 Boss: Ancient Bronze Dragon (1학년 2반 숭실 청동 드래곤 레이드)
+  // 11-E. High-Res Season 1 Boss: Bronze Dragon (숭실 청동 드래곤 · 1안 고귀한 수호룡)
   drawHighResBossDragon(boss) {
     const px = boss.x * 32 + 16;
     const py = boss.y * 32 + 16;
@@ -6233,44 +6233,46 @@ class GameEngine {
     const isLanding = !!(fx && fx.landingActive);
     const eyeGlowBoost = isBreath || (isLanding && fx.landingImpacted);
 
-    const bob = Math.sin(now / 280) * 4;
-    const wingFlap = Math.sin(now / (isBreath ? 120 : 220)) * (isBreath ? 15 : 9);
-    const tailSway = Math.sin(now / 340) * 8;
+    const pulse = (Math.sin(now * 0.0055) + 1) / 2;
+    const bob = Math.sin(now / 280) * 3.2;
+    const wingFlap = Math.sin(now / (isBreath ? 130 : 230)) * (isBreath ? 12 : 7.5);
+    const tailSway = Math.sin(now / 340) * 6.5;
+    const ctx = this.ctx;
 
-    this.ctx.save();
-    // 1.5x Scale for Ancient Bronze Dragon
-    this.ctx.translate(px, py);
-    this.ctx.scale(1.5, 1.5);
-    this.ctx.translate(-px, -py);
+    ctx.save();
+    // 1.5x Scale for Bronze Dragon
+    ctx.translate(px, py);
+    ctx.scale(1.5, 1.5);
+    ctx.translate(-px, -py);
 
-    // 1. Ancient Bronze & Verdigris (청동 녹청) Magic Circle on Floor
-    this.ctx.strokeStyle = 'rgba(180, 83, 9, 0.92)'; // Deep Metallic Bronze
-    this.ctx.lineWidth = 3.5;
-    this.ctx.beginPath();
-    this.ctx.ellipse(px, py + 26, 60, 26, 0, 0, Math.PI * 2);
-    this.ctx.stroke();
+    // 1. 청동 · 녹청 회전 마법진 오라
+    const aura = ctx.createRadialGradient(px, py + 28, 6, px, py + 28, 66);
+    aura.addColorStop(0, eyeGlowBoost ? `rgba(239, 68, 68, ${0.28 + pulse * 0.14})` : `rgba(217, 119, 6, ${0.26 + pulse * 0.12})`);
+    aura.addColorStop(0.6, 'rgba(20, 184, 166, 0.10)');
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 28, 66, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    this.ctx.fillStyle = 'rgba(120, 53, 15, 0.28)';
-    this.ctx.fill();
+    ctx.strokeStyle = eyeGlowBoost ? '#f97316' : '#d97706';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 28, 58 + pulse * 2, 23 + pulse * 1, 0, 0, Math.PI * 2);
+    ctx.stroke();
 
-    // Inner Antique Verdigris (청동 녹빛 옥색) Runed Ring
-    this.ctx.strokeStyle = 'rgba(20, 184, 166, 0.75)';
-    this.ctx.lineWidth = 2;
-    this.ctx.beginPath();
-    this.ctx.ellipse(px, py + 26, 42, 18, 0, 0, Math.PI * 2);
-    this.ctx.stroke();
-
-    // Ancient Draconic Bronze Rune Lines
-    for (let r = 0; r < 4; r++) {
-      const angle = (Math.PI / 4) * r + (now / 3200);
-      const rx = Math.cos(angle) * 38;
-      const ry = Math.sin(angle) * 16;
-      this.ctx.strokeStyle = (r % 2 === 0) ? 'rgba(217, 119, 6, 0.55)' : 'rgba(45, 212, 191, 0.55)';
-      this.ctx.beginPath();
-      this.ctx.moveTo(px - rx, py + 26 - ry);
-      this.ctx.lineTo(px + rx, py + 26 + ry);
-      this.ctx.stroke();
-    }
+    ctx.save();
+    ctx.translate(px, py + 28);
+    ctx.scale(1, 0.4);
+    ctx.rotate(now * 0.0007);
+    ctx.strokeStyle = '#14b8a6';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
 
     // ① 강림(착지) 연출: 하늘에서 내려올 때 커지는 바닥 그림자 & 강하 오프셋
     let dropOffsetY = 0;
@@ -6279,246 +6281,283 @@ class GameEngine {
       const progress = Math.min(1, elapsed / fx.landingDuration);
       if (progress < 0.36) {
         const sProg = progress / 0.36;
-        this.ctx.fillStyle = `rgba(0, 0, 0, ${0.22 + sProg * 0.48})`;
-        this.ctx.beginPath();
-        this.ctx.ellipse(px, py + 26, 16 + sProg * 48, 7 + sProg * 20, 0, 0, Math.PI * 2);
-        this.ctx.fill();
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.22 + sProg * 0.48})`;
+        ctx.beginPath();
+        ctx.ellipse(px, py + 28, 16 + sProg * 48, 7 + sProg * 20, 0, 0, Math.PI * 2);
+        ctx.fill();
         dropOffsetY = -(1 - sProg) * 185;
       }
+    } else {
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.54)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + 29, 36, 11.5, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     const by = py + bob + dropOffsetY;
 
-    // 2. Heavy Bronze Dragon Tail (With Antiqued Bronze Spikes)
-    this.ctx.fillStyle = '#5c2b09';
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 10, by + 12);
-    this.ctx.quadraticCurveTo(px + 36 + tailSway, by + 18, px + 44 + tailSway, by + 8);
-    this.ctx.lineTo(px + 40 + tailSway, by + 3);
-    this.ctx.quadraticCurveTo(px + 28 + tailSway * 0.7, by + 12, px + 8, by + 6);
-    this.ctx.closePath();
-    this.ctx.fill();
+    // 2. 유선형 청동 꼬리 & 녹청 창날
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.moveTo(px + 12, by + 13);
+    ctx.quadraticCurveTo(px + 42 + tailSway, by + 22, px + 55 + tailSway, by + 5);
+    ctx.lineTo(px + 50 + tailSway, by);
+    ctx.quadraticCurveTo(px + 34 + tailSway * 0.65, by + 11, px + 10, by + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
-    // Spiked Bronze Fin at Tail Tip with Verdigris Spine
-    this.ctx.fillStyle = '#b45309';
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 44 + tailSway, by + 8);
-    this.ctx.lineTo(px + 56 + tailSway, by + 5);
-    this.ctx.lineTo(px + 46 + tailSway, by - 2);
-    this.ctx.closePath();
-    this.ctx.fill();
-    // Verdigris Patina Spine Highlight
-    this.ctx.fillStyle = '#14b8a6';
-    this.ctx.fillRect(px + 43 + tailSway, by + 3, 3, 4);
+    ctx.fillStyle = '#14b8a6';
+    ctx.beginPath();
+    ctx.moveTo(px + 51 + tailSway, by + 5);
+    ctx.lineTo(px + 65 + tailSway, by);
+    ctx.lineTo(px + 53 + tailSway, by - 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-    // 3. Massive Armored Bronze Wings (Dark Cast Bronze Spines & Antique Copper Membranes)
-    // Left Wing
-    const lTipY = by - 36 + wingFlap;
-    this.ctx.fillStyle = 'rgba(154, 52, 18, 0.88)'; // Antique Copper/Bronze Membrane
-    this.ctx.beginPath();
-    this.ctx.moveTo(px - 14, by - 12);
-    this.ctx.lineTo(px - 58, lTipY);
-    this.ctx.quadraticCurveTo(px - 44, lTipY + 22, px - 34, by + 4);
-    this.ctx.quadraticCurveTo(px - 22, by + 14, px - 12, by + 6);
-    this.ctx.closePath();
-    this.ctx.fill();
+    // 3. 청동-녹청 비막 날개 (좌/우)
+    [-1, 1].forEach((side) => {
+      const midX = px + side * 37;
+      const midY = by - 34 + wingFlap * 0.7;
+      const tipX = px + side * 66;
+      const tipY = by - 40 + wingFlap;
 
-    // Verdigris Patina Rib Veins on Wing
-    this.ctx.strokeStyle = '#0d9488';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px - 26, by - 2);
-    this.ctx.lineTo(px - 46, lTipY + 12);
-    this.ctx.moveTo(px - 18, by + 4);
-    this.ctx.lineTo(px - 34, by + 10);
-    this.ctx.stroke();
+      const mg = ctx.createLinearGradient(px, by - 12, tipX, tipY);
+      mg.addColorStop(0, '#7c2d12');
+      mg.addColorStop(0.6, '#b45309');
+      mg.addColorStop(1, '#0f766e');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.moveTo(px + side * 14, by - 12);
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(tipX, tipY);
+      ctx.quadraticCurveTo(px + side * 52, by - 8 + wingFlap * 0.4, px + side * 48, by + 6);
+      ctx.quadraticCurveTo(px + side * 32, by + 11, px + side * 13, by + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
 
-    // Cast Bronze Main Wing Bone Spine
-    this.ctx.strokeStyle = '#451a03';
-    this.ctx.lineWidth = 4;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px - 12, by - 10);
-    this.ctx.lineTo(px - 36, lTipY - 6);
-    this.ctx.lineTo(px - 58, lTipY);
-    this.ctx.stroke();
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.5)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(px + side * 46, by + 5);
+      ctx.stroke();
 
-    // Left Wing Bronze Claw Spur
-    this.ctx.fillStyle = '#d97706';
-    this.ctx.fillRect(px - 37, lTipY - 8, 5, 4);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(px + side * 14, by - 11);
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(px + side * 14, by - 11);
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+    });
 
-    // Right Wing
-    const rTipY = by - 36 + wingFlap;
-    this.ctx.fillStyle = 'rgba(154, 52, 18, 0.88)'; // Antique Copper/Bronze Membrane
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 14, by - 12);
-    this.ctx.lineTo(px + 58, rTipY);
-    this.ctx.quadraticCurveTo(px + 44, rTipY + 22, px + 34, by + 4);
-    this.ctx.quadraticCurveTo(px + 22, by + 14, px + 12, by + 6);
-    this.ctx.closePath();
-    this.ctx.fill();
+    // 4. 뒷다리 & 상아 발톱
+    [-1, 1].forEach((side) => {
+      const lx = px + side * 15 - (side < 0 ? 11 : 0);
+      ctx.fillStyle = '#5c2b09';
+      ctx.beginPath();
+      ctx.roundRect(lx, by + 8, 11, 17, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      for (let t = 0; t < 2; t++) {
+        ctx.beginPath();
+        ctx.moveTo(lx + 2 + t * 5, by + 24);
+        ctx.lineTo(lx + 3.5 + t * 5, by + 28);
+        ctx.lineTo(lx + 5 + t * 5, by + 24);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
 
-    // Verdigris Patina Rib Veins on Right Wing
-    this.ctx.strokeStyle = '#0d9488';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 26, by - 2);
-    this.ctx.lineTo(px + 46, rTipY + 12);
-    this.ctx.moveTo(px + 18, by + 4);
-    this.ctx.lineTo(px + 34, by + 10);
-    this.ctx.stroke();
+    // 5. 역삼각 청동 흉갑 & 녹청 테두리 뱃비늘
+    const tg = ctx.createLinearGradient(px, by - 18, px, by + 18);
+    tg.addColorStop(0, '#d97706');
+    tg.addColorStop(0.55, '#92400e');
+    tg.addColorStop(1, '#451a03');
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.moveTo(px - 22, by - 16);
+    ctx.lineTo(px + 22, by - 16);
+    ctx.lineTo(px + 18, by + 12);
+    ctx.lineTo(px + 8, by + 18);
+    ctx.lineTo(px - 8, by + 18);
+    ctx.lineTo(px - 18, by + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
 
-    // Cast Bronze Main Wing Bone Spine
-    this.ctx.strokeStyle = '#451a03';
-    this.ctx.lineWidth = 4;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 12, by - 10);
-    this.ctx.lineTo(px + 36, rTipY - 6);
-    this.ctx.lineTo(px + 58, rTipY);
-    this.ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const sy = by - 8 + i * 6.2;
+      const sw = 18 - i * 2;
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(px - sw / 2, sy, sw, 4.8, 2.2);
+      ctx.fill();
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
 
-    // Right Wing Bronze Claw Spur
-    this.ctx.fillStyle = '#d97706';
-    this.ctx.fillRect(px + 33, rTipY - 8, 5, 4);
+    // 6. 가슴 중앙 [청동 드래곤의 심장] 코어
+    const coreGlow = ctx.createRadialGradient(px, by - 5, 1.5, px, by - 5, 13 + pulse * 2.5);
+    coreGlow.addColorStop(0, '#fef08a');
+    coreGlow.addColorStop(0.45, eyeGlowBoost ? 'rgba(239, 68, 68, 0.85)' : 'rgba(249, 115, 22, 0.78)');
+    coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 13 + pulse * 2.5, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 4. Heavy Bronze Hind Legs & Grounded Talons
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 28, by + 8, 14, 18);
-    this.ctx.fillRect(px + 14, by + 8, 14, 18);
-    this.ctx.fillStyle = '#b45309';
-    this.ctx.fillRect(px - 26, by + 10, 10, 14);
-    this.ctx.fillRect(px + 16, by + 10, 10, 14);
+    ctx.fillStyle = eyeGlowBoost ? '#ef4444' : '#f97316';
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 6 + pulse * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Heavy Dark Iron Talons
-    this.ctx.fillStyle = '#1c1917';
-    this.ctx.fillRect(px - 30, by + 24, 6, 4);
-    this.ctx.fillRect(px - 22, by + 24, 6, 4);
-    this.ctx.fillRect(px + 14, by + 24, 6, 4);
-    this.ctx.fillRect(px + 22, by + 24, 6, 4);
+    // 7. 앞다리 & 발톱
+    [-1, 1].forEach((side) => {
+      const ax = px + side * 18.5;
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.roundRect(ax - 4.5, by, 9, 18, 3.5);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(ax - 3, by + 17, 2.2, 3.5);
+      ctx.fillRect(ax + 1, by + 17, 2.2, 3.5);
+    });
 
-    // 5. Scaled Heavy Bronze Torso & Metallic Armor Plates
-    this.ctx.fillStyle = '#451a03'; // Deep shadow bronze
-    this.ctx.fillRect(px - 18, by - 16, 36, 32);
-    this.ctx.fillStyle = '#78350f'; // Mid bronze
-    this.ctx.fillRect(px - 16, by - 14, 32, 28);
-    this.ctx.fillStyle = '#b45309'; // Polished bronze plates
-    this.ctx.fillRect(px - 14, by - 12, 28, 24);
+    // 8. 겹갑각 목
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.roundRect(px - 9, by - 31, 18, 17, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(px - 7, by - 23);
+    ctx.lineTo(px + 7, by - 23);
+    ctx.stroke();
 
-    // Segmented Antiqued Underbelly Plates (Heavy Riveted Bronze)
-    this.ctx.fillStyle = '#9a3412';
-    this.ctx.fillRect(px - 8, by - 12, 16, 6);
-    this.ctx.fillRect(px - 7, by - 4, 14, 6);
-    this.ctx.fillRect(px - 6, by + 4, 12, 6);
-    this.ctx.fillRect(px - 5, by + 12, 10, 5);
+    // 9. 고귀한 수호룡 머리 · 우아한 곡선 쌍뿔 · 맑은 안광
+    [-1, 1].forEach((side) => {
+      const hg = ctx.createLinearGradient(px + side * 7, by - 45, px + side * 26, by - 64);
+      hg.addColorStop(0, '#78350f');
+      hg.addColorStop(0.6, '#d97706');
+      hg.addColorStop(1, '#5eead4');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.moveTo(px + side * 6, by - 45);
+      ctx.quadraticCurveTo(px + side * 20, by - 51, px + side * 26, by - 63);
+      ctx.quadraticCurveTo(px + side * 21, by - 45, px + side * 12, by - 39);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    });
 
-    // Verdigris Patina Edge on Belly Plates
-    this.ctx.fillStyle = '#14b8a6';
-    this.ctx.fillRect(px - 8, by - 7, 16, 1.5);
-    this.ctx.fillRect(px - 7, by + 1, 14, 1.5);
-    this.ctx.fillRect(px - 6, by + 9, 12, 1.5);
+    const headGrad = ctx.createLinearGradient(px, by - 49, px, by - 25);
+    headGrad.addColorStop(0, '#f59e0b');
+    headGrad.addColorStop(1, '#78350f');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.moveTo(px - 13, by - 45);
+    ctx.lineTo(px, by - 50);
+    ctx.lineTo(px + 13, by - 45);
+    ctx.lineTo(px + 14, by - 33);
+    ctx.lineTo(px + 8, by - 25);
+    ctx.lineTo(px - 8, by - 25);
+    ctx.lineTo(px - 14, by - 33);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    // 6. Molten Bronze Draconic Core in Chest (청동 드래곤의 심장)
-    this.ctx.fillStyle = '#ea580c';
-    this.ctx.beginPath();
-    this.ctx.arc(px, by - 2, 7, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#f97316';
-    this.ctx.beginPath();
-    this.ctx.arc(px, by - 2, 4.5, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#fed7aa';
-    this.ctx.beginPath();
-    this.ctx.arc(px, by - 2, 2, 0, Math.PI * 2);
-    this.ctx.fill();
+    // 이마 녹청 보석
+    ctx.fillStyle = eyeGlowBoost ? '#ef4444' : '#2dd4bf';
+    ctx.beginPath();
+    ctx.moveTo(px, by - 47);
+    ctx.lineTo(px + 3, by - 43);
+    ctx.lineTo(px, by - 39);
+    ctx.lineTo(px - 3, by - 43);
+    ctx.closePath();
+    ctx.fill();
 
-    // 7. Muscular Armored Forelegs & Bronze Gauntlets
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 22, by + 2, 9, 20);
-    this.ctx.fillRect(px + 13, by + 2, 9, 20);
-    this.ctx.fillStyle = '#b45309';
-    this.ctx.fillRect(px - 21, by + 4, 7, 16);
-    this.ctx.fillRect(px + 14, by + 4, 7, 16);
-    // Foreleg Talons
-    this.ctx.fillStyle = '#1c1917';
-    this.ctx.fillRect(px - 23, by + 20, 11, 4);
-    this.ctx.fillRect(px + 12, by + 20, 11, 4);
+    // 맑고 위엄 있는 시안 눈 (브레스/강림 시 진홍빛)
+    ctx.fillStyle = eyeGlowBoost ? '#991b1b' : '#0f766e';
+    ctx.beginPath();
+    ctx.roundRect(px - 10, by - 39, 6, 5, 1.5);
+    ctx.roundRect(px + 4, by - 39, 6, 5, 1.5);
+    ctx.fill();
+    ctx.fillStyle = eyeGlowBoost ? '#ef4444' : '#22d3ee';
+    ctx.fillRect(px - 9, by - 38, 4, 3);
+    ctx.fillRect(px + 5, by - 38, 4, 3);
+    ctx.fillStyle = eyeGlowBoost ? '#fef08a' : '#ffffff';
+    ctx.fillRect(px - 8, by - 37.5, 1.8, 1.8);
+    ctx.fillRect(px + 6, by - 37.5, 1.8, 1.8);
 
-    // 8. Long Plated Bronze Neck
-    this.ctx.fillStyle = '#451a03';
-    this.ctx.fillRect(px - 10, by - 30, 20, 16);
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 8, by - 28, 16, 14);
-    this.ctx.fillStyle = '#b45309';
-    this.ctx.fillRect(px - 6, by - 26, 12, 10);
+    // 단정한 송곳니 2개
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(px - 7, by - 29.5, 14, 2.5);
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.moveTo(px - 5.5, by - 27.5);
+    ctx.lineTo(px - 4.2, by - 24);
+    ctx.lineTo(px - 3, by - 27.5);
+    ctx.moveTo(px + 3, by - 27.5);
+    ctx.lineTo(px + 4.2, by - 24);
+    ctx.lineTo(px + 5.5, by - 27.5);
+    ctx.fill();
 
-    // 9. Angular Armored Bronze Dragon Head
-    this.ctx.fillStyle = '#5c2b09';
-    this.ctx.fillRect(px - 14, by - 46, 28, 20);
-    this.ctx.fillStyle = '#9a3412';
-    this.ctx.fillRect(px - 12, by - 44, 24, 16);
-    this.ctx.fillStyle = '#b45309';
-    this.ctx.fillRect(px - 10, by - 42, 20, 12);
-
-    // Sweeping Heavy Ancient Bronze Horns (With Verdigris Ridges)
-    this.ctx.fillStyle = '#451a03';
-    // Left Horn
-    this.ctx.beginPath();
-    this.ctx.moveTo(px - 10, by - 46);
-    this.ctx.lineTo(px - 26, by - 64);
-    this.ctx.lineTo(px - 5, by - 46);
-    this.ctx.closePath();
-    this.ctx.fill();
-    // Right Horn
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 10, by - 46);
-    this.ctx.lineTo(px + 26, by - 64);
-    this.ctx.lineTo(px + 5, by - 46);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Horn Verdigris Patina & Bronze Highlights
-    this.ctx.fillStyle = '#14b8a6'; // Verdigris Patina
-    this.ctx.fillRect(px - 22, by - 61, 3, 5);
-    this.ctx.fillRect(px + 20, by - 61, 3, 5);
-    this.ctx.fillStyle = '#d97706'; // Polished bronze edge
-    this.ctx.fillRect(px - 25, by - 63, 2, 4);
-    this.ctx.fillRect(px + 24, by - 63, 2, 4);
-
-    // Fierce Mystic Cyan/Turquoise Draconic Eyes (신비로운 청동 고대 안광 / 브레스·강림 시 진홍빛 안광)
-    this.ctx.fillStyle = eyeGlowBoost ? '#991b1b' : '#0f766e'; // Socket
-    this.ctx.fillRect(px - 9, by - 40, 6, 5);
-    this.ctx.fillRect(px + 3, by - 40, 6, 5);
-    this.ctx.fillStyle = eyeGlowBoost ? '#ef4444' : '#06b6d4'; // Eye Glow
-    this.ctx.fillRect(px - 8, by - 39, 4, 3);
-    this.ctx.fillRect(px + 4, by - 39, 4, 3);
-    this.ctx.fillStyle = eyeGlowBoost ? '#fef08a' : '#a5f3fc'; // Piercing Mystic Pupil
-    this.ctx.fillRect(px - 7, by - 38, 2, 2);
-    this.ctx.fillRect(px + 5, by - 38, 2, 2);
-
-    // Snout & Armored Jaw with Sharp Ivory Fangs
-    this.ctx.fillStyle = '#5c2b09';
-    this.ctx.fillRect(px - 8, by - 30, 16, 4); // mouth line
-    this.ctx.fillStyle = '#f8fafc';
-    this.ctx.fillRect(px - 6, by - 28, 3, 3); // fangs
-    this.ctx.fillRect(px + 3, by - 28, 3, 3);
-
-    // Drifting Molten Bronze Embers & Mystic Verdigris Sparks
+    // 상승하는 청동 불씨 & 녹청 스파크
     for (let i = 0; i < 5; i++) {
       const pOffset = (now / 340 + i * 1.3) % 4;
       const spX = px + Math.sin(now / 220 + i * 1.8) * 22;
       const spY = by - 28 - pOffset * 10;
       const spAlpha = Math.max(0, 1 - pOffset / 4);
-      this.ctx.fillStyle = (i % 2 === 0)
-        ? `rgba(249, 115, 22, ${spAlpha})` // Molten Bronze Ember
-        : `rgba(45, 212, 191, ${spAlpha})`; // Verdigris Mystic Sparkle
-      this.ctx.fillRect(spX, spY, 3, 3);
+      ctx.fillStyle = (i % 2 === 0)
+        ? `rgba(249, 115, 22, ${spAlpha})`
+        : `rgba(45, 212, 191, ${spAlpha})`;
+      ctx.fillRect(spX, spY, 3, 3);
     }
 
-    this.ctx.restore();
+    ctx.restore();
 
-    // Boss Nameplate (청동 & 청록 녹청 하이테크 네임플레이트)
+    // Boss Nameplate (청동 & 청록 녹청 네임플레이트)
     const isRaidActive = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active);
-    const bName = isRaidActive ? (window.BOSS_CONFIG.name || boss.name) : (boss.name || '🐉 숭실 청동 드래곤');
-    const bMaxHp = isRaidActive ? (window.BOSS_CONFIG.maxHp || 3500) : (boss.maxHp || 3500);
+    const bName = isRaidActive ? (window.BOSS_CONFIG.name || boss.name) : (boss.name || '🐲 청동 드래곤');
+    const bMaxHp = isRaidActive ? (window.BOSS_CONFIG.maxHp || 2500) : (boss.maxHp || 2500);
     const bCurHp = isRaidActive ? (window.BOSS_CONFIG.currentHp ?? bMaxHp) : bMaxHp;
     const labelText = isRaidActive
       ? `🔥 ${bName} (HP ${bCurHp}/${bMaxHp})`
@@ -11524,7 +11563,7 @@ class GameEngine {
           }
 
           if (typeof this.addFloatingText === 'function') {
-            this.addFloatingText('🐲 크아아앙!! (고대 청동 드래곤 강림!)', bx, by - 82, '#fef08a', 16);
+            this.addFloatingText('🐲 크아아앙!! (청동 드래곤 강림!)', bx, by - 82, '#fef08a', 16);
           }
         }
       }
@@ -12166,7 +12205,7 @@ class GameEngine {
       const bgGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
 
       let subTitle = '⚠️ [BOSS 강림] 천연잔디 축구장의 지배자';
-      let mainTitle = '🐲 고대 청동 드래곤이 전장에 강림했습니다!';
+      let mainTitle = '🐲 청동 드래곤이 전장에 강림했습니다!';
       let borderColor = '#fbbf24';
       let subColor = '#fcd34d';
 

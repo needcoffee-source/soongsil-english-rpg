@@ -3213,17 +3213,17 @@ function endBrawlMatch(winnerTeam, reason = '경기 종료') {
 let bossRaidEvent = {
   active: false,
   stoppedByTeacher: true,
-  name: '🐲 고대 청동 드래곤',
+  name: '🐲 청동 드래곤',
   level: 10,
   mode: 'coop',       // 'coop' (협동 공유 체력) or 'solo' (개인별 레이드)
   unitFilter: 'ALL',  // 'ALL', 'L1', 'L2', 'L3', 'L4'
-  maxHp: 3500,
-  currentHp: 3500,
-  atk: 30,
-  def: 14,
-  rewardGold: 50,
-  rewardExp: 100,
-  duration: 180,      // 3분 제한 시간
+  maxHp: 2500,
+  currentHp: 2500,
+  atk: 45,
+  def: 15,
+  rewardGold: 150,
+  rewardExp: 300,
+  duration: 240,      // 기본 4분 제한 시간 (가죽 골렘은 2분 30초)
   startedAt: 0,
   expiresAt: 0,
   totalHealed: 0,
@@ -5710,12 +5710,15 @@ io.on('connection', (socket) => {
   socket.on('teacher_start_boss_raid', (rawOpts) => {
     const opts = asPlainObject(rawOpts);
     if (!isAuthorizedTeacherSocket(socket, opts)) return rejectUnauthorizedTeacherSocket(socket);
+    const bossName = opts.name || '👾 가죽 골렘';
+    const isGolemBoss = bossName.includes('골렘') || bossName.toLowerCase().includes('golem');
     const maxHp = Math.max(50, parseInt(opts.maxHp, 10) || 2000);
-    const duration = 180; // 3분 제한 시간
+    const duration = isGolemBoss ? 150 : 240; // 가죽 골렘 2분 30초, 그 외 보스 4분
+    const durLabel = (duration === 150) ? '2분 30초' : `${Math.round(duration / 60)}분`;
     const now = Date.now();
     bossRaidEvent = {
       active: true,
-      name: opts.name || '👾 가죽 골렘',
+      name: bossName,
       level: parseInt(opts.level, 10) || 10,
       mode: opts.mode || 'coop',
       unitFilter: opts.unitFilter || 'ALL',
@@ -5742,7 +5745,7 @@ io.on('connection', (socket) => {
 
     if (opts.announce !== false) {
       io.emit('teacher_announcement_popup', {
-        message: `🔥 [보스레이드 시작] ${locText}에 '${bossRaidEvent.name}'(HP ${bossRaidEvent.maxHp})이(가) 출현했습니다! (제한시간 3분)`
+        message: `🔥 [보스레이드 시작] ${locText}에 '${bossRaidEvent.name}'(HP ${bossRaidEvent.maxHp})이(가) 출현했습니다! (제한시간 ${durLabel})`
       });
     }
 
@@ -6392,8 +6395,10 @@ const bossRaidMonitorTimer = setInterval(() => {
       bossRaidEvent.totalHealed = 0;
       bossRaidEvent.lastHealAt = 0;
       bossRaidEvent.participants = {};
+      const durSec = bossRaidEvent.duration || 240;
+      const durLabel = (durSec === 150) ? '2분 30초' : `${Math.round(durSec / 60)}분`;
       io.emit('boss_raid_timeout', {
-        message: '⏰ [레이드 시간 초과] 3분 제한 시간이 초과되었습니다! 보스가 광폭화하여 체력을 완전히 회복하고 모두를 복도로 밀어냈습니다!'
+        message: `⏰ [레이드 시간 초과] ${durLabel} 제한 시간이 초과되었습니다! 보스가 광폭화하여 체력을 완전히 회복하고 모두를 복도로 밀어냈습니다!`
       });
       io.emit('boss_raid_state', bossRaidEvent);
       io.emit('boss_raid_force_warp_hallway', { targetRoom });
@@ -6416,7 +6421,7 @@ const bossRaidMonitorTimer = setInterval(() => {
       bossRaidEvent.lastHealAt = 0;
       bossRaidEvent.participants = {};
       bossRaidEvent.startedAt = now;
-      bossRaidEvent.expiresAt = now + (bossRaidEvent.duration || 180) * 1000;
+      bossRaidEvent.expiresAt = now + (bossRaidEvent.duration || 240) * 1000;
 
       io.emit('boss_raid_wiped', {
         message: `💀 [파티 전멸] ${reason}! 보스가 체력을 완전히 회복했습니다 (HP 100%)!`

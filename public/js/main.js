@@ -537,7 +537,7 @@ const TITLE_DEFINITIONS = [
 window.BOSS_CONFIG = {
   active: false,
   stoppedByTeacher: true,
-  name: '🐲 고대 청동 드래곤',
+  name: '🐲 청동 드래곤',
   level: 10,
   mode: 'coop',
   unitFilter: 'ALL',
@@ -2766,7 +2766,7 @@ class MainApp {
     if (ownsAllThree) {
       msg += `💡 [선생님의 조언: 장비 착용 필요!]\n가방을 보니 나무검, 나무투구, 나무갑옷을 모두 제작해 두었구나!\n하지만 아직 직접 몸에 [착용]하지 않았단다.\n\n우측 가방(🎒)을 열어 3개 장비를 모두 착용한 상태로 나에게 다시 말을 걸면, 골렘의 거친 갑옷을 크게 약화시키는 특수 비책을 전수해주마!`;
     } else {
-      msg += `⚔️ [선생님의 비책: 골렘 연화 비책]\n가죽 골렘의 거친 외피가 너무 단단해 버겁다면... 1-1반 교실 화단과 복도에서 목재를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나를 찾아오렴!\n골렘을 크게 약화시키는 [📜 골렘 연화 비책]을 전수해 주겠네!\n\n🐲 [청동 드래곤 출현]\n참고로 2차 보스인 '고대 청동 드래곤'은 운동장 넓은 천연잔디 축구장으로 이동했단다! 골렘을 쓰러뜨리고 엘리베이터를 개방해 축구장으로 진출해보렴!`;
+      msg += `⚔️ [선생님의 비책: 골렘 연화 비책]\n가죽 골렘의 거친 외피가 너무 단단해 버겁다면... 1-1반 교실 화단과 복도에서 목재를 모아 [나무검], [나무투구], [나무갑옷] (나무 세트 3종)을 모두 제작하여 직접 [착용]한 뒤 나를 찾아오렴!\n골렘을 크게 약화시키는 [📜 골렘 연화 비책]을 전수해 주겠네!\n\n🐲 [청동 드래곤 출현]\n참고로 2차 보스인 '청동 드래곤'은 운동장 넓은 천연잔디 축구장으로 이동했단다! 골렘을 쓰러뜨리고 엘리베이터를 개방해 축구장으로 진출해보렴!`;
     }
 
     if (window.RPGDialog) {
@@ -8409,8 +8409,8 @@ class MainApp {
           rewardGold: 100,
           rewardExp: 200,
           isWeakened: useWeaknessScroll,
-          durationSec: 60,
-          expiresAt: Date.now() + 60 * 1000
+          durationSec: 150,
+          expiresAt: Date.now() + 150 * 1000
         };
 
         this.bossState.currentHp = finalHp;
@@ -8478,7 +8478,7 @@ class MainApp {
         return;
       }
 
-      const warnText = "가죽 골렘의 외피가 매우 단단해 [📜 골렘 연화 비책] 없이는 60초 안에 쓰러뜨리기 어렵습니다.\n\n💡 나무 장비 3종(검·투구·갑옷)을 모두 착용한 뒤, 복도의 한강우 선생님께 말을 걸어 비책을 받아보세요!\n\n비책 없이 그대로 도전하시겠습니까?";
+      const warnText = "가죽 골렘의 외피가 매우 단단해 [📜 골렘 연화 비책] 없이는 2분 30초 안에 쓰러뜨리기 어렵습니다.\n\n💡 나무 장비 3종(검·투구·갑옷)을 모두 착용한 뒤, 복도의 한강우 선생님께 말을 걸어 비책을 받아보세요!\n\n비책 없이 그대로 도전하시겠습니까?";
       if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
         window.RPGDialog.confirm(
           '⚠️ 가죽 골렘 경고',
@@ -8529,7 +8529,7 @@ class MainApp {
     if (isSoloRaid && isDragonRaid) {
       const baseHp = (bossData && bossData.maxHp) || 5000;
       this.activeRaidConfig = {
-        name: '🐲 고대 청동 드래곤',
+        name: '🐲 청동 드래곤',
         level: (bossData && bossData.level) || 15,
         mode: 'solo',
         unitFilter: 'ALL',
@@ -8540,7 +8540,7 @@ class MainApp {
         rewardGold: 250,
         rewardExp: 400,
         isWeakened: false,
-        expiresAt: Date.now() + 180 * 1000
+        expiresAt: Date.now() + 240 * 1000
       };
     } else {
       this.activeRaidConfig = {
@@ -8658,7 +8658,7 @@ class MainApp {
     }
     this.showGameDialog(
       '레이드 시간 초과',
-      data && data.message ? data.message : '3분 제한시간이 초과되어 보스가 격노하고 학생들을 복도로 밀어냈습니다!',
+      data && data.message ? data.message : '제한시간이 초과되어 보스가 격노하고 학생들을 복도로 밀어냈습니다!',
       '⏳'
     );
   }
@@ -11786,12 +11786,12 @@ class MainApp {
           goldEl.value = 50;
           expEl.value = 100;
         } else if (val === 'dragon') {
-          nameEl.value = '🐲 고대 청동 드래곤';
-          hpEl.value = 3500;
-          atkEl.value = 60;
-          defEl.value = 20;
-          goldEl.value = 120;
-          expEl.value = 250;
+          nameEl.value = '🐲 청동 드래곤';
+          hpEl.value = 2500;
+          atkEl.value = 45;
+          defEl.value = 15;
+          goldEl.value = 150;
+          expEl.value = 300;
         } else if (val === 'demon') {
           nameEl.value = '😈 중간고사 대마왕';
           hpEl.value = 6500;
