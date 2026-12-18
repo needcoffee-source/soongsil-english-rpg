@@ -711,7 +711,7 @@ function hasSubstantialRpgProgress(rec = {}) {
   if (Array.isArray(rec.inventory) && rec.inventory.length > 0) return true;
   if ((Number(rec.exp) || 0) > 0) return true;
   if ((Number(rec.level) || 1) > 1) return true;
-  if (rec.hasClearedFirstBoss || rec.hasClearedDragonRaid || rec.hasClearedCerberusRaid || rec.hasClearedClass704 || rec.hasCafeteriaKey) return true;
+  if (rec.hasClearedFirstBoss || rec.hasClearedDragonRaid || rec.hasClearedCerberusRaid || rec.hasClearedClass704 || rec.hasCafeteriaKey || rec.hasHistoryHallUnlocked) return true;
   if (rec.quests && typeof rec.quests === 'object' && Object.keys(rec.quests).length > 0) return true;
   if (rec.equipment && typeof rec.equipment === 'object' && Object.values(rec.equipment).some(v => v && v.item)) return true;
   return false;
@@ -2064,6 +2064,7 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
     ...(existingRecord.hasClearedCerberusRaid && !isTeacherHttp ? { hasClearedCerberusRaid: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
+    ...(existingRecord.hasHistoryHallUnlocked && !isTeacherHttp ? { hasHistoryHallUnlocked: true } : {}),
     ...(mergedQuests ? { quests: mergedQuests } : {}),
     ...(Array.isArray(sanitizedInventory) ? { inventory: sanitizedInventory } : {}),
     ownedCostumes: nextOwnedCostumes,
@@ -6127,6 +6128,18 @@ io.on('connection', (socket) => {
   socket.on('brawl_ball_kick', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
+    if (brawlMatch && Number.isFinite(data.x) && Number.isFinite(data.y)) {
+      brawlMatch.ball = {
+        ...brawlMatch.ball,
+        x: Math.max(0, Math.min(4000, data.x)),
+        y: Math.max(0, Math.min(4000, data.y)),
+        vx: Number.isFinite(data.vx) ? Math.max(-50, Math.min(50, data.vx)) : 0,
+        vy: Number.isFinite(data.vy) ? Math.max(-50, Math.min(50, data.vy)) : 0,
+        carrierId: null,
+        carrierName: '',
+        carrierTeam: null
+      };
+    }
     io.emit('brawl_ball_kicked', { ...data, playerId: socket.id });
   });
 
@@ -6151,6 +6164,18 @@ io.on('connection', (socket) => {
   socket.on('brawl_super_shot', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
+    if (brawlMatch && Number.isFinite(data.x) && Number.isFinite(data.y)) {
+      brawlMatch.ball = {
+        ...brawlMatch.ball,
+        x: Math.max(0, Math.min(4000, data.x)),
+        y: Math.max(0, Math.min(4000, data.y)),
+        vx: Number.isFinite(data.vx) ? Math.max(-60, Math.min(60, data.vx)) : 0,
+        vy: Number.isFinite(data.vy) ? Math.max(-60, Math.min(60, data.vy)) : 0,
+        carrierId: null,
+        carrierName: '',
+        carrierTeam: null
+      };
+    }
     io.emit('brawl_super_shot_event', { ...data, playerId: socket.id });
   });
 
@@ -6203,10 +6228,19 @@ io.on('connection', (socket) => {
     const goalMatchId = brawlMatch.matchId;
     const scoringTeam = data.team;
     if (scoringTeam !== 'blue' && scoringTeam !== 'red') return;
+    if (Number.isFinite(data.ballX) && Number.isFinite(data.ballY)) {
+      brawlMatch.ball = {
+        ...brawlMatch.ball,
+        x: Math.max(30 * 32, Math.min(56 * 32, data.ballX)),
+        y: Math.max(20 * 32, Math.min(50 * 32, data.ballY))
+      };
+    }
     const curBall = brawlMatch.ball;
-    if (curBall && Number.isFinite(curBall.y)) {
+    if (curBall && Number.isFinite(curBall.x) && Number.isFinite(curBall.y)) {
+      const ballX = curBall.x;
       const ballY = curBall.y;
-      if (scoringTeam === 'blue' && ballY > 24 * 32) return;
+      if (ballX < 38 * 32 || ballX > 48 * 32) return;
+      if (scoringTeam === 'blue' && ballY > 25 * 32) return;
       if (scoringTeam === 'red' && ballY < 45 * 32) return;
     }
     brawlMatch.status = 'goal_celebration';

@@ -17,6 +17,8 @@ class BrawlBallManager {
     this.stunnedUntil = 0;
     this.stunImmuneUntil = 0;
     this.lastKickTime = 0;
+    this._lastBallSyncAt = 0;
+    this._goalPendingUntil = 0;
     this.particles = [];
     this.floatingTexts = [];
     this.goalBanner = { text: '', subtext: '', timer: 0 };
@@ -1232,6 +1234,7 @@ class BrawlBallManager {
   }
 
   onGoalScored(data) {
+    this._goalPendingUntil = 0;
     if (this.match && data.score) {
       this.match.score = data.score;
       this.match.status = 'goal_celebration';
@@ -1270,6 +1273,7 @@ class BrawlBallManager {
   }
 
   onBallReset(ball, kickoffUntil) {
+    this._goalPendingUntil = 0;
     this.ball.x = (ball && ball.x !== undefined) ? ball.x : this.court.midX;
     this.ball.y = (ball && ball.y !== undefined) ? ball.y : this.court.midY;
     this.ball.vx = 0;
@@ -1498,15 +1502,17 @@ class BrawlBallManager {
       }
 
       // Check walk-in / dribble goal scoring across North/South goal lines
-      if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost()) {
+      if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost() && now >= (this._goalPendingUntil || 0)) {
         if (this.ball.y <= this.court.northGoalY + 8 && this.ball.x >= this.court.goalMinX && this.ball.x <= this.court.goalMaxX) {
           const scorer = this.ball.carrierName || this.ball.lastTouchName || '블루팀';
-          this.match.status = 'goal_celebration';
-          this.network.notifyBrawlGoal('blue', scorer);
+          this._goalPendingUntil = now + 1500;
+          this.network.sendBrawlBallSync({ x: this.ball.x, y: this.ball.y, vx: 0, vy: 0, carrierId: null, carrierName: '', carrierTeam: null });
+          this.network.notifyBrawlGoal('blue', scorer, this.ball.x, this.ball.y);
         } else if (this.ball.y >= this.court.southGoalY - 8 && this.ball.x >= this.court.goalMinX && this.ball.x <= this.court.goalMaxX) {
           const scorer = this.ball.carrierName || this.ball.lastTouchName || '레드팀';
-          this.match.status = 'goal_celebration';
-          this.network.notifyBrawlGoal('red', scorer);
+          this._goalPendingUntil = now + 1500;
+          this.network.sendBrawlBallSync({ x: this.ball.x, y: this.ball.y, vx: 0, vy: 0, carrierId: null, carrierName: '', carrierTeam: null });
+          this.network.notifyBrawlGoal('red', scorer, this.ball.x, this.ball.y);
         }
       }
     } else {
@@ -1540,10 +1546,11 @@ class BrawlBallManager {
         if (this.ball.x >= this.court.goalMinX && this.ball.x <= this.court.goalMaxX) {
           this.ball.vy = 0;
           this.ball.vx = 0;
-          if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost()) {
+          if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost() && now >= (this._goalPendingUntil || 0)) {
             const scorer = this.ball.carrierName || this.ball.lastTouchName || '블루팀';
-            this.match.status = 'goal_celebration';
-            this.network.notifyBrawlGoal('blue', scorer);
+            this._goalPendingUntil = now + 1500;
+            this.network.sendBrawlBallSync({ x: this.ball.x, y: this.ball.y, vx: 0, vy: 0, carrierId: null, carrierName: '', carrierTeam: null });
+            this.network.notifyBrawlGoal('blue', scorer, this.ball.x, this.ball.y);
           }
         } else {
           this.ball.y = this.court.northGoalY + 8;
@@ -1556,10 +1563,11 @@ class BrawlBallManager {
         if (this.ball.x >= this.court.goalMinX && this.ball.x <= this.court.goalMaxX) {
           this.ball.vy = 0;
           this.ball.vx = 0;
-          if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost()) {
+          if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost() && now >= (this._goalPendingUntil || 0)) {
             const scorer = this.ball.carrierName || this.ball.lastTouchName || '레드팀';
-            this.match.status = 'goal_celebration';
-            this.network.notifyBrawlGoal('red', scorer);
+            this._goalPendingUntil = now + 1500;
+            this.network.sendBrawlBallSync({ x: this.ball.x, y: this.ball.y, vx: 0, vy: 0, carrierId: null, carrierName: '', carrierTeam: null });
+            this.network.notifyBrawlGoal('red', scorer, this.ball.x, this.ball.y);
           }
         } else {
           this.ball.y = this.court.southGoalY - 8;
@@ -1597,7 +1605,22 @@ class BrawlBallManager {
       }
     }
 
-    // 8. Update Bots AI
+    // 8. Periodic host ball position sync & Bots AI
+    if (this.match && this.match.status === 'playing' && this.network && this.isMatchHost()) {
+      const isBallMoving = Math.hypot(this.ball.vx || 0, this.ball.vy || 0) > 0.25 || !!this.ball.carrierId;
+      if (isBallMoving && now - (this._lastBallSyncAt || 0) >= 140) {
+        this._lastBallSyncAt = now;
+        this.network.sendBrawlBallSync({
+          x: this.ball.x,
+          y: this.ball.y,
+          vx: this.ball.vx,
+          vy: this.ball.vy,
+          carrierId: this.ball.carrierId,
+          carrierName: this.ball.carrierName,
+          carrierTeam: this.ball.carrierTeam
+        });
+      }
+    }
     this.updateBotAI(dt);
 
     // 9. Toggle mobile & sidebar Super Button visibility only on state change

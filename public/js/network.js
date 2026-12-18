@@ -912,9 +912,9 @@ class NetworkManager {
     }
   }
 
-  notifyBrawlGoal(team, scorerName) {
+  notifyBrawlGoal(team, scorerName, ballX, ballY) {
     if (this.socket && this.socket.connected) {
-      this.socket.emit('brawl_goal_scored', { team, scorerName });
+      this.socket.emit('brawl_goal_scored', { team, scorerName, ballX, ballY });
     }
   }
 

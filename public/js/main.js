@@ -2017,13 +2017,51 @@ class MainApp {
       this.handleHistoryAltarInteraction();
     } else if (target.type === 'history_hall') {
       const playerLv = Number(this.playerData && this.playerData.level) || 1;
-      if (playerLv < 8 && !this.playerData.isTeacher) {
+      const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+      if (playerLv < 8 && !isTeacher) {
         this.showGameDialog(
           '숭실역사관 입장 제한',
           `"🏛️ 숭실역사관은 Lv.8 이상부터 입장할 수 있습니다!\n\n• 현재 레벨: Lv.${playerLv}\n• 필요 레벨: Lv.8 이상\n\n교내 교실·농구장·풋살장에서 성장해 Lv.8을 달성한 뒤 다시 찾아와 주세요!"`,
           '🔒'
         );
         return;
+      }
+      if (!isTeacher) {
+        const hasLegacyProof = !!(
+          (Array.isArray(this.playerData.historyVitrines) && this.playerData.historyVitrines.some(Boolean)) ||
+          this.playerData.secretHistoryRoomUnlocked ||
+          this.hasItem('item_history_essence') ||
+          this.hasItem('item_unyielding_stone') ||
+          ['equip_heritage_blade', 'equip_heritage_helmet', 'equip_heritage_armor', 'equip_heritage_boots', 'equip_immortal_blade', 'equip_immortal_helmet', 'equip_immortal_armor', 'equip_immortal_shoes']
+            .some((id) => this.hasItem(id) || this.isItemEquipped(id))
+        );
+        if (this.playerData.hasHistoryHallUnlocked || hasLegacyProof) {
+          if (!this.playerData.hasHistoryHallUnlocked) {
+            this.playerData.hasHistoryHallUnlocked = true;
+            try {
+              if (this.playerData.studentId) localStorage.setItem('soongsil_history_unlocked_' + this.playerData.studentId, 'true');
+            } catch (e) {}
+            this.saveProgress(true);
+          }
+        } else {
+          const hasSword = this.isItemEquipped('equip_bronze_sword');
+          const hasHelmet = this.isItemEquipped('equip_bronze_helmet');
+          const hasArmor = this.isItemEquipped('equip_bronze_armor');
+          if (!(hasSword && hasHelmet && hasArmor)) {
+            this.showGameDialog(
+              '🔒 숭실역사관 최초 입장 조건',
+              `🏛️ 숭실역사관에 처음 입장하려면 3티어 [청동 장비 3종 세트]를 모두 장착해야 합니다!\n(최초 1회 입장 후에는 장비를 바꿔도 자유롭게 출입할 수 있습니다.)\n\n• ${hasSword ? '✅' : '⬜'} 청동검 (무기)\n• ${hasHelmet ? '✅' : '⬜'} 청동투구 (투구)\n• ${hasArmor ? '✅' : '⬜'} 청동갑옷 (갑옷)\n\n운동장 청동 드래곤 레이드 또는 6층 교무실 퀘스트로 [❤️‍🔥 청동 드래곤의 심장]을 모아 7층 제작대에서 제작·장착해 보세요!`,
+              '🛡️'
+            );
+            return;
+          }
+          this.playerData.hasHistoryHallUnlocked = true;
+          try {
+            if (this.playerData.studentId) localStorage.setItem('soongsil_history_unlocked_' + this.playerData.studentId, 'true');
+          } catch (e) {}
+          this.saveProgress(true);
+          this.showToast('🏛️ 3티어 청동 세트 인증 완료! 이제부터 숭실역사관에 자유롭게 입장할 수 있습니다!', 'success');
+        }
       }
       this.engine.triggerFadeWarp(() => {
         this.engine.warpToRoom('room_history', '🏛️ 숭실역사관', 15 * 32, 13 * 32);
@@ -6553,6 +6591,10 @@ class MainApp {
         } catch (e) {}
 
         this.playerData.hasCafeteriaKey = !!((saved && saved.hasCafeteriaKey) || this.hasItem('item_cafeteria_key'));
+        this.playerData.hasHistoryHallUnlocked = !!(
+          (saved && saved.hasHistoryHallUnlocked) ||
+          (studentId && localStorage.getItem('soongsil_history_unlocked_' + studentId) === 'true')
+        );
 
         // 골렘 클리어 학생 엘리베이터 작동권 소급 보장 및 기존 장신구 슬롯 점유 해제
         if (this.playerData.hasClearedFirstBoss && !this.hasItem('equip_elevator_pass') && !this.isItemEquipped('equip_elevator_pass')) {
@@ -14338,6 +14380,7 @@ class MainApp {
       hasClearedCerberusRaid: !!this.playerData.hasClearedCerberusRaid,
       hasClearedClass704: !!this.playerData.hasClearedClass704,
       hasCafeteriaKey: !!this.playerData.hasCafeteriaKey,
+      hasHistoryHallUnlocked: !!this.playerData.hasHistoryHallUnlocked,
       job: this.playerData.job || null,
       hasEscapedCareerRoom: !!this.playerData.hasEscapedCareerRoom,
       careerClues: Array.isArray(this.playerData.careerClues) ? this.playerData.careerClues : [false, false, false, false, false, false],
@@ -14372,7 +14415,7 @@ class MainApp {
       data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
       (data.timeCapsuleClues || []).join(','), data.virtuePhysiqueDone, data.virtueMannerDone, data.virtueWisdomDone,
       data.virtueWisdomLibrary, data.virtueWisdomMuseum, data.virtuesQuestCompleted, data.hasClearedFirstBoss,
-      data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedClass704, data.hasCafeteriaKey,
+      data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedClass704, data.hasCafeteriaKey, data.hasHistoryHallUnlocked,
       (data.solvedMoralQuestionIds || []).length, data.job, data.hasEscapedCareerRoom,
       (data.careerClues || []).join(','), (data.historyVitrines || []).join(','), (data.titles || []).join(','),
       data.equippedTitle, data.secretHistoryRoomUnlocked, data.openedSecretHistoryChest,
@@ -14431,6 +14474,7 @@ class MainApp {
     if (data.quests && typeof data.quests === 'object') this.playerData.quests = data.quests;
     if (Array.isArray(data.titles)) this.playerData.titles = data.titles;
     if (data.hasCafeteriaKey !== undefined) this.playerData.hasCafeteriaKey = !!data.hasCafeteriaKey;
+    if (data.hasHistoryHallUnlocked !== undefined) this.playerData.hasHistoryHallUnlocked = !!data.hasHistoryHallUnlocked;
 
     if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
     if (this.hudLevel) this.hudLevel.innerText = `Lv.${this.playerData.level}`;

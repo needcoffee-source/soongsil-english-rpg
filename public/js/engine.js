@@ -5892,86 +5892,320 @@ class GameEngine {
   drawHighResBossGolem(boss) {
     const px = boss.x * 32 + 16;
     const py = boss.y * 32 + 16;
-    const bob = Math.sin(Date.now() / 260) * 3;
+    const now = Date.now();
+    const bob = Math.sin(now / 260) * 3;
+    const pulse = (Math.sin(now * 0.0055) + 1) / 2;
+    const armSway = Math.sin(now / 240) * 2.2;
+    const ctx = this.ctx;
 
-    // Glowing Crimson Raid Magic Circle on Floor
-    this.ctx.save();
-    this.ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
-    this.ctx.lineWidth = 3;
-    this.ctx.beginPath();
-    this.ctx.ellipse(px, py + 24, 52, 24, 0, 0, Math.PI * 2);
-    this.ctx.stroke();
+    // 1. 붉은 보스 레이드 마법진 & 회전 룬 오라
+    ctx.save();
+    const floorGlow = ctx.createRadialGradient(px, py + 26, 6, px, py + 26, 56);
+    floorGlow.addColorStop(0, `rgba(220, 38, 38, ${0.28 + pulse * 0.14})`);
+    floorGlow.addColorStop(0.65, 'rgba(185, 28, 28, 0.08)');
+    floorGlow.addColorStop(1, 'rgba(153, 27, 27, 0)');
+    ctx.fillStyle = floorGlow;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 26, 56, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    this.ctx.fillStyle = 'rgba(153, 27, 27, 0.28)';
-    this.ctx.fill();
+    ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 + pulse * 0.3})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 26, 50 + pulse * 2.5, 21 + pulse * 1.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
 
-    // Boss Body (Toughened Stitched Leather Golem - 가죽 골렘)
+    ctx.save();
+    ctx.translate(px, py + 26);
+    ctx.scale(1, 0.42);
+    ctx.rotate(now * 0.0008);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    for (let i = 0; i < 4; i++) {
+      const ang = now * 0.0012 + (i * Math.PI) / 2;
+      const rx = px + Math.cos(ang) * 46;
+      const ry = py + 26 + Math.sin(ang) * 19;
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - 3.2);
+      ctx.lineTo(rx + 2.8, ry);
+      ctx.lineTo(rx, ry + 3.2);
+      ctx.lineTo(rx - 2.8, ry);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 바닥 그림자
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 27, 34, 11.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. 리뉴얼된 [가죽 골렘] 본체 (Stitched Heavy Leather Golem)
     const by = py + bob;
-    // Giant Tanned Leather Torso
-    this.ctx.fillStyle = '#451a03';
-    this.ctx.fillRect(px - 28, by - 26, 56, 42);
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 24, by - 22, 48, 34);
 
-    // Stitched Heavy Leather Shoulder Pads
-    this.ctx.fillStyle = '#92400e';
-    this.ctx.fillRect(px - 32, by - 28, 18, 12);
-    this.ctx.fillRect(px + 14, by - 28, 18, 12);
-    // Leather Studs on Shoulders
-    this.ctx.fillStyle = '#fbbf24';
-    this.ctx.fillRect(px - 30, by - 26, 3, 3);
-    this.ctx.fillRect(px - 22, by - 26, 3, 3);
-    this.ctx.fillRect(px + 17, by - 26, 3, 3);
-    this.ctx.fillRect(px + 25, by - 26, 3, 3);
+    // 튼튼한 가죽 각반(다리) & 황동 버클
+    const legGrad = ctx.createLinearGradient(px, by + 10, px, by + 28);
+    legGrad.addColorStop(0, '#5c280b');
+    legGrad.addColorStop(1, '#3b1706');
+    ctx.fillStyle = legGrad;
+    ctx.beginPath();
+    ctx.roundRect(px - 18, by + 10, 14, 18, 4);
+    ctx.roundRect(px + 4, by + 10, 14, 18, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(px - 18, by + 16, 14, 3);
+    ctx.fillRect(px + 4, by + 16, 14, 3);
 
-    // Thick Leather Harness Straps (X-Chest)
-    this.ctx.strokeStyle = '#291d12';
-    this.ctx.lineWidth = 3;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px - 20, by - 22);
-    this.ctx.lineTo(px + 20, by + 12);
-    this.ctx.moveTo(px + 20, by - 22);
-    this.ctx.lineTo(px - 20, by + 12);
-    this.ctx.stroke();
+    // 거대한 역삼각 통가죽 흉갑 (Torso)
+    const torsoGrad = ctx.createLinearGradient(px, by - 26, px, by + 15);
+    torsoGrad.addColorStop(0, '#b45309');
+    torsoGrad.addColorStop(0.5, '#78350f');
+    torsoGrad.addColorStop(1, '#451a03');
+    ctx.fillStyle = torsoGrad;
+    ctx.beginPath();
+    ctx.moveTo(px - 28, by - 22);
+    ctx.lineTo(px - 17, by - 28);
+    ctx.lineTo(px + 17, by - 28);
+    ctx.lineTo(px + 28, by - 22);
+    ctx.lineTo(px + 22, by + 11);
+    ctx.lineTo(px + 10, by + 16);
+    ctx.lineTo(px - 10, by + 16);
+    ctx.lineTo(px - 22, by + 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#291d12';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
 
-    // Stitched Leather Mask & Horns
-    this.ctx.fillStyle = '#291d12';
-    this.ctx.fillRect(px - 16, by - 44, 32, 22);
-    this.ctx.fillStyle = '#b45309';
-    this.ctx.fillRect(px - 14, by - 42, 28, 18);
+    // 가죽 패치워크 솔기 & 스티치
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(px - 16, by - 24);
+    ctx.lineTo(px - 12, by + 12);
+    ctx.moveTo(px + 16, by - 24);
+    ctx.lineTo(px + 12, by + 12);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Leather Seam Stitches
-    this.ctx.fillStyle = '#fef08a';
-    this.ctx.fillRect(px - 1, by - 42, 2, 4);
-    this.ctx.fillRect(px - 1, by - 36, 2, 4);
-    this.ctx.fillRect(px - 1, by - 30, 2, 4);
+    // 두꺼운 X자 가죽 하네스 벨트 & 황동 리벳
+    ctx.strokeStyle = '#27170e';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(px - 22, by - 22);
+    ctx.lineTo(px + 20, by + 11);
+    ctx.moveTo(px + 22, by - 22);
+    ctx.lineTo(px - 20, by + 11);
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    [
+      [px - 18, by - 19], [px + 18, by - 19],
+      [px - 16, by + 8], [px + 16, by + 8]
+    ].forEach(([rx, ry]) => {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 2, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
-    // Glowing Crimson Boss Eyes
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.fillRect(px - 10, by - 36, 7, 5);
-    this.ctx.fillRect(px + 3, by - 36, 7, 5);
-    this.ctx.fillStyle = '#fef08a';
-    this.ctx.fillRect(px - 8, by - 35, 3, 3);
-    this.ctx.fillRect(px + 5, by - 35, 3, 3);
+    // 허리 강철 벨트 & 버클
+    ctx.fillStyle = '#291d12';
+    ctx.fillRect(px - 21, by + 8, 42, 6);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.roundRect(px - 6, by + 6.5, 12, 9, 2);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(px - 3, by + 9, 6, 4);
 
-    // Glowing Rune Core on Chest
-    this.ctx.fillStyle = '#dc2626';
-    this.ctx.beginPath();
-    this.ctx.arc(px, by - 6, 8, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#fca5a5';
-    this.ctx.beginPath();
-    this.ctx.arc(px, by - 6, 4, 0, Math.PI * 2);
-    this.ctx.fill();
+    // 가슴 중앙 맥동하는 진홍 룬 코어
+    const coreGlow = ctx.createRadialGradient(px, by - 5, 2, px, by - 5, 16 + pulse * 3);
+    coreGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    coreGlow.addColorStop(0.45, 'rgba(239, 68, 68, 0.65)');
+    coreGlow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 16 + pulse * 3, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Massive Leather Wrapped Fists
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 42, by - 14, 14, 26);
-    this.ctx.fillRect(px + 28, by - 14, 14, 26);
-    this.ctx.fillStyle = '#92400e';
-    this.ctx.fillRect(px - 40, by - 10, 10, 18);
-    this.ctx.fillRect(px + 30, by - 10, 10, 18);
-    this.ctx.restore();
+    ctx.fillStyle = '#291d12';
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 7.8 + pulse * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fca5a5';
+    ctx.beginPath();
+    ctx.arc(px, by - 5, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2단 중장갑 가죽 어깨 폴드론
+    const drawLeatherPauldron = (sx, flip) => {
+      ctx.save();
+      ctx.translate(sx, by - 20);
+      ctx.scale(flip, 1);
+      const pg = ctx.createLinearGradient(0, -10, 0, 14);
+      pg.addColorStop(0, '#b45309');
+      pg.addColorStop(1, '#451a03');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(-4, -9);
+      ctx.lineTo(14, -6);
+      ctx.lineTo(17, 6);
+      ctx.lineTo(10, 13);
+      ctx.lineTo(-4, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.strokeStyle = '#291d12';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, 2);
+      ctx.lineTo(15, 3);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(3, -3, 2, 0, Math.PI * 2);
+      ctx.arc(10, -1, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawLeatherPauldron(px - 24, -1);
+    drawLeatherPauldron(px + 24, 1);
+
+    // 거대한 스터드 가죽 건틀릿 주먹 (좌우 교차 스웨이)
+    const drawFist = (fx, fy, dir) => {
+      ctx.save();
+      ctx.translate(fx, fy);
+      // 팔뚝
+      ctx.fillStyle = '#5c280b';
+      ctx.beginPath();
+      ctx.roundRect(-6, -12, 12, 14, 4);
+      ctx.fill();
+      // 주먹 본체
+      const fg = ctx.createLinearGradient(0, -4, 0, 18);
+      fg.addColorStop(0, '#92400e');
+      fg.addColorStop(1, '#451a03');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.roundRect(-9, -3, 18, 21, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#291d12';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // 가죽 붕대 띠
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(-8, 3, 16, 4);
+      // 황동 너클 스파이크 3개
+      ctx.fillStyle = '#fbbf24';
+      for (let k = -1; k <= 1; k++) {
+        const sx = dir * 9;
+        const sy = 7 + k * 5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 2.2);
+        ctx.lineTo(sx + dir * 4.2, sy);
+        ctx.lineTo(sx, sy + 2.2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    drawFist(px - 36, by - 4 + armSway, -1);
+    drawFist(px + 36, by - 4 - armSway, 1);
+
+    // 봉제선 가죽 두건 투구 & 구부러진 상아 뿔
+    const drawHorn = (hx, flip) => {
+      ctx.save();
+      ctx.translate(hx, by - 42);
+      ctx.scale(flip, 1);
+      const hg = ctx.createLinearGradient(0, 0, 14, -18);
+      hg.addColorStop(0, '#78716c');
+      hg.addColorStop(0.55, '#d6d3d1');
+      hg.addColorStop(1, '#fef3c7');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.quadraticCurveTo(13, -1, 15, -16);
+      ctx.quadraticCurveTo(7, -8, -1, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#44403c';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-2, -2, 5, 5);
+      ctx.restore();
+    };
+    drawHorn(px - 14, -1);
+    drawHorn(px + 14, 1);
+
+    const headGrad = ctx.createLinearGradient(px, by - 48, px, by - 23);
+    headGrad.addColorStop(0, '#b45309');
+    headGrad.addColorStop(1, '#5c280b');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.moveTo(px - 14, by - 45);
+    ctx.lineTo(px + 14, by - 45);
+    ctx.lineTo(px + 16, by - 30);
+    ctx.lineTo(px + 9, by - 23);
+    ctx.lineTo(px - 9, by - 23);
+    ctx.lineTo(px - 16, by - 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#291d12';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 중앙 봉제 스티치
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(px - 1, by - 44, 2, 3.5);
+    ctx.fillRect(px - 1, by - 38.5, 2, 3.5);
+    ctx.fillRect(px - 1, by - 30, 2, 3.5);
+
+    // 어두운 안면 그림자 & 붉은 보스 안광
+    ctx.fillStyle = '#1c1008';
+    ctx.beginPath();
+    ctx.roundRect(px - 12, by - 38, 24, 8, 2.5);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.45)';
+    ctx.beginPath();
+    ctx.arc(px - 6.5, by - 34, 4.5, 0, Math.PI * 2);
+    ctx.arc(px + 6.5, by - 34, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(px - 9.5, by - 35.8, 6, 3.5);
+    ctx.fillRect(px + 3.5, by - 35.8, 6, 3.5);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(px - 7.5, by - 35, 2.5, 2);
+    ctx.fillRect(px + 5, by - 35, 2.5, 2);
+
+    // 상승하는 불씨 입자 5개
+    for (let i = 0; i < 5; i++) {
+      const lift = ((now * 0.026 + i * 13) % 54);
+      const ex = px + Math.sin(i * 2.2 + now * 0.002) * 32;
+      const ey = py + 20 - lift;
+      const a = Math.sin((lift / 54) * Math.PI) * 0.85;
+      ctx.fillStyle = `rgba(251, 146, 60, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
 
     // 1학년 2반 가죽 골렘 전용 네임플레이트 (외부 협동 레이드와 완전 분리)
     const bName = '🪵 가죽 골렘';
@@ -5979,7 +6213,7 @@ class GameEngine {
     const bCurHp = (boss && boss.currentHp !== undefined) ? boss.currentHp : bMaxHp;
     const labelText = `${bName} (HP ${bCurHp}/${bMaxHp})`;
 
-    this.drawSharpLabel(px, py - 58, labelText, {
+    this.drawSharpLabel(px, py - 66, labelText, {
       bgColor: 'rgba(69, 26, 3, 0.96)',
       borderColor: '#f59e0b',
       textColor: '#fef08a',
