@@ -540,8 +540,22 @@
     }
 
     if (skill === 'hint') {
-      if (s.gauge < 5 || s.answered || s.hintUsedThisTurn || s.currentPattern !== 'mc4' || !optionsEl || !app) return;
+      if (s.gauge < 5 || s.answered || s.hintUsedThisTurn || (s.currentPattern !== 'mc4' && s.currentPattern !== 'irreg_subjective') || !optionsEl || !app) return;
       const curQ = (ctx === 'raid') ? (app.bossState && app.bossState.currentQuestion) : app.fieldBattleQuestion;
+      if (s.currentPattern === 'irreg_subjective') {
+        if (!curQ || typeof curQ._revealHint !== 'function') return;
+        curQ._revealHint();
+        s.gauge = Math.max(0, s.gauge - 5);
+        s.hintUsedThisTurn = true;
+        if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+          window.AudioManager.playSelect();
+        }
+        if (app && typeof app.showToast === 'function') {
+          app.showToast('🔍 [첫 글자 힌트 발동!] 빈칸 단어의 첫 글자와 글자 수를 표시했습니다!', 'info');
+        }
+        renderBar(ctx);
+        return;
+      }
       if (!curQ || !curQ.answer) return;
       const btns = Array.from(optionsEl.querySelectorAll('.quiz-opt-btn'));
       const expectedAns = String(curQ.answer || '').trim();
@@ -617,8 +631,9 @@
     const canHealHp = !!(app && app.playerData && !app.playerData.isFallen && app.playerData.hp > 0 && app.playerData.hp < app.playerData.maxHp);
 
     const canStrike = gaugeFull && !s.answered && s.burstArmed !== 'strike' && s.currentPattern !== 'ox_parry';
-    const canHint = gaugeFull && !s.answered && !s.hintUsedThisTurn && s.currentPattern === 'mc4';
+    const canHint = gaugeFull && !s.answered && !s.hintUsedThisTurn && (s.currentPattern === 'mc4' || s.currentPattern === 'irreg_subjective');
     const canHeal = gaugeFull && canHealHp;
+    const hintBtnLabel = s.currentPattern === 'irreg_subjective' ? '🔍 첫 글자 힌트' : '🔍 50:50 힌트';
 
     const comboBadgeText = s.combo >= 3
       ? comboInfo.label
@@ -647,7 +662,7 @@
       </div>
       <div class="burst-skill-row">
         <button type="button" class="btn-burst-skill skill-strike${s.burstArmed === 'strike' ? ' armed' : ''}" data-skill="strike" ${canStrike ? '' : 'disabled'}>⚡ 일격필살 2x</button>
-        <button type="button" class="btn-burst-skill skill-hint" data-skill="hint" ${canHint ? '' : 'disabled'}>🔍 50:50 힌트</button>
+        <button type="button" class="btn-burst-skill skill-hint" data-skill="hint" ${canHint ? '' : 'disabled'}>${hintBtnLabel}</button>
         <button type="button" class="btn-burst-skill skill-heal" data-skill="heal" ${canHeal ? '' : 'disabled'}>💚 응급치유 +30%</button>
       </div>
     `;

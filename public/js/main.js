@@ -9365,6 +9365,30 @@ class MainApp {
     }
 
     const bm = window.BattleMechanics;
+    const raidCfgNow = this.getActiveRaidConfig();
+    if (raidCfgNow && raidCfgNow.isMemorialMidBoss && window.IrregularVerbQuiz) {
+      if (window.ListeningTTS) window.ListeningTTS.hideBar(raidListenBar);
+      const q = window.IrregularVerbQuiz.pickQuestion({ mobId: 'all', mode: 'subjective' });
+      this.bossState.currentQuestion = q;
+      if (bm) {
+        if (typeof bm.prepareBossTurn === 'function') bm.prepareBossTurn('irreg_subjective');
+        bm.startTurn('raid', 'irreg_subjective');
+      }
+      if (questionEl) {
+        questionEl.innerHTML = window.IrregularVerbQuiz.renderQuestionCardHTML(q);
+      }
+      if (optionsEl) {
+        optionsEl.classList.add('battle-mini-options');
+        window.IrregularVerbQuiz.renderSubjectiveUI({
+          ctx: 'raid',
+          q,
+          optionsEl,
+          onResolve: ({ isCorrect }) => this.handleBossSubjectiveResult(q, isCorrect)
+        });
+      }
+      return;
+    }
+
     const turnPick = bm ? bm.pickTurnPattern('raid', uFilter, { disableParry: false }) : { type: 'mc4' };
     if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && questionEl && optionsEl) {
       this.bossState.currentQuestion = null;
@@ -10006,6 +10030,51 @@ class MainApp {
     }
   }
 
+  handleBossSubjectiveResult(q, isCorrect) {
+    if (!q) return;
+    const raidCfg = this.getActiveRaidConfig();
+    const bossAtk = raidCfg.atk || 35;
+    const verbNote = q.verbSummary ? `<br><span style="color:#fde047;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
+
+    if (isCorrect) {
+      if (window.AudioManager) window.AudioManager.playCorrect();
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('raid')
+        : null;
+      const { cw, wAtkMult, wDefMult, effDef, baseDmg } = this._computeBossBaseDamage();
+      const myBaseDmg = Math.max(5, Math.round(baseDmg * (bmRes ? bmRes.totalMult : 1)));
+      const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
+      const wAtkNote = wAtkMult > 1 && cw ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+      const wDefNote = wDefMult > 1 && cw ? ` · ${cw.getMeta().icon} DEF +${Math.round((wDefMult - 1) * 100)}%` : '';
+      this._resolveBossIntentOutcome({
+        isCorrect: true,
+        pattern: 'irreg_subjective',
+        myBaseDmg,
+        effDef,
+        bossAtk,
+        wAtkNote,
+        wDefNote,
+        comboTag,
+        burstTag,
+        attackVerbHtml: `✍️ 정답!${verbNote} 보스에게`
+      });
+    } else {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+        window.BattleMechanics.onWrong('raid');
+      }
+      this._resolveBossIntentOutcome({
+        isCorrect: false,
+        pattern: 'irreg_subjective',
+        myBaseDmg: 0,
+        effDef: 0,
+        bossAtk,
+        wrongLeadHtml: `😢 오답!${verbNote}`
+      });
+    }
+  }
+
   // ========================================================
   // 1:1 FIELD MONSTER BATTLE (농구장 1:1 퀴즈 대결)
   // ========================================================
@@ -10113,8 +10182,11 @@ class MainApp {
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
     const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
+    if (isMemorial && window.IrregularVerbQuiz && mob && mob.id) {
+      window.IrregularVerbQuiz.resetBattleFormat(mob.id);
+    }
     const unitName = isMemorial
-      ? '5~8단원 종합 심화 (100주년 기념관 언덕)'
+      ? (window.IrregularVerbQuiz ? `불규칙동사 · ${window.IrregularVerbQuiz.getStageLabel(mob)}` : '불규칙동사 86종 (100주년 기념관 언덕)')
       : (isGym
         ? '8단원 (L8. Give Your Hand, Give Your Heart)'
         : (isCafeteria
@@ -10131,7 +10203,9 @@ class MainApp {
 
     if (badgeEl) {
       if (isMemorial) {
-        badgeEl.innerText = `🏛️ 100주년 기념관 언덕 1:1 배틀 · 5~8단원 종합 심화`;
+        badgeEl.innerText = window.IrregularVerbQuiz
+          ? `🏛️ 100주년 언덕 · ${window.IrregularVerbQuiz.getStageLabel(mob)}`
+          : '🏛️ 100주년 기념관 언덕 1:1 배틀 · 불규칙동사';
         badgeEl.style.background = '#b45309';
       } else if (isGym) {
         badgeEl.innerText = '🏛️ 숭실 체육관 1:1 배틀 · 8단원 (L8. Give Your Hand, Give Your Heart)';
@@ -10238,6 +10312,39 @@ class MainApp {
     }
 
     const bm = window.BattleMechanics;
+    if (isMemorial && window.IrregularVerbQuiz) {
+      if (window.ListeningTTS) window.ListeningTTS.hideBar(battleListenBar);
+      const q = window.IrregularVerbQuiz.pickQuestion({ mobId: (mob && mob.id) || 'all', mode: 'mixed' });
+      this.fieldBattleQuestion = q;
+      if (qEl) {
+        qEl.innerHTML = window.IrregularVerbQuiz.renderQuestionCardHTML(q);
+      }
+      if (q.isSubjective) {
+        if (bm) bm.startTurn('field', 'irreg_subjective');
+        if (optEl) {
+          optEl.classList.add('battle-mini-options');
+          window.IrregularVerbQuiz.renderSubjectiveUI({
+            ctx: 'field',
+            q,
+            optionsEl: optEl,
+            onResolve: ({ isCorrect }) => this.handleFieldSubjectiveResult(q, isCorrect)
+          });
+        }
+        return;
+      }
+      if (bm) bm.startTurn('field', 'mc4');
+      if (!optEl) return;
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn has-choice-num';
+        btn.dataset.optionValue = opt;
+        btn.innerHTML = `<span class="quiz-choice-num">${idx + 1}</span><span class="quiz-choice-text">${this.escapeHtml(opt)}</span>`;
+        btn.addEventListener('click', () => this.handleFieldBattleAnswer(opt, btn));
+        optEl.appendChild(btn);
+      });
+      return;
+    }
+
     const disableParry = !!(mob && mob.hp <= Math.max(10, Math.round((mob.maxHp || 60) * 0.15)));
     const turnPick = bm ? bm.pickTurnPattern('field', unitFilter, { disableParry }) : { type: 'mc4' };
     if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && qEl && optEl) {
@@ -10518,13 +10625,16 @@ class MainApp {
       const listenLogTag = q.isListening
         ? '<br><span style="color:#38bdf8; font-weight:800;">🎧 리스닝 정답! 승리 시 EXP·골드 1.2배 적용!</span>'
         : '';
+      const verbLogTag = q.verbSummary
+        ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>`
+        : '';
       const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
       const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
 
       if (mob.hp <= 0) {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
-          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 결정타를 날려 승리했습니다!${listenLogTag}`;
+          logEl.innerHTML = `⚔️ 정답! <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 결정타를 날려 승리했습니다!${verbLogTag}${listenLogTag}`;
         }
         if (this._fieldVictoryTimer) clearTimeout(this._fieldVictoryTimer);
         this._fieldVictoryTimer = setTimeout(() => {
@@ -10537,7 +10647,7 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${listenLogTag}`;
+        logEl.innerHTML = `⚔️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${verbLogTag}${listenLogTag}`;
       }
       const btnNext = document.getElementById('btn-battle-next-turn');
       if (btnNext) {
@@ -10568,9 +10678,77 @@ class MainApp {
 
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${q.answer}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+        const verbWrongTag = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
+        logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${this.escapeHtml(q.answer)}</b>]입니다.${verbWrongTag}<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
       }
 
+      this._finalizeFieldWrongEnd(mob);
+    }
+  }
+
+  handleFieldSubjectiveResult(q, isCorrect) {
+    const mob = this.currentFieldMob;
+    if (!q || !mob) return;
+    const logEl = document.getElementById('battle-action-log');
+    const verbNote = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
+
+    if (isCorrect) {
+      if (window.AudioManager) window.AudioManager.playCorrect();
+      const bmRes = (window.BattleMechanics && typeof window.BattleMechanics.onCorrect === 'function')
+        ? window.BattleMechanics.onCorrect('field')
+        : null;
+      const { myDmg, weatherAtkTag } = this._computeFieldAttackDamage(mob, bmRes ? bmRes.totalMult : 1);
+      mob.hp = Math.max(0, mob.hp - myDmg);
+      this.updateFieldBattleUI();
+      const isFieldCrit = !!(bmRes && bmRes.burstUsed);
+      this.triggerBattleJuice('field', 'enemy', isFieldCrit ? `⚡ 치명타 -${myDmg}!` : `-${myDmg}!`, { isCrit: isFieldCrit });
+
+      const comboTag = (bmRes && bmRes.comboPct > 0) ? ` · ${bmRes.comboLabel}` : '';
+      const burstTag = (bmRes && bmRes.burstUsed) ? ' · ⚡ 일격필살 2배!' : '';
+
+      if (mob.hp <= 0) {
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          logEl.innerHTML = `✍️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 결정타를 날려 승리했습니다!${verbNote}`;
+        }
+        if (this._fieldVictoryTimer) clearTimeout(this._fieldVictoryTimer);
+        this._fieldVictoryTimer = setTimeout(() => {
+          this._fieldVictoryTimer = null;
+          if (!this.currentFieldMob || this.currentFieldMob !== mob) return;
+          this.handleFieldBattleVictory(mob);
+        }, 400);
+        return;
+      }
+
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        logEl.innerHTML = `✍️ <b>정답!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})${verbNote}`;
+      }
+      const btnNext = document.getElementById('btn-battle-next-turn');
+      if (btnNext) {
+        if (this._fieldNextCooldownTimer) {
+          clearTimeout(this._fieldNextCooldownTimer);
+          this._fieldNextCooldownTimer = null;
+        }
+        btnNext.disabled = false;
+        btnNext.innerText = '다음 턴 ➔';
+        btnNext.style.opacity = '1';
+        btnNext.style.cursor = 'pointer';
+        btnNext.classList.remove('hidden');
+      }
+    } else {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+        window.BattleMechanics.onWrong('field');
+      }
+      const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+      if (counterDmg > 0) {
+        this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+      }
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        logEl.innerHTML = `💥 <b>오답!</b>${verbNote}<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+      }
       this._finalizeFieldWrongEnd(mob);
     }
   }
@@ -19665,8 +19843,8 @@ class MainApp {
     };
 
     const confirmMsg = isTeacher
-      ? '백년의 대리석 수호거상 전투를 시작할까요?\n(교사 테스트 처치는 학생 선착순 슬롯을 소모하지 않습니다.)'
-      : '백년의 대리석 수호거상에게 도전할까요?\n\n• 서버 공용 선착순 1명 · 출현당 1회만 도전 가능!\n• 물약을 충분히 준비했다면 지금 도전해 보세요!';
+      ? '백년의 대리석 수호거상 전투를 시작할까요?\n• 출제: 불규칙동사 86종 100% 주관식 총복습\n(교사 테스트 처치는 학생 선착순 슬롯을 소모하지 않습니다.)'
+      : '백년의 대리석 수호거상에게 도전할까요?\n\n• 출제: 불규칙동사 86종 100% 주관식 총복습\n• 서버 공용 선착순 1명 · 출현당 1회만 도전 가능!\n• 물약을 충분히 준비했다면 지금 도전해 보세요!';
 
     if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
       window.RPGDialog.confirm('🗿 백년의 대리석 수호거상', confirmMsg, '🗿', () => startNow(), null, '⚔️ 지금 도전!', '준비 더 하기');
