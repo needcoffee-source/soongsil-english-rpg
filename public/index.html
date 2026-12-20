@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=412">
+  <link rel="manifest" href="/manifest.json?v=413">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=412">
+  <link rel="stylesheet" href="css/style.css?v=413">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -1624,12 +1624,15 @@
       <div class="modal-header" style="border-bottom: 2px solid rgba(245, 158, 11, 0.4); display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="font-size:22px;">🏆</span>
-          <div>
-            <h3 style="color:#fbbf24; font-size:16.5px; margin:0;">숭실 명예의 전당 (TOP 10)</h3>
-            <span style="font-size:11px; color:#94a3b8;">비접속 학생 포함 · 실시간 반영</span>
-          </div>
+          <h3 style="color:#fbbf24; font-size:17px; margin:0; font-weight:900;">명예의 전당</h3>
         </div>
-        <button class="btn-modal-close" id="btn-close-leaderboard-x">✕</button>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="lb-tab-group">
+            <button id="btn-lb-tab-personal" type="button" class="lb-tab-btn active">👤 개인 랭킹</button>
+            <button id="btn-lb-tab-class" type="button" class="lb-tab-btn">🏫 학반 랭킹</button>
+          </div>
+          <button class="btn-modal-close" id="btn-close-leaderboard-x">✕</button>
+        </div>
       </div>
       <div class="modal-body" style="padding: 12px 14px; overflow-x: hidden;">
         <div id="leaderboard-list-container">
@@ -3415,30 +3418,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=412"></script>
-  <script src="js/dialog.js?v=412"></script>
+  <script src="js/audio.js?v=413"></script>
+  <script src="js/dialog.js?v=413"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=412"></script>
-  <script src="js/engine.js?v=412"></script>
-  <script src="js/hilltop_renderer.js?v=412"></script>
-  <script src="js/memorial_renderer.js?v=412"></script>
-  <script src="js/sky_panorama.js?v=412"></script>
-  <script src="js/treasure_wheel.js?v=412"></script>
-  <script src="js/irregular_verbs.js?v=412"></script>
-<script src="js/history_subjective.js?v=412"></script>
-  <script src="js/quiz.js?v=412"></script>
-  <script src="js/crafting.js?v=412"></script>
-  <script src="js/network.js?v=412"></script>
-  <script src="js/acid_rain.js?v=412"></script>
-  <script src="js/brawl_ball.js?v=412"></script>
-  <script src="js/uphill_rush.js?v=412"></script>
-  <script src="js/codex_data.js?v=412"></script>
-  <script src="js/quests_data.js?v=412"></script>
-  <script src="js/campus_map.js?v=412"></script>
-  <script src="js/weather.js?v=412"></script>
-  <script src="js/battle_mechanics.js?v=412"></script>
-  <script src="js/main.js?v=412"></script>
+  <script src="js/world.js?v=413"></script>
+  <script src="js/engine.js?v=413"></script>
+  <script src="js/hilltop_renderer.js?v=413"></script>
+  <script src="js/memorial_renderer.js?v=413"></script>
+  <script src="js/sky_panorama.js?v=413"></script>
+  <script src="js/treasure_wheel.js?v=413"></script>
+  <script src="js/irregular_verbs.js?v=413"></script>
+<script src="js/history_subjective.js?v=413"></script>
+  <script src="js/quiz.js?v=413"></script>
+  <script src="js/crafting.js?v=413"></script>
+  <script src="js/network.js?v=413"></script>
+  <script src="js/acid_rain.js?v=413"></script>
+  <script src="js/brawl_ball.js?v=413"></script>
+  <script src="js/uphill_rush.js?v=413"></script>
+  <script src="js/codex_data.js?v=413"></script>
+  <script src="js/quests_data.js?v=413"></script>
+  <script src="js/campus_map.js?v=413"></script>
+  <script src="js/weather.js?v=413"></script>
+  <script src="js/battle_mechanics.js?v=413"></script>
+  <script src="js/main.js?v=413"></script>
 
 </body>
 </html>

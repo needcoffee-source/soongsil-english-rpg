@@ -15251,6 +15251,30 @@ class MainApp {
     const modal = document.getElementById('modal-leaderboard');
     if (!modal) return;
 
+    if (!this._leaderboardTabsBound) {
+      this._leaderboardTabsBound = true;
+      this._leaderboardTab = this._leaderboardTab || 'personal';
+      const btnPersonal = document.getElementById('btn-lb-tab-personal');
+      const btnClass = document.getElementById('btn-lb-tab-class');
+      if (btnPersonal) {
+        btnPersonal.addEventListener('click', () => {
+          this._leaderboardTab = 'personal';
+          if (window.AudioManager) window.AudioManager.playSelect();
+          this.syncLeaderboardTabButtons();
+          this.renderLeaderboardActiveTab();
+        });
+      }
+      if (btnClass) {
+        btnClass.addEventListener('click', () => {
+          this._leaderboardTab = 'class';
+          if (window.AudioManager) window.AudioManager.playSelect();
+          this.syncLeaderboardTabButtons();
+          this.renderLeaderboardActiveTab();
+        });
+      }
+    }
+    this.syncLeaderboardTabButtons();
+
     if (window.AudioManager) window.AudioManager.playSelect();
 
     const listEl = document.getElementById('leaderboard-list-container');
@@ -15283,7 +15307,90 @@ class MainApp {
     modal.classList.remove('hidden');
   }
 
+  syncLeaderboardTabButtons() {
+    const tab = this._leaderboardTab === 'class' ? 'class' : 'personal';
+    const btnPersonal = document.getElementById('btn-lb-tab-personal');
+    const btnClass = document.getElementById('btn-lb-tab-class');
+    if (btnPersonal) btnPersonal.classList.toggle('active', tab === 'personal');
+    if (btnClass) btnClass.classList.toggle('active', tab === 'class');
+  }
+
   onLeaderboardData(payload) {
+    this._lastLeaderboardPayload = payload || { list: [], classRanking: [], myRank: -1, totalCount: 0 };
+    if (payload && payload.dailyChampions) {
+      this.dailyChatChampions = payload.dailyChampions;
+    }
+    this.renderLeaderboardActiveTab();
+  }
+
+  renderLeaderboardActiveTab() {
+    const payload = this._lastLeaderboardPayload;
+    if (!payload) return;
+    if (this._leaderboardTab === 'class') {
+      this.renderClassLeaderboard(payload);
+    } else {
+      this.renderPersonalLeaderboard(payload);
+    }
+  }
+
+  renderClassLeaderboard(payload) {
+    const listEl = document.getElementById('leaderboard-list-container');
+    if (!listEl) return;
+
+    const classList = Array.isArray(payload && payload.classRanking) ? payload.classRanking : [];
+    if (classList.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#94a3b8;">현재 등록된 학반 랭킹 데이터가 없습니다.</div>';
+      return;
+    }
+
+    const mySid = String((this.playerData && this.playerData.studentId) || '').trim();
+    const sidMatch = mySid.match(/^(\d)(\d{2})(\d{2})$/);
+    const myClassKey = (payload && payload.myClassKey) || (sidMatch ? `${Number(sidMatch[1])}-${Number(sidMatch[2])}` : null);
+    const maxAvgPower = Math.max(1, Number(classList[0] && classList[0].avgPower) || 1);
+
+    const cardsHtml = classList.map((c) => {
+      const rankNum = Number(c.rank) || 1;
+      const isMine = !!(myClassKey && c.classKey === myClassKey && !(this.playerData && this.playerData.isTeacher));
+      const avgPower = Number(c.avgPower) || 0;
+      const avgLevel = Number(c.avgLevel) || 1;
+      const pct = Math.min(100, Math.max(8, Math.round((avgPower / maxAvgPower) * 100)));
+      const medal = rankNum === 1 ? '🥇' : (rankNum === 2 ? '🥈' : (rankNum === 3 ? '🥉' : `${rankNum}위`));
+      const rankBadgeHtml = rankNum <= 3
+        ? `<span class="lb-class-pill r${rankNum}">${medal} ${rankNum}위</span>`
+        : `<span style="font-size:13px; font-weight:900; color:#94a3b8; min-width:34px; text-align:center;">${medal}</span>`;
+      const barColor = rankNum === 1
+        ? '#fbbf24'
+        : (rankNum === 2 ? '#cbd5e1' : (rankNum === 3 ? '#fb923c' : (isMine ? '#38bdf8' : '#34d399')));
+      const powerColor = rankNum === 1
+        ? '#fbbf24'
+        : (rankNum === 2 ? '#e2e8f0' : (rankNum === 3 ? '#fdba74' : '#f8fafc'));
+
+      return `
+        <div class="lb-class-card${rankNum <= 3 ? ` rank-${rankNum}` : ''}${isMine ? ' is-mine' : ''}">
+          <div class="lb-class-row-top">
+            <div class="lb-class-left">
+              ${rankBadgeHtml}
+              <span class="lb-class-name">${this.escapeHtml(c.label || c.shortLabel || '')}</span>
+              ${isMine ? '<span class="lb-class-mine-tag">우리 반</span>' : ''}
+              <span class="lb-class-meta">· ${Number(c.memberCount) || 0}명 · 평균 Lv.${avgLevel.toFixed(1)}</span>
+            </div>
+            <div class="lb-class-right">
+              <span>평균 전투력</span>
+              <span class="lb-class-power" style="color:${powerColor};">${avgPower.toFixed(1)}</span>
+            </div>
+          </div>
+          <div class="lb-class-bar-track">
+            <div class="lb-class-bar-fill" style="width:${pct}%; background:${barColor};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const championBannerHtml = this.renderDailyChampionsBanner(payload && payload.dailyChampions);
+    listEl.innerHTML = `<div class="lb-class-list">${cardsHtml}</div>${championBannerHtml}`;
+  }
+
+  renderPersonalLeaderboard(payload) {
     const listEl = document.getElementById('leaderboard-list-container');
     if (!listEl) return;
 
@@ -15323,6 +15430,7 @@ class MainApp {
       const isFirst = cfg.rankNum === 1;
       const atkVal = Number.isFinite(Number(entry.atk)) ? Number(entry.atk) : (10 + Math.max(0, (entry.level || 1) - 1));
       const defVal = Number.isFinite(Number(entry.def)) ? Number(entry.def) : (2 + Math.max(0, (entry.level || 1) - 1));
+      const powerVal = atkVal + defVal;
       const safeName = this.escapeHtml(entry.name || '학생');
       const clsBadge = this.formatClassBadgeHtml(entry.studentId);
 
@@ -15340,7 +15448,7 @@ class MainApp {
             ${isMe ? '<span class="lb-me-tag">나</span>' : ''}
           </div>
           <div class="lb-podium-lv">Lv.${entry.level || 1}</div>
-          <div class="lb-podium-stats">⚔️ ${atkVal} · 🛡️ ${defVal}</div>
+          <div class="lb-podium-stats">전투력 ${powerVal}</div>
         </div>
       `;
     }).join('');
@@ -15351,6 +15459,7 @@ class MainApp {
       const isOnline = entry.isOnline !== false;
       const atkVal = Number.isFinite(Number(entry.atk)) ? Number(entry.atk) : (10 + Math.max(0, (entry.level || 1) - 1));
       const defVal = Number.isFinite(Number(entry.def)) ? Number(entry.def) : (2 + Math.max(0, (entry.level || 1) - 1));
+      const powerVal = atkVal + defVal;
       const safeName = this.escapeHtml(entry.name || '학생');
       const clsBadge = this.formatClassBadgeHtml(entry.studentId);
 
@@ -15365,7 +15474,7 @@ class MainApp {
           </div>
           <div class="lb-rest-right">
             <span class="lb-rest-lv">Lv.${entry.level || 1}</span>
-            <span class="lb-rest-combat">⚔️${atkVal} 🛡️${defVal}</span>
+            <span class="lb-rest-combat">전투력 ${powerVal}</span>
           </div>
         </div>
       `;
@@ -15382,13 +15491,14 @@ class MainApp {
       const rankLabel = inTop10
         ? `🏆 TOP 10 (${myRank}위)`
         : (myRank > 0 ? `📍 내 순위 ${myRank}위` : '📍 순위권 밖');
+      const myPower = (this.playerData.atk || 10) + (this.playerData.def || 2);
       myRankLeftHtml = `
         <span class="lb-myrank-title">${rankLabel}</span>
         <span class="lb-myrank-total">/ ${totalCount}명</span>
       `;
       myRankRightHtml = `
         <span class="lb-rest-lv">Lv.${this.playerData.level || 1}</span>
-        <span class="lb-rest-combat">⚔️${this.playerData.atk || 10} 🛡️${this.playerData.def || 2}</span>
+        <span class="lb-rest-combat">전투력 ${myPower}</span>
       `;
     }
     restCards.push(`
@@ -15414,16 +15524,17 @@ class MainApp {
     const arName = dc.acidRainRank1 && dc.acidRainRank1.name ? this.escapeHtml(dc.acidRainRank1.name) : '공석';
     const arScore = dc.acidRainRank1 && dc.acidRainRank1.bestScore ? ` (${Number(dc.acidRainRank1.bestScore).toLocaleString()}점)` : '';
     const upName = dc.uphillRank1 && dc.uphillRank1.name ? this.escapeHtml(dc.uphillRank1.name) : '공석';
+    const clsName = dc.classRank1 && (dc.classRank1.label || dc.classRank1.shortLabel) ? this.escapeHtml(dc.classRank1.label || dc.classRank1.shortLabel) : '공석';
     const cycleLabel = dc.cycleKey ? this.escapeHtml(dc.cycleKey) : '';
 
     return `
       <div style="margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.78); border: 1.5px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px;">
-        <span style="color: #cbd5e1; font-weight: 800;">💬 매일 08:30 말풍선 챔피언${cycleLabel ? ` (${cycleLabel})` : ''}</span>
+        <span style="color: #cbd5e1; font-weight: 800;">💬 매일 08:30 챔피언${cycleLabel ? ` (${cycleLabel})` : ''}</span>
         <span style="display: inline-flex; flex-wrap: wrap; gap: 10px; color: #e2e8f0; font-weight: 700;">
-          <span>🔥 서버 1위(불꽃): <b style="color:#fb923c;">${srvName}</b></span>
-          <span>⚡ 산성비 1위(번개): <b style="color:#38bdf8;">${arName}${arScore}</b></span>
-          <span>🌈 등교 1위(무지개): <b style="color:#c084fc;">${upName}</b></span>
-          <span>👑 교사: <b style="color:#fbbf24;">골드 크라운</b></span>
+          <span>👑 학반 1위: <b style="color:#fbbf24;">${clsName}</b></span>
+          <span>🔥 서버 1위: <b style="color:#fb923c;">${srvName}</b></span>
+          <span>⚡ 산성비 1위: <b style="color:#38bdf8;">${arName}${arScore}</b></span>
+          <span>🌈 등교 1위: <b style="color:#c084fc;">${upName}</b></span>
         </span>
       </div>
     `;

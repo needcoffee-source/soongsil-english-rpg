@@ -3464,6 +3464,22 @@ function computeStudentCombatStats(record = {}) {
   };
 }
 
+function parseStudentClassInfo(studentId) {
+  const m = String(studentId || '').trim().match(/^(\d)(\d{2})(\d{2})$/);
+  if (!m) return null;
+  const grade = Number(m[1]);
+  const classNum = Number(m[2]);
+  if (!Number.isFinite(grade) || !Number.isFinite(classNum) || grade < 1 || classNum < 1) return null;
+  const classKey = `${grade}-${classNum}`;
+  return {
+    grade,
+    classNum,
+    classKey,
+    label: `${grade}학년 ${classNum}반`,
+    shortLabel: `${grade}-${classNum}반`
+  };
+}
+
 function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = '') {
   const merged = new Map();
   const savedAll = getStudentsProgress() || {};
@@ -3536,10 +3552,61 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
     if (myRank >= 0) myRank += 1;
   }
 
+  const classMap = new Map();
+  for (const e of sorted) {
+    const cInfo = parseStudentClassInfo(e.studentId);
+    if (!cInfo) continue;
+    let bucket = classMap.get(cInfo.classKey);
+    if (!bucket) {
+      bucket = {
+        classKey: cInfo.classKey,
+        grade: cInfo.grade,
+        classNum: cInfo.classNum,
+        label: cInfo.label,
+        shortLabel: cInfo.shortLabel,
+        memberCount: 0,
+        sumPower: 0,
+        sumLevel: 0,
+        sumGold: 0
+      };
+      classMap.set(cInfo.classKey, bucket);
+    }
+    bucket.memberCount += 1;
+    bucket.sumPower += (Number(e.atk) || 0) + (Number(e.def) || 0);
+    bucket.sumLevel += (Number(e.level) || 1);
+    bucket.sumGold += (Number(e.gold) || 0);
+  }
+
+  const classRanking = Array.from(classMap.values())
+    .map((b) => ({
+      classKey: b.classKey,
+      grade: b.grade,
+      classNum: b.classNum,
+      label: b.label,
+      shortLabel: b.shortLabel,
+      memberCount: b.memberCount,
+      avgPower: b.memberCount > 0 ? Math.round((b.sumPower / b.memberCount) * 10) / 10 : 0,
+      avgLevel: b.memberCount > 0 ? Math.round((b.sumLevel / b.memberCount) * 10) / 10 : 0,
+      avgGold: b.memberCount > 0 ? (b.sumGold / b.memberCount) : 0
+    }))
+    .sort((a, b) =>
+      (b.avgPower - a.avgPower) ||
+      (b.avgLevel - a.avgLevel) ||
+      (b.avgGold - a.avgGold) ||
+      (a.grade - b.grade) ||
+      (a.classNum - b.classNum)
+    )
+    .map(({ avgGold, ...rest }, idx) => ({ ...rest, rank: idx + 1 }));
+
+  const reqClassInfo = parseStudentClassInfo(reqSid);
+  const myClassKey = reqClassInfo ? reqClassInfo.classKey : null;
+
   return {
     list: sorted.slice(0, 10),
     myRank,
     totalCount: sorted.length,
+    classRanking,
+    myClassKey,
     dailyChampions: typeof dailyChatChampions === 'object' ? dailyChatChampions : null
   };
 }
@@ -3612,7 +3679,8 @@ let dailyChatChampions = {
   updatedAt: 0,
   serverRank1: null,
   acidRainRank1: null,
-  uphillRank1: null
+  uphillRank1: null,
+  classRank1: null
 };
 
 function getKstDailyCycleKey(nowMs = Date.now()) {
@@ -3631,7 +3699,7 @@ function getKstDailyCycleKey(nowMs = Date.now()) {
 
 function loadDailyChatChampions() {
   if (LOCAL_TEACHER_ONLY) {
-    dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null };
+    dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null, classRank1: null };
     return;
   }
   try {
@@ -3644,7 +3712,8 @@ function loadDailyChatChampions() {
           updatedAt: Number(parsed.updatedAt) || 0,
           serverRank1: parsed.serverRank1 || null,
           acidRainRank1: parsed.acidRainRank1 || null,
-          uphillRank1: parsed.uphillRank1 || null
+          uphillRank1: parsed.uphillRank1 || null,
+          classRank1: parsed.classRank1 || null
         };
       }
     }
@@ -3735,26 +3804,27 @@ function buildAcidRainLeaderboardPayload(requesterStudentId = '') {
 
 function refreshDailyChatChampions(force = false) {
   if (LOCAL_TEACHER_ONLY) {
-    dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null };
+    dailyChatChampions = { cycleKey: 'local', updatedAt: Date.now(), serverRank1: null, acidRainRank1: null, uphillRank1: null, classRank1: null };
     return { updated: false, snapshot: dailyChatChampions };
   }
   if (!force && !startupSheetHydrated && isGoogleSheetsReady()) {
     return { updated: false, snapshot: dailyChatChampions };
   }
   const currentCycle = getKstDailyCycleKey();
-  const hasAnyChampion = !!(dailyChatChampions.serverRank1 || dailyChatChampions.acidRainRank1 || dailyChatChampions.uphillRank1);
+  const hasAnyChampion = !!(dailyChatChampions.serverRank1 || dailyChatChampions.acidRainRank1 || dailyChatChampions.uphillRank1 || dailyChatChampions.classRank1);
   if (!force && dailyChatChampions.cycleKey === currentCycle && hasAnyChampion) {
     return { updated: false, snapshot: dailyChatChampions };
   }
 
   const srvLb = buildLeaderboardPayload('');
   const topSrv = (srvLb && Array.isArray(srvLb.list) && srvLb.list[0]) ? srvLb.list[0] : null;
+  const topClass = (srvLb && Array.isArray(srvLb.classRanking) && srvLb.classRanking[0]) ? srvLb.classRanking[0] : null;
   const arLb = buildAcidRainLeaderboardPayload('');
   const topAr = (arLb && Array.isArray(arLb.list) && arLb.list[0]) ? arLb.list[0] : null;
   const upLb = buildUphillLeaderboardPayload('');
   const topUp = (upLb && Array.isArray(upLb.list) && upLb.list[0]) ? upLb.list[0] : null;
 
-  if (!force && !topSrv && !topAr && !topUp) {
+  if (!force && !topSrv && !topAr && !topUp && !topClass) {
     return { updated: false, snapshot: dailyChatChampions };
   }
 
@@ -3778,6 +3848,13 @@ function refreshDailyChatChampions(force = false) {
       name: topUp.name,
       level: topUp.level,
       bestMs: topUp.bestMs
+    } : null,
+    classRank1: topClass ? {
+      classKey: topClass.classKey,
+      label: topClass.label,
+      shortLabel: topClass.shortLabel,
+      avgPower: topClass.avgPower,
+      memberCount: topClass.memberCount
     } : null
   };
 
@@ -3786,9 +3863,17 @@ function refreshDailyChatChampions(force = false) {
     io.emit('daily_champions_update', dailyChatChampions);
   }
   console.log(
-    `[DailyChampions] Snapshot (${currentCycle}) -> 🔥 서버1위: ${dailyChatChampions.serverRank1 ? dailyChatChampions.serverRank1.name : '없음'}, ⚡ 산성비1위: ${dailyChatChampions.acidRainRank1 ? dailyChatChampions.acidRainRank1.name : '없음'}, 🌈 등교1위: ${dailyChatChampions.uphillRank1 ? dailyChatChampions.uphillRank1.name : '없음'}`
+    `[DailyChampions] Snapshot (${currentCycle}) -> 🔥 서버1위: ${dailyChatChampions.serverRank1 ? dailyChatChampions.serverRank1.name : '없음'}, ⚡ 산성비1위: ${dailyChatChampions.acidRainRank1 ? dailyChatChampions.acidRainRank1.name : '없음'}, 🌈 등교1위: ${dailyChatChampions.uphillRank1 ? dailyChatChampions.uphillRank1.name : '없음'}, 👑 학반1위: ${dailyChatChampions.classRank1 ? dailyChatChampions.classRank1.label : '없음'}`
   );
   return { updated: true, snapshot: dailyChatChampions };
+}
+
+function resolveChatClassBadge(player) {
+  if (!player || player.isTeacher || player.studentId === '교사') return null;
+  if (!dailyChatChampions || !dailyChatChampions.classRank1 || !dailyChatChampions.classRank1.classKey) return null;
+  const cInfo = parseStudentClassInfo(player.studentId);
+  if (!cInfo || cInfo.classKey !== dailyChatChampions.classRank1.classKey) return null;
+  return dailyChatChampions.classRank1.shortLabel || `${cInfo.grade}-${cInfo.classNum}반`;
 }
 
 function resolveChatBubbleEffect(player) {
@@ -5635,6 +5720,7 @@ io.on('connection', (socket) => {
       room: player.room,
       isTeacher: player.isTeacher || false,
       bubbleStyle: resolveChatBubbleEffect(player),
+      classBadge: resolveChatClassBadge(player),
       text: cleanText,
       time: new Date().toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' })
     };

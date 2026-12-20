@@ -6422,6 +6422,167 @@ button.modal-seg-tab:hover {
   border-radius: 4px;
 }
 
+.chat-class-gold-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24, #d97706);
+  color: #1e1b4b;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.3;
+  box-shadow: 0 1px 5px rgba(245, 158, 11, 0.45);
+  vertical-align: middle;
+}
+
+.lb-tab-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.lb-tab-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lb-tab-btn.active {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #0f172a;
+  box-shadow: 0 1px 6px rgba(245, 158, 11, 0.35);
+}
+
+.lb-class-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lb-class-card {
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@keyframes lbPulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(254, 243, 199, 0.25); }
+  50% { box-shadow: 0 0 16px 2px rgba(245, 158, 11, 0.52), inset 0 1px 0 rgba(254, 243, 199, 0.45); }
+}
+
+.lb-class-card.rank-1,
+.lb-podium-card.rank-1 {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(234, 179, 8, 0.08) 60%, rgba(217, 119, 6, 0.18));
+  border: 1.5px solid rgba(251, 191, 36, 0.88) !important;
+  animation: lbPulseGold 2.6s infinite ease-in-out;
+}
+
+.lb-class-card.rank-2,
+.lb-podium-card.rank-2 {
+  background: linear-gradient(135deg, rgba(203, 213, 225, 0.18), rgba(148, 163, 184, 0.07) 60%, rgba(226, 232, 240, 0.15));
+  border: 1.5px solid rgba(203, 213, 225, 0.75) !important;
+  box-shadow: 0 0 12px rgba(148, 163, 184, 0.22), inset 0 1px 0 rgba(248, 250, 252, 0.2);
+}
+
+.lb-class-card.rank-3,
+.lb-podium-card.rank-3 {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(180, 83, 9, 0.07) 60%, rgba(234, 88, 12, 0.14));
+  border: 1.5px solid rgba(217, 119, 6, 0.75) !important;
+  box-shadow: 0 0 10px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(254, 215, 170, 0.18);
+}
+
+.lb-class-card.is-mine {
+  box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.lb-class-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lb-class-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.lb-class-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.lb-class-pill.r1 { background: linear-gradient(135deg, #fbbf24, #d97706); color: #1e1b4b; }
+.lb-class-pill.r2 { background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0f172a; }
+.lb-class-pill.r3 { background: linear-gradient(135deg, #fdba74, #c2410c); color: #1c1917; }
+
+.lb-class-name {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.lb-class-meta {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.lb-class-mine-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lb-class-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.lb-class-power {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.lb-class-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.lb-class-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
 /* ========================================================
    SECRET EVEN-HOUR TREASURE CHEST PERSISTENT TOP BANNER
    ======================================================== */

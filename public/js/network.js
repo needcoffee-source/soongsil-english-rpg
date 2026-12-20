@@ -778,6 +778,13 @@ class NetworkManager {
     textSpan.className = 'chat-text';
     textSpan.textContent = item.text || '';
     row.appendChild(senderSpan);
+    if (!isTeacher && item.classBadge) {
+      const clsBadgeSpan = document.createElement('span');
+      clsBadgeSpan.className = 'chat-class-gold-badge';
+      clsBadgeSpan.textContent = `👑 ${item.classBadge}`;
+      row.insertBefore(clsBadgeSpan, senderSpan);
+      row.insertBefore(document.createTextNode(' '), senderSpan);
+    }
     row.appendChild(document.createTextNode(' '));
     row.appendChild(textSpan);
     this.chatMessagesEl.appendChild(row);

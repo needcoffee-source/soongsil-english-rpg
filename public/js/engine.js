@@ -10622,6 +10622,7 @@ class GameEngine {
         }
 
         // === 👩‍🏫 선생님 전용 황금빛 반짝이 아우라 이펙트 (뒷쪽에서 은은하게 발광) ===
+        const champAura = !isTeacher ? this.getChampionAuraType(p, isLocal) : null;
         if (isTeacher) {
           this.renderTeacherGoldenAura(px, py, now);
         } else {
@@ -10638,6 +10639,9 @@ class GameEngine {
             this.ctx.beginPath();
             this.ctx.arc(cxAura, cyAura, pulseR, 0, Math.PI * 2);
             this.ctx.fill();
+          }
+          if (champAura) {
+            this.renderChampionGroundAura(px, py, champAura, now);
           }
         }
 
@@ -10717,6 +10721,9 @@ class GameEngine {
         if (lvlFx) {
           this.renderLevelUpEffectFront(this.ctx, px, py, lvlFx, now);
         }
+        if (champAura) {
+          this.renderChampionSparks(px, py, champAura, now);
+        }
       }
     } catch (sprErr) {
       console.warn('[Engine] renderPlayer sprite draw fallback:', sprErr);
@@ -10753,9 +10760,13 @@ class GameEngine {
     const name = p.name || '학생';
     const plateY = py - 32;
     const title = p.equippedTitle;
+    const champAuraName = (!isFallen && !isTeacher && !hasAftereffect) ? this.getChampionAuraType(p, isLocal) : null;
+    const champPrefix = champAuraName === 'flame'
+      ? '👑🔥 '
+      : (champAuraName === 'lightning' ? '⚡ ' : (champAuraName === 'rainbow' ? '🌈 ' : ''));
     const displayName = isFallen
       ? `💀 [기절] ${name}`
-      : (hasAftereffect ? `🤕 ${title ? `[${title}] ` : ''}${name}` : (title ? `[${title}] ${name}` : name));
+      : (hasAftereffect ? `🤕 ${title ? `[${title}] ` : ''}${name}` : `${champPrefix}${title ? `[${title}] ` : ''}${name}`);
     const brawlTeam = (this.player.room === 'playground' && window.BrawlBall && typeof window.BrawlBall.getPlayerTeam === 'function')
       ? window.BrawlBall.getPlayerTeam(p, isLocal)
       : null;
@@ -10768,7 +10779,15 @@ class GameEngine {
           ? 'rgba(30, 58, 138, 0.96)'
           : (brawlTeam === 'red'
             ? 'rgba(153, 27, 27, 0.96)'
-            : (isTeacher ? 'rgba(180, 83, 9, 0.96)' : (isLocal ? 'rgba(185, 28, 28, 0.96)' : 'rgba(15, 23, 42, 0.92)')))));
+            : (isTeacher
+              ? 'rgba(180, 83, 9, 0.96)'
+              : (champAuraName === 'flame'
+                ? 'rgba(127, 29, 29, 0.95)'
+                : (champAuraName === 'lightning'
+                  ? 'rgba(12, 74, 110, 0.95)'
+                  : (champAuraName === 'rainbow'
+                    ? 'rgba(88, 28, 135, 0.95)'
+                    : (isLocal ? 'rgba(185, 28, 28, 0.96)' : 'rgba(15, 23, 42, 0.92)'))))))));
     const plateBorderColor = isFallen
       ? '#f87171'
       : (hasAftereffect
@@ -10777,12 +10796,20 @@ class GameEngine {
           ? '#60a5fa'
           : (brawlTeam === 'red'
             ? '#f87171'
-            : (isTeacher ? '#fde047' : (isLocal ? '#fca5a5' : '#94a3b8')))));
+            : (isTeacher
+              ? '#fde047'
+              : (champAuraName === 'flame'
+                ? '#fbbf24'
+                : (champAuraName === 'lightning'
+                  ? '#38bdf8'
+                  : (champAuraName === 'rainbow'
+                    ? '#e879f9'
+                    : (isLocal ? '#fca5a5' : '#94a3b8'))))))));
 
     this.drawSharpLabel(px + 12, plateY, finalDisplayName, {
       bgColor: plateBgColor,
       borderColor: plateBorderColor,
-      textColor: isFallen ? '#fca5a5' : '#ffffff',
+      textColor: isFallen ? '#fca5a5' : (champAuraName === 'flame' ? '#fef08a' : '#ffffff'),
       fontSize: 12.5,
       paddingX: 10,
       height: 21
@@ -10805,6 +10832,89 @@ class GameEngine {
       const bubbleStyle = p.chatBubbleStyle || (p.isTeacher ? 'crown' : 'default');
       this.renderChatBubble(px + 12, plateY - 16, p.chatBubble, bubbleStyle, p.chatBubbleCreatedAt || 0);
     }
+  }
+
+  getChampionAuraType(p, isLocal) {
+    if (!p || p.isTeacher || p.studentId === '교사' || p.isFallen || (p.hp !== undefined && p.hp <= 0)) return null;
+    const dc = window.MainApp && window.MainApp.dailyChatChampions;
+    if (!dc) return null;
+    const sid = String((isLocal ? (window.MainApp?.playerData?.studentId || p.studentId) : p.studentId) || '').trim();
+    const nm = String(p.name || '').trim();
+    const matches = (champ) => {
+      if (!champ) return false;
+      if (sid && champ.studentId && String(champ.studentId).trim() === sid) return true;
+      return !!(nm && champ.name && String(champ.name).trim() === nm);
+    };
+    if (matches(dc.serverRank1)) return 'flame';
+    if (matches(dc.acidRainRank1)) return 'lightning';
+    if (matches(dc.uphillRank1)) return 'rainbow';
+    return null;
+  }
+
+  renderChampionGroundAura(px, py, auraType, now) {
+    const cx = px + 12;
+    const fy = py + 24;
+    const t = now * 0.001;
+    const pulse = 1 + Math.sin(t * 4.5) * 0.07;
+    this.ctx.save();
+    const grad = this.ctx.createRadialGradient(cx, fy, 4, cx, fy, 36 * pulse);
+    if (auraType === 'flame') {
+      grad.addColorStop(0, 'rgba(239, 68, 68, 0.50)');
+      grad.addColorStop(0.6, 'rgba(245, 158, 11, 0.28)');
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else if (auraType === 'lightning') {
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.50)');
+      grad.addColorStop(0.6, 'rgba(14, 165, 233, 0.25)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    } else {
+      grad.addColorStop(0, 'rgba(192, 132, 252, 0.48)');
+      grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.24)');
+      grad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+    }
+    this.ctx.fillStyle = grad;
+    this.ctx.beginPath();
+    this.ctx.ellipse(cx, fy, 36 * pulse, 15 * pulse, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    this.ctx.strokeStyle = auraType === 'flame' ? '#fb923c' : (auraType === 'lightning' ? '#38bdf8' : '#e879f9');
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.ellipse(cx, fy, 27 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2);
+    this.ctx.stroke();
+
+    this.ctx.strokeStyle = auraType === 'flame' ? '#fde047' : (auraType === 'lightning' ? '#bae6fd' : '#67e8f9');
+    this.ctx.lineWidth = 1.4;
+    this.ctx.beginPath();
+    this.ctx.ellipse(cx, fy, 19 * pulse, 7.2 * pulse, 0, 0, Math.PI * 2);
+    this.ctx.stroke();
+    this.ctx.restore();
+  }
+
+  renderChampionSparks(px, py, auraType, now) {
+    const cx = px + 12;
+    const fy = py + 24;
+    const t = now * 0.001;
+    this.ctx.save();
+    for (let i = 0; i < 8; i++) {
+      const phase = (t * (0.55 + (i % 3) * 0.14) + i / 8) % 1;
+      const ang = (i / 8) * Math.PI * 2 - t * 2.0;
+      const rad = (15 + (i % 3) * 4) * (1 - phase * 0.3);
+      const sx = cx + Math.cos(ang) * rad;
+      const sy = fy - phase * 52;
+      const alpha = Math.max(0, 1 - phase);
+      if (auraType === 'flame') {
+        this.ctx.fillStyle = phase < 0.4 ? `rgba(254, 240, 138, ${alpha})` : `rgba(239, 68, 68, ${alpha})`;
+      } else if (auraType === 'lightning') {
+        this.ctx.fillStyle = phase < 0.4 ? `rgba(224, 242, 254, ${alpha})` : `rgba(56, 189, 248, ${alpha})`;
+      } else {
+        const hue = Math.round((t * 120 + i * 45) % 360);
+        this.ctx.fillStyle = `hsla(${hue}, 95%, 70%, ${alpha})`;
+      }
+      this.ctx.beginPath();
+      this.ctx.arc(sx, sy, 2.5 * (1 - phase * 0.4), 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+    this.ctx.restore();
   }
 
   renderOtherPlayer(p) {
