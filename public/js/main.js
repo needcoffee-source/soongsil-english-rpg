@@ -450,7 +450,7 @@ const TITLE_DEFINITIONS = [
   {
     id: 'title_history_bearer',
     name: '🏛️ 역사를 기억하는 자',
-    desc: '숭실역사관 4대 전시관을 모두 탐방하고 127년의 역사와 사명을 마음에 새긴 숭실의 후예!',
+    desc: '숭실역사관 4대 전시관을 모두 탐방하고 129년의 역사와 사명을 마음에 새긴 숭실의 후예!',
     costType: 'quest',
     costAmount: 0
   },
@@ -5587,9 +5587,9 @@ class MainApp {
         `${currentExhibit.title}\n\n"${currentExhibit.desc}"\n\n` +
         `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
         `🎉 [숭실역사관 4대 전시관 완벽 답사 달성!]\n` +
-        `숭실 127년의 유구한 역사와 숭고한 정신을 모두 마음에 새겼습니다!\n\n` +
+        `숭실 129년의 유구한 역사와 숭고한 정신을 모두 마음에 새겼습니다!\n\n` +
         `🏛️ 특별 한정 칭호 [${titleName}]를 획득 및 자동 착용했습니다!\n` +
-        `• 숭실 127년의 역사를 가슴에 새긴 명예 칭호입니다!`
+        `• 숭실 129년의 역사를 가슴에 새긴 명예 칭호입니다!`
       );
       return;
     }
@@ -5619,7 +5619,7 @@ class MainApp {
       if (window.AudioManager && typeof window.AudioManager.playWarp === 'function') {
         window.AudioManager.playWarp();
       }
-      this.showToast('🗝️ [숭실 비밀의 서고] 127년 역사의 비전이 잠든 비밀의 방으로 입장합니다.', 'success');
+      this.showToast('🗝️ [숭실 비밀의 서고] 129년 역사의 비전이 잠든 비밀의 방으로 입장합니다.', 'success');
       this.engine.teleportTo(0, 'room_secret_history', 8 * 32, 14 * 32);
       return;
     }
@@ -5725,14 +5725,14 @@ class MainApp {
       `이제부터 비밀의 방을 언제든 자유롭게 드나들 수 있습니다!`
     );
 
-    this.showToast('🗝️ [비밀의 봉인 해제!] 숭실 127년 비밀의 서고에 입장합니다!', 'success');
+    this.showToast('🗝️ [비밀의 봉인 해제!] 숭실 129년 비밀의 서고에 입장합니다!', 'success');
     this.engine.teleportTo(0, 'room_secret_history', 8 * 32, 14 * 32);
   }
 
   async handleSecretHistoryChest() {
     if (!this.playerData) return;
     if (this.playerData.openedSecretHistoryChest) {
-      this.showAlertDialog('✨ [숭실 고대 비전의 보물함]\n\n"이미 127년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
+      this.showAlertDialog('✨ [숭실 고대 비전의 보물함]\n\n"이미 129년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
       return;
     }
 
@@ -5788,7 +5788,7 @@ class MainApp {
 
     this.showAlertDialog(
       `🎉 [비밀의 방 최종 관문 통과! 고대 보물함 개방]\n\n` +
-      `"1897년 평양 창립의 역사를 증명하고 마침내 숭실 127년 역사의 비전을 손에 넣었습니다!"\n\n` +
+      `"1897년 평양 창립의 역사를 증명하고 마침내 숭실 129년 역사의 비전을 손에 넣었습니다!"\n\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `🪙 +500 G (골드 획득)\n` +
       `🌟 +500 EXP (경험치 획득)\n` +
@@ -5805,7 +5805,7 @@ class MainApp {
     if (isFirst) {
       this.showAlertDialog('📜 [숭실 독립운동 비화록 (평양편)]\n\n"1897년 평양 신양리에서 윌리엄 M. 베어드(W. M. Baird) 박사에 의해 설립된 숭실학당.\n일제의 신사참배 강요에 맞서 1938년 자진 폐교를 선택하며 민족의 신앙과 자주성을 지켜낸 불멸의 사명과 역사가 여기에 기록되어 있다."');
     } else {
-      this.showAlertDialog(`📜 [숭실 127년 비전 사명록 (서울편)]\n\n"1954년 서울 상도동 언덕에서 재건되어 오늘에 이르기까지, 수많은 민족의 지도자와 애국지사를 배출한 숭실.\n\n'진리와 봉사(Truth & Service)'의 교훈 아래 배움과 모험을 이어가는 후배들을 축복하노라!"`);
+      this.showAlertDialog(`📜 [숭실 129년 비전 사명록 (서울편)]\n\n"1954년 서울 상도동 언덕에서 재건되어 오늘에 이르기까지, 수많은 민족의 지도자와 애국지사를 배출한 숭실.\n\n'진리와 봉사(Truth & Service)'의 교훈 아래 배움과 모험을 이어가는 후배들을 축복하노라!"`);
     }
   }
 
@@ -14523,7 +14523,7 @@ class MainApp {
         question: '두툼한 연금술 실험일지 사이에서 [1897 활력 비약 조제법] 페이지를 찾아냈습니다!\n자연의 치유와 활력을 다시 회복시키는 \'생기 · 활력\'을 뜻하는 영어 단어는?',
         options: ['1. Drowsiness (졸음)', '2. Vitality (활력)', '3. Confusion (혼란)', '4. Hunger (허기)'],
         answerPrefix: '2. Vitality',
-        successFeedback: '🔬 ✨ "Vitality — 꺼지지 않는 생명의 불꽃!"\n고대 약초 조제법을 완벽하게 기록했습니다!\n([🌿 향긋한 허브] 5개 이상을 모아 3층 보건실로 돌아가세요!)',
+        successFeedback: '🔬 ✨ "Vitality — 꺼지지 않는 생명의 불꽃!"\n고대 약초 조제법을 완벽하게 기록했습니다!\n([🌿 향긋한 허브] 10개 이상을 모아 3층 보건실로 돌아가세요!)',
         onSolved: () => {
           q1.libRecipeFound = true;
           this.saveProgress();
@@ -15324,7 +15324,9 @@ class MainApp {
     if (payload && payload.dailyChampions) {
       this.dailyChatChampions = payload.dailyChampions;
     }
-    this.renderLeaderboardActiveTab();
+    if (this._leaderboardTab === 'personal' || this._leaderboardTab === 'class') {
+      this.renderLeaderboardActiveTab();
+    }
   }
 
   renderLeaderboardActiveTab() {
@@ -19296,7 +19298,7 @@ class MainApp {
     } else if (questId === 'quest_library_missing_books') {
       this.showToast('📚 [사서 선생님의 의뢰] 수락 완료! 운동장 스탠드, 교무실, 역사관의 분실도서 3권을 찾아오세요.', 'success');
     } else if (questId === 'quest_health_emergency') {
-      this.showToast('🩺 [사라진 활력의 비약] 수락 완료! 보건실 구급약 캐비닛 → 2층 도서관 자연과학 서가 → 허브 5개를 모아오세요.', 'success');
+      this.showToast('🩺 [사라진 활력의 비약] 수락 완료! 보건실 구급약 캐비닛 → 2층 도서관 자연과학 서가 → 허브 10개를 모아오세요.', 'success');
     } else if (questId === 'quest_wee_heart_signal') {
       this.showToast('🕊️ [체육관의 신호] 수락 완료! Wee클래스 우체통 → 체육관 [📦 창고] & [🎛️ 체육관 방송실]을 탐험하세요.', 'success');
     } else if (questId === 'quest_wee_hope_broadcast') {
@@ -19578,7 +19580,7 @@ class MainApp {
       this.playerData.acidRainBestScore = numericScore;
       dirty = true;
       if (isFinal) {
-        this.showToast(`⚡ [산성비 최고기록 갱신!] ${numericScore.toLocaleString()}점! (매일 08:30 1위에게 번개 말풍선!)`, 'success');
+        this.showToast(`⚡ [산성비 최고기록 갱신!] ${numericScore.toLocaleString()}점! (매일 08:30 1위에게 번개 오라·말풍선!)`, 'success');
       }
     }
 

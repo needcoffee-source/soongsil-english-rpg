@@ -459,8 +459,8 @@ class UphillRushGame {
     const myBestText = formatRec(personalTopRecs[0]);
     const dc = payload && payload.dailyChampion;
     const champLine = (dc && dc.name)
-      ? `🌈 오늘 무지개 말풍선 챔피언: <b style="color:#c084fc;">${this.escapeHtml(dc.name)}</b> (${formatRec(dc.bestMs)})`
-      : '🌈 매일 08:30 등교 1위에게 무지개 말풍선 자동 지급!';
+      ? `🌈 오늘 무지개 오라·말풍선 챔피언: <b style="color:#c084fc;">${this.escapeHtml(dc.name)}</b> (${formatRec(dc.bestMs)})`
+      : '🌈 매일 08:30 등교 1위에게 무지개 오라·말풍선 자동 지급!';
 
     return `
       <div style="background: rgba(15, 23, 42, 0.88); border: 1.5px solid #334155; border-radius: 10px; padding: 10px 10px; margin: 8px 0 12px;">

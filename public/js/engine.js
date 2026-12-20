@@ -1100,6 +1100,7 @@ class GameEngine {
       if (tileY <= 3) return true; // front blackboard & wall
       if (cr.teacherDesk && tileX === cr.teacherDesk.x && tileY === cr.teacherDesk.y) return true;
       if (cr.acidRain && Math.abs(tileX - cr.acidRain.x) <= 1 && tileY === cr.acidRain.y) return true;
+      if (cr.leaderboardBoard && tileX === cr.leaderboardBoard.x && tileY === cr.leaderboardBoard.y) return true;
 
       for (const d of (cr.desks || [])) {
         if (tileX === d.x && tileY === d.y) return true;

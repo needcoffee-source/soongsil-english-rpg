@@ -47,7 +47,7 @@ class AcidRainGame {
     this.spawnInterval = 2200; // ms between drops
     this.baseSpeed = 0.8; // px per frame
 
-    // 1학년 단원별 필수 어휘 데이터베이스 (천재교육 이재영 교과서 1~6단원 완벽 수록)
+    // 1학년 단원별 필수 어휘 데이터베이스 (천재교육 이재영 교과서 1~8단원 수록)
     this.wordBank = {
       // 1. 초급: 1~4단원 핵심 단어
       easy: [
@@ -184,7 +184,7 @@ class AcidRainGame {
         { en: 'journey', ko: '여정/여행' }
       ],
 
-      // 3. 고급: 전범위 (1~6단원 종합 챌린지)
+      // 3. 고급: 전범위 (1~8단원 종합 챌린지)
       hard: [
         // 1~4단원 핵심 긴 단어
         { en: 'library', ko: '도서관' },
@@ -345,8 +345,8 @@ class AcidRainGame {
 
       const champ = data.dailyChampion;
       const champText = (champ && champ.name)
-        ? `⚡ 오늘 번개 말풍선 챔피언: <b style="color:#7dd3fc;">${esc(champ.name)}</b> (${(Number(champ.bestScore) || 0).toLocaleString()}점)`
-        : '⚡ 매일 08:30 랭킹 1위에게 번개 말풍선 지급!';
+        ? `⚡ 오늘 번개 오라·말풍선 챔피언: <b style="color:#7dd3fc;">${esc(champ.name)}</b> (${(Number(champ.bestScore) || 0).toLocaleString()}점)`
+        : '⚡ 매일 08:30 랭킹 1위에게 번개 오라·말풍선 지급!';
 
       const myBest = Number(data.myBestScore) || (window.MainApp && window.MainApp.playerData && Number(window.MainApp.playerData.acidRainBestScore)) || 0;
       const myRankStr = (data.myRank && data.myRank > 0) ? `${data.myRank}위` : '-';
@@ -914,7 +914,11 @@ class AcidRainGame {
     if (!this.ctx || !this.canvas) return;
     const cW = this.canvas.width;
     const cH = this.canvas.height;
-    this.ctx.fillStyle = '#030712';
+    const bgGrad = this.ctx.createLinearGradient(0, 0, 0, cH);
+    bgGrad.addColorStop(0, '#020617');
+    bgGrad.addColorStop(0.55, '#09152b');
+    bgGrad.addColorStop(1, '#0f1e3a');
+    this.ctx.fillStyle = bgGrad;
     this.ctx.fillRect(0, 0, cW, cH);
   }
 

@@ -423,7 +423,7 @@ const WORLD_DATA = {
         bookIndex: 2,
         x: 12,
         y: 6,
-        name: "📚 숭실 127년 비전 사명록 (서울편)",
+        name: "📚 숭실 129년 비전 사명록 (서울편)",
         prompt: "고문서 읽기"
       }
     ]
