@@ -31,6 +31,15 @@ class AcidRainGame {
     this.fallingWords = [];
     this.particles = [];
     this.floatingTexts = [];
+    this.lasers = [];
+    this.shockwaves = [];
+    this.bgRain = Array.from({ length: 36 }, (_, i) => ({
+      x: ((i * 73) % 720),
+      y: ((i * 53) % 380),
+      len: 12 + (i % 4) * 7,
+      speed: 2.6 + (i % 5) * 0.7,
+      alpha: 0.10 + (i % 3) * 0.05
+    }));
     this.freezeUntil = 0;
     this.feverUntil = 0;
     this.currentInput = '';
@@ -376,6 +385,8 @@ class AcidRainGame {
     this.fallingWords = [];
     this.particles = [];
     this.floatingTexts = [];
+    this.lasers = [];
+    this.shockwaves = [];
     this.freezeUntil = 0;
     this.feverUntil = 0;
     this.currentInput = '';
@@ -561,6 +572,29 @@ class AcidRainGame {
       }
     }
 
+    // Update Background Cyber Rain Streaks
+    for (const r of this.bgRain) {
+      r.y += r.speed * (freezeMult === 1 ? 1 : 0.4) * dtScale;
+      if (r.y > cH) {
+        r.y = -r.len;
+        r.x = Math.random() * 720;
+      }
+    }
+
+    // Update Lasers
+    for (let i = this.lasers.length - 1; i >= 0; i--) {
+      this.lasers[i].alpha -= 0.095 * dtScale;
+      if (this.lasers[i].alpha <= 0) this.lasers.splice(i, 1);
+    }
+
+    // Update Shockwaves
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.r += 4.2 * dtScale;
+      sw.alpha -= 0.048 * dtScale;
+      if (sw.alpha <= 0) this.shockwaves.splice(i, 1);
+    }
+
     // Update Floating Texts
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
@@ -613,6 +647,15 @@ class AcidRainGame {
 
     if (matchIdx !== -1) {
       const target = this.fallingWords[matchIdx];
+      const beamColor = target.special === 'golden_quiz'
+        ? '#fde047'
+        : (target.special === 'freeze'
+          ? '#7dd3fc'
+          : (target.special === 'bomb'
+            ? '#fb923c'
+            : (target.special === 'heal' ? '#4ade80' : '#38bdf8')));
+      this.lasers.push({ x1: 360, y1: 345, x2: target.x, y2: target.y, color: beamColor, alpha: 1, width: target.special === 'golden_quiz' ? 4.5 : 3.2 });
+      this.shockwaves.push({ x: target.x, y: target.y, r: 8, color: beamColor, alpha: 0.95 });
       this.createExplosionParticles(target.x, target.y, target.color);
       this.fallingWords.splice(matchIdx, 1);
 
@@ -700,6 +743,8 @@ class AcidRainGame {
     this.bombs--;
 
     for (const w of this.fallingWords) {
+      this.lasers.push({ x1: 360, y1: 345, x2: w.x, y2: w.y, color: '#fb923c', alpha: 1, width: 3.5 });
+      this.shockwaves.push({ x: w.x, y: w.y, r: 10, color: '#fbbf24', alpha: 1 });
       this.createExplosionParticles(w.x, w.y, '#f59e0b');
       this.score += w.en.length * 10;
       this.wordsCleared++;
@@ -888,12 +933,16 @@ class AcidRainGame {
       this.shakeTimer--;
     }
 
-    // 1. Cyber Dark Background with Digital Grid
-    this.ctx.fillStyle = '#030712';
+    // 1. Cyber Dark Navy Gradient Background with Digital Grid & Rain Streaks
+    const bgGrad = this.ctx.createLinearGradient(0, 0, 0, cH);
+    bgGrad.addColorStop(0, '#020617');
+    bgGrad.addColorStop(0.55, '#09152b');
+    bgGrad.addColorStop(1, '#0f1e3a');
+    this.ctx.fillStyle = bgGrad;
     this.ctx.fillRect(0, 0, cW, cH);
 
     // Subtle Digital Grid Lines
-    this.ctx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+    this.ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
     this.ctx.lineWidth = 1;
     for (let x = 0; x < cW; x += 40) {
       this.ctx.beginPath();
@@ -908,37 +957,120 @@ class AcidRainGame {
       this.ctx.stroke();
     }
 
-    // 2. Chemical Defense Baseline (Bottom)
+    // Background Neon Rain Streaks
+    this.ctx.save();
+    for (const r of this.bgRain) {
+      this.ctx.strokeStyle = (Date.now() < this.freezeUntil)
+        ? `rgba(186, 230, 253, ${r.alpha * 1.3})`
+        : `rgba(56, 189, 248, ${r.alpha})`;
+      this.ctx.lineWidth = 1.2;
+      this.ctx.beginPath();
+      this.ctx.moveTo(r.x, r.y);
+      this.ctx.lineTo(r.x, r.y + r.len);
+      this.ctx.stroke();
+    }
+    this.ctx.restore();
+
+    // 2. Energy Firewall Shield (Bottom)
     const now = Date.now();
     const isFreeze = now < this.freezeUntil;
     const isFever = now < this.feverUntil;
     const defY = cH - 35;
-    this.ctx.fillStyle = isFever ? 'rgba(245, 158, 11, 0.20)' : (isFreeze ? 'rgba(56, 189, 248, 0.18)' : 'rgba(239, 68, 68, 0.15)');
-    this.ctx.fillRect(0, defY, cW, 35);
+    const shieldGrad = this.ctx.createLinearGradient(0, defY - 12, 0, cH);
+    if (isFever) {
+      shieldGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+      shieldGrad.addColorStop(0.4, 'rgba(245, 158, 11, 0.28)');
+      shieldGrad.addColorStop(1, 'rgba(217, 119, 6, 0.45)');
+    } else if (isFreeze) {
+      shieldGrad.addColorStop(0, 'rgba(125, 211, 252, 0)');
+      shieldGrad.addColorStop(0.4, 'rgba(56, 189, 248, 0.24)');
+      shieldGrad.addColorStop(1, 'rgba(14, 165, 233, 0.4)');
+    } else if (this.lives <= 1) {
+      shieldGrad.addColorStop(0, 'rgba(239, 68, 68, 0)');
+      shieldGrad.addColorStop(0.4, 'rgba(239, 68, 68, 0.28)');
+      shieldGrad.addColorStop(1, 'rgba(153, 27, 27, 0.48)');
+    } else {
+      shieldGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      shieldGrad.addColorStop(0.4, 'rgba(14, 165, 233, 0.22)');
+      shieldGrad.addColorStop(1, 'rgba(30, 58, 138, 0.42)');
+    }
+    this.ctx.fillStyle = shieldGrad;
+    this.ctx.fillRect(0, defY - 12, cW, 47);
 
-    // Glowing Neon Baseline
-    this.ctx.strokeStyle = isFever ? '#fbbf24' : (isFreeze ? '#7dd3fc' : ((this.lives <= 1) ? '#ef4444' : '#38bdf8'));
-    this.ctx.lineWidth = 2.5;
+    // Animated Sine-Wave Shield Energy Line
+    const shieldColor = isFever ? '#fbbf24' : (isFreeze ? '#7dd3fc' : ((this.lives <= 1) ? '#ef4444' : '#38bdf8'));
+    this.ctx.save();
+    this.ctx.strokeStyle = shieldColor;
+    this.ctx.lineWidth = 2.6;
+    this.ctx.shadowColor = shieldColor;
+    this.ctx.shadowBlur = 10;
     this.ctx.beginPath();
-    this.ctx.moveTo(0, defY);
-    this.ctx.lineTo(cW, defY);
+    for (let sx = 0; sx <= cW; sx += 16) {
+      const sy = defY + Math.sin(sx * 0.035 + now * 0.006) * 2.2;
+      if (sx === 0) this.ctx.moveTo(sx, sy);
+      else this.ctx.lineTo(sx, sy);
+    }
     this.ctx.stroke();
+    this.ctx.restore();
+
+    // Central Emitter Node
+    this.ctx.save();
+    this.ctx.fillStyle = shieldColor;
+    this.ctx.beginPath();
+    this.ctx.arc(cW / 2, defY, 5, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.restore();
 
     // Defense Line Label
-    this.ctx.fillStyle = isFever ? '#fde047' : (isFreeze ? '#bae6fd' : '#94a3b8');
+    this.ctx.fillStyle = isFever ? '#fde047' : (isFreeze ? '#bae6fd' : '#cbd5e1');
     this.ctx.font = 'bold 11px monospace';
     this.ctx.textAlign = 'center';
     const defLabel = isFever
       ? '🔥 FEVER TIME! (점수 ×1.5) 🔥'
-      : (isFreeze ? '❄️ ICE FREEZE! (단어 감속 중) ❄️' : '⚡ 숭실 컴퓨터실 단어 방화벽 (DEFENSE LINE) ⚡');
-    this.ctx.fillText(defLabel, cW / 2, defY + 22);
+      : (isFreeze ? '❄️ ICE FREEZE! (단어 감속 중) ❄️' : '⚡ 숭실 컴퓨터실 네온 방화벽 (DEFENSE SHIELD) ⚡');
+    this.ctx.fillText(defLabel, cW / 2, defY + 23);
 
-    // 3. Falling Word Capsules
+    // 3. Laser Beams from Firewall to Cleared Words
+    for (const l of this.lasers) {
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.max(0, l.alpha);
+      this.ctx.strokeStyle = l.color;
+      this.ctx.lineWidth = l.width * 2.2;
+      this.ctx.shadowColor = l.color;
+      this.ctx.shadowBlur = 12;
+      this.ctx.beginPath();
+      this.ctx.moveTo(l.x1, l.y1);
+      this.ctx.lineTo(l.x2, l.y2);
+      this.ctx.stroke();
+
+      this.ctx.strokeStyle = '#ffffff';
+      this.ctx.lineWidth = Math.max(1, l.width * 0.65);
+      this.ctx.shadowBlur = 0;
+      this.ctx.beginPath();
+      this.ctx.moveTo(l.x1, l.y1);
+      this.ctx.lineTo(l.x2, l.y2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
+    // Shockwave Rings
+    for (const sw of this.shockwaves) {
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.max(0, sw.alpha);
+      this.ctx.strokeStyle = sw.color;
+      this.ctx.lineWidth = 2.2;
+      this.ctx.beginPath();
+      this.ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
+    // 4. Falling Word Capsules
     for (const w of this.fallingWords) {
       this.renderWordCapsule(w);
     }
 
-    // 4. Explosion Particles
+    // 5. Explosion Particles
     for (const p of this.particles) {
       this.ctx.fillStyle = p.color;
       this.ctx.globalAlpha = p.alpha;
@@ -948,7 +1080,7 @@ class AcidRainGame {
     }
     this.ctx.globalAlpha = 1;
 
-    // 5. Floating Score / Status Texts
+    // 6. Floating Score / Status Texts
     for (const ft of this.floatingTexts) {
       this.ctx.save();
       this.ctx.globalAlpha = Math.max(0, ft.alpha);
@@ -1006,22 +1138,53 @@ class AcidRainGame {
     const boxX = w.x - boxWidth / 2;
     const boxY = w.y - boxHeight / 2;
 
-    // Glowing Acid Droplet Line behind capsule
-    this.ctx.strokeStyle = isGoldenQuiz ? 'rgba(251, 191, 36, 0.35)' : 'rgba(56, 189, 248, 0.25)';
-    this.ctx.lineWidth = 1.5;
+    // Gradient Acid Droplet Trail behind capsule
+    const trailGrad = this.ctx.createLinearGradient(w.x, Math.max(0, boxY - 65), w.x, boxY);
+    trailGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    trailGrad.addColorStop(1, isGoldenQuiz ? 'rgba(251, 191, 36, 0.55)' : 'rgba(56, 189, 248, 0.42)');
+    this.ctx.strokeStyle = trailGrad;
+    this.ctx.lineWidth = 2;
     this.ctx.beginPath();
-    this.ctx.moveTo(w.x, 0);
+    this.ctx.moveTo(w.x, Math.max(0, boxY - 65));
     this.ctx.lineTo(w.x, boxY);
     this.ctx.stroke();
 
-    // Capsule Card Background
-    this.ctx.fillStyle = isGoldenQuiz ? 'rgba(69, 26, 3, 0.94)' : 'rgba(15, 23, 42, 0.92)';
-    this.ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+    // Rounded Glassmorphic Capsule Card
+    const drawRounded = (r) => {
+      this.ctx.beginPath();
+      if (typeof this.ctx.roundRect === 'function') {
+        this.ctx.roundRect(boxX, boxY, boxWidth, boxHeight, r);
+      } else {
+        this.ctx.rect(boxX, boxY, boxWidth, boxHeight);
+      }
+    };
+
+    const borderClr = isPrefixMatch ? '#4ade80' : w.color;
+    this.ctx.save();
+    this.ctx.shadowColor = borderClr;
+    this.ctx.shadowBlur = isPrefixMatch || w.special !== 'normal' ? 12 : 6;
+    const cardGrad = this.ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxHeight);
+    if (isGoldenQuiz) {
+      cardGrad.addColorStop(0, 'rgba(120, 53, 15, 0.96)');
+      cardGrad.addColorStop(1, 'rgba(69, 26, 3, 0.94)');
+    } else {
+      cardGrad.addColorStop(0, 'rgba(30, 41, 59, 0.94)');
+      cardGrad.addColorStop(1, 'rgba(15, 23, 42, 0.94)');
+    }
+    this.ctx.fillStyle = cardGrad;
+    drawRounded(10);
+    this.ctx.fill();
 
     // Glowing Border
-    this.ctx.strokeStyle = isPrefixMatch ? '#4ade80' : w.color;
+    this.ctx.strokeStyle = borderClr;
     this.ctx.lineWidth = isPrefixMatch ? 2.4 : 1.8;
-    this.ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+    drawRounded(10);
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // Top specular glass highlight
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    this.ctx.fillRect(boxX + 6, boxY + 2, boxWidth - 12, 6);
 
     if (isGoldenQuiz) {
       this.ctx.fillStyle = '#fef08a';

@@ -1143,38 +1143,101 @@ class UphillRushGame {
       ctx.translate(shakeX, shakeY);
     }
 
-    // 1. Sky & Horizon Mountain Slope
-    ctx.fillStyle = '#064e3b'; // deep green grass mountain background
-    ctx.fillRect(0, 0, w, h);
+    // 1. Morning Sunrise Sky, Sun, Clouds & Distant Campus Silhouettes
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, this.horizonY + 12);
+    skyGrad.addColorStop(0, '#0284c7');
+    skyGrad.addColorStop(0.55, '#7dd3fc');
+    skyGrad.addColorStop(1, '#fef3c7');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, this.horizonY + 6);
 
-    // Distant school building silhouettes on top
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(160, 10, 160, 25);
+    // Morning Sun glow near horizon
+    const sunGrad = ctx.createRadialGradient(380, 26, 3, 380, 26, 42);
+    sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    sunGrad.addColorStop(0.4, 'rgba(253, 224, 71, 0.45)');
+    sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(380, 26, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft drifting clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    const cloudShift = (this.roadScroll * 0.04) % 520;
+    for (const cx0 of [80, 290, 460]) {
+      const cx = (cx0 + cloudShift) % 540 - 30;
+      ctx.beginPath();
+      ctx.ellipse(cx, 12, 24, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 12, 10, 16, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Distant Soongsil Campus Silhouette & Clock Tower
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(190, 4, 100, 14);
+    ctx.fillRect(150, 14, 180, 22);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(218, 4, 44, 14);
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(240, 11, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Glowing school windows
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+    for (let wx = 160; wx <= 314; wx += 14) {
+      if (wx >= 224 && wx <= 252) continue;
+      ctx.fillRect(wx, 19, 6, 5);
+    }
 
     // 2. Draw Pseudo-3D Perspective Road Surface
     const topPersp = this.getPerspective(this.horizonY);
     const btmPersp = this.getPerspective(h);
 
-    // Concrete side walls
-    ctx.fillStyle = '#334155';
+    // Lush Green Campus Grass Slopes on Both Sides
+    const grassGrad = ctx.createLinearGradient(0, this.horizonY, 0, h);
+    grassGrad.addColorStop(0, '#166534');
+    grassGrad.addColorStop(0.5, '#15803d');
+    grassGrad.addColorStop(1, '#14532d');
+    ctx.fillStyle = grassGrad;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
+    ctx.moveTo(0, this.horizonY);
     ctx.lineTo(topPersp.left, this.horizonY);
     ctx.lineTo(btmPersp.left, h);
     ctx.lineTo(0, h);
+    ctx.closePath();
     ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(w, 0);
+    ctx.moveTo(w, this.horizonY);
     ctx.lineTo(topPersp.right, this.horizonY);
     ctx.lineTo(btmPersp.right, h);
     ctx.lineTo(w, h);
+    ctx.closePath();
     ctx.fill();
 
-    // Asphalt Road Trapezoid
-    ctx.fillStyle = '#1e293b';
+    // Concrete retaining walls bordering the road
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(topPersp.left - 12 * topPersp.scale, this.horizonY);
+    ctx.lineTo(topPersp.left, this.horizonY);
+    ctx.lineTo(btmPersp.left, h);
+    ctx.lineTo(btmPersp.left - 16 * btmPersp.scale, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(topPersp.right, this.horizonY);
+    ctx.lineTo(topPersp.right + 12 * topPersp.scale, this.horizonY);
+    ctx.lineTo(btmPersp.right + 16 * btmPersp.scale, h);
+    ctx.lineTo(btmPersp.right, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Asphalt Road Trapezoid with depth gradient
+    const roadGrad = ctx.createLinearGradient(0, this.horizonY, 0, h);
+    roadGrad.addColorStop(0, '#334155');
+    roadGrad.addColorStop(0.4, '#1e293b');
+    roadGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = roadGrad;
     ctx.beginPath();
     ctx.moveTo(topPersp.left, this.horizonY);
     ctx.lineTo(topPersp.right, this.horizonY);
@@ -1183,7 +1246,7 @@ class UphillRushGame {
     ctx.closePath();
     ctx.fill();
 
-    // Curbs & Hazard Striping on Right
+    // Curbs & Hazard Striping on Left & Right
     for (let y = this.horizonY; y < h; y += 16) {
       const p1 = this.getPerspective(y);
       const p2 = this.getPerspective(y + 16);
@@ -1194,6 +1257,13 @@ class UphillRushGame {
       ctx.lineTo(p1.right + 10 * p1.scale, y);
       ctx.lineTo(p2.right + 10 * p2.scale, y + 16);
       ctx.lineTo(p2.right, y + 16);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(p1.left - 10 * p1.scale, y);
+      ctx.lineTo(p1.left, y);
+      ctx.lineTo(p2.left, y + 16);
+      ctx.lineTo(p2.left - 10 * p2.scale, y + 16);
       ctx.fill();
     }
 
@@ -1239,6 +1309,54 @@ class UphillRushGame {
       ctx.lineTo(rx + chevW, y);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // Scrolling Roadside Ginkgo Trees & Streetlamps
+    for (let y = (this.roadScroll % 95) + this.horizonY - 20; y < h + 20; y += 95) {
+      if (y < this.horizonY + 8) continue;
+      const p = this.getPerspective(y);
+      const s = p.scale;
+      const isGinkgo = (Math.floor((y - this.roadScroll) / 95) % 2 === 0);
+
+      // Left roadside tree
+      const ltx = p.left - 28 * s;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(ltx - 3 * s, y - 18 * s, 6 * s, 18 * s);
+      ctx.fillStyle = isGinkgo ? '#facc15' : '#22c55e';
+      ctx.beginPath();
+      ctx.arc(ltx, y - 24 * s, 14 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = isGinkgo ? '#fef08a' : '#4ade80';
+      ctx.beginPath();
+      ctx.arc(ltx - 3 * s, y - 27 * s, 8 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Right roadside streetlamp & tree
+      const rtx = p.right + 28 * s;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(rtx - 3 * s, y - 18 * s, 6 * s, 18 * s);
+      ctx.fillStyle = isGinkgo ? '#eab308' : '#16a34a';
+      ctx.beginPath();
+      ctx.arc(rtx, y - 24 * s, 14 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lamp post
+      const lpx = p.right + 14 * s;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(lpx - 1.5 * s, y - 34 * s, 3 * s, 34 * s);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(lpx - 4 * s, y - 34 * s, 3.5 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Boost Speed Vignette along canvas edges
+    if (this.isBoosting || Date.now() < this.megaBoostUntil) {
+      const vigGrad = ctx.createRadialGradient(w / 2, h / 2, 130, w / 2, h / 2, 320);
+      vigGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      vigGrad.addColorStop(1, Date.now() < this.megaBoostUntil ? 'rgba(250, 204, 21, 0.25)' : 'rgba(56, 189, 248, 0.22)');
+      ctx.fillStyle = vigGrad;
+      ctx.fillRect(0, 0, w, h);
     }
 
     // 3. Milestone Signs Along 2,500m
