@@ -2031,7 +2031,7 @@ class MainApp {
     } else if (target.type === 'treasure_chest') {
       this.handleTreasureChestInteraction(target.data || target);
     } else if (target.type === 'leaderboard') {
-      this.openLeaderboard();
+      this.openLeaderboard(target.data && target.data.tab);
     } else if (target.type === 'elevator') {
       this.handleElevatorInteraction();
     } else if (target.type === 'history_vitrine') {
@@ -15247,30 +15247,29 @@ class MainApp {
     return sid ? `<span class="lb-class-badge">${this.escapeHtml(sid)}</span>` : '';
   }
 
-  openLeaderboard() {
+  openLeaderboard(initialTab = null) {
     const modal = document.getElementById('modal-leaderboard');
     if (!modal) return;
 
+    const validTabs = ['personal', 'class', 'acid_rain', 'uphill'];
+    if (initialTab && validTabs.includes(initialTab)) {
+      this._leaderboardTab = initialTab;
+    } else if (!this._leaderboardTab || !validTabs.includes(this._leaderboardTab)) {
+      this._leaderboardTab = 'personal';
+    }
+
     if (!this._leaderboardTabsBound) {
       this._leaderboardTabsBound = true;
-      this._leaderboardTab = this._leaderboardTab || 'personal';
-      const btnPersonal = document.getElementById('btn-lb-tab-personal');
-      const btnClass = document.getElementById('btn-lb-tab-class');
-      if (btnPersonal) {
-        btnPersonal.addEventListener('click', () => {
-          this._leaderboardTab = 'personal';
-          if (window.AudioManager) window.AudioManager.playSelect();
-          this.syncLeaderboardTabButtons();
-          this.renderLeaderboardActiveTab();
-        });
-      }
-      if (btnClass) {
-        btnClass.addEventListener('click', () => {
-          this._leaderboardTab = 'class';
-          if (window.AudioManager) window.AudioManager.playSelect();
-          this.syncLeaderboardTabButtons();
-          this.renderLeaderboardActiveTab();
-        });
+      for (const tabKey of validTabs) {
+        const btn = document.getElementById(`btn-lb-tab-${tabKey}`);
+        if (btn) {
+          btn.addEventListener('click', () => {
+            this._leaderboardTab = tabKey;
+            if (window.AudioManager) window.AudioManager.playSelect();
+            this.syncLeaderboardTabButtons();
+            this.renderLeaderboardActiveTab();
+          });
+        }
       }
     }
     this.syncLeaderboardTabButtons();
@@ -15280,6 +15279,10 @@ class MainApp {
     const listEl = document.getElementById('leaderboard-list-container');
     if (listEl) {
       listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#94a3b8;">⏳ 랭킹 데이터를 불러오는 중...</div>';
+    }
+
+    if (this._leaderboardTab === 'acid_rain' || this._leaderboardTab === 'uphill') {
+      this.renderLeaderboardActiveTab();
     }
 
     if (this.networkManager && this.networkManager.socket && this.networkManager.socket.connected) {
@@ -15308,11 +15311,12 @@ class MainApp {
   }
 
   syncLeaderboardTabButtons() {
-    const tab = this._leaderboardTab === 'class' ? 'class' : 'personal';
-    const btnPersonal = document.getElementById('btn-lb-tab-personal');
-    const btnClass = document.getElementById('btn-lb-tab-class');
-    if (btnPersonal) btnPersonal.classList.toggle('active', tab === 'personal');
-    if (btnClass) btnClass.classList.toggle('active', tab === 'class');
+    const validTabs = ['personal', 'class', 'acid_rain', 'uphill'];
+    const tab = validTabs.includes(this._leaderboardTab) ? this._leaderboardTab : 'personal';
+    for (const k of validTabs) {
+      const btn = document.getElementById(`btn-lb-tab-${k}`);
+      if (btn) btn.classList.toggle('active', tab === k);
+    }
   }
 
   onLeaderboardData(payload) {
@@ -15325,11 +15329,139 @@ class MainApp {
 
   renderLeaderboardActiveTab() {
     const payload = this._lastLeaderboardPayload;
-    if (!payload) return;
     if (this._leaderboardTab === 'class') {
-      this.renderClassLeaderboard(payload);
+      if (payload) this.renderClassLeaderboard(payload);
+    } else if (this._leaderboardTab === 'acid_rain') {
+      this.renderMinigameLeaderboardTab('acid_rain');
+    } else if (this._leaderboardTab === 'uphill') {
+      this.renderMinigameLeaderboardTab('uphill');
     } else {
-      this.renderPersonalLeaderboard(payload);
+      if (payload) this.renderPersonalLeaderboard(payload);
+    }
+  }
+
+  async renderMinigameLeaderboardTab(mode) {
+    const listEl = document.getElementById('leaderboard-list-container');
+    if (!listEl) return;
+
+    const isAcid = mode === 'acid_rain';
+    const endpoint = isAcid ? '/api/acid-rain-leaderboard' : '/api/uphill-leaderboard';
+    const emptyMsg = isAcid ? '아직 산성비 기록이 없습니다.' : '아직 등교 러시 기록이 없습니다.';
+    const metricTitle = isAcid ? '최고 점수' : '최단 완주';
+
+    listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#94a3b8;">⏳ 랭킹 데이터를 불러오는 중...</div>';
+
+    try {
+      const mySid = String((this.playerData && this.playerData.studentId) || '').trim();
+      const res = await fetch(`${endpoint}?studentId=${encodeURIComponent(mySid)}`);
+      const data = await res.json().catch(() => null);
+      if (this._leaderboardTab !== mode) return;
+      if (!res.ok || !data || !data.success) {
+        listEl.innerHTML = `<div style="text-align:center; padding:24px; color:#94a3b8;">${emptyMsg}</div>`;
+        return;
+      }
+
+      const list = Array.isArray(data.list) ? data.list.slice(0, 10) : [];
+      if (list.length === 0) {
+        const championBannerHtml = this.renderDailyChampionsBanner(this._lastLeaderboardPayload && this._lastLeaderboardPayload.dailyChampions);
+        listEl.innerHTML = `<div style="text-align:center; padding:24px; color:#94a3b8;">${emptyMsg}</div>${championBannerHtml}`;
+        return;
+      }
+
+      const fmtMetric = (entry) => {
+        if (isAcid) return `${(Number(entry.bestScore) || 0).toLocaleString()}점`;
+        const ms = Number(entry.bestMs) || 0;
+        return ms > 0 ? `${(ms / 1000).toFixed(2)}초` : '-';
+      };
+
+      const isEntryMe = (entry) => !this.playerData.isTeacher && (
+        mySid ? String(entry.studentId || '').trim() === mySid : (entry.name && entry.name === this.playerData.name)
+      );
+
+      const podiumOrder = [
+        { idx: 1, rankNum: 2, medalHtml: '<span class="lb-medal-pill lb-medal-2">🥈 2위</span>', sheenHtml: '<div class="lb-sheen-silver"></div>' },
+        { idx: 0, rankNum: 1, medalHtml: '<span class="lb-medal-pill lb-medal-1"><span class="lb-crown-float">👑</span> 1위</span>', sheenHtml: '<div class="lb-sheen-gold"></div>' },
+        { idx: 2, rankNum: 3, medalHtml: '<span class="lb-medal-pill lb-medal-3">🥉 3위</span>', sheenHtml: '<div class="lb-sheen-bronze"></div>' }
+      ];
+
+      const podiumHtml = podiumOrder.map((cfg) => {
+        const entry = list[cfg.idx];
+        if (!entry) return `<div class="lb-podium-card empty-slot">${cfg.rankNum}위 공석</div>`;
+        const isMe = isEntryMe(entry);
+        const isOnline = entry.isOnline !== false;
+        const isFirst = cfg.rankNum === 1;
+        const safeName = this.escapeHtml(entry.name || '학생');
+        const clsBadge = this.formatClassBadgeHtml(entry.studentId);
+        return `
+          <div class="lb-podium-card rank-${cfg.rankNum}${isMe ? ' is-me' : ''}">
+            ${cfg.sheenHtml}
+            <div class="lb-podium-top">${cfg.medalHtml}${clsBadge}</div>
+            <div class="lb-podium-name">
+              ${isFirst ? '<span class="lb-sparkle-a">✦</span>' : ''}
+              <span>${isOnline ? '🟢' : '⚫'} ${safeName}</span>
+              ${isFirst ? '<span class="lb-sparkle-b">✦</span>' : ''}
+              ${isMe ? '<span class="lb-me-tag">나</span>' : ''}
+            </div>
+            <div class="lb-podium-lv">Lv.${entry.level || 1}</div>
+            <div class="lb-podium-stats">${metricTitle} ${fmtMetric(entry)}</div>
+          </div>
+        `;
+      }).join('');
+
+      const restCards = list.slice(3).map((entry, idx) => {
+        const rankNum = idx + 4;
+        const isMe = isEntryMe(entry);
+        const isOnline = entry.isOnline !== false;
+        const safeName = this.escapeHtml(entry.name || '학생');
+        const clsBadge = this.formatClassBadgeHtml(entry.studentId);
+        return `
+          <div class="lb-rest-card${isOnline ? '' : ' offline'}${isMe ? ' is-me' : ''}">
+            <div class="lb-rest-left">
+              <span class="lb-rank-num">${rankNum}위</span>
+              <span>${isOnline ? '🟢' : '⚫'}</span>
+              <span class="lb-rest-name">${safeName}</span>
+              ${clsBadge}
+              ${isMe ? '<span class="lb-me-tag">나</span>' : ''}
+            </div>
+            <div class="lb-rest-right">
+              <span class="lb-rest-lv">Lv.${entry.level || 1}</span>
+              <span class="lb-rest-combat">${fmtMetric(entry)}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      const totalCount = Number(data.totalCount) || list.length;
+      const myRank = Number(data.myRank) || -1;
+      const myVal = isAcid
+        ? `${(Number(data.myBestScore) || (this.playerData && Number(this.playerData.acidRainBestScore)) || 0).toLocaleString()}점`
+        : ((Number(data.myBestMs) || (this.playerData && Number(this.playerData.uphillBestMs)) || 0) > 0
+          ? `${((Number(data.myBestMs) || Number(this.playerData.uphillBestMs)) / 1000).toFixed(2)}초`
+          : '-');
+      const rankLabel = this.playerData.isTeacher
+        ? '👩‍🏫 교사 (순위 제외)'
+        : (myRank > 0 ? `📍 내 순위 ${myRank}위` : '📍 기록 없음');
+
+      restCards.push(`
+        <div class="lb-myrank-card">
+          <div class="lb-rest-left">
+            <span class="lb-myrank-title">${rankLabel}</span>
+            <span class="lb-myrank-total">/ ${totalCount}명</span>
+          </div>
+          <div class="lb-rest-right">
+            <span class="lb-rest-combat">${metricTitle} ${myVal}</span>
+          </div>
+        </div>
+      `);
+
+      const championBannerHtml = this.renderDailyChampionsBanner(this._lastLeaderboardPayload && this._lastLeaderboardPayload.dailyChampions);
+      listEl.innerHTML = `
+        <div class="lb-podium-grid">${podiumHtml}</div>
+        <div class="lb-rest-grid">${restCards.join('')}</div>
+        ${championBannerHtml}
+      `;
+    } catch (_) {
+      listEl.innerHTML = `<div style="text-align:center; padding:24px; color:#94a3b8;">${emptyMsg}</div>`;
     }
   }
 

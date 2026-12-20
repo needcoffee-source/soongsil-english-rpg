@@ -23,11 +23,17 @@ class AcidRainGame {
     this.lives = 5;
     this.maxLives = 5;
     this.bombs = 1;
+    this.maxBombs = 3;
     this.level = 1;
     this.difficulty = 'easy'; // easy, normal, hard
+    this.diffMult = 1.0;
 
     this.fallingWords = [];
     this.particles = [];
+    this.floatingTexts = [];
+    this.freezeUntil = 0;
+    this.feverUntil = 0;
+    this.currentInput = '';
     this.lastSpawnTime = 0;
     this.spawnInterval = 2200; // ms between drops
     this.baseSpeed = 0.8; // px per frame
@@ -151,7 +157,22 @@ class AcidRainGame {
         { en: 'unique', ko: '독특한' },
         { en: 'bright', ko: '밝은' },
         { en: 'feeling', ko: '느낌' },
-        { en: 'trace', ko: '따라 그리다' }
+        { en: 'trace', ko: '따라 그리다' },
+        // 7~8단원 핵심
+        { en: 'planet', ko: '행성' },
+        { en: 'robot', ko: '로봇' },
+        { en: 'science', ko: '과학' },
+        { en: 'weather', ko: '날씨' },
+        { en: 'season', ko: '계절' },
+        { en: 'umbrella', ko: '우산' },
+        { en: 'concert', ko: '음악회/공연' },
+        { en: 'festival', ko: '축제' },
+        { en: 'bazaar', ko: '바자회' },
+        { en: 'donate', ko: '기부하다' },
+        { en: 'cheer', ko: '응원하다' },
+        { en: 'project', ko: '프로젝트/과제' },
+        { en: 'promise', ko: '약속하다' },
+        { en: 'journey', ko: '여정/여행' }
       ],
 
       // 3. 고급: 전범위 (1~6단원 종합 챌린지)
@@ -197,7 +218,22 @@ class AcidRainGame {
         { en: 'gallery', ko: '미술관' },
         { en: 'museum', ko: '박물관' },
         { en: 'emotion', ko: '감정' },
-        { en: 'exhibit', ko: '전시하다' }
+        { en: 'exhibit', ko: '전시하다' },
+        // 7~8단원 핵심 긴 단어
+        { en: 'astronaut', ko: '우주비행사' },
+        { en: 'inventor', ko: '발명가' },
+        { en: 'volunteer', ko: '자원봉사하다' },
+        { en: 'neighbor', ko: '이웃' },
+        { en: 'community', ko: '공동체/지역사회' },
+        { en: 'kindness', ko: '친절' },
+        { en: 'schedule', ko: '일정/시간표' },
+        { en: 'discover', ko: '발견하다' },
+        { en: 'challenge', ko: '도전' },
+        { en: 'solution', ko: '해결책' },
+        { en: 'creative', ko: '창의적인' },
+        { en: 'environment', ko: '환경' },
+        { en: 'celebrate', ko: '축하하다' },
+        { en: 'satellite', ko: '인공위성' }
       ]
     };
 
@@ -236,6 +272,9 @@ class AcidRainGame {
     if (btnSubmit) btnSubmit.addEventListener('click', () => this.handleInput());
 
     if (this.inputEl) {
+      this.inputEl.addEventListener('input', () => {
+        this.currentInput = this.inputEl.value.trim().toLowerCase();
+      });
       this.inputEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -336,6 +375,10 @@ class AcidRainGame {
     this.level = 1;
     this.fallingWords = [];
     this.particles = [];
+    this.floatingTexts = [];
+    this.freezeUntil = 0;
+    this.feverUntil = 0;
+    this.currentInput = '';
     this.updateUI();
   }
 
@@ -352,12 +395,15 @@ class AcidRainGame {
     if (this.difficulty === 'easy') {
       this.spawnInterval = 2300;
       this.baseSpeed = 0.85;
+      this.diffMult = 1.0;
     } else if (this.difficulty === 'normal') {
       this.spawnInterval = 1850;
       this.baseSpeed = 1.15;
+      this.diffMult = 1.3;
     } else {
       this.spawnInterval = 1500;
       this.baseSpeed = 1.45;
+      this.diffMult = 1.6;
     }
 
     this.resetStats();
@@ -413,8 +459,16 @@ class AcidRainGame {
     const padding = 70;
     const spawnX = padding + Math.random() * (cW - padding * 2);
 
-    // Random slight speed variance
-    const speed = this.baseSpeed * (0.88 + Math.random() * 0.25) * (1 + (this.level - 1) * 0.08);
+    // Random slight speed variance & special word roll
+    let special = 'normal';
+    const roll = Math.random();
+    if (roll < 0.14 && item.en.length >= 4) special = 'golden_quiz';
+    else if (roll < 0.23) special = 'freeze';
+    else if (roll < 0.30) special = 'bomb';
+    else if (roll < 0.36) special = 'heal';
+
+    const speedFactor = special === 'golden_quiz' ? 0.78 : (0.88 + Math.random() * 0.25);
+    const speed = this.baseSpeed * speedFactor * (1 + (this.level - 1) * 0.08);
 
     this.fallingWords.push({
       en: item.en,
@@ -422,7 +476,14 @@ class AcidRainGame {
       x: spawnX,
       y: -20,
       speed: speed,
-      color: this.getWordColor(item.en.length),
+      special,
+      color: special === 'golden_quiz'
+        ? '#fbbf24'
+        : (special === 'freeze'
+          ? '#38bdf8'
+          : (special === 'bomb'
+            ? '#fb923c'
+            : (special === 'heal' ? '#34d399' : this.getWordColor(item.en.length)))),
       alpha: 1
     });
   }
@@ -469,16 +530,20 @@ class AcidRainGame {
 
     const cH = this.canvas.height || 380;
     const defenseLineY = cH - 35;
+    const freezeMult = (now < this.freezeUntil) ? 0.52 : 1.0;
 
     // Move falling words
     for (let i = this.fallingWords.length - 1; i >= 0; i--) {
       if (!this.isRunning) break;
       const w = this.fallingWords[i];
-      w.y += w.speed * dtScale;
+      w.y += w.speed * freezeMult * dtScale;
 
       // Reached defense baseline (Acid hit)
       if (w.y >= defenseLineY) {
         this.createAcidImpactParticles(w.x, defenseLineY);
+        if (w.special === 'golden_quiz') {
+          this.addFloatingText(`📖 정답: ${w.en} (${w.ko})`, Math.min(Math.max(w.x, 110), 610), defenseLineY - 24, '#fde047');
+        }
         this.fallingWords.splice(i, 1);
         this.onWordHitGround();
         if (!this.isRunning) break;
@@ -493,6 +558,16 @@ class AcidRainGame {
       p.alpha -= p.decay * dtScale;
       if (p.alpha <= 0) {
         this.particles.splice(i, 1);
+      }
+    }
+
+    // Update Floating Texts
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.y -= 0.75 * dtScale;
+      ft.alpha -= 0.016 * dtScale;
+      if (ft.alpha <= 0) {
+        this.floatingTexts.splice(i, 1);
       }
     }
   }
@@ -518,6 +593,7 @@ class AcidRainGame {
     if (!this.isRunning || !this.inputEl) return;
     const rawVal = this.inputEl.value.trim().toLowerCase();
     this.inputEl.value = '';
+    this.currentInput = '';
 
     if (!rawVal) return;
 
@@ -540,13 +616,55 @@ class AcidRainGame {
       this.createExplosionParticles(target.x, target.y, target.color);
       this.fallingWords.splice(matchIdx, 1);
 
+      const now = Date.now();
       // Scoring & Combo
-      this.combo++;
+      this.combo += (target.special === 'golden_quiz' ? 2 : 1);
       if (this.combo > this.maxCombo) this.maxCombo = this.combo;
       this.wordsCleared++;
 
+      // Fever trigger every 10 combos
+      if (this.combo > 0 && (this.combo % 10 === 0 || (target.special === 'golden_quiz' && (this.combo - 1) % 10 === 0))) {
+        this.feverUntil = now + 6000;
+        this.addFloatingText('🔥 FEVER ×1.5!', 360, 72, '#fb923c');
+      }
+
       const comboMultiplier = Math.min(3.5, 1 + (this.combo - 1) * 0.15);
-      const wordScore = Math.round(target.en.length * 15 * comboMultiplier);
+      const quizMult = target.special === 'golden_quiz' ? 2.0 : 1.0;
+      const feverMult = (now < this.feverUntil) ? 1.5 : 1.0;
+      let wordScore = Math.round(target.en.length * 15 * comboMultiplier * this.diffMult * quizMult * feverMult);
+
+      // Special word effects
+      if (target.special === 'golden_quiz') {
+        this.addFloatingText(`🌟 퀴즈 정답! +${wordScore}`, target.x, target.y - 12, '#fde047');
+      } else if (target.special === 'freeze') {
+        this.freezeUntil = now + 5000;
+        this.addFloatingText('❄️ 5초 빙결! 감속', target.x, target.y - 12, '#7dd3fc');
+      } else if (target.special === 'heal') {
+        if (this.lives < this.maxLives) {
+          this.lives = Math.min(this.maxLives, this.lives + 1);
+          this.addFloatingText('💚 체력 +1 회복!', target.x, target.y - 12, '#4ade80');
+        } else {
+          wordScore += 150;
+          this.addFloatingText('💚 풀피 보너스 +150!', target.x, target.y - 12, '#4ade80');
+        }
+      } else if (target.special === 'bomb') {
+        this.bombs = Math.min(this.maxBombs, this.bombs + 1);
+        let chainCount = 0;
+        for (let j = this.fallingWords.length - 1; j >= 0; j--) {
+          const nw = this.fallingWords[j];
+          if (Math.hypot(nw.x - target.x, nw.y - target.y) <= 220) {
+            this.createExplosionParticles(nw.x, nw.y, '#fb923c');
+            wordScore += Math.round(nw.en.length * 10 * this.diffMult);
+            this.wordsCleared++;
+            this.fallingWords.splice(j, 1);
+            chainCount++;
+          }
+        }
+        this.addFloatingText(chainCount > 0 ? `💣 연쇄 폭발 +${chainCount} & 폭탄+1!` : '💣 폭탄 +1 충전!', target.x, target.y - 12, '#fb923c');
+      } else {
+        this.addFloatingText(`+${wordScore}`, target.x, target.y - 10, '#a7f3d0');
+      }
+
       this.score += wordScore;
       if (window.MainApp && typeof window.MainApp.onAcidRainScore === 'function') {
         window.MainApp.onAcidRainScore(this.score);
@@ -558,10 +676,21 @@ class AcidRainGame {
 
       this.updateUI();
     } else {
-      // Missed typing
+      // Missed typing: combo reset + brief red shake on input
       if (this.combo > 0) {
         this.combo = 0;
         this.updateUI();
+      }
+      if (this.inputEl) {
+        this.inputEl.style.borderColor = '#ef4444';
+        this.inputEl.style.transform = 'translateX(-5px)';
+        setTimeout(() => { if (this.inputEl) this.inputEl.style.transform = 'translateX(5px)'; }, 55);
+        setTimeout(() => {
+          if (this.inputEl) {
+            this.inputEl.style.transform = '';
+            this.inputEl.style.borderColor = '';
+          }
+        }, 120);
       }
     }
   }
@@ -585,6 +714,16 @@ class AcidRainGame {
     }
 
     this.updateUI();
+  }
+
+  addFloatingText(text, x, y, color = '#fde047') {
+    this.floatingTexts.push({
+      text,
+      x: Math.min(Math.max(x, 80), 640),
+      y: Math.max(28, y),
+      color,
+      alpha: 1
+    });
   }
 
   createExplosionParticles(x, y, color) {
@@ -720,7 +859,7 @@ class AcidRainGame {
 
     const elBomb = document.getElementById('btn-ar-bomb');
     if (elBomb) {
-      elBomb.innerText = `💣 폭탄 (${this.bombs}/1)`;
+      elBomb.innerText = `💣 폭탄 (${this.bombs}/${this.maxBombs})`;
       elBomb.disabled = (this.bombs <= 0);
       elBomb.style.opacity = (this.bombs > 0) ? '1' : '0.4';
     }
@@ -770,12 +909,15 @@ class AcidRainGame {
     }
 
     // 2. Chemical Defense Baseline (Bottom)
+    const now = Date.now();
+    const isFreeze = now < this.freezeUntil;
+    const isFever = now < this.feverUntil;
     const defY = cH - 35;
-    this.ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
+    this.ctx.fillStyle = isFever ? 'rgba(245, 158, 11, 0.20)' : (isFreeze ? 'rgba(56, 189, 248, 0.18)' : 'rgba(239, 68, 68, 0.15)');
     this.ctx.fillRect(0, defY, cW, 35);
 
     // Glowing Neon Baseline
-    this.ctx.strokeStyle = (this.lives <= 1) ? '#ef4444' : '#38bdf8';
+    this.ctx.strokeStyle = isFever ? '#fbbf24' : (isFreeze ? '#7dd3fc' : ((this.lives <= 1) ? '#ef4444' : '#38bdf8'));
     this.ctx.lineWidth = 2.5;
     this.ctx.beginPath();
     this.ctx.moveTo(0, defY);
@@ -783,10 +925,13 @@ class AcidRainGame {
     this.ctx.stroke();
 
     // Defense Line Label
-    this.ctx.fillStyle = '#94a3b8';
+    this.ctx.fillStyle = isFever ? '#fde047' : (isFreeze ? '#bae6fd' : '#94a3b8');
     this.ctx.font = 'bold 11px monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText('⚡ 숭실 컴퓨터실 단어 방화벽 (DEFENSE LINE) ⚡', cW / 2, defY + 22);
+    const defLabel = isFever
+      ? '🔥 FEVER TIME! (점수 ×1.5) 🔥'
+      : (isFreeze ? '❄️ ICE FREEZE! (단어 감속 중) ❄️' : '⚡ 숭실 컴퓨터실 단어 방화벽 (DEFENSE LINE) ⚡');
+    this.ctx.fillText(defLabel, cW / 2, defY + 22);
 
     // 3. Falling Word Capsules
     for (const w of this.fallingWords) {
@@ -803,25 +948,66 @@ class AcidRainGame {
     }
     this.ctx.globalAlpha = 1;
 
+    // 5. Floating Score / Status Texts
+    for (const ft of this.floatingTexts) {
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.max(0, ft.alpha);
+      this.ctx.font = 'bold 13px sans-serif';
+      this.ctx.textAlign = 'center';
+      this.ctx.fillStyle = ft.color;
+      this.ctx.fillText(ft.text, ft.x, ft.y);
+      this.ctx.restore();
+    }
+
+    // Freeze edge tint
+    if (isFreeze) {
+      this.ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+      this.ctx.lineWidth = 6;
+      this.ctx.strokeRect(3, 3, cW - 6, cH - 6);
+    }
+
     this.ctx.restore();
   }
 
   renderWordCapsule(w) {
-    const enText = w.en;
-    const koText = w.ko;
+    const enLower = w.en.toLowerCase();
+    const typed = this.currentInput || '';
+    const isPrefixMatch = typed.length > 0 && enLower.startsWith(typed);
+    const isGoldenQuiz = w.special === 'golden_quiz';
 
-    this.ctx.font = 'bold 16px monospace';
-    const enWidth = this.ctx.measureText(enText).width;
+    const icon = w.special === 'freeze'
+      ? '❄️ '
+      : (w.special === 'bomb'
+        ? '💣 '
+        : (w.special === 'heal'
+          ? '💚 '
+          : (isGoldenQuiz ? '🌟 ' : '')));
+
+    const topText = isGoldenQuiz ? `${icon}${w.ko}` : `${icon}${w.en}`;
+    const hintChars = [];
+    if (isGoldenQuiz) {
+      for (let i = 0; i < w.en.length; i++) {
+        if (i === 0 || (isPrefixMatch && i < typed.length)) {
+          hintChars.push(w.en[i]);
+        } else {
+          hintChars.push('_');
+        }
+      }
+    }
+    const subText = isGoldenQuiz ? hintChars.join(' ') : w.ko;
+
+    this.ctx.font = 'bold 15px monospace';
+    const topWidth = this.ctx.measureText(topText).width;
     this.ctx.font = '11px sans-serif';
-    const koWidth = this.ctx.measureText(koText).width;
+    const subWidth = this.ctx.measureText(subText).width;
 
-    const boxWidth = Math.max(enWidth, koWidth) + 24;
-    const boxHeight = 40;
+    const boxWidth = Math.max(topWidth, subWidth) + 26;
+    const boxHeight = 42;
     const boxX = w.x - boxWidth / 2;
     const boxY = w.y - boxHeight / 2;
 
     // Glowing Acid Droplet Line behind capsule
-    this.ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    this.ctx.strokeStyle = isGoldenQuiz ? 'rgba(251, 191, 36, 0.35)' : 'rgba(56, 189, 248, 0.25)';
     this.ctx.lineWidth = 1.5;
     this.ctx.beginPath();
     this.ctx.moveTo(w.x, 0);
@@ -829,24 +1015,54 @@ class AcidRainGame {
     this.ctx.stroke();
 
     // Capsule Card Background
-    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    this.ctx.fillStyle = isGoldenQuiz ? 'rgba(69, 26, 3, 0.94)' : 'rgba(15, 23, 42, 0.92)';
     this.ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
 
     // Glowing Border
-    this.ctx.strokeStyle = w.color;
-    this.ctx.lineWidth = 1.8;
+    this.ctx.strokeStyle = isPrefixMatch ? '#4ade80' : w.color;
+    this.ctx.lineWidth = isPrefixMatch ? 2.4 : 1.8;
     this.ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
 
-    // English Text
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.font = 'bold 15px monospace';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText(enText, w.x, boxY + 18);
+    if (isGoldenQuiz) {
+      this.ctx.fillStyle = '#fef08a';
+      this.ctx.font = 'bold 14px sans-serif';
+      this.ctx.textAlign = 'center';
+      this.ctx.fillText(topText, w.x, boxY + 18);
 
-    // Korean Meaning Subtext
-    this.ctx.fillStyle = '#94a3b8';
-    this.ctx.font = '10.5px sans-serif';
-    this.ctx.fillText(koText, w.x, boxY + 33);
+      this.ctx.fillStyle = isPrefixMatch ? '#4ade80' : '#fcd34d';
+      this.ctx.font = 'bold 12px monospace';
+      this.ctx.fillText(subText, w.x, boxY + 34);
+    } else {
+      // English Text with live green prefix highlight
+      this.ctx.font = 'bold 15px monospace';
+      const iconW = icon ? this.ctx.measureText(icon).width : 0;
+      const fullWordW = this.ctx.measureText(w.en).width;
+      const startX = w.x - (iconW + fullWordW) / 2;
+
+      this.ctx.textAlign = 'left';
+      if (icon) {
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(icon, startX, boxY + 18);
+      }
+      if (isPrefixMatch) {
+        const matchedPart = w.en.slice(0, typed.length);
+        const restPart = w.en.slice(typed.length);
+        const matchedW = this.ctx.measureText(matchedPart).width;
+        this.ctx.fillStyle = '#4ade80';
+        this.ctx.fillText(matchedPart, startX + iconW, boxY + 18);
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(restPart, startX + iconW + matchedW, boxY + 18);
+      } else {
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(w.en, startX + iconW, boxY + 18);
+      }
+
+      // Korean Meaning Subtext
+      this.ctx.textAlign = 'center';
+      this.ctx.fillStyle = '#94a3b8';
+      this.ctx.font = '10.5px sans-serif';
+      this.ctx.fillText(subText, w.x, boxY + 34);
+    }
   }
 }
 

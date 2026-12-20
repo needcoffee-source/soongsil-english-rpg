@@ -1019,6 +1019,15 @@ const WORLD_DATA = {
       name: "🖥️ 산성비 타자 컴퓨터",
       prompt: "산성비 게임 시작"
     },
+    leaderboardBoard: {
+      id: "board_leaderboard_acid_rain",
+      type: "leaderboard",
+      tab: "acid_rain",
+      x: 21,
+      y: 5,
+      name: "⚡ 산성비 랭킹보드",
+      prompt: "산성비 랭킹 확인"
+    },
     teacherDesk: {
       x: 8,
       y: 4,
@@ -1213,6 +1222,15 @@ const WORLD_DATA = {
       role: "숭실 정문 지킴이",
       avatar: "teacher",
       prompt: "언덕길 오르기"
+    },
+    leaderboardBoard: {
+      id: "board_leaderboard_uphill",
+      type: "leaderboard",
+      tab: "uphill",
+      x: 13.5,
+      y: 47,
+      name: "🌈 등교 랭킹보드",
+      prompt: "등교 러시 랭킹 확인"
     },
     lostGymBall: {
       id: "quest_lost_gym_ball",

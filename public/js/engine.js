@@ -1891,6 +1891,18 @@ class GameEngine {
             minDist = gDist;
           }
         }
+        if (gymData.leaderboardBoard) {
+          const lbDist = Math.hypot(gymData.leaderboardBoard.x * 32 - this.player.x, (gymData.leaderboardBoard.y + 0.5) * 32 - this.player.y);
+          if (lbDist < 76 && lbDist < minDist) {
+            closest = {
+              type: 'leaderboard',
+              data: gymData.leaderboardBoard,
+              name: gymData.leaderboardBoard.name,
+              prompt: gymData.leaderboardBoard.prompt
+            };
+            minDist = lbDist;
+          }
+        }
         // 8. 🏀 분실된 수업용 농구공 (죠스동 선생님 Lv.14 정돈 퀘스트 - 축구부 버스 오른쪽: 버스 히트박스보다 우선 인식)
         if (gymData.lostGymBall && (!window.MainApp || typeof window.MainApp.isQuestGymBallCollected !== 'function' || !window.MainApp.isQuestGymBallCollected())) {
           const lbDist = Math.hypot((gymData.lostGymBall.x + 0.5) * 32 - this.player.x, (gymData.lostGymBall.y + 0.5) * 32 - this.player.y);
@@ -2218,6 +2230,18 @@ class GameEngine {
             prompt: cr.acidRain.prompt
           };
           minDist = arDist;
+        }
+      }
+      if (cr.leaderboardBoard) {
+        const lbDist = Math.hypot(cr.leaderboardBoard.x * 32 - this.player.x, (cr.leaderboardBoard.y + 0.5) * 32 - this.player.y);
+        if (lbDist < 72 && lbDist < minDist) {
+          closest = {
+            type: 'leaderboard',
+            data: cr.leaderboardBoard,
+            name: cr.leaderboardBoard.name,
+            prompt: cr.leaderboardBoard.prompt
+          };
+          minDist = lbDist;
         }
       }
       if (this.player.room === 'room_704' && cr.desks) {
@@ -2821,6 +2845,9 @@ class GameEngine {
         if (gymData.guardTeacher && Math.hypot(gymData.guardTeacher.x * 32 - x, (gymData.guardTeacher.y + 0.5) * 32 - y) < 56) {
           return { type: 'gym_guard_teacher', name: gymData.guardTeacher.name, prompt: gymData.guardTeacher.prompt };
         }
+        if (gymData.leaderboardBoard && Math.hypot(gymData.leaderboardBoard.x * 32 - x, (gymData.leaderboardBoard.y + 0.5) * 32 - y) < 64) {
+          return { type: 'leaderboard', data: gymData.leaderboardBoard, name: gymData.leaderboardBoard.name, prompt: gymData.leaderboardBoard.prompt };
+        }
         if (gymData.teacherCar) {
           const carBayXs = [13.1, 18.1, 23.1, 28.1, 33.1];
           let minTapDist = 99999;
@@ -2959,6 +2986,9 @@ class GameEngine {
       }
       if (cr.acidRain && Math.hypot(cr.acidRain.x * 32 - x, (cr.acidRain.y + 0.5) * 32 - y) < 60) {
         return { type: 'acid_rain', data: cr.acidRain, name: cr.acidRain.name };
+      }
+      if (cr.leaderboardBoard && Math.hypot(cr.leaderboardBoard.x * 32 - x, (cr.leaderboardBoard.y + 0.5) * 32 - y) < 60) {
+        return { type: 'leaderboard', data: cr.leaderboardBoard, name: cr.leaderboardBoard.name, prompt: cr.leaderboardBoard.prompt };
       }
       if (cr.drumKit && Math.hypot(cr.drumKit.x * 32 - x, (cr.drumKit.y + 0.5) * 32 - y) < 60) {
         return { type: 'drum_kit', data: cr.drumKit, name: cr.drumKit.name || '🥁 숭실 드럼 세트' };
@@ -4060,6 +4090,9 @@ class GameEngine {
 
   // 8-B. Render 1학년 3반: 영어 타자 컴퓨터실 & 산성비 방어 기지
   renderAcidRainComputerLab(cr) {
+    if (cr && cr.leaderboardBoard) {
+      this.drawHighResLeaderboard(cr.leaderboardBoard);
+    }
     const termX = 15 * 32;
     const termY = 5 * 32;
 
@@ -5910,7 +5943,8 @@ class GameEngine {
 
     this.ctx.fillStyle = '#fef08a';
     this.ctx.font = 'bold 9px "Noto Sans KR", sans-serif';
-    this.ctx.fillText('랭킹보드', px + w / 2, py + 31);
+    const boardLabel = obj.tab === 'acid_rain' ? '산성비 랭킹' : (obj.tab === 'uphill' ? '등교 랭킹' : '랭킹보드');
+    this.ctx.fillText(boardLabel, px + w / 2, py + 31);
 
     // Mini Top-3 chalk rank bars for taller board readability
     const barColors = ['#fde047', '#cbd5e1', '#fb923c'];
@@ -20665,6 +20699,9 @@ class GameEngine {
     // 7. Hilltop Uphill Crest Developer Note #5 (legacy devNote4 key)
     if (gymData && gymData.devNote4) {
       this.drawHighResDevNote(gymData.devNote4.x * 32, gymData.devNote4.y * 32, gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)');
+    }
+    if (gymData && gymData.leaderboardBoard) {
+      this.drawHighResLeaderboard(gymData.leaderboardBoard);
     }
   }
 
