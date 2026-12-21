@@ -544,8 +544,8 @@ window.BOSS_CONFIG = {
   level: 15,
   mode: 'coop',
   unitFilter: 'ALL',
-  maxHp: 2500,
-  currentHp: 2500,
+  maxHp: 3300,
+  currentHp: 3300,
   atk: 45,
   def: 15,
   rewardGold: 250,
@@ -8486,7 +8486,7 @@ class MainApp {
           maxHp: finalHp,
           currentHp: finalHp,
           atk: 35,
-          hitPower: 12,
+          hitPower: 14,
           def: finalDef,
           rewardGold: 100,
           rewardExp: 200,
@@ -9719,7 +9719,9 @@ class MainApp {
     const raidCfg = this.getActiveRaidConfig();
     const cw = window.CampusWeather;
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
-    let incomingDmg = this.playerData.isTeacher ? 0 : (raidCfg.atk || 35);
+    const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
+    const effDef = Math.max(0, Math.round((this.playerData.def || 0) * wDefMult));
+    let incomingDmg = this.playerData.isTeacher ? 0 : Math.max(5, Math.round((raidCfg.atk || 35) * 100 / (100 + effDef)));
     const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
     if (incomingDmg > 0 && isMedic) {
       incomingDmg = Math.max(1, Math.round(incomingDmg * 0.9));
@@ -9854,19 +9856,23 @@ class MainApp {
       this.bossState.currentHp <= Math.floor((this.bossState.maxHp || 1000) * 0.5)
     );
     const effBossAtk = isEnragedColossus ? Math.round((bossAtk || 75) * 1.25) : bossAtk;
-    // 정답 시 반격 세기(hitPower)는 오답 응징(ATK 고정)과 분리 · 방어력 비율 경감 적용
+    // 정답 시 반격 세기(hitPower = ATK × 0.40) · 오답 응징(A안: ATK × 100/(100+effDef)) 모두 방어력 비율 경감 적용
     const baseHitPower = (activeCfgForEnrage && Number(activeCfgForEnrage.hitPower) > 0)
       ? Number(activeCfgForEnrage.hitPower)
-      : Math.max(5, Math.round((bossAtk || 35) * 0.27));
+      : Math.max(5, Math.round((bossAtk || 35) * 0.40));
     const effHitPower = isEnragedColossus ? Math.round(baseHitPower * 1.25) : baseHitPower;
-    const hitDmg = (mult = 1) => Math.max(1, Math.round(effHitPower * mult * 100 / (100 + Math.max(0, effDef || 0))));
     const cw = window.CampusWeather;
+    const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
+    const resolvedEffDef = (Number(effDef) > 0)
+      ? Number(effDef)
+      : Math.max(0, Math.round((this.playerData.def || 0) * wDefMult));
+    const hitDmg = (mult = 1) => Math.max(1, Math.round(effHitPower * mult * 100 / (100 + resolvedEffDef)));
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
     const isMedic = !!(this.playerData && (this.playerData.job === 'medic' || this.playerData.job === 'doctor'));
 
     const calcWrongDmg = (mult = 1) => {
       if (isTeacher) return 0;
-      let d = effBossAtk;
+      let d = Math.max(5, Math.round(effBossAtk * 100 / (100 + resolvedEffDef)));
       if (d > 0 && isMedic) d = Math.max(1, Math.round(d * 0.9));
       if (d > 0 && wCounterMult !== 1) d = Math.max(1, Math.round(d * wCounterMult));
       if (mult !== 1) d = Math.max(1, Math.round(d * mult));
@@ -10003,7 +10009,7 @@ class MainApp {
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
         const noteLine = failNotes.length > 0 ? `<br><span style="color:#fca5a5; font-size:12px;">${failNotes.join(' · ')}</span>` : '';
-        logEl.innerHTML = `${wrongLeadHtml} / 🚨 <b>보스 반격 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wWrongTag})${noteLine}`;
+        logEl.innerHTML = `${wrongLeadHtml} / 🚨 <b>보스 반격 -${incomingDmg} HP</b> (${isMedic ? '🛡️ 방어력 경감 · 🩺 메딕 -10%' : '🛡️ 방어력 경감'}${wWrongTag})${noteLine}`;
       }
     }
 
@@ -10048,7 +10054,7 @@ class MainApp {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
           const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
-          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '방어력 무시 · 🩺 메딕 -10% 경감' : '방어력 무시'}${wTag})`;
+          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '🛡️ 방어력 경감 · 🩺 메딕 -10%' : '🛡️ 방어력 경감'}${wTag})`;
         }
       }
       this._finalizeBossTurnResult(res.isCorrect);
@@ -10088,7 +10094,7 @@ class MainApp {
         isCorrect: false,
         pattern,
         myBaseDmg: 0,
-        effDef: 0,
+        effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
         wrongLeadHtml: `😢 어순 오답 (정답: <b>${res.expectedText}</b>)`
       });
@@ -10154,7 +10160,7 @@ class MainApp {
         isCorrect: false,
         pattern: 'mc4',
         myBaseDmg: 0,
-        effDef: 0,
+        effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
         wrongLeadHtml: `😢 오답 (정답: ${q.answer})`
       });
@@ -10199,7 +10205,7 @@ class MainApp {
         isCorrect: false,
         pattern: 'irreg_subjective',
         myBaseDmg: 0,
-        effDef: 0,
+        effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
         wrongLeadHtml: `😢 오답!${verbNote}`
       });
@@ -12350,14 +12356,14 @@ class MainApp {
           expEl.value = 100;
         } else if (val === 'dragon') {
           nameEl.value = '🐲 청동 드래곤';
-          hpEl.value = 2500;
+          hpEl.value = 3300;
           atkEl.value = 45;
           defEl.value = 15;
           goldEl.value = 250;
           expEl.value = 400;
         } else if (val === 'demon') {
           nameEl.value = '😈 중간고사 대마왕';
-          hpEl.value = 6500;
+          hpEl.value = 6000;
           atkEl.value = 86;
           defEl.value = 28;
           goldEl.value = 450;
@@ -20471,8 +20477,8 @@ class MainApp {
       unitFilter: '5~8',
       maxHp,
       currentHp: maxHp,
-      atk: (serverState && serverState.atk) || 75,
-      hitPower: 35,
+      atk: (serverState && serverState.atk) || 105,
+      hitPower: 42,
       def: (serverState && serverState.def) || 55,
       rewardGold: (serverState && serverState.rewardGold) || 200,
       rewardExp: (serverState && serverState.rewardExp) || 500,

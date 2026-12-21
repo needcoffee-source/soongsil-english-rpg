@@ -3357,8 +3357,8 @@ let bossRaidEvent = {
   level: 10,
   mode: 'coop',       // 'coop' (협동 공유 체력) or 'solo' (개인별 레이드)
   unitFilter: 'ALL',  // 'ALL', 'L1', 'L2', 'L3', 'L4'
-  maxHp: 2500,
-  currentHp: 2500,
+  maxHp: 3300,
+  currentHp: 3300,
   atk: 45,
   def: 15,
   rewardGold: 250,
@@ -6823,7 +6823,7 @@ const MEMORIAL_MIDBOSS_CFG = {
   name: '백년의 대리석 수호거상',
   icon: '🗿',
   maxHp: 1000,
-  atk: 75,
+  atk: 105,
   def: 55,
   durationSec: 180,
   rewardGold: 500,
