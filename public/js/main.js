@@ -605,6 +605,8 @@ class MainApp {
       magicGemGroundAuraEnabled: false,
       teacherAuraEnabled: true,
       teacherGroundAuraEnabled: true,
+      teacherAuraStyle: 'teacher',
+      teacherGroundAuraStyle: 'teacher',
       weaponEnhancements: { equip_immortal_blade: 0, equip_omr_wand: 0 },
       hasReceivedSoongsilGift: false,
       hasTalkedGraduate: false,
@@ -8442,53 +8444,167 @@ class MainApp {
       const groundOn = isTeacher
         ? (this.playerData.teacherGroundAuraEnabled !== false)
         : (this.playerData.magicGemGroundAuraEnabled !== false);
+      const bodyStyle = (this.playerData.teacherAuraStyle === 'prism') ? 'prism' : 'teacher';
+      const groundStyle = (this.playerData.teacherGroundAuraStyle === 'prism') ? 'prism' : 'teacher';
 
-      const auraSlots = [
-        {
-          part: 'body',
-          title: isTeacher ? '✨ 캐릭터 오라 (교사)' : '✨ 캐릭터 오라',
-          icon: isTeacher ? '💎' : '❄️',
-          name: isTeacher ? '아메시스트 다이아' : '프리즘 크리스탈',
-          effect: isTeacher ? '공전 다이아 파편 · 별빛 글리터' : '교차 궤도 링 · 스파클 · 이름표 💎',
-          on: bodyOn
-        },
-        {
-          part: 'ground',
-          title: isTeacher ? '⭕ 발밑 오라 (교사)' : '⭕ 발밑 오라',
-          icon: isTeacher ? '🔮' : '🌀',
-          name: isTeacher ? '아메시스트 마법진' : '프리즘 바닥 링',
-          effect: isTeacher ? '발밑 3중 회전 마법진 링' : '발밑 시안·라벤더 발광 링',
-          on: groundOn
-        }
-      ];
+      const auraSlots = isTeacher
+        ? [
+            {
+              part: 'body',
+              title: '✨ 캐릭터 오라 (교사)',
+              on: bodyOn,
+              style: bodyStyle,
+              choices: [
+                { id: 'teacher', icon: '💎', short: '아메시스트', name: '아메시스트 다이아', effect: '공전 다이아 파편 · 별빛 글리터' },
+                { id: 'prism', icon: '❄️', short: '프리즘', name: '프리즘 크리스탈', effect: '교차 궤도 링 · 스파클' }
+              ]
+            },
+            {
+              part: 'ground',
+              title: '⭕ 발밑 오라 (교사)',
+              on: groundOn,
+              style: groundStyle,
+              choices: [
+                { id: 'teacher', icon: '🔮', short: '아메시스트', name: '아메시스트 마법진', effect: '발밑 3중 회전 마법진 링' },
+                { id: 'prism', icon: '🌀', short: '프리즘', name: '프리즘 바닥 링', effect: '발밑 시안·라벤더 발광 링' }
+              ]
+            }
+          ]
+        : [
+            {
+              part: 'body',
+              title: '✨ 캐릭터 오라',
+              icon: '❄️',
+              name: '프리즘 크리스탈',
+              effect: '교차 궤도 링 · 스파클 · 이름표 💎',
+              on: bodyOn
+            },
+            {
+              part: 'ground',
+              title: '⭕ 발밑 오라',
+              icon: '🌀',
+              name: '프리즘 바닥 링',
+              effect: '발밑 시안·라벤더 발광 링',
+              on: groundOn
+            }
+          ];
 
       auraSlots.forEach(aDef => {
         const auraCard = document.createElement('div');
         auraCard.className = 'equip-slot-card' + (aDef.on ? ' equipped' : '');
         auraCard.style.cursor = 'pointer';
-        auraCard.innerHTML = `
-          <div class="equip-slot-header">
-            <span>${aDef.title}</span>
-            <span style="color:${aDef.on ? '#4ade80' : '#94a3b8'}; font-weight:800;">${aDef.on ? '장착중' : '미장착'}</span>
-          </div>
-          <div class="equip-slot-body">
-            <span class="equip-slot-icon">${aDef.icon}</span>
-            <div class="equip-slot-info">
-              <span class="equip-slot-name">${aDef.name}</span>
-              <span class="equip-slot-effect">${aDef.effect}</span>
-            </div>
-          </div>
-        `;
-        const btnToggleAura = document.createElement('button');
-        btnToggleAura.className = 'btn-item-action ' + (aDef.on ? 'btn-equip-off' : 'btn-equip-on');
-        if (!aDef.on) btnToggleAura.style.background = '#7c3aed';
-        btnToggleAura.innerText = aDef.on ? '해제' : '장착';
-        btnToggleAura.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.toggleLegendaryAura(aDef.part);
-        });
-        auraCard.addEventListener('click', () => this.toggleLegendaryAura(aDef.part));
-        auraCard.appendChild(btnToggleAura);
+
+        if (isTeacher && Array.isArray(aDef.choices)) {
+          const curChoice = aDef.choices.find(c => c.id === aDef.style) || aDef.choices[0];
+          const otherChoice = aDef.choices.find(c => c.id !== curChoice.id) || aDef.choices[1];
+          if (aDef.on) {
+            auraCard.innerHTML = `
+              <div class="equip-slot-header">
+                <span>${aDef.title}</span>
+                <span style="color:#4ade80; font-weight:800;">장착중</span>
+              </div>
+              <div class="equip-slot-body">
+                <span class="equip-slot-icon">${curChoice.icon}</span>
+                <div class="equip-slot-info">
+                  <span class="equip-slot-name">${curChoice.name}</span>
+                  <span class="equip-slot-effect">${curChoice.effect}</span>
+                </div>
+              </div>
+            `;
+            const btnRow = document.createElement('div');
+            btnRow.style.cssText = 'display:grid; grid-template-columns: 1.35fr 1fr; gap:6px; width:100%; margin-top:6px;';
+
+            const btnSwitch = document.createElement('button');
+            btnSwitch.className = 'btn-item-action btn-equip-on';
+            btnSwitch.style.cssText = 'width:100%; margin-top:0; padding:6px 8px; white-space:nowrap; background:#7c3aed;';
+            btnSwitch.innerText = `🔄 ${otherChoice.icon} ${otherChoice.short}`;
+            btnSwitch.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.toggleLegendaryAura(aDef.part, otherChoice.id);
+            });
+
+            const btnOff = document.createElement('button');
+            btnOff.className = 'btn-item-action btn-equip-off';
+            btnOff.style.cssText = 'width:100%; margin-top:0; padding:6px 8px; white-space:nowrap;';
+            btnOff.innerText = '해제';
+            btnOff.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.toggleLegendaryAura(aDef.part, null);
+            });
+
+            btnRow.appendChild(btnSwitch);
+            btnRow.appendChild(btnOff);
+            auraCard.appendChild(btnRow);
+            auraCard.addEventListener('click', () => this.toggleLegendaryAura(aDef.part, null));
+          } else {
+            auraCard.innerHTML = `
+              <div class="equip-slot-header">
+                <span>${aDef.title}</span>
+                <span style="color:#60a5fa; font-size:11px; font-weight:700;">+ 착용하기</span>
+              </div>
+              <div class="equip-slot-body">
+                <span class="equip-slot-icon" style="opacity:0.35">${curChoice.icon}</span>
+                <div class="equip-slot-info">
+                  <span class="equip-slot-name" style="color:#64748b;">(비어 있음)</span>
+                  <span class="equip-slot-effect" style="color:#93c5fd; font-size:11.5px;">착용할 오라를 선택하세요</span>
+                </div>
+              </div>
+            `;
+            const btnRow = document.createElement('div');
+            btnRow.style.cssText = 'display:grid; grid-template-columns: 1fr 1fr; gap:6px; width:100%; margin-top:6px;';
+            aDef.choices.forEach((c, idx) => {
+              const btnPick = document.createElement('button');
+              btnPick.className = 'btn-item-action btn-equip-on';
+              btnPick.style.cssText = `width:100%; margin-top:0; padding:6px 8px; white-space:nowrap; background:${idx === 0 ? '#7c3aed' : '#0284c7'};`;
+              btnPick.innerText = `${c.icon} ${c.short}`;
+              btnPick.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleLegendaryAura(aDef.part, c.id);
+              });
+              btnRow.appendChild(btnPick);
+            });
+            auraCard.appendChild(btnRow);
+          }
+        } else {
+          if (aDef.on) {
+            auraCard.innerHTML = `
+              <div class="equip-slot-header">
+                <span>${aDef.title}</span>
+                <span style="color:#4ade80; font-weight:800;">장착중</span>
+              </div>
+              <div class="equip-slot-body">
+                <span class="equip-slot-icon">${aDef.icon}</span>
+                <div class="equip-slot-info">
+                  <span class="equip-slot-name">${aDef.name}</span>
+                  <span class="equip-slot-effect">${aDef.effect}</span>
+                </div>
+              </div>
+            `;
+            const btnToggleAura = document.createElement('button');
+            btnToggleAura.className = 'btn-item-action btn-equip-off';
+            btnToggleAura.innerText = '해제';
+            btnToggleAura.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.toggleLegendaryAura(aDef.part);
+            });
+            auraCard.appendChild(btnToggleAura);
+          } else {
+            auraCard.innerHTML = `
+              <div class="equip-slot-header">
+                <span>${aDef.title}</span>
+                <span style="color:#64748b">+ 착용하기</span>
+              </div>
+              <div class="equip-slot-body">
+                <span class="equip-slot-icon" style="opacity:0.35">${aDef.icon}</span>
+                <div class="equip-slot-info">
+                  <span class="equip-slot-name empty">(비어 있음)</span>
+                  <span class="equip-slot-effect">클릭하여 ${aDef.name} 장착</span>
+                </div>
+              </div>
+            `;
+          }
+          auraCard.addEventListener('click', () => this.toggleLegendaryAura(aDef.part));
+        }
         container.appendChild(auraCard);
       });
     }
@@ -14838,8 +14954,9 @@ class MainApp {
     const gemSlot = inv.find(i => i && i.item === 'item_soongsil_secret_gem');
     const gemCount = gemSlot ? (Number(gemSlot.count) || 0) : 0;
     const hasAura = !!pd.hasMagicGemAura;
-    const auraEnabled = hasAura && pd.magicGemAuraEnabled !== false;
     const isTeacher = !!pd.isTeacher;
+    const hasWand = inv.some(i => i && i.item === 'equip_omr_wand' && (Number(i.count) || 0) > 0)
+      || !!(pd.equipment && pd.equipment.weapon && pd.equipment.weapon.item === 'equip_omr_wand');
 
     if (balEl) balEl.innerText = `${gemCount}개`;
 
@@ -14847,32 +14964,27 @@ class MainApp {
 
     const wandCard = document.createElement('div');
     wandCard.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+    const wandBtnHtml = hasWand
+      ? `<button class="btn-secondary" style="padding:8px 14px; font-size:13px; white-space:nowrap; opacity:0.65; cursor:not-allowed;" disabled>교환 완료</button>`
+      : `<button data-action="wand" class="${gemCount >= 1 || isTeacher ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 && !isTeacher ? 'disabled' : ''}>💎 1개 교환</button>`;
     wandCard.innerHTML = `
       <div>
         <div style="font-size:15px; font-weight:800; color:#f4f4f5;">🖊️ 컴싸 마법봉</div>
         <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · HP +30 · Lv.12+</div>
       </div>
-      <button data-action="wand" class="${gemCount >= 1 || isTeacher ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 && !isTeacher ? 'disabled' : ''}>
-        💎 1개 교환
-      </button>
+      ${wandBtnHtml}
     `;
     listEl.appendChild(wandCard);
 
     const auraCard = document.createElement('div');
     auraCard.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
-    let auraBtnHtml = '';
-    if (isTeacher) {
-      const tOn = pd.teacherAuraEnabled !== false;
-      auraBtnHtml = `<button data-action="teacher_toggle" class="${tOn ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;">${tOn ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
-    } else if (hasAura) {
-      auraBtnHtml = `<button data-action="toggle" class="${auraEnabled ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;">${auraEnabled ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
-    } else {
-      auraBtnHtml = `<button data-action="aura" class="${gemCount >= 1 ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 ? 'disabled' : ''}>💎 1개 해금</button>`;
-    }
+    const auraBtnHtml = (isTeacher || hasAura)
+      ? `<button class="btn-secondary" style="padding:8px 14px; font-size:13px; white-space:nowrap; opacity:0.65; cursor:not-allowed;" disabled>교환 완료</button>`
+      : `<button data-action="aura" class="${gemCount >= 1 ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 ? 'disabled' : ''}>💎 1개 교환</button>`;
     auraCard.innerHTML = `
       <div>
         <div style="font-size:15px; font-weight:800; color:#f4f4f5;">❄️ 프리즘 크리스탈 전설 오라</div>
-        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">영구 해금 · 외형 효과</div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">영구 해금 · 장비창(E)에서 착용/해제</div>
       </div>
       ${auraBtnHtml}
     `;
@@ -14882,33 +14994,54 @@ class MainApp {
     if (btnWand) btnWand.onclick = () => this.performMagicGemExchange('wand');
     const btnAura = auraCard.querySelector('[data-action="aura"]');
     if (btnAura) btnAura.onclick = () => this.performMagicGemExchange('aura');
-    const btnToggle = auraCard.querySelector('[data-action="toggle"]');
-    if (btnToggle) btnToggle.onclick = () => this.toggleLegendaryAura();
-    const btnTeacherToggle = auraCard.querySelector('[data-action="teacher_toggle"]');
-    if (btnTeacherToggle) btnTeacherToggle.onclick = () => this.toggleLegendaryAura();
   }
 
-  async toggleLegendaryAura(part = 'body') {
+  async toggleLegendaryAura(part = 'body', style = undefined) {
     if (!this.playerData) return;
     const targetPart = part === 'ground' ? 'ground' : 'body';
     if (this.playerData.isTeacher) {
+      const hasExplicitStyle = (style === 'teacher' || style === 'prism');
       if (targetPart === 'ground') {
-        const next = !(this.playerData.teacherGroundAuraEnabled !== false);
-        this.playerData.teacherGroundAuraEnabled = next;
-        this.showToast(next ? '⭕ 발밑 오라를 장착했습니다.' : '발밑 오라를 해제했습니다.');
+        if (hasExplicitStyle) {
+          this.playerData.teacherGroundAuraStyle = style;
+          this.playerData.teacherGroundAuraEnabled = true;
+          this.showToast(`⭕ ${style === 'prism' ? '프리즘 바닥 링' : '아메시스트 마법진'}을 장착했습니다.`);
+        } else if (style === null) {
+          this.playerData.teacherGroundAuraEnabled = false;
+          this.showToast('발밑 오라를 해제했습니다.');
+        } else {
+          const next = !(this.playerData.teacherGroundAuraEnabled !== false);
+          this.playerData.teacherGroundAuraEnabled = next;
+          this.showToast(next ? '⭕ 발밑 오라를 장착했습니다.' : '발밑 오라를 해제했습니다.');
+        }
       } else {
-        const next = !(this.playerData.teacherAuraEnabled !== false);
-        this.playerData.teacherAuraEnabled = next;
-        this.showToast(next ? '✨ 캐릭터 오라를 장착했습니다.' : '캐릭터 오라를 해제했습니다.');
+        if (hasExplicitStyle) {
+          this.playerData.teacherAuraStyle = style;
+          this.playerData.teacherAuraEnabled = true;
+          this.showToast(`✨ ${style === 'prism' ? '프리즘 크리스탈' : '아메시스트 다이아'}을 장착했습니다.`);
+        } else if (style === null) {
+          this.playerData.teacherAuraEnabled = false;
+          this.showToast('캐릭터 오라를 해제했습니다.');
+        } else {
+          const next = !(this.playerData.teacherAuraEnabled !== false);
+          this.playerData.teacherAuraEnabled = next;
+          this.showToast(next ? '✨ 캐릭터 오라를 장착했습니다.' : '캐릭터 오라를 해제했습니다.');
+        }
       }
       const bodyOn = this.playerData.teacherAuraEnabled !== false;
       const groundOn = this.playerData.teacherGroundAuraEnabled !== false;
+      const bodyStyle = (this.playerData.teacherAuraStyle === 'prism') ? 'prism' : 'teacher';
+      const groundStyle = (this.playerData.teacherGroundAuraStyle === 'prism') ? 'prism' : 'teacher';
       if (this.engine && this.engine.player) {
         this.engine.player.magicGemAura = bodyOn;
         this.engine.player.magicGemGroundAura = groundOn;
+        this.engine.player.teacherAuraStyle = bodyStyle;
+        this.engine.player.teacherGroundAuraStyle = groundStyle;
       }
       const sock = this.networkManager && this.networkManager.socket;
-      if (sock && sock.connected) sock.emit('player_teacher_aura_toggle', { body: bodyOn, ground: groundOn });
+      if (sock && sock.connected) {
+        sock.emit('player_teacher_aura_toggle', { body: bodyOn, ground: groundOn, bodyStyle, groundStyle });
+      }
       if (this.modalEquipment && !this.modalEquipment.classList.contains('hidden')) {
         this.openEquipmentModal();
       }
@@ -15108,35 +15241,16 @@ class MainApp {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // B안: 대리석 룬 충전 상승 효과음 3회
-    const playSynth = (freq, dur, vol, delay) => {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!this._forgeAudioCtx) this._forgeAudioCtx = new AC();
-        const ac = this._forgeAudioCtx;
-        const t0 = ac.currentTime + delay;
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t0);
-        g.gain.setValueAtTime(vol, t0);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-        osc.connect(g);
-        g.connect(ac.destination);
-        osc.start(t0);
-        osc.stop(t0 + dur);
-      } catch (_) {}
-    };
-    playSynth(260, 0.4, 0.05, 0.08);
-    playSynth(390, 0.4, 0.06, 0.62);
-    playSynth(580, 0.45, 0.08, 1.18);
+    // 4단계 쪼이는 강화 전용 사운드 (AudioManager 통합)
+    if (window.AudioManager && typeof window.AudioManager.playForgeBuildup === 'function') {
+      window.AudioManager.playForgeBuildup();
+    }
 
     let resolved = null;
     resultPromise.then(r => { resolved = r; }).catch(() => { resolved = { outcome: 'error', message: '⚠️ 통신 오류' }; });
 
-    const BUILDUP_MS = 1750;
-    const REVEAL_MS = 950;
+    const BUILDUP_MS = 2500;
+    const REVEAL_MS = 1150;
     const startAt = performance.now();
     let revealStart = null;
     let soundPlayed = false;
@@ -15152,70 +15266,168 @@ class MainApp {
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
     };
 
-    const drawTargetWeaponHD = (cx, cy, rot) => {
+    const drawFourPointStar = (x, y, r, color) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.quadraticCurveTo(0, 0, 0, r);
+      ctx.quadraticCurveTo(0, 0, -r, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // 결정적 부유 불씨/마력 먼지 20개
+    const embers = Array.from({ length: 20 }, (_, i) => ({
+      x: 34 + ((i * 97) % (W - 68)),
+      speed: 14 + (i % 5) * 6,
+      phase: (i * 0.43) % 1,
+      size: 1.2 + (i % 3) * 0.7,
+      sway: 6 + (i % 4) * 3
+    }));
+
+    // 정교화된 고해상도 무기 모델링 (불멸의 열정 대검 / 컴싸 마법봉)
+    const drawTargetWeaponHD = (cx, cy, rot, charge, isOk, isFail) => {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rot);
+
       if (weaponId === 'equip_omr_wand') {
-        // 고해상도 컴싸 마법봉 (화이트-블랙 배럴 + 레드 링 + 금빛 날개 가드 + 다이아 크리스탈 촉)
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.roundRect(-6, -12, 12, 46, 3); ctx.fill();
-        const barrelG = ctx.createLinearGradient(-6, 0, 6, 0);
-        barrelG.addColorStop(0, '#f8fafc');
-        barrelG.addColorStop(0.6, '#e2e8f0');
-        barrelG.addColorStop(1, '#94a3b8');
+        // 원통형 광택 블랙-화이트 배럴
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath(); ctx.roundRect(-6.5, -10, 13, 46, 3.5); ctx.fill();
+        const barrelG = ctx.createLinearGradient(-6.5, 0, 6.5, 0);
+        barrelG.addColorStop(0, '#cbd5e1');
+        barrelG.addColorStop(0.35, '#ffffff');
+        barrelG.addColorStop(0.75, '#e2e8f0');
+        barrelG.addColorStop(1, '#64748b');
         ctx.fillStyle = barrelG;
-        ctx.fillRect(-6, -2, 12, 24);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(-6, -8, 12, 4.5);
-        // 금빛 날개 가드
-        const guardG = ctx.createLinearGradient(-16, -14, 16, -14);
-        guardG.addColorStop(0, '#f59e0b');
-        guardG.addColorStop(0.5, '#fef08a');
-        guardG.addColorStop(1, '#d97706');
-        ctx.fillStyle = guardG;
-        ctx.beginPath(); ctx.roundRect(-16, -15, 32, 6, 3); ctx.fill();
-        // 크리스탈 오브 펜촉
-        const orbG = ctx.createLinearGradient(-10, -40, 10, -14);
-        orbG.addColorStop(0, '#e0f2fe');
-        orbG.addColorStop(0.5, '#38bdf8');
-        orbG.addColorStop(1, '#a855f7');
-        drawDiamond(0, -27, 10, 14, orbG, '#ffffff');
-        drawDiamond(0, -27, 4, 6, 'rgba(255,255,255,0.88)', null);
-      } else {
-        // 고해상도 불멸의 열정 대검 (테이퍼드 날 + 붉은-황금 그라데이션 + 루비 가드)
-        const bladeG = ctx.createLinearGradient(-9, -46, 9, 10);
-        bladeG.addColorStop(0, '#fef08a');
-        bladeG.addColorStop(0.35, '#fb7185');
-        bladeG.addColorStop(1, '#be123c');
-        ctx.beginPath();
-        ctx.moveTo(0, -52);
-        ctx.lineTo(8, -36);
-        ctx.lineTo(7, 12);
-        ctx.lineTo(-7, 12);
-        ctx.lineTo(-8, -36);
-        ctx.closePath();
-        ctx.fillStyle = bladeG;
-        ctx.fill();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        // 검 중앙 풀러 하이라이트
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.fillRect(-1.5, -40, 3, 46);
-        // 금빛 크로스가드 & 루비 코어
-        const guardG = ctx.createLinearGradient(-19, 10, 19, 16);
-        guardG.addColorStop(0, '#d97706');
+        ctx.fillRect(-6.5, -2, 13, 25);
+        // 메탈릭 레드 링 & 골드 트림
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-6.5, -8, 13, 5);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-7, -3, 14, 1.8);
+        ctx.fillRect(-7, 23, 14, 2);
+
+        // 날개형 금빛 크래들 가드
+        const guardG = ctx.createLinearGradient(-18, -16, 18, -10);
+        guardG.addColorStop(0, '#b45309');
         guardG.addColorStop(0.5, '#fef08a');
         guardG.addColorStop(1, '#b45309');
         ctx.fillStyle = guardG;
-        ctx.beginPath(); ctx.roundRect(-19, 10, 38, 7, 3); ctx.fill();
-        drawDiamond(0, 13.5, 4.5, 4.5, '#f43f5e', '#fef08a');
-        // 손잡이 & 포멜
-        ctx.fillStyle = '#312e81';
+        ctx.beginPath();
+        ctx.moveTo(-18, -15);
+        ctx.quadraticCurveTo(-8, -9, 0, -11);
+        ctx.quadraticCurveTo(8, -9, 18, -15);
+        ctx.lineTo(14, -18);
+        ctx.quadraticCurveTo(0, -14, -14, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 다면 프리즘 크리스탈 촉 (좌/우 명암 분할 + 내부 별빛 코어)
+        ctx.beginPath();
+        ctx.moveTo(0, -48); ctx.lineTo(11, -30); ctx.lineTo(0, -14); ctx.closePath();
+        ctx.fillStyle = isFail ? '#991b1b' : '#38bdf8';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, -48); ctx.lineTo(-11, -30); ctx.lineTo(0, -14); ctx.closePath();
+        ctx.fillStyle = isFail ? '#dc2626' : '#bae6fd';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, -48); ctx.lineTo(11, -30); ctx.lineTo(0, -14); ctx.lineTo(-11, -30); ctx.closePath();
+        ctx.stroke();
+        drawFourPointStar(0, -30, 5.5 + charge * 2.5, isOk ? '#fef08a' : '#ffffff');
+      } else {
+        // 불멸의 열정 대검: 검날 외곽 에너지 오라 (충전/성공 시)
+        if (charge > 0.05 || isOk) {
+          ctx.save();
+          ctx.globalAlpha = isOk ? 0.55 : (0.18 + charge * 0.42);
+          ctx.strokeStyle = isOk ? '#fde047' : '#67e8f9';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -56); ctx.lineTo(11, -36); ctx.lineTo(9.5, 11); ctx.lineTo(-9.5, 11); ctx.lineTo(-11, -36);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 좌/우 면 분할(베벨) 검신
+        const leftG = ctx.createLinearGradient(-9, -54, 0, 12);
+        leftG.addColorStop(0, '#fef9c3');
+        leftG.addColorStop(0.45, isFail ? '#f87171' : '#fda4af');
+        leftG.addColorStop(1, isFail ? '#991b1b' : '#e11d48');
+        ctx.beginPath();
+        ctx.moveTo(0, -54); ctx.lineTo(-9, -36); ctx.lineTo(-7.5, 12); ctx.lineTo(0, 12);
+        ctx.closePath();
+        ctx.fillStyle = leftG;
+        ctx.fill();
+
+        const rightG = ctx.createLinearGradient(0, -54, 9, 12);
+        rightG.addColorStop(0, '#fde047');
+        rightG.addColorStop(0.45, isFail ? '#dc2626' : '#e11d48');
+        rightG.addColorStop(1, isFail ? '#450a0a' : '#881337');
+        ctx.beginPath();
+        ctx.moveTo(0, -54); ctx.lineTo(9, -36); ctx.lineTo(7.5, 12); ctx.lineTo(0, 12);
+        ctx.closePath();
+        ctx.fillStyle = rightG;
+        ctx.fill();
+
+        ctx.strokeStyle = isFail ? '#fca5a5' : '#fef08a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -54); ctx.lineTo(9, -36); ctx.lineTo(7.5, 12); ctx.lineTo(-7.5, 12); ctx.lineTo(-9, -36);
+        ctx.closePath();
+        ctx.stroke();
+
+        // 중앙 풀러(홈) 하이라이트
+        const fullerG = ctx.createLinearGradient(0, -44, 0, 8);
+        fullerG.addColorStop(0, '#ffffff');
+        fullerG.addColorStop(1, 'rgba(253, 224, 71, 0.35)');
+        ctx.fillStyle = fullerG;
+        ctx.fillRect(-1.5, -42, 3, 49);
+
+        // 날개형 곡선 금빛 크로스가드
+        const guardG = ctx.createLinearGradient(-22, 9, 22, 17);
+        guardG.addColorStop(0, '#b45309');
+        guardG.addColorStop(0.35, '#fef08a');
+        guardG.addColorStop(0.65, '#f59e0b');
+        guardG.addColorStop(1, '#92400e');
+        ctx.fillStyle = guardG;
+        ctx.beginPath();
+        ctx.moveTo(-22, 9);
+        ctx.quadraticCurveTo(-10, 13, 0, 11);
+        ctx.quadraticCurveTo(10, 13, 22, 9);
+        ctx.lineTo(18, 17);
+        ctx.quadraticCurveTo(0, 19, -18, 17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 가드 중앙 다면 루비
+        drawDiamond(0, 14, 5, 5, '#f43f5e', '#fef08a');
+        drawDiamond(-1, 13, 2, 2, 'rgba(255,255,255,0.85)', null);
+
+        // 사선 가죽 감김 손잡이 & 다이아 포멜
+        ctx.fillStyle = '#1e1b4b';
         ctx.fillRect(-4, 17, 8, 15);
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath(); ctx.arc(0, 34, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 1;
+        for (let g = 19; g <= 29; g += 4) {
+          ctx.beginPath(); ctx.moveTo(-4, g); ctx.lineTo(4, g + 2); ctx.stroke();
+        }
+        drawDiamond(0, 35, 6, 5, '#fbbf24', '#fef08a');
       }
       ctx.restore();
     };
@@ -15223,145 +15435,478 @@ class MainApp {
     return new Promise((done) => {
       const frame = (now) => {
         const elapsed = now - startAt;
-        const cx = W / 2, cy = 144;
-
-        // 딥 스튜디오 배경 그라데이션
-        const bg = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy, 290);
-        bg.addColorStop(0, '#1e293b');
-        bg.addColorStop(0.6, '#0f172a');
-        bg.addColorStop(1, '#090d16');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
+        const cx = W / 2, cy = 148;
 
         const inBuildup = elapsed < BUILDUP_MS || !resolved;
         const bProg = Math.min(1, elapsed / BUILDUP_MS);
+        const inCritical = inBuildup && elapsed >= 1950; // Phase 3: 숨 멈추는 임계점 압축 0.55초
+        const critProg = inCritical ? Math.min(1, (elapsed - 1950) / 550) : 0;
+
+        // Phase 2: 3연속 단조 충격 펄스 (0.85s, 1.45s, 1.95s)
+        const pulseTimes = [850, 1450, 1950];
+        let pulseBoost = 0;
+        let pulseShake = 0;
+        pulseTimes.forEach((pt, idx) => {
+          const dt = elapsed - pt;
+          if (dt >= 0 && dt < 280) {
+            const k = 1 - dt / 280;
+            pulseBoost = Math.max(pulseBoost, k * (0.55 + idx * 0.22));
+            pulseShake = Math.max(pulseShake, k * (2.2 + idx * 1.4));
+          }
+        });
+
         if (!inBuildup && revealStart === null) {
           revealStart = now;
           if (!soundPlayed) {
             soundPlayed = true;
             if (resolved.outcome === 'enhanced') {
-              if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
+              if (window.AudioManager && typeof window.AudioManager.playForgeSuccess === 'function') window.AudioManager.playForgeSuccess();
+              else if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
             } else {
-              if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') window.AudioManager.playWrong();
+              if (window.AudioManager && typeof window.AudioManager.playForgeFail === 'function') window.AudioManager.playForgeFail();
+              else if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') window.AudioManager.playWrong();
             }
           }
         }
         const rProg = revealStart !== null ? Math.min(1, (now - revealStart) / REVEAL_MS) : 0;
-        const isOk = resolved && resolved.outcome === 'enhanced';
+        const isOk = !inBuildup && resolved && resolved.outcome === 'enhanced';
+        const isFail = !inBuildup && !isOk;
 
-        // 1. 고해상도 이중 천체 룬 마법진 + 회전 눈금
-        const spin = elapsed * 0.0042 * (1 + bProg * 2.2);
-        const radScale = inBuildup ? (1.16 - bProg * 0.24) : (isOk ? 1 + rProg * 0.35 : 0.9);
+        // 카메라 흔들림 (타격 펄스 + 임계점 떨림 + 실패 강한 반동)
+        let shakeX = 0, shakeY = 0;
+        if (inBuildup) {
+          const totalShake = pulseShake + (inCritical ? critProg * 3.0 : 0);
+          if (totalShake > 0) {
+            shakeX = Math.sin(now * 0.21) * totalShake;
+            shakeY = Math.cos(now * 0.27) * totalShake * 0.65;
+          }
+        } else if (isFail && rProg < 0.45) {
+          const damp = 1 - (rProg / 0.45);
+          shakeX = Math.sin(now * 0.14) * 8.5 * damp;
+          shakeY = Math.cos(now * 0.18) * 5.2 * damp;
+        } else if (isOk && rProg < 0.18) {
+          const damp = 1 - (rProg / 0.18);
+          shakeX = Math.sin(now * 0.19) * 3.2 * damp;
+          shakeY = Math.cos(now * 0.23) * 2.4 * damp;
+        }
+
         ctx.save();
-        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(239,68,68,0.65)' : `rgba(168, 85, 247, ${0.42 + bProg * 0.52})`;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.ellipse(cx, cy + 40, 118 * radScale, 34 * radScale, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.translate(shakeX, shakeY);
 
-        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(148,163,184,0.4)' : `rgba(56, 189, 248, ${0.5 + bProg * 0.5})`;
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([9, 7]);
-        ctx.lineDashOffset = -spin * 26;
-        ctx.beginPath(); ctx.ellipse(cx, cy + 40, 90 * radScale, 25 * radScale, 0, 0, Math.PI * 2); ctx.stroke();
+        // 1. 대장간 딥 스튜디오 배경
+        const bg = ctx.createRadialGradient(cx, cy - 22, 12, cx, cy, 300);
+        if (isOk) {
+          bg.addColorStop(0, '#1e3a3a');
+          bg.addColorStop(0.55, '#0f172a');
+          bg.addColorStop(1, '#070b14');
+        } else if (isFail) {
+          bg.addColorStop(0, '#38121a');
+          bg.addColorStop(0.55, '#11131f');
+          bg.addColorStop(1, '#05070e');
+        } else {
+          bg.addColorStop(0, inCritical ? '#2e1f4d' : '#1e2942');
+          bg.addColorStop(0.58, '#0f172a');
+          bg.addColorStop(1, '#060912');
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(-14, -14, W + 28, H + 28);
+
+        // 부유 불씨/마력 먼지
+        embers.forEach((em, idx) => {
+          const t = ((elapsed * 0.001 * em.speed * 0.06) + em.phase) % 1;
+          const ex = em.x + Math.sin(elapsed * 0.002 + idx) * em.sway;
+          const ey = (H - 35) - t * (H - 45);
+          const ea = Math.sin(t * Math.PI) * 0.65;
+          ctx.fillStyle = isOk
+            ? `rgba(253, 224, 71, ${ea})`
+            : (isFail ? `rgba(248, 113, 113, ${ea * 0.7})` : `rgba(103, 232, 249, ${ea})`);
+          ctx.beginPath(); ctx.arc(ex, ey, em.size, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // 2. 원근 투영 3D 천체 마법진 (임계점 시 빠르게 회전 & 수축)
+        const spin = elapsed * 0.0038 * (1 + bProg * 2.8 + critProg * 1.8);
+        const ringScale = inBuildup
+          ? (1.16 - bProg * 0.22 - critProg * 0.16 + pulseBoost * 0.08)
+          : (isOk ? 1 + rProg * 0.42 : 0.92);
+        ctx.save();
+        ctx.translate(cx, cy + 40);
+        ctx.scale(1, 0.30);
+
+        const circleCol = isFail ? '239, 68, 68' : (isOk ? '250, 204, 21' : (inCritical ? '245, 158, 11' : '56, 189, 248'));
+        const accentCol = isFail ? '148, 163, 184' : (isOk ? '74, 222, 128' : '192, 132, 252');
+
+        const floorGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, 136 * ringScale);
+        floorGlow.addColorStop(0, `rgba(${circleCol}, ${inBuildup ? 0.24 + bProg * 0.3 + pulseBoost * 0.25 : 0.42 * (1 - rProg * 0.35)})`);
+        floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = floorGlow;
+        ctx.beginPath(); ctx.arc(0, 0, 136 * ringScale, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = `rgba(${accentCol}, ${inBuildup ? 0.48 + bProg * 0.5 : 0.78 * (1 - rProg * 0.25)})`;
+        ctx.lineWidth = 3 + pulseBoost * 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, 124 * ringScale, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(-spin * 0.95);
+        ctx.strokeStyle = `rgba(${circleCol}, ${inBuildup ? 0.55 + bProg * 0.45 : 0.85 * (1 - rProg * 0.2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath(); ctx.arc(0, 0, 96 * ringScale, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
 
-        // 룬 원주 눈금 8개
-        for (let m = 0; m < 8; m++) {
-          const ma = spin + (m * Math.PI / 4);
-          const mx = cx + Math.cos(ma) * 118 * radScale;
-          const my = cy + 40 + Math.sin(ma) * 34 * radScale;
-          drawDiamond(mx, my, 3.2, 3.2, m % 2 === 0 ? '#67e8f9' : '#e9d5ff', null);
+        ctx.save();
+        ctx.rotate(spin * 0.7);
+        ctx.strokeStyle = `rgba(${circleCol}, ${inBuildup ? 0.3 + bProg * 0.48 : (isOk ? 0.72 * (1 - rProg * 0.35) : 0.28)})`;
+        ctx.lineWidth = 2.2;
+        for (let tri = 0; tri < 2; tri++) {
+          ctx.beginPath();
+          for (let v = 0; v < 3; v++) {
+            const a = (tri * Math.PI / 3) + (v * Math.PI * 2 / 3);
+            const vx = Math.cos(a) * 92 * ringScale;
+            const vy = Math.sin(a) * 92 * ringScale;
+            if (v === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.stroke();
         }
         ctx.restore();
 
-        // 2. 수렴하는 다이아몬드 컷 백년 대리석 파편 4개 + 잔상 트레일
+        for (let m = 0; m < 12; m++) {
+          const ma = spin + (m * Math.PI / 6);
+          const mx = Math.cos(ma) * 124 * ringScale;
+          const my = Math.sin(ma) * 124 * ringScale;
+          ctx.fillStyle = m % 2 === 0 ? `rgba(${circleCol}, 0.95)` : `rgba(${accentCol}, 0.9)`;
+          ctx.beginPath(); ctx.arc(mx, my, 4.2 + pulseBoost * 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 실패 시 마법진 위 붉은 균열 6가닥
+        if (isFail) {
+          ctx.strokeStyle = `rgba(248, 113, 113, ${Math.max(0.25, 1 - rProg * 0.6)})`;
+          ctx.lineWidth = 2.8;
+          for (let cr = 0; cr < 6; cr++) {
+            const ca = cr * (Math.PI / 3) + 0.3;
+            const crLen = (48 + (cr % 2) * 32) * Math.min(1, rProg * 3);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(ca + 0.14) * crLen * 0.5, Math.sin(ca + 0.14) * crLen * 0.5);
+            ctx.lineTo(Math.cos(ca) * crLen, Math.sin(ca) * crLen);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 3. 성공 시 솟구치는 대성당급 황금·시안 빛기둥 + 회전 성광 8줄
+        if (isOk) {
+          const beamAlpha = Math.sin(Math.min(1, rProg * 1.05) * Math.PI) * 0.85;
+          const beamW = 68 + rProg * 54;
+          const beamG = ctx.createLinearGradient(cx, cy + 34, cx, 0);
+          beamG.addColorStop(0, `rgba(253, 224, 71, ${beamAlpha})`);
+          beamG.addColorStop(0.45, `rgba(56, 189, 248, ${beamAlpha * 0.65})`);
+          beamG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = beamG;
+          ctx.fillRect(cx - beamW / 2, 0, beamW, cy + 34);
+
+          ctx.save();
+          ctx.translate(cx, cy - 34);
+          ctx.rotate(rProg * 0.9);
+          for (let ray = 0; ray < 8; ray++) {
+            ctx.rotate(Math.PI / 4);
+            const rayG = ctx.createLinearGradient(0, 0, 0, -110);
+            rayG.addColorStop(0, `rgba(254, 240, 138, ${0.42 * (1 - rProg * 0.55)})`);
+            rayG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = rayG;
+            ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.lineTo(14, -110); ctx.lineTo(-14, -110); ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 4. 조각된 3D 백년 대리석 제단 + 정통 대장간 모루(Horned Anvil)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 44, 64, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+        const plinthG = ctx.createLinearGradient(cx - 58, cy + 24, cx + 58, cy + 44);
+        plinthG.addColorStop(0, '#f8fafc');
+        plinthG.addColorStop(0.45, '#e2e8f0');
+        plinthG.addColorStop(1, '#64748b');
+        ctx.fillStyle = plinthG;
+        ctx.beginPath();
+        ctx.moveTo(cx - 52, cy + 24); ctx.lineTo(cx + 52, cy + 24);
+        ctx.lineTo(cx + 60, cy + 40); ctx.lineTo(cx - 60, cy + 40);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = isFail ? '#64748b' : '#f59e0b';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fillRect(cx - 48, cy + 25.5, 96, 2.5);
+
+        const anvilG = ctx.createLinearGradient(cx, cy - 2, cx, cy + 24);
+        anvilG.addColorStop(0, '#94a3b8');
+        anvilG.addColorStop(0.35, '#475569');
+        anvilG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = anvilG;
+        ctx.beginPath();
+        ctx.moveTo(cx - 38, cy + 2);
+        ctx.lineTo(cx + 34, cy + 1);
+        ctx.lineTo(cx + 34, cy + 9);
+        ctx.quadraticCurveTo(cx + 16, cy + 12, cx + 22, cy + 24);
+        ctx.lineTo(cx - 22, cy + 24);
+        ctx.quadraticCurveTo(cx - 16, cy + 13, cx - 24, cy + 10);
+        ctx.quadraticCurveTo(cx - 31, cy + 6, cx - 38, cy + 2);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.65)';
+        ctx.fillRect(cx - 30, cy + 2.2, 61, 2);
+        drawFourPointStar(cx, cy + 14, 4.5 + pulseBoost * 2.5, isFail ? '#ef4444' : (isOk ? '#fde047' : '#38bdf8'));
+
+        // 5. Phase 1~3 충전 연출: 3가닥 소용돌이 플라즈마 + 6개 대리석 룬 + 다중 꺾임 고전압 번개 + 타격 불티
         if (inBuildup) {
-          for (let i = 0; i < 4; i++) {
-            for (let tr = 2; tr >= 0; tr--) {
-              const tProg = Math.max(0, bProg - tr * 0.04);
-              const tSpin = spin - tr * 0.16;
-              const ang = tSpin * 1.45 + (i * Math.PI / 2);
-              const dist = (1 - tProg * 0.78) * 115;
+          // 3가닥 소용돌이 플라즈마 리본
+          for (let r = 0; r < 3; r++) {
+            ctx.save();
+            ctx.strokeStyle = r === 0 ? `rgba(103, 232, 249, ${0.35 + bProg * 0.45})` : `rgba(192, 132, 252, ${0.28 + bProg * 0.45})`;
+            ctx.lineWidth = 2.2 + critProg * 1.5;
+            ctx.beginPath();
+            for (let s = 0; s <= 14; s++) {
+              const sp = s / 14;
+              const ang = spin * 1.6 + (r * Math.PI * 2 / 3) - sp * 2.4;
+              const dist = (1 - sp * 0.72) * (128 * (1 - critProg * 0.55));
+              const rx = cx + Math.cos(ang) * dist;
+              const ry = (cy - 34) + Math.sin(ang) * dist * 0.38 + (1 - sp) * 26;
+              if (s === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 6개 대리석 룬 파편 나선 수렴
+          for (let i = 0; i < 6; i++) {
+            for (let tr = 3; tr >= 0; tr--) {
+              const tProg = Math.max(0, bProg - tr * 0.032);
+              const tSpin = spin * 1.6 - tr * 0.14;
+              const ang = tSpin + (i * Math.PI / 3);
+              const dist = (1 - tProg * 0.86) * 126;
               const mx = cx + Math.cos(ang) * dist;
-              const my = cy - 16 + Math.sin(ang) * dist * 0.42;
-              const alpha = tr === 0 ? 0.95 : (tr === 1 ? 0.42 : 0.18);
-              const sz = tr === 0 ? 7.5 : (tr === 1 ? 5.2 : 3.5);
-              drawDiamond(mx, my, sz, sz * 1.25, i % 2 === 0 ? `rgba(241,245,249,${alpha})` : `rgba(103,232,249,${alpha})`, tr === 0 ? '#ffffff' : null);
+              const my = cy - 30 + Math.sin(ang) * dist * 0.4;
+              const alpha = tr === 0 ? 0.95 : (tr === 1 ? 0.45 : (tr === 2 ? 0.22 : 0.1));
+              const sz = tr === 0 ? 6.8 : (tr === 1 ? 4.8 : (tr === 2 ? 3.2 : 2));
+              drawDiamond(mx, my, sz, sz * 1.3, i % 2 === 0 ? `rgba(248,250,252,${alpha})` : `rgba(103,232,249,${alpha})`, tr === 0 ? '#ffffff' : null);
+            }
+          }
+
+          // 다중 꺾임 고전압 아크 번개선 (타격/임계점 시 강렬하게)
+          if (bProg > 0.2) {
+            ctx.save();
+            ctx.strokeStyle = inCritical ? 'rgba(253, 224, 71, 0.92)' : `rgba(103, 232, 249, ${0.42 + bProg * 0.5 + pulseBoost * 0.3})`;
+            ctx.lineWidth = 1.6 + pulseBoost * 1.4;
+            for (let a = -1; a <= 1; a += 2) {
+              ctx.beginPath();
+              ctx.moveTo(cx + a * 12, cy + 2);
+              for (let seg = 1; seg <= 3; seg++) {
+                const sp = seg / 4;
+                const jitter = Math.sin(elapsed * 0.08 + seg * 7 + a) * (10 + pulseBoost * 8);
+                ctx.lineTo(cx + a * (12 * (1 - sp)) + jitter, (cy + 2) - sp * 38);
+              }
+              ctx.lineTo(cx, cy - 34);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Phase 2 타격 순간: 모루에서 양옆으로 튀는 황금 불티 + 무기 중앙 십자 섬광
+          if (pulseBoost > 0.05) {
+            drawFourPointStar(cx, cy - 34, 16 + pulseBoost * 22, `rgba(255, 255, 255, ${pulseBoost * 0.85})`);
+            for (let sp = 0; sp < 10; sp++) {
+              const dir = sp % 2 === 0 ? 1 : -1;
+              const spd = (1 - pulseBoost) * (42 + (sp % 5) * 14);
+              const sx = cx + dir * (12 + spd);
+              const sy = cy + 2 - Math.sin((1 - pulseBoost) * Math.PI) * (16 + (sp % 3) * 8);
+              ctx.fillStyle = `rgba(253, 224, 71, ${pulseBoost})`;
+              ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
             }
           }
         }
 
-        // 3. 베벨 3D 백년 대리석 기단 & 메탈릭 모루
-        const plinthG = ctx.createLinearGradient(cx - 56, cy + 26, cx + 56, cy + 44);
-        plinthG.addColorStop(0, '#f8fafc');
-        plinthG.addColorStop(0.55, '#e2e8f0');
-        plinthG.addColorStop(1, '#94a3b8');
-        ctx.fillStyle = plinthG;
-        ctx.beginPath(); ctx.roundRect(cx - 56, cy + 24, 112, 20, 4); ctx.fill();
-        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.8; ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.fillRect(cx - 52, cy + 25.5, 104, 3);
-
-        const anvilG = ctx.createLinearGradient(cx - 28, cy + 4, cx + 28, cy + 24);
-        anvilG.addColorStop(0, '#64748b');
-        anvilG.addColorStop(0.5, '#475569');
-        anvilG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = anvilG;
-        ctx.beginPath(); ctx.roundRect(cx - 22, cy + 12, 44, 12, 2); ctx.fill();
-        ctx.beginPath(); ctx.roundRect(cx - 32, cy + 2, 64, 12, 3); ctx.fill();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(cx - 28, cy + 3, 56, 2.5);
-
-        // 4. 무기 뒤 마력 글로우 & 고해상도 무기
-        const glowR = inBuildup ? (42 + bProg * 48) : (isOk ? 82 : 36);
-        const g = ctx.createRadialGradient(cx, cy - 30, 3, cx, cy - 30, glowR);
-        g.addColorStop(0, inBuildup ? `rgba(56,189,248,${0.32 + bProg * 0.55})` : (isOk ? 'rgba(74,222,128,0.62)' : 'rgba(239,68,68,0.42)'));
-        g.addColorStop(0.55, inBuildup ? `rgba(168,85,247,${0.15 + bProg * 0.25})` : (isOk ? 'rgba(56,189,248,0.22)' : 'rgba(239,68,68,0.12)'));
+        // 6. 무기 뒤 마력 헤일로 & 무기 본체 렌더링
+        const glowR = inBuildup ? (44 + bProg * 54 + pulseBoost * 20) : (isOk ? 105 : 42);
+        const g = ctx.createRadialGradient(cx, cy - 34, 4, cx, cy - 34, glowR);
+        g.addColorStop(0, inBuildup ? (inCritical ? 'rgba(254,240,138,0.88)' : `rgba(56,189,248,${0.36 + bProg * 0.54})`) : (isOk ? 'rgba(250,204,21,0.78)' : 'rgba(239,68,68,0.45)'));
+        g.addColorStop(0.5, inBuildup ? `rgba(168,85,247,${0.18 + bProg * 0.3})` : (isOk ? 'rgba(56,189,248,0.32)' : 'rgba(153,27,27,0.16)'));
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(cx, cy - 30, glowR, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy - 34, glowR, 0, Math.PI * 2); ctx.fill();
 
-        drawTargetWeaponHD(cx, cy - 32, inBuildup ? Math.sin(elapsed * 0.03) * 0.05 * bProg : 0);
+        const weaponHoverY = inBuildup
+          ? Math.sin(elapsed * 0.009) * 3 - bProg * 4 - pulseBoost * 4
+          : (isOk ? -10 - Math.sin(Math.min(1, rProg * 1.4) * Math.PI) * 6 : 3);
+        const weaponRot = inBuildup
+          ? Math.sin(elapsed * (inCritical ? 0.085 : 0.038)) * (0.045 * bProg + critProg * 0.04)
+          : (isFail && rProg < 0.45 ? Math.sin(elapsed * 0.07) * 0.1 * (1 - rProg / 0.45) : 0);
 
-        // 5. 하단 고해상도 진행 바
+        drawTargetWeaponHD(cx, cy - 34 + weaponHoverY, weaponRot, inBuildup ? bProg : 0, isOk, isFail);
+
+        // Phase 3: 임계점 압축 — 눈부신 백금 코어 + 만화풍 집중선 28줄 + 외곽 암전 비네트
+        if (inCritical) {
+          const coreR = 6 + critProg * 14;
+          const coreG = ctx.createRadialGradient(cx, cy - 34, 1, cx, cy - 34, coreR * 2.2);
+          coreG.addColorStop(0, `rgba(255, 255, 255, ${0.45 + critProg * 0.55})`);
+          coreG.addColorStop(0.5, `rgba(103, 232, 249, ${0.25 + critProg * 0.45})`);
+          coreG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = coreG;
+          ctx.beginPath(); ctx.arc(cx, cy - 34, coreR * 2.2, 0, Math.PI * 2); ctx.fill();
+
+          // 사방에서 중심으로 빨려드는 집중선 28줄
+          ctx.save();
+          for (let ln = 0; ln < 28; ln++) {
+            const ang = (ln / 28) * Math.PI * 2 + (elapsed * 0.002);
+            const rOuter = 270;
+            const rInner = 64 - critProg * 28 + (ln % 3) * 10;
+            ctx.strokeStyle = ln % 2 === 0
+              ? `rgba(255, 255, 255, ${0.15 + critProg * 0.5})`
+              : `rgba(103, 232, 249, ${0.12 + critProg * 0.42})`;
+            ctx.lineWidth = 1.1 + critProg * 1.3;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * rOuter, (cy - 30) + Math.sin(ang) * rOuter * 0.65);
+            ctx.lineTo(cx + Math.cos(ang) * rInner, (cy - 30) + Math.sin(ang) * rInner * 0.65);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 화면 외곽 비네트 조임 (쪼이는 느낌)
+        if (inBuildup && (bProg > 0.35 || pulseBoost > 0)) {
+          const vigA = Math.min(0.65, (bProg - 0.35) * 0.45 + critProg * 0.35 + pulseBoost * 0.18);
+          const vig = ctx.createRadialGradient(cx, cy - 20, 95 - critProg * 35, cx, cy - 20, 300);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, `rgba(2, 6, 23, ${vigA})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // 7. Phase 4 폭발적 클라이맥스
+        if (!inBuildup) {
+          if (rProg < 0.22) {
+            ctx.fillStyle = isOk ? `rgba(255,255,255,${(1 - rProg / 0.22) * 0.72})` : `rgba(220,38,38,${(1 - rProg / 0.22) * 0.38})`;
+            ctx.fillRect(-14, -14, W + 28, H + 28);
+          }
+
+          if (isOk) {
+            // 대각선 렌즈 플레어
+            if (rProg < 0.6) {
+              const flA = (1 - rProg / 0.6) * 0.75;
+              const flG = ctx.createLinearGradient(cx - 170, cy - 34, cx + 170, cy - 34);
+              flG.addColorStop(0, 'rgba(255,255,255,0)');
+              flG.addColorStop(0.5, `rgba(255,255,255,${flA})`);
+              flG.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = flG;
+              ctx.fillRect(cx - 170, cy - 36, 340, 4);
+            }
+            // 3겹 충격파 링
+            for (let w = 0; w < 3; w++) {
+              const wp = Math.max(0, Math.min(1, (rProg - w * 0.09) / 0.78));
+              if (wp > 0 && wp < 1) {
+                ctx.strokeStyle = w === 0 ? `rgba(255,255,255,${1 - wp})` : (w === 1 ? `rgba(253,224,71,${1 - wp})` : `rgba(103,232,249,${(1 - wp) * 0.85})`);
+                ctx.lineWidth = 3 * (1 - wp);
+                ctx.beginPath();
+                ctx.ellipse(cx, cy - 28, 22 + wp * 155, 12 + wp * 64, 0, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            }
+            // 48개 십자별·다이아 폭발
+            for (let i = 0; i < 48; i++) {
+              const a = (i / 48) * Math.PI * 2 + (i % 3) * 0.11;
+              const d = (0.12 + rProg * 0.88) * (95 + (i % 5) * 20);
+              const px = cx + Math.cos(a) * d;
+              const py = cy - 30 + Math.sin(a) * d * 0.62 - rProg * 30;
+              const alpha = Math.max(0, 1 - rProg);
+              if (i % 3 === 0) {
+                drawFourPointStar(px, py, 6 * (1 - rProg * 0.4), `rgba(254,240,138,${alpha})`);
+              } else {
+                drawDiamond(px, py, 3.4, 3.4, i % 2 === 0 ? `rgba(103,232,249,${alpha})` : `rgba(74,222,128,${alpha})`, null);
+              }
+            }
+          } else {
+            // 실패: 크림슨 충격파 링 + 모루 연기 구름 12개 + 파편 24개
+            if (rProg < 0.65) {
+              const fp = rProg / 0.65;
+              ctx.strokeStyle = `rgba(239, 68, 68, ${(1 - fp) * 0.85})`;
+              ctx.lineWidth = 3.2 * (1 - fp);
+              ctx.beginPath();
+              ctx.ellipse(cx, cy - 10, 18 + fp * 120, 10 + fp * 48, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            for (let s = 0; s < 12; s++) {
+              const ang = (s / 12) * Math.PI * 2;
+              const sd = 14 + rProg * 78;
+              const sx = cx + Math.cos(ang) * sd;
+              const sy = cy - 4 + Math.sin(ang) * sd * 0.36 - rProg * 42;
+              const sr = 11 + rProg * 18;
+              ctx.fillStyle = `rgba(71, 85, 105, ${(1 - rProg) * 0.34})`;
+              ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+            }
+            for (let i = 0; i < 24; i++) {
+              const a = (i / 24) * Math.PI * 2;
+              const d = rProg * (95 + (i % 3) * 18);
+              const px = cx + Math.cos(a) * d;
+              const py = cy - 24 + Math.sin(a) * d * 0.55 + rProg * 22;
+              const alpha = Math.max(0, 1 - rProg);
+              drawDiamond(px, py, 3.2, 3.2, i % 2 === 0 ? `rgba(248,113,113,${alpha})` : `rgba(148,163,184,${alpha})`, null);
+            }
+          }
+        }
+
+        // 8. 하단 그라데이션 게이지 바 + 임계점 진동
         const bw = 340, bh = 13, bx = (W - bw) / 2, by = 228;
-        ctx.fillStyle = '#1e293b';
+        ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill();
-        ctx.fillStyle = inBuildup ? '#38bdf8' : (isOk ? '#22c55e' : '#ef4444');
-        ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, bw * (inBuildup ? bProg : 1)), bh, 7); ctx.fill();
-        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.stroke();
+
+        const barRatio = inBuildup ? (inCritical ? Math.min(0.99, bProg + Math.sin(elapsed * 0.1) * 0.015) : bProg) : 1;
+        const fillW = Math.max(14, bw * barRatio);
+        const barG = ctx.createLinearGradient(bx, by, bx + bw, by);
         if (inBuildup) {
-          ctx.fillStyle = '#f4f4f5';
+          barG.addColorStop(0, '#0284c7');
+          barG.addColorStop(0.55, '#8b5cf6');
+          barG.addColorStop(1, '#f59e0b');
+        } else if (isOk) {
+          barG.addColorStop(0, '#16a34a');
+          barG.addColorStop(0.6, '#4ade80');
+          barG.addColorStop(1, '#fde047');
+        } else {
+          barG.addColorStop(0, '#991b1b');
+          barG.addColorStop(1, '#ef4444');
+        }
+        ctx.fillStyle = barG;
+        ctx.beginPath(); ctx.roundRect(bx, by, fillW, bh, 7); ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.fillRect(bx + 6, by + 2, Math.max(0, fillW - 12), 3);
+        if (inBuildup) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(bx + fillW - 4, by + bh / 2, 4.5 + pulseBoost * 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = isOk ? '#86efac' : (isFail ? '#f87171' : (inCritical ? '#fde047' : '#475569'));
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.stroke();
+
+        if (inBuildup) {
+          ctx.fillStyle = inCritical ? '#fde047' : '#e2e8f0';
           ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('🌌 대리석 마력 응축 중...', cx, by - 9);
+          ctx.fillText(inCritical ? '⚡ 마력 임계점 도달! 결과 판정 중...' : '🌌 대리석 마력 응축 중...', cx, by - 9);
         }
 
+        // 9. 상단 상태 타이틀
+        ctx.textAlign = 'center';
         if (inBuildup) {
-          ctx.fillStyle = '#fef08a';
+          ctx.fillStyle = inCritical ? '#fde047' : '#fef08a';
           ctx.font = '900 18px "Pretendard", "Malgun Gothic", sans-serif';
-          ctx.textAlign = 'center';
           ctx.fillText(`🔥 +${startLv} → +${Math.min(9, startLv + 1)} 강화 중`, cx, 32);
         } else {
-          if (rProg < 0.22) {
-            ctx.fillStyle = isOk ? `rgba(255,255,255,${(1 - rProg / 0.22) * 0.58})` : `rgba(239,68,68,${(1 - rProg / 0.22) * 0.32})`;
-            ctx.fillRect(0, 0, W, H);
-          }
-          for (let i = 0; i < 24; i++) {
-            const a = (i / 24) * Math.PI * 2;
-            const d = rProg * 125;
-            const px = cx + Math.cos(a) * d;
-            const py = cy - 26 + Math.sin(a) * d * 0.62 - rProg * 26;
-            const col = isOk
-              ? (i % 2 === 0 ? `rgba(253, 224, 71, ${1 - rProg})` : `rgba(103, 232, 249, ${1 - rProg})`)
-              : (i % 2 === 0 ? `rgba(148, 163, 184, ${1 - rProg})` : `rgba(248, 113, 113, ${1 - rProg})`);
-            drawDiamond(px, py, 3.6, 3.6, col, null);
-          }
           ctx.fillStyle = isOk ? '#4ade80' : '#f87171';
           ctx.font = '900 20px "Pretendard", "Malgun Gothic", sans-serif';
-          ctx.textAlign = 'center';
           ctx.fillText(isOk ? `✨ 강화 성공! +${resolved.newLv}` : '💨 강화 실패...', cx, 32);
         }
+
+        ctx.restore();
 
         if (revealStart !== null && rProg >= 1) {
           this._forgeRitualRaf = null;
@@ -15381,7 +15926,7 @@ class MainApp {
       const curLv = this.getWeaponEnhanceLevel(weaponId);
       const rate = rates[curLv] || 0;
       if (!quizPassed) {
-        this.renderWeaponForgeModal({ text: `❌ [교사 테스트] 오답! (대리석 ${curLv + 1}개 소모 판정)`, color: '#ef4444', bg: 'rgba(127,29,29,0.55)' });
+        this.renderWeaponForgeModal({ text: '❌ [교사 테스트] 오답!', color: '#ef4444', bg: 'rgba(127,29,29,0.55)' });
         return;
       }
       const p = new Promise(resolve => {

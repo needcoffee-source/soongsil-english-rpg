@@ -227,11 +227,13 @@ class NetworkManager {
       if (p) p.equippedTitle = equippedTitle;
     });
 
-    this.socket.on('player_aura_updated', ({ id, magicGemAura, magicGemGroundAura }) => {
+    this.socket.on('player_aura_updated', ({ id, magicGemAura, magicGemGroundAura, teacherAuraStyle, teacherGroundAuraStyle }) => {
       const p = this.engine.otherPlayers[id];
       if (p) {
         if (typeof magicGemAura === 'boolean') p.magicGemAura = magicGemAura;
         if (typeof magicGemGroundAura === 'boolean') p.magicGemGroundAura = magicGemGroundAura;
+        if (teacherAuraStyle === 'teacher' || teacherAuraStyle === 'prism') p.teacherAuraStyle = teacherAuraStyle;
+        if (teacherGroundAuraStyle === 'teacher' || teacherGroundAuraStyle === 'prism') p.teacherGroundAuraStyle = teacherGroundAuraStyle;
       }
     });
 

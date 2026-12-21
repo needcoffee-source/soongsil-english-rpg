@@ -5811,6 +5811,8 @@ io.on('connection', (socket) => {
       weaponEnhancements: sanitizeWeaponEnhancements(savedRec && savedRec.weaponEnhancements),
       magicGemAura: isVerifiedTeacher ? true : !!(savedRec && savedRec.hasMagicGemAura && savedRec.magicGemAuraEnabled !== false),
       magicGemGroundAura: isVerifiedTeacher ? true : !!(savedRec && savedRec.hasMagicGemAura && savedRec.magicGemGroundAuraEnabled !== false),
+      teacherAuraStyle: isVerifiedTeacher ? 'teacher' : null,
+      teacherGroundAuraStyle: isVerifiedTeacher ? 'teacher' : null,
       inventory: []
     };
     lastOccupiedAt = Date.now();
@@ -5898,18 +5900,26 @@ io.on('connection', (socket) => {
     socket.to(currentRoom).emit('player_costume_updated', { id: socket.id, costume: player.equippedCostume });
   });
 
-  // 👩‍🏫 교사 전용 아메시스트 다이아 전설 오라 ON/OFF 실시간 동기화
+  // 👩‍🏫 교사 전용 아메시스트/프리즘 전설 오라 ON/OFF & 스타일 실시간 동기화
   socket.on('player_teacher_aura_toggle', (payload) => {
     const p = players[socket.id];
     if (!p || !p.isTeacher) return;
     if (payload && typeof payload === 'object') {
       if (typeof payload.body === 'boolean') p.magicGemAura = payload.body;
       if (typeof payload.ground === 'boolean') p.magicGemGroundAura = payload.ground;
+      if (payload.bodyStyle === 'teacher' || payload.bodyStyle === 'prism') p.teacherAuraStyle = payload.bodyStyle;
+      if (payload.groundStyle === 'teacher' || payload.groundStyle === 'prism') p.teacherGroundAuraStyle = payload.groundStyle;
     } else {
       p.magicGemAura = !!payload;
       p.magicGemGroundAura = !!payload;
     }
-    io.emit('player_aura_updated', { id: socket.id, magicGemAura: p.magicGemAura, magicGemGroundAura: p.magicGemGroundAura });
+    io.emit('player_aura_updated', {
+      id: socket.id,
+      magicGemAura: p.magicGemAura,
+      magicGemGroundAura: p.magicGemGroundAura,
+      teacherAuraStyle: p.teacherAuraStyle,
+      teacherGroundAuraStyle: p.teacherGroundAuraStyle
+    });
   });
 
   // Level-up celebration visual sync (레벨업 황금 빛기둥 연출 같은 방 브로드캐스트)
