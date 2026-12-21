@@ -14592,12 +14592,12 @@ class MainApp {
   }
 
   getItemCount(itemId) {
-    if (!this.playerData || !this.playerData.inventory) return 0;
-    const existing = this.playerData.inventory.find(i => i.item === itemId);
-    return existing ? (existing.count || 0) : 0;
+    if (!this.playerData || !Array.isArray(this.playerData.inventory)) return 0;
+    return this.playerData.inventory.reduce((sum, i) => sum + ((i && i.item === itemId) ? (Number(i.count) || 0) : 0), 0);
   }
 
   addItem(itemId, name, count = 1, icon = '📦', meta = {}) {
+    const prevCount = this.getItemCount(itemId);
     const canon = (window.ALL_GAME_ITEMS && window.ALL_GAME_ITEMS[itemId]) ? window.ALL_GAME_ITEMS[itemId] : null;
     const canonMeta = (canon && canon.meta) ? canon.meta : {};
     const resolvedStats = canonMeta.stats || meta.stats || null;
@@ -14622,7 +14622,7 @@ class MainApp {
     }
     if (itemId === 'item_forsythia' && this.playerData && this.playerData.quests && this.playerData.quests['quest_kimmijin_art']) {
       const q = this.playerData.quests['quest_kimmijin_art'];
-      if (q.status === 'in_progress') {
+      if (q.status === 'in_progress' && prevCount < 3) {
         const curFlowers = this.getItemCount('item_forsythia');
         if (curFlowers >= 3) {
           if (q.sketchbookCollected) {
@@ -14638,9 +14638,25 @@ class MainApp {
         }
       }
     }
-    if ((itemId === 'item_herb' || itemId === 'item_forsythia') && this.playerData && this.playerData.hiddenQuestCareer2 === 'in_progress') {
-      if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
+    if (itemId === 'item_herb' && this.playerData && this.playerData.quests && this.playerData.quests['quest_health_emergency']) {
+      const q = this.playerData.quests['quest_health_emergency'];
+      if (q.status === 'in_progress' && prevCount < 10) {
+        const curHerbs = this.getItemCount('item_herb');
+        if (curHerbs >= 10) {
+          if (q.cabinetChecked && q.libRecipeFound) {
+            setTimeout(() => {
+              if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+                window.AudioManager.playFanfare();
+              }
+              this.showToast('🎉 [보건실 긴급 처방] 모든 목표 달성! 3층 보건 선생님께 돌아가 의뢰를 완료하세요!', 'success');
+            }, 500);
+          } else {
+            this.showToast('🌿 [보건실 긴급 처방] 향긋한 허브 10개 수집 완료!', 'info');
+          }
+        }
+      }
     }
+    if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
     this.updateInventoryEquipBadge();
     this.saveProgress();
   }
@@ -14659,9 +14675,7 @@ class MainApp {
         this.recalcCombatStats();
       }
     }
-    if ((itemId === 'item_herb' || itemId === 'item_forsythia') && this.playerData && this.playerData.hiddenQuestCareer2 === 'in_progress') {
-      if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
-    }
+    if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
     this.updateInventoryEquipBadge();
     this.saveProgress();
   }
@@ -15461,6 +15475,7 @@ class MainApp {
     this.recalcCombatStats();
     this.updateExpBar();
     this.updatePlayerNameDisplay();
+    if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
     if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
     if (this.hudLevel) this.hudLevel.innerText = 'Lv.' + this.playerData.level;
     this.showToast(`선생님께서 학생 정보를 갱신하셨습니다! (Lv.${this.playerData.level}, ${this.playerData.gold}G)`, 'info');
@@ -20344,6 +20359,8 @@ class MainApp {
 
     if (allDone && data.status === 'in_progress') {
       data.status = 'completed';
+    } else if (!allDone && data.status === 'completed') {
+      data.status = 'in_progress';
     }
 
     // Badge
