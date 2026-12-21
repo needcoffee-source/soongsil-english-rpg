@@ -428,9 +428,61 @@ class AudioManager {
   }
 
   /**
-   * Weapon Forge 4-Stage Buildup Sound (Ignition + 3 Anvil Strikes + Critical Sweep)
+   * Procedural Cathedral Forge Reverb + Dynamics Compressor Bus (cached)
    */
-  playForgeBuildup() {
+  _getForgeBus() {
+    if (!this.ctx) return null;
+    const ac = this.ctx;
+    if (this._forgeBus && this._forgeBusCtx === ac) return this._forgeBus;
+    try {
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-12, ac.currentTime);
+      comp.knee.setValueAtTime(18, ac.currentTime);
+      comp.ratio.setValueAtTime(6, ac.currentTime);
+      comp.attack.setValueAtTime(0.003, ac.currentTime);
+      comp.release.setValueAtTime(0.18, ac.currentTime);
+      comp.connect(ac.destination);
+
+      const dry = ac.createGain();
+      dry.gain.setValueAtTime(1.0, ac.currentTime);
+      dry.connect(comp);
+
+      // 1.5초 스테레오 대성당/대장간 리버브 임펄스 생성
+      const dur = 1.5;
+      const len = Math.floor(ac.sampleRate * dur);
+      const ir = ac.createBuffer(2, len, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const env = Math.pow(1 - t, 2.7);
+          const raw = (Math.random() * 2 - 1);
+          lp = lp * 0.62 + raw * 0.38;
+          d[i] = lp * env;
+        }
+      }
+      const conv = ac.createConvolver();
+      conv.buffer = ir;
+      const wet = ac.createGain();
+      wet.gain.setValueAtTime(0.42, ac.currentTime);
+      conv.connect(wet);
+      wet.connect(comp);
+
+      this._forgeBusCtx = ac;
+      this._forgeBus = { dry, wet: conv };
+      return this._forgeBus;
+    } catch (_) {
+      return { dry: ac.destination, wet: ac.destination };
+    }
+  }
+
+  /**
+   * Weapon Forge Buildup Sound
+   * - tier === 'normal' (+1~+5강, 2.80s): Ignition + 3 Rune Pulses (0.95/1.60/2.20s) + Sweep + 0.06s silence
+   * - tier === 'mythic' (+6~+9강, 4.10s): Cathedral Drone + 3 FM Steel Anvil Strikes (0.95/1.80/2.55s) + 1.27s Riser & 6 Heartbeats + 0.18s silence
+   */
+  playForgeBuildup(tier = 'mythic') {
     if (this.muted) return;
     this.init();
     if (!this.ctx) return;
@@ -438,89 +490,215 @@ class AudioManager {
 
     try {
       const ac = this.ctx;
+      const bus = this._getForgeBus();
       const base = ac.currentTime;
+      const isMythic = tier === 'mythic';
 
-      // 1) 점화 아르페지오 (0.08s)
-      [261.63, 392.00, 523.25].forEach((f, idx) => {
-        const t = base + 0.08 + idx * 0.09;
+      const sendToBus = (node, wetAmt = 0.5) => {
+        node.connect(bus.dry);
+        if (bus.wet && bus.wet !== bus.dry && wetAmt > 0) {
+          const w = ac.createGain();
+          w.gain.setValueAtTime(wetAmt, base);
+          node.connect(w);
+          w.connect(bus.wet);
+        }
+      };
+
+      if (!isMythic) {
+        // === +1~+5강 일반 단조 (2.80초 동기화) ===
+        [261.63, 392.00, 523.25].forEach((f, idx) => {
+          const t = base + 0.06 + idx * 0.085;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+          osc.connect(g); sendToBus(g, 0.55);
+          osc.start(t); osc.stop(t + 0.32);
+        });
+        [
+          { t: 0.95, f: 523.25, vol: 0.18 },
+          { t: 1.60, f: 659.25, vol: 0.21 },
+          { t: 2.20, f: 783.99, vol: 0.24 }
+        ].forEach((s) => {
+          const t = base + s.t;
+          const sub = ac.createOscillator();
+          const subG = ac.createGain();
+          sub.type = 'triangle';
+          sub.frequency.setValueAtTime(135, t);
+          sub.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+          subG.gain.setValueAtTime(s.vol * 1.05, t);
+          subG.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          sub.connect(subG); sendToBus(subG, 0.2);
+          sub.start(t); sub.stop(t + 0.22);
+
+          const bell = ac.createOscillator();
+          const bellG = ac.createGain();
+          bell.type = 'sine';
+          bell.frequency.setValueAtTime(s.f, t);
+          bell.frequency.exponentialRampToValueAtTime(s.f * 1.1, t + 0.34);
+          bellG.gain.setValueAtTime(s.vol * 0.72, t);
+          bellG.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+          bell.connect(bellG); sendToBus(bellG, 0.65);
+          bell.start(t); bell.stop(t + 0.38);
+        });
+        // 임계점 스윕 (2.24s ~ 2.74s + 0.06s 정적)
+        const swStart = base + 2.24, swEnd = base + 2.74;
+        const sw = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const swG = ac.createGain();
+        sw.type = 'sawtooth';
+        sw.frequency.setValueAtTime(300, swStart);
+        sw.frequency.exponentialRampToValueAtTime(1180, swEnd);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(1900, swStart);
+        swG.gain.setValueAtTime(0.025, swStart);
+        swG.gain.linearRampToValueAtTime(0.14, swEnd - 0.02);
+        swG.gain.exponentialRampToValueAtTime(0.0008, swEnd);
+        sw.connect(flt); flt.connect(swG); sendToBus(swG, 0.45);
+        sw.start(swStart); sw.stop(swEnd + 0.01);
+        return;
+      }
+
+      // === +6~+9강 신화 대장간 단조 (4.10초 초고압 텐션 동기화) ===
+      // 1) 0.04s: 신화 대장간 저음 드론 스웰 + 천상 점화 하프 (C5→G5→B5→D6)
+      [65.41, 98.00].forEach((f) => {
+        const osc = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const g = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, base + 0.02);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(150, base + 0.02);
+        flt.frequency.exponentialRampToValueAtTime(620, base + 2.65);
+        g.gain.setValueAtTime(0.001, base + 0.02);
+        g.gain.linearRampToValueAtTime(0.1, base + 0.6);
+        g.gain.setValueAtTime(0.1, base + 3.72);
+        g.gain.exponentialRampToValueAtTime(0.0008, base + 3.92);
+        osc.connect(flt); flt.connect(g); sendToBus(g, 0.4);
+        osc.start(base + 0.02); osc.stop(base + 3.94);
+      });
+      [523.25, 783.99, 987.77, 1174.66].forEach((f, idx) => {
+        const t = base + 0.06 + idx * 0.1;
         const osc = ac.createOscillator();
         const g = ac.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0.14, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(t); osc.stop(t + 0.3);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        osc.connect(g); sendToBus(g, 0.85);
+        osc.start(t); osc.stop(t + 0.58);
       });
 
-      // 2) 3연속 대장간 모루 타격 (0.85s, 1.45s, 1.95s)
+      // 2) 0.95s, 1.80s, 2.55s: 3연속 실제 강철 모루 타격 (서브킥 + 고주파 쇠 부딪힘 + 5배음 비조화 FM 링)
       const strikes = [
-        { t: 0.85, f: 587.33, vol: 0.20 }, // D5
-        { t: 1.45, f: 739.99, vol: 0.23 }, // F#5
-        { t: 1.95, f: 880.00, vol: 0.26 }  // A5
+        { t: 0.95, f: 587.33, vol: 0.23 }, // D5
+        { t: 1.80, f: 739.99, vol: 0.27 }, // F#5
+        { t: 2.55, f: 880.00, vol: 0.33 }  // A5
       ];
+      const metalRatios = [1.0, 1.47, 2.09, 2.76, 3.41];
       strikes.forEach((s) => {
         const t = base + s.t;
-        // 저음 서브 드롭 (쿵!)
-        const sub = ac.createOscillator();
-        const subG = ac.createGain();
-        sub.type = 'triangle';
-        sub.frequency.setValueAtTime(135, t);
-        sub.frequency.exponentialRampToValueAtTime(40, t + 0.2);
-        subG.gain.setValueAtTime(s.vol * 1.1, t);
-        subG.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        sub.connect(subG); subG.connect(ac.destination);
-        sub.start(t); sub.stop(t + 0.24);
+        const kick = ac.createOscillator();
+        const kG = ac.createGain();
+        kick.type = 'triangle';
+        kick.frequency.setValueAtTime(170, t);
+        kick.frequency.exponentialRampToValueAtTime(32, t + 0.24);
+        kG.gain.setValueAtTime(s.vol * 1.38, t);
+        kG.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        kick.connect(kG); sendToBus(kG, 0.22);
+        kick.start(t); kick.stop(t + 0.3);
 
-        // 금속 모루 노이즈 (깡!)
-        const bufLen = Math.floor(ac.sampleRate * 0.08);
-        const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
-        const noise = ac.createBufferSource();
-        noise.buffer = buf;
-        const filter = ac.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(2200, t);
-        filter.Q.setValueAtTime(2.5, t);
-        const nG = ac.createGain();
-        nG.gain.setValueAtTime(s.vol * 0.85, t);
-        nG.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        noise.connect(filter); filter.connect(nG); nG.connect(ac.destination);
-        noise.start(t); noise.stop(t + 0.09);
+        const nLen = Math.floor(ac.sampleRate * 0.12);
+        const nBuf = ac.createBuffer(1, nLen, ac.sampleRate);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (nLen * 0.22));
+        [3200, 5800].forEach((cf, ci) => {
+          const ns = ac.createBufferSource();
+          ns.buffer = nBuf;
+          const bp = ac.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(cf, t);
+          bp.Q.setValueAtTime(3.2, t);
+          const nG = ac.createGain();
+          nG.gain.setValueAtTime(s.vol * (ci === 0 ? 0.95 : 0.68), t);
+          nG.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          ns.connect(bp); bp.connect(nG); sendToBus(nG, 0.8);
+          ns.start(t); ns.stop(t + 0.13);
+        });
 
-        // 상승 금속 공명음
-        const bell = ac.createOscillator();
-        const bellG = ac.createGain();
-        bell.type = 'sine';
-        bell.frequency.setValueAtTime(s.f, t);
-        bell.frequency.exponentialRampToValueAtTime(s.f * 1.12, t + 0.36);
-        bellG.gain.setValueAtTime(s.vol * 0.72, t);
-        bellG.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-        bell.connect(bellG); bellG.connect(ac.destination);
-        bell.start(t); bell.stop(t + 0.4);
+        metalRatios.forEach((ratio, ri) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = ri === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(s.f * ratio, t);
+          const decay = 0.62 / (1 + ri * 0.45);
+          g.gain.setValueAtTime((s.vol * 0.56) / (1 + ri * 0.7), t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + decay);
+          osc.connect(g); sendToBus(g, 0.9);
+          osc.start(t); osc.stop(t + decay + 0.02);
+        });
       });
 
-      // 3) 임계점 압축 피치 스윕 (1.98s ~ 2.46s) + 0.04s 정적
-      const swT = base + 1.98;
-      const sw = ac.createOscillator();
-      const swG = ac.createGain();
-      sw.type = 'sawtooth';
-      sw.frequency.setValueAtTime(330, swT);
-      sw.frequency.exponentialRampToValueAtTime(1320, swT + 0.46);
-      const lp = ac.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1800, swT);
-      swG.gain.setValueAtTime(0.03, swT);
-      swG.gain.linearRampToValueAtTime(0.16, swT + 0.42);
-      swG.gain.exponentialRampToValueAtTime(0.001, swT + 0.48);
-      sw.connect(lp); lp.connect(swG); swG.connect(ac.destination);
-      sw.start(swT); sw.stop(swT + 0.49);
+      // 3) 2.65s ~ 3.92s (1.27초 초고압 진공 압축 라이저 + 가속 심장박동 6연타 → 0.18초 완전 정적!)
+      const rStart = base + 2.65;
+      const rEnd = base + 3.92;
+      [-5, 5].forEach((detune) => {
+        const osc = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const g = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.detune.setValueAtTime(detune, rStart);
+        osc.frequency.setValueAtTime(200, rStart);
+        osc.frequency.exponentialRampToValueAtTime(1320, rEnd);
+        flt.type = 'lowpass';
+        flt.Q.setValueAtTime(6.0, rStart);
+        flt.frequency.setValueAtTime(240, rStart);
+        flt.frequency.exponentialRampToValueAtTime(6000, rEnd);
+        g.gain.setValueAtTime(0.015, rStart);
+        g.gain.linearRampToValueAtTime(0.155, rEnd - 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0008, rEnd);
+        osc.connect(flt); flt.connect(g); sendToBus(g, 0.5);
+        osc.start(rStart); osc.stop(rEnd + 0.01);
+      });
+
+      const wLen = Math.floor(ac.sampleRate * 1.28);
+      const wBuf = ac.createBuffer(1, wLen, ac.sampleRate);
+      const wd = wBuf.getChannelData(0);
+      for (let i = 0; i < wLen; i++) wd[i] = Math.random() * 2 - 1;
+      const ws = ac.createBufferSource();
+      ws.buffer = wBuf;
+      const wBp = ac.createBiquadFilter();
+      wBp.type = 'bandpass';
+      wBp.Q.setValueAtTime(2.4, rStart);
+      wBp.frequency.setValueAtTime(280, rStart);
+      wBp.frequency.exponentialRampToValueAtTime(4400, rEnd);
+      const wG = ac.createGain();
+      wG.gain.setValueAtTime(0.01, rStart);
+      wG.gain.linearRampToValueAtTime(0.2, rEnd - 0.03);
+      wG.gain.exponentialRampToValueAtTime(0.0008, rEnd);
+      ws.connect(wBp); wBp.connect(wG); sendToBus(wG, 0.55);
+      ws.start(rStart); ws.stop(rEnd + 0.01);
+
+      // 가속 심장박동 6연타 (두근... 두근.. 두근. 두근! 두근! 두근!!)
+      [2.78, 3.05, 3.28, 3.48, 3.65, 3.80].forEach((ht, hi) => {
+        const t = base + ht;
+        const hb = ac.createOscillator();
+        const hbG = ac.createGain();
+        hb.type = 'sine';
+        hb.frequency.setValueAtTime(92 + hi * 11, t);
+        hb.frequency.exponentialRampToValueAtTime(36, t + 0.11);
+        hbG.gain.setValueAtTime(0.22 + hi * 0.032, t);
+        hbG.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        hb.connect(hbG); sendToBus(hbG, 0.18);
+        hb.start(t); hb.stop(t + 0.13);
+      });
     } catch (e) {}
   }
 
   /**
-   * Weapon Forge Success Climax (Crystal Chord + Heroic Fanfare)
+   * Weapon Forge v4 Success Climax (Sub Boom + Lush Brass/String Fanfare + Celestial Crystal Harp Cascade)
    */
   playForgeSuccess() {
     if (this.muted) return;
@@ -530,40 +708,91 @@ class AudioManager {
 
     try {
       const ac = this.ctx;
+      const bus = this._getForgeBus();
       const base = ac.currentTime;
-      // 크리스탈 임팩트 화음
-      [1046.50, 1567.98].forEach((f) => {
+
+      const sendToBus = (node, wetAmt = 0.7) => {
+        node.connect(bus.dry);
+        if (bus.wet && bus.wet !== bus.dry && wetAmt > 0) {
+          const w = ac.createGain();
+          w.gain.setValueAtTime(wetAmt, base);
+          node.connect(w);
+          w.connect(bus.wet);
+        }
+      };
+
+      // 1) 거대 각성 서브-붐 + 고주파 빛 폭발 쉬머
+      const boom = ac.createOscillator();
+      const bG = ac.createGain();
+      boom.type = 'triangle';
+      boom.frequency.setValueAtTime(125, base);
+      boom.frequency.exponentialRampToValueAtTime(30, base + 0.5);
+      bG.gain.setValueAtTime(0.38, base);
+      bG.gain.exponentialRampToValueAtTime(0.001, base + 0.55);
+      boom.connect(bG); sendToBus(bG, 0.45);
+      boom.start(base); boom.stop(base + 0.58);
+
+      // 2) 웅장한 영웅 브라스/스트링 팡파레 (C5 → G5 → A5 → C6 + 웅장한 C메이저 패드 화음)
+      const melody = [
+        { f: 523.25, t: 0.00, d: 0.16, v: 0.16 },
+        { f: 783.99, t: 0.13, d: 0.16, v: 0.17 },
+        { f: 880.00, t: 0.26, d: 0.18, v: 0.18 },
+        { f: 1046.50, t: 0.40, d: 0.95, v: 0.21 }
+      ];
+      melody.forEach((n) => {
+        const t = base + n.t;
+        [-6, 0, 6].forEach((det) => {
+          const osc = ac.createOscillator();
+          const flt = ac.createBiquadFilter();
+          const g = ac.createGain();
+          osc.type = det === 0 ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(n.f, t);
+          osc.detune.setValueAtTime(det, t);
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(2800, t);
+          flt.frequency.exponentialRampToValueAtTime(1100, t + n.d);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(n.v * (det === 0 ? 0.6 : 0.35), t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + n.d);
+          osc.connect(flt); flt.connect(g); sendToBus(g, 0.85);
+          osc.start(t); osc.stop(t + n.d + 0.03);
+        });
+      });
+
+      // 웅장한 화음 패드 (C4 + G4 + E5)
+      [261.63, 392.00, 659.25].forEach((f) => {
+        const t = base + 0.40;
+        const osc = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const g = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(1400, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.085, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
+        osc.connect(flt); flt.connect(g); sendToBus(g, 0.9);
+        osc.start(t); osc.stop(t + 1.08);
+      });
+
+      // 3) 천상 크리스탈 하프 7음 캐스케이드 (C6 ~ G7)
+      [1046.50, 1318.51, 1567.98, 1975.53, 2093.00, 2637.02, 3135.96].forEach((f, idx) => {
+        const t = base + 0.03 + idx * 0.065;
         const osc = ac.createOscillator();
         const g = ac.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, base);
-        g.gain.setValueAtTime(0.22, base);
-        g.gain.exponentialRampToValueAtTime(0.001, base + 0.55);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(base); osc.stop(base + 0.58);
-      });
-      // 영웅적 4음 팡파레
-      [
-        { f: 523.25, t: 0.04, d: 0.14 },
-        { f: 659.25, t: 0.16, d: 0.14 },
-        { f: 783.99, t: 0.28, d: 0.16 },
-        { f: 1046.50, t: 0.42, d: 0.55 }
-      ].forEach((n) => {
-        const t = base + n.t;
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(n.f, t);
-        g.gain.setValueAtTime(0.24, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + n.d);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(t); osc.stop(t + n.d + 0.02);
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.65);
+        osc.connect(g); sendToBus(g, 1.0);
+        osc.start(t); osc.stop(t + 0.68);
       });
     } catch (e) {}
   }
 
   /**
-   * Weapon Forge Failure Climax (Crack Noise + Low Thud + Descending Minor Fizzle)
+   * Weapon Forge v4 Failure Climax (Crystal Shatter + Hollow Bass Collapse + Hot Metal Steam Quench + Minor Brass)
    */
   playForgeFail() {
     if (this.muted) return;
@@ -573,52 +802,95 @@ class AudioManager {
 
     try {
       const ac = this.ctx;
+      const bus = this._getForgeBus();
       const base = ac.currentTime;
-      // 깨지는 노이즈 크랙
-      const bufLen = Math.floor(ac.sampleRate * 0.22);
-      const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.3));
-      const noise = ac.createBufferSource();
-      noise.buffer = buf;
-      const lp = ac.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1400, base);
-      const nG = ac.createGain();
-      nG.gain.setValueAtTime(0.26, base);
-      nG.gain.exponentialRampToValueAtTime(0.001, base + 0.22);
-      noise.connect(lp); lp.connect(nG); nG.connect(ac.destination);
-      noise.start(base); noise.stop(base + 0.24);
 
-      // 묵직한 저음 퍽
-      const thud = ac.createOscillator();
-      const tG = ac.createGain();
-      thud.type = 'triangle';
-      thud.frequency.setValueAtTime(180, base);
-      thud.frequency.exponentialRampToValueAtTime(48, base + 0.32);
-      tG.gain.setValueAtTime(0.28, base);
-      tG.gain.exponentialRampToValueAtTime(0.001, base + 0.34);
-      thud.connect(tG); tG.connect(ac.destination);
-      thud.start(base); thud.stop(base + 0.36);
+      const sendToBus = (node, wetAmt = 0.6) => {
+        node.connect(bus.dry);
+        if (bus.wet && bus.wet !== bus.dry && wetAmt > 0) {
+          const w = ac.createGain();
+          w.gain.setValueAtTime(wetAmt, base);
+          node.connect(w);
+          w.connect(bus.wet);
+        }
+      };
 
-      // 하강 단조 피즐
-      [
-        { f: 311.13, t: 0.14, d: 0.18 },
-        { f: 261.63, t: 0.30, d: 0.20 },
-        { f: 220.00, t: 0.48, d: 0.35 }
-      ].forEach((n) => {
-        const t = base + n.t;
+      // 1) 유리/대리석 파열 크런치 + 공허한 저음 붕괴
+      const nLen = Math.floor(ac.sampleRate * 0.34);
+      const nBuf = ac.createBuffer(1, nLen, ac.sampleRate);
+      const nd = nBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (nLen * 0.25));
+      const crunch = ac.createBufferSource();
+      crunch.buffer = nBuf;
+      const cLp = ac.createBiquadFilter();
+      cLp.type = 'lowpass';
+      cLp.frequency.setValueAtTime(2400, base);
+      cLp.frequency.exponentialRampToValueAtTime(380, base + 0.32);
+      const cG = ac.createGain();
+      cG.gain.setValueAtTime(0.32, base);
+      cG.gain.exponentialRampToValueAtTime(0.001, base + 0.34);
+      crunch.connect(cLp); cLp.connect(cG); sendToBus(cG, 0.7);
+      crunch.start(base); crunch.stop(base + 0.36);
+
+      const sub = ac.createOscillator();
+      const sG = ac.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(155, base);
+      sub.frequency.exponentialRampToValueAtTime(26, base + 0.55);
+      sG.gain.setValueAtTime(0.36, base);
+      sG.gain.exponentialRampToValueAtTime(0.001, base + 0.58);
+      sub.connect(sG); sendToBus(sG, 0.4);
+      sub.start(base); sub.stop(base + 0.6);
+
+      // 2) 바닥에 튕겨 흩어지는 6개 수정/강철 파편음
+      [2450, 1980, 2890, 1620, 2210, 1340].forEach((f, idx) => {
+        const t = base + 0.04 + idx * 0.055;
         const osc = ac.createOscillator();
         const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.88, t + 0.14);
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(g); sendToBus(g, 0.85);
+        osc.start(t); osc.stop(t + 0.16);
+      });
+
+      // 3) 달궈진 쇠 냉각 수증기 치익 (0.12s ~ 0.82s)
+      const qLen = Math.floor(ac.sampleRate * 0.72);
+      const qBuf = ac.createBuffer(1, qLen, ac.sampleRate);
+      const qd = qBuf.getChannelData(0);
+      for (let i = 0; i < qLen; i++) qd[i] = Math.random() * 2 - 1;
+      const qs = ac.createBufferSource();
+      qs.buffer = qBuf;
+      const qBp = ac.createBiquadFilter();
+      qBp.type = 'bandpass';
+      qBp.Q.setValueAtTime(1.6, base + 0.12);
+      qBp.frequency.setValueAtTime(3400, base + 0.12);
+      qBp.frequency.exponentialRampToValueAtTime(580, base + 0.84);
+      const qG = ac.createGain();
+      qG.gain.setValueAtTime(0.001, base + 0.12);
+      qG.gain.linearRampToValueAtTime(0.14, base + 0.22);
+      qG.gain.exponentialRampToValueAtTime(0.001, base + 0.84);
+      qs.connect(qBp); qBp.connect(qG); sendToBus(qG, 0.5);
+      qs.start(base + 0.12); qs.stop(base + 0.86);
+
+      // 4) 어둡게 가라앉는 단조 저음 브라스 (C3 + Eb3 + Gb3)
+      [130.81, 155.56, 185.00].forEach((f) => {
+        const t = base + 0.16;
+        const osc = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const g = ac.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(n.f, t);
-        const f2 = ac.createBiquadFilter();
-        f2.type = 'lowpass';
-        f2.frequency.setValueAtTime(900, t);
-        g.gain.setValueAtTime(0.14, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + n.d);
-        osc.connect(f2); f2.connect(g); g.connect(ac.destination);
-        osc.start(t); osc.stop(t + n.d + 0.02);
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.94, t + 0.85);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(620, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.095, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+        osc.connect(flt); flt.connect(g); sendToBus(g, 0.75);
+        osc.start(t); osc.stop(t + 0.92);
       });
     } catch (e) {}
   }
@@ -704,202 +976,6 @@ class AudioManager {
         gain.connect(this.ctx.destination);
         osc.start(now + n.t);
         osc.stop(now + n.t + n.d);
-      });
-    } catch (e) {}
-  }
-
-  /**
-   * Weapon Forge 4-Stage Buildup Sound (Ignition + 3 Anvil Strikes + Critical Sweep)
-   */
-  playForgeBuildup() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-
-    try {
-      const ac = this.ctx;
-      const base = ac.currentTime;
-
-      // 1) 점화 아르페지오 (0.08s)
-      [261.63, 392.00, 523.25].forEach((f, idx) => {
-        const t = base + 0.08 + idx * 0.09;
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0.14, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(t); osc.stop(t + 0.3);
-      });
-
-      // 2) 3연속 대장간 모루 타격 (0.85s, 1.45s, 1.95s)
-      const strikes = [
-        { t: 0.85, f: 587.33, vol: 0.20 }, // D5
-        { t: 1.45, f: 739.99, vol: 0.23 }, // F#5
-        { t: 1.95, f: 880.00, vol: 0.26 }  // A5
-      ];
-      strikes.forEach((s) => {
-        const t = base + s.t;
-        // 저음 서브 드롭 (쿵!)
-        const sub = ac.createOscillator();
-        const subG = ac.createGain();
-        sub.type = 'triangle';
-        sub.frequency.setValueAtTime(135, t);
-        sub.frequency.exponentialRampToValueAtTime(40, t + 0.2);
-        subG.gain.setValueAtTime(s.vol * 1.1, t);
-        subG.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        sub.connect(subG); subG.connect(ac.destination);
-        sub.start(t); sub.stop(t + 0.24);
-
-        // 금속 모루 노이즈 (깡!)
-        const bufLen = Math.floor(ac.sampleRate * 0.08);
-        const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
-        const noise = ac.createBufferSource();
-        noise.buffer = buf;
-        const filter = ac.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(2200, t);
-        filter.Q.setValueAtTime(2.5, t);
-        const nG = ac.createGain();
-        nG.gain.setValueAtTime(s.vol * 0.85, t);
-        nG.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        noise.connect(filter); filter.connect(nG); nG.connect(ac.destination);
-        noise.start(t); noise.stop(t + 0.09);
-
-        // 상승 금속 공명음
-        const bell = ac.createOscillator();
-        const bellG = ac.createGain();
-        bell.type = 'sine';
-        bell.frequency.setValueAtTime(s.f, t);
-        bell.frequency.exponentialRampToValueAtTime(s.f * 1.12, t + 0.36);
-        bellG.gain.setValueAtTime(s.vol * 0.72, t);
-        bellG.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-        bell.connect(bellG); bellG.connect(ac.destination);
-        bell.start(t); bell.stop(t + 0.4);
-      });
-
-      // 3) 임계점 압축 피치 스윕 (1.98s ~ 2.46s) + 0.04s 정적
-      const swT = base + 1.98;
-      const sw = ac.createOscillator();
-      const swG = ac.createGain();
-      sw.type = 'sawtooth';
-      sw.frequency.setValueAtTime(330, swT);
-      sw.frequency.exponentialRampToValueAtTime(1320, swT + 0.46);
-      const lp = ac.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1800, swT);
-      swG.gain.setValueAtTime(0.03, swT);
-      swG.gain.linearRampToValueAtTime(0.16, swT + 0.42);
-      swG.gain.exponentialRampToValueAtTime(0.001, swT + 0.48);
-      sw.connect(lp); lp.connect(swG); swG.connect(ac.destination);
-      sw.start(swT); sw.stop(swT + 0.49);
-    } catch (e) {}
-  }
-
-  /**
-   * Weapon Forge Success Climax (Crystal Chord + Heroic Fanfare)
-   */
-  playForgeSuccess() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-
-    try {
-      const ac = this.ctx;
-      const base = ac.currentTime;
-      // 크리스탈 임팩트 화음
-      [1046.50, 1567.98].forEach((f) => {
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, base);
-        g.gain.setValueAtTime(0.22, base);
-        g.gain.exponentialRampToValueAtTime(0.001, base + 0.55);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(base); osc.stop(base + 0.58);
-      });
-      // 영웅적 4음 팡파레
-      [
-        { f: 523.25, t: 0.04, d: 0.14 },
-        { f: 659.25, t: 0.16, d: 0.14 },
-        { f: 783.99, t: 0.28, d: 0.16 },
-        { f: 1046.50, t: 0.42, d: 0.55 }
-      ].forEach((n) => {
-        const t = base + n.t;
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(n.f, t);
-        g.gain.setValueAtTime(0.24, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + n.d);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(t); osc.stop(t + n.d + 0.02);
-      });
-    } catch (e) {}
-  }
-
-  /**
-   * Weapon Forge Failure Climax (Crack Noise + Low Thud + Descending Minor Fizzle)
-   */
-  playForgeFail() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-
-    try {
-      const ac = this.ctx;
-      const base = ac.currentTime;
-      // 깨지는 노이즈 크랙
-      const bufLen = Math.floor(ac.sampleRate * 0.22);
-      const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.3));
-      const noise = ac.createBufferSource();
-      noise.buffer = buf;
-      const lp = ac.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1400, base);
-      const nG = ac.createGain();
-      nG.gain.setValueAtTime(0.26, base);
-      nG.gain.exponentialRampToValueAtTime(0.001, base + 0.22);
-      noise.connect(lp); lp.connect(nG); nG.connect(ac.destination);
-      noise.start(base); noise.stop(base + 0.24);
-
-      // 묵직한 저음 퍽
-      const thud = ac.createOscillator();
-      const tG = ac.createGain();
-      thud.type = 'triangle';
-      thud.frequency.setValueAtTime(180, base);
-      thud.frequency.exponentialRampToValueAtTime(48, base + 0.32);
-      tG.gain.setValueAtTime(0.28, base);
-      tG.gain.exponentialRampToValueAtTime(0.001, base + 0.34);
-      thud.connect(tG); tG.connect(ac.destination);
-      thud.start(base); thud.stop(base + 0.36);
-
-      // 하강 단조 피즐
-      [
-        { f: 311.13, t: 0.14, d: 0.18 },
-        { f: 261.63, t: 0.30, d: 0.20 },
-        { f: 220.00, t: 0.48, d: 0.35 }
-      ].forEach((n) => {
-        const t = base + n.t;
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(n.f, t);
-        const f2 = ac.createBiquadFilter();
-        f2.type = 'lowpass';
-        f2.frequency.setValueAtTime(900, t);
-        g.gain.setValueAtTime(0.14, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + n.d);
-        osc.connect(f2); f2.connect(g); g.connect(ac.destination);
-        osc.start(t); osc.stop(t + n.d + 0.02);
       });
     } catch (e) {}
   }

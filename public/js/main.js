@@ -15241,19 +15241,86 @@ class MainApp {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 4단계 쪼이는 강화 전용 사운드 (AudioManager 통합)
+    const nextLv = Math.min(9, startLv + 1);
+    const isMythicTier = nextLv >= 6; // +1~+5강: 일반 룬 응축 시네마틱 / +6~+9강: 신화 망치 단조 시네마틱
+
+    // 단계별 전용 사운드 (1~5강 일반 vs 6~9강 신화 대장간)
     if (window.AudioManager && typeof window.AudioManager.playForgeBuildup === 'function') {
-      window.AudioManager.playForgeBuildup();
+      window.AudioManager.playForgeBuildup(isMythicTier ? 'mythic' : 'normal');
     }
 
     let resolved = null;
     resultPromise.then(r => { resolved = r; }).catch(() => { resolved = { outcome: 'error', message: '⚠️ 통신 오류' }; });
 
-    const BUILDUP_MS = 2500;
-    const REVEAL_MS = 1150;
+    const BUILDUP_MS = isMythicTier ? 4100 : 2800;
+    const REVEAL_MS = isMythicTier ? 1650 : 1200;
+    const STRIKE_TIMES = isMythicTier ? [950, 1800, 2550] : [950, 1600, 2200];
+    const CRIT_START_MS = isMythicTier ? 2650 : 2200;
+    const BREATH_START_MS = isMythicTier ? 3920 : 2740;
     const startAt = performance.now();
+    let prevNow = startAt;
     let revealStart = null;
     let soundPlayed = false;
+    let lastStrikeIdx = -1;
+    let climaxSpawned = false;
+    let hitStopUntil = 0;
+
+    // 실시간 물리 파티클 풀 (바닥 바운스 불티, 연기 구름, 파편, 3D 충격파)
+    const sparks = [];
+    const smokes = [];
+    const shards = [];
+    const shockwaves = [];
+
+    const spawnSparks = (x, y, count, palette, speedMul = 1, upwardBias = -3.8) => {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.random() * Math.PI * 2);
+        const spd = (2.2 + Math.random() * 6.8) * speedMul;
+        sparks.push({
+          x, y, px: x, py: y,
+          vx: Math.cos(ang) * spd * 1.25,
+          vy: Math.sin(ang) * spd * 0.75 + upwardBias * (0.4 + Math.random() * 0.8),
+          life: 0,
+          maxLife: 0.45 + Math.random() * 0.55,
+          size: 1.4 + Math.random() * 2.2,
+          color: palette[i % palette.length],
+          star: Math.random() < 0.25
+        });
+      }
+    };
+
+    const spawnSmoke = (x, y, count, dark = true) => {
+      for (let i = 0; i < count; i++) {
+        smokes.push({
+          x: x + (Math.random() - 0.5) * 38,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * 1.6,
+          vy: -(0.7 + Math.random() * 1.5),
+          r: 8 + Math.random() * 12,
+          grow: 18 + Math.random() * 20,
+          life: 0,
+          maxLife: 0.75 + Math.random() * 0.65,
+          dark
+        });
+      }
+    };
+
+    const spawnShards = (x, y, count) => {
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI + Math.random() * Math.PI;
+        const spd = 2.6 + Math.random() * 6.4;
+        shards.push({
+          x, y,
+          vx: Math.cos(ang) * spd * 1.35,
+          vy: Math.sin(ang) * spd - 1.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.35,
+          size: 3 + Math.random() * 5,
+          life: 0,
+          maxLife: 0.9 + Math.random() * 0.55,
+          col: i % 3 === 0 ? '#f87171' : (i % 3 === 1 ? '#e2e8f0' : '#94a3b8')
+        });
+      }
+    };
 
     const drawDiamond = (x, y, rx, ry, fill, stroke) => {
       ctx.beginPath();
@@ -15281,44 +15348,114 @@ class MainApp {
       ctx.restore();
     };
 
-    // 결정적 부유 불씨/마력 먼지 20개
-    const embers = Array.from({ length: 20 }, (_, i) => ({
-      x: 34 + ((i * 97) % (W - 68)),
-      speed: 14 + (i % 5) * 6,
-      phase: (i * 0.43) % 1,
-      size: 1.2 + (i % 3) * 0.7,
-      sway: 6 + (i % 4) * 3
+    const embers = Array.from({ length: 28 }, (_, i) => ({
+      x: 24 + ((i * 89) % (W - 48)),
+      speed: 14 + (i % 6) * 5,
+      phase: (i * 0.37) % 1,
+      size: 1.0 + (i % 3) * 0.75,
+      sway: 6 + (i % 4) * 3.5
     }));
 
-    // 정교화된 고해상도 무기 모델링 (불멸의 열정 대검 / 컴싸 마법봉)
-    const drawTargetWeaponHD = (cx, cy, rot, charge, isOk, isFail) => {
+    // 성광 대장간 망치 모델링 (예비 동작 → 강타 슬램 + 가산 광궤적)
+    const drawAstralHammer = (pivotX, pivotY, angle, alpha, swingBlur) => {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // 내려칠 때 가산 광궤적(Motion Smear Arc)
+      if (swingBlur > 0.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(253, 224, 71, ${swingBlur * 0.75})`;
+        ctx.lineWidth = 22 * swingBlur;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 64, angle - 0.95, angle - 0.05);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(103, 232, 249, ${swingBlur * 0.6})`;
+        ctx.lineWidth = 9 * swingBlur;
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 64, angle - 0.75, angle);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(angle);
+
+      // 자루 (티타늄 다크 스틸 + 금빛 링)
+      const hG = ctx.createLinearGradient(-4, 0, 4, 0);
+      hG.addColorStop(0, '#334155');
+      hG.addColorStop(0.5, '#94a3b8');
+      hG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = hG;
+      ctx.beginPath(); ctx.roundRect(-3.5, -62, 7, 66, 3); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-4.5, -18, 9, 3.5);
+      ctx.fillRect(-4.5, -48, 9, 3.5);
+
+      // 신화 망치 헤드 (이중 베벨 + 황금 테두리 + 각인 룬)
+      const headG = ctx.createLinearGradient(-24, -78, 24, -54);
+      headG.addColorStop(0, '#fef08a');
+      headG.addColorStop(0.3, '#f59e0b');
+      headG.addColorStop(0.7, '#475569');
+      headG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = headG;
+      ctx.beginPath();
+      ctx.moveTo(-22, -77);
+      ctx.lineTo(18, -77);
+      ctx.lineTo(24, -66);
+      ctx.lineTo(18, -55);
+      ctx.lineTo(-22, -55);
+      ctx.lineTo(-26, -66);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // 타격면 백열 하이라이트 + 중앙 시안 룬
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-25, -72, 3, 12);
+      drawFourPointStar(-2, -66, 5.5, '#67e8f9');
+      ctx.restore();
+    };
+
+    // 고디테일 무기 모델링 (가열 열기 heat 0..1, 성공 광택 웨이브, 실패 냉각 회색화)
+    const drawTargetWeaponHD = (cx, cy, rot, heat, isOk, isFail, sheenProg = -1) => {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rot);
 
       if (weaponId === 'equip_omr_wand') {
-        // 원통형 광택 블랙-화이트 배럴
-        ctx.fillStyle = '#090d16';
+        if (heat > 0.05 || isOk) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = isOk ? 'rgba(253,224,71,0.75)' : `rgba(103,232,249,${0.25 + heat * 0.65})`;
+          ctx.lineWidth = 4 + heat * 3;
+          ctx.beginPath();
+          ctx.moveTo(0, -52); ctx.lineTo(14, -30); ctx.lineTo(0, -11); ctx.lineTo(-14, -30); ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = isFail ? '#1e293b' : '#090d16';
         ctx.beginPath(); ctx.roundRect(-6.5, -10, 13, 46, 3.5); ctx.fill();
         const barrelG = ctx.createLinearGradient(-6.5, 0, 6.5, 0);
-        barrelG.addColorStop(0, '#cbd5e1');
-        barrelG.addColorStop(0.35, '#ffffff');
-        barrelG.addColorStop(0.75, '#e2e8f0');
-        barrelG.addColorStop(1, '#64748b');
+        barrelG.addColorStop(0, isFail ? '#475569' : '#cbd5e1');
+        barrelG.addColorStop(0.35, isFail ? '#94a3b8' : '#ffffff');
+        barrelG.addColorStop(0.75, isFail ? '#64748b' : '#e2e8f0');
+        barrelG.addColorStop(1, '#334155');
         ctx.fillStyle = barrelG;
         ctx.fillRect(-6.5, -2, 13, 25);
-        // 메탈릭 레드 링 & 골드 트림
-        ctx.fillStyle = '#dc2626';
+        ctx.fillStyle = isFail ? '#7f1d1d' : '#dc2626';
         ctx.fillRect(-6.5, -8, 13, 5);
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = isFail ? '#78716c' : '#fbbf24';
         ctx.fillRect(-7, -3, 14, 1.8);
         ctx.fillRect(-7, 23, 14, 2);
 
-        // 날개형 금빛 크래들 가드
         const guardG = ctx.createLinearGradient(-18, -16, 18, -10);
-        guardG.addColorStop(0, '#b45309');
-        guardG.addColorStop(0.5, '#fef08a');
-        guardG.addColorStop(1, '#b45309');
+        guardG.addColorStop(0, isFail ? '#57534e' : '#b45309');
+        guardG.addColorStop(0.5, isFail ? '#a8a29e' : '#fef08a');
+        guardG.addColorStop(1, isFail ? '#44403c' : '#b45309');
         ctx.fillStyle = guardG;
         ctx.beginPath();
         ctx.moveTo(-18, -15);
@@ -15328,98 +15465,107 @@ class MainApp {
         ctx.quadraticCurveTo(0, -14, -14, -18);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#fde047';
+        ctx.strokeStyle = isFail ? '#78716c' : '#fde047';
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // 다면 프리즘 크리스탈 촉 (좌/우 명암 분할 + 내부 별빛 코어)
         ctx.beginPath();
-        ctx.moveTo(0, -48); ctx.lineTo(11, -30); ctx.lineTo(0, -14); ctx.closePath();
-        ctx.fillStyle = isFail ? '#991b1b' : '#38bdf8';
+        ctx.moveTo(0, -50); ctx.lineTo(12, -30); ctx.lineTo(0, -13); ctx.closePath();
+        ctx.fillStyle = isFail ? '#475569' : (heat > 0.7 ? '#fef08a' : '#38bdf8');
         ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(0, -48); ctx.lineTo(-11, -30); ctx.lineTo(0, -14); ctx.closePath();
-        ctx.fillStyle = isFail ? '#dc2626' : '#bae6fd';
+        ctx.moveTo(0, -50); ctx.lineTo(-12, -30); ctx.lineTo(0, -13); ctx.closePath();
+        ctx.fillStyle = isFail ? '#64748b' : (heat > 0.7 ? '#ffffff' : '#bae6fd');
         ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = isFail ? '#94a3b8' : '#ffffff';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(0, -48); ctx.lineTo(11, -30); ctx.lineTo(0, -14); ctx.lineTo(-11, -30); ctx.closePath();
+        ctx.moveTo(0, -50); ctx.lineTo(12, -30); ctx.lineTo(0, -13); ctx.lineTo(-12, -30); ctx.closePath();
         ctx.stroke();
-        drawFourPointStar(0, -30, 5.5 + charge * 2.5, isOk ? '#fef08a' : '#ffffff');
+        if (!isFail) drawFourPointStar(0, -30, 5.5 + heat * 4, isOk ? '#fef08a' : '#ffffff');
       } else {
-        // 불멸의 열정 대검: 검날 외곽 에너지 오라 (충전/성공 시)
-        if (charge > 0.05 || isOk) {
+        if (heat > 0.05 || isOk) {
           ctx.save();
-          ctx.globalAlpha = isOk ? 0.55 : (0.18 + charge * 0.42);
-          ctx.strokeStyle = isOk ? '#fde047' : '#67e8f9';
-          ctx.lineWidth = 4.5;
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = isOk ? 'rgba(253,224,71,0.8)' : (heat > 0.65 ? `rgba(254,240,138,${0.35 + heat * 0.55})` : `rgba(251,146,60,${0.25 + heat * 0.5})`);
+          ctx.lineWidth = 4.5 + heat * 4;
           ctx.beginPath();
-          ctx.moveTo(0, -56); ctx.lineTo(11, -36); ctx.lineTo(9.5, 11); ctx.lineTo(-9.5, 11); ctx.lineTo(-11, -36);
+          ctx.moveTo(0, -58); ctx.lineTo(11, -36); ctx.lineTo(9.5, 11); ctx.lineTo(-9.5, 11); ctx.lineTo(-11, -36);
           ctx.closePath();
           ctx.stroke();
           ctx.restore();
         }
 
-        // 좌/우 면 분할(베벨) 검신
-        const leftG = ctx.createLinearGradient(-9, -54, 0, 12);
-        leftG.addColorStop(0, '#fef9c3');
-        leftG.addColorStop(0.45, isFail ? '#f87171' : '#fda4af');
-        leftG.addColorStop(1, isFail ? '#991b1b' : '#e11d48');
+        const leftG = ctx.createLinearGradient(-9, -56, 0, 12);
+        leftG.addColorStop(0, isFail ? '#94a3b8' : '#ffffff');
+        leftG.addColorStop(0.42, isFail ? '#64748b' : (heat > 0.65 ? '#fef08a' : '#fda4af'));
+        leftG.addColorStop(1, isFail ? '#334155' : (heat > 0.65 ? '#f97316' : '#e11d48'));
         ctx.beginPath();
-        ctx.moveTo(0, -54); ctx.lineTo(-9, -36); ctx.lineTo(-7.5, 12); ctx.lineTo(0, 12);
+        ctx.moveTo(0, -56); ctx.lineTo(-9.5, -36); ctx.lineTo(-8, 12); ctx.lineTo(0, 12);
         ctx.closePath();
         ctx.fillStyle = leftG;
         ctx.fill();
 
-        const rightG = ctx.createLinearGradient(0, -54, 9, 12);
-        rightG.addColorStop(0, '#fde047');
-        rightG.addColorStop(0.45, isFail ? '#dc2626' : '#e11d48');
-        rightG.addColorStop(1, isFail ? '#450a0a' : '#881337');
+        const rightG = ctx.createLinearGradient(0, -56, 9, 12);
+        rightG.addColorStop(0, isFail ? '#64748b' : '#fde047');
+        rightG.addColorStop(0.45, isFail ? '#475569' : (heat > 0.65 ? '#fb923c' : '#e11d48'));
+        rightG.addColorStop(1, isFail ? '#1e293b' : '#881337');
         ctx.beginPath();
-        ctx.moveTo(0, -54); ctx.lineTo(9, -36); ctx.lineTo(7.5, 12); ctx.lineTo(0, 12);
+        ctx.moveTo(0, -56); ctx.lineTo(9.5, -36); ctx.lineTo(8, 12); ctx.lineTo(0, 12);
         ctx.closePath();
         ctx.fillStyle = rightG;
         ctx.fill();
 
-        ctx.strokeStyle = isFail ? '#fca5a5' : '#fef08a';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = isFail ? '#94a3b8' : '#fef9c3';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(0, -54); ctx.lineTo(9, -36); ctx.lineTo(7.5, 12); ctx.lineTo(-7.5, 12); ctx.lineTo(-9, -36);
+        ctx.moveTo(0, -56); ctx.lineTo(9.5, -36); ctx.lineTo(8, 12); ctx.lineTo(-8, 12); ctx.lineTo(-9.5, -36);
         ctx.closePath();
         ctx.stroke();
 
-        // 중앙 풀러(홈) 하이라이트
-        const fullerG = ctx.createLinearGradient(0, -44, 0, 8);
-        fullerG.addColorStop(0, '#ffffff');
-        fullerG.addColorStop(1, 'rgba(253, 224, 71, 0.35)');
-        ctx.fillStyle = fullerG;
-        ctx.fillRect(-1.5, -42, 3, 49);
+        // 성공 시 검날을 대각선으로 훑고 지나가는 백금 광택 웨이브
+        if (isOk && sheenProg >= 0 && sheenProg <= 1) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(0, -56); ctx.lineTo(9.5, -36); ctx.lineTo(8, 12); ctx.lineTo(-8, 12); ctx.lineTo(-9.5, -36);
+          ctx.closePath();
+          ctx.clip();
+          const sy = 20 - sheenProg * 86;
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.beginPath();
+          ctx.moveTo(-14, sy + 8); ctx.lineTo(14, sy - 6); ctx.lineTo(14, sy + 3); ctx.lineTo(-14, sy + 17);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
 
-        // 날개형 곡선 금빛 크로스가드
-        const guardG = ctx.createLinearGradient(-22, 9, 22, 17);
-        guardG.addColorStop(0, '#b45309');
-        guardG.addColorStop(0.35, '#fef08a');
-        guardG.addColorStop(0.65, '#f59e0b');
-        guardG.addColorStop(1, '#92400e');
+        const fullerG = ctx.createLinearGradient(0, -44, 0, 8);
+        fullerG.addColorStop(0, isFail ? '#cbd5e1' : '#ffffff');
+        fullerG.addColorStop(1, isFail ? 'rgba(148,163,184,0.2)' : 'rgba(253, 224, 71, 0.5)');
+        ctx.fillStyle = fullerG;
+        ctx.fillRect(-1.6, -44, 3.2, 51);
+
+        const guardG = ctx.createLinearGradient(-23, 9, 23, 17);
+        guardG.addColorStop(0, isFail ? '#475569' : '#b45309');
+        guardG.addColorStop(0.35, isFail ? '#94a3b8' : '#fef08a');
+        guardG.addColorStop(0.65, isFail ? '#64748b' : '#f59e0b');
+        guardG.addColorStop(1, isFail ? '#334155' : '#92400e');
         ctx.fillStyle = guardG;
         ctx.beginPath();
-        ctx.moveTo(-22, 9);
+        ctx.moveTo(-23, 8);
         ctx.quadraticCurveTo(-10, 13, 0, 11);
-        ctx.quadraticCurveTo(10, 13, 22, 9);
-        ctx.lineTo(18, 17);
-        ctx.quadraticCurveTo(0, 19, -18, 17);
+        ctx.quadraticCurveTo(10, 13, 23, 8);
+        ctx.lineTo(19, 17);
+        ctx.quadraticCurveTo(0, 19.5, -19, 17);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = isFail ? '#64748b' : '#fde047';
+        ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        // 가드 중앙 다면 루비
-        drawDiamond(0, 14, 5, 5, '#f43f5e', '#fef08a');
-        drawDiamond(-1, 13, 2, 2, 'rgba(255,255,255,0.85)', null);
+        drawDiamond(0, 14, 5.2, 5.2, isFail ? '#7f1d1d' : '#f43f5e', isFail ? '#94a3b8' : '#fef08a');
+        if (!isFail) drawDiamond(-1, 13, 2, 2, 'rgba(255,255,255,0.9)', null);
 
-        // 사선 가죽 감김 손잡이 & 다이아 포멜
         ctx.fillStyle = '#1e1b4b';
         ctx.fillRect(-4, 17, 8, 15);
         ctx.strokeStyle = '#6366f1';
@@ -15427,33 +15573,58 @@ class MainApp {
         for (let g = 19; g <= 29; g += 4) {
           ctx.beginPath(); ctx.moveTo(-4, g); ctx.lineTo(4, g + 2); ctx.stroke();
         }
-        drawDiamond(0, 35, 6, 5, '#fbbf24', '#fef08a');
+        drawDiamond(0, 35, 6, 5, isFail ? '#64748b' : '#fbbf24', isFail ? '#94a3b8' : '#fef08a');
       }
       ctx.restore();
     };
 
     return new Promise((done) => {
       const frame = (now) => {
+        const dtSec = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
+        prevNow = now;
         const elapsed = now - startAt;
-        const cx = W / 2, cy = 148;
+        const cx = W / 2, cy = 150;
+        const floorY = cy + 42;
 
         const inBuildup = elapsed < BUILDUP_MS || !resolved;
         const bProg = Math.min(1, elapsed / BUILDUP_MS);
-        const inCritical = inBuildup && elapsed >= 1950; // Phase 3: 숨 멈추는 임계점 압축 0.55초
-        const critProg = inCritical ? Math.min(1, (elapsed - 1950) / 550) : 0;
+        const inCritical = inBuildup && elapsed >= CRIT_START_MS;
+        const critProg = inCritical ? Math.min(1, (elapsed - CRIT_START_MS) / (BUILDUP_MS - CRIT_START_MS)) : 0;
+        const inBreathHold = inBuildup && elapsed >= BREATH_START_MS;
 
-        // Phase 2: 3연속 단조 충격 펄스 (0.85s, 1.45s, 1.95s)
-        const pulseTimes = [850, 1450, 1950];
-        let pulseBoost = 0;
-        let pulseShake = 0;
-        pulseTimes.forEach((pt, idx) => {
-          const dt = elapsed - pt;
-          if (dt >= 0 && dt < 280) {
-            const k = 1 - dt / 280;
-            pulseBoost = Math.max(pulseBoost, k * (0.55 + idx * 0.22));
-            pulseShake = Math.max(pulseShake, k * (2.2 + idx * 1.4));
+        // 3연속 타격/펄스 트리거 (1~5강: 룬 응축 펄스 / 6~9강: 신화 망치 단조 + 히트스톱)
+        let strikePulse = 0;
+        let strikeShake = 0;
+        let heatLevel = 0;
+        STRIKE_TIMES.forEach((st, idx) => {
+          if (elapsed >= st) {
+            heatLevel = isMythicTier ? ((idx + 1) / 3) : ((idx + 1) / 4);
+            if (idx > lastStrikeIdx && inBuildup) {
+              lastStrikeIdx = idx;
+              if (isMythicTier) {
+                hitStopUntil = now + 45; // +6~+9강 전용 45ms 액션 히트스톱!
+                const sparkPalette = idx === 0
+                  ? ['#fef08a', '#fb923c', '#ffffff']
+                  : (idx === 1 ? ['#fef08a', '#38bdf8', '#fb923c', '#ffffff'] : ['#ffffff', '#67e8f9', '#fde047', '#e879f9']);
+                spawnSparks(cx, cy - 22, 28 + idx * 9, sparkPalette, 1.05 + idx * 0.24, -4.4);
+                spawnSmoke(cx, cy + 4, 4, false);
+                shockwaves.push({ x: cx, y: cy - 16, r: 14, maxR: 136 + idx * 26, life: 0, maxLife: 0.48, col: idx === 2 ? '#fef08a' : '#67e8f9', flat: true });
+              } else {
+                // +1~+5강 일반 단조: 시안·바이올렛 룬 불꽃
+                spawnSparks(cx, cy - 26, 12 + idx * 4, ['#67e8f9', '#e9d5ff', '#ffffff'], 0.78 + idx * 0.12, -2.6);
+                shockwaves.push({ x: cx, y: cy - 20, r: 12, maxR: 105 + idx * 18, life: 0, maxLife: 0.38, col: '#67e8f9', flat: true });
+              }
+            }
+          }
+          const dt = elapsed - st;
+          const pulseWin = isMythicTier ? 340 : 280;
+          if (dt >= 0 && dt < pulseWin) {
+            const k = 1 - dt / pulseWin;
+            strikePulse = Math.max(strikePulse, k * (isMythicTier ? (0.68 + idx * 0.2) : (0.5 + idx * 0.16)));
+            strikeShake = Math.max(strikeShake, k * (isMythicTier ? (3.5 + idx * 1.9) : (2.0 + idx * 1.1)));
           }
         });
+        if (inCritical) heatLevel = isMythicTier ? Math.min(1, 0.85 + critProg * 0.15) : (0.6 + critProg * 0.25);
 
         if (!inBuildup && revealStart === null) {
           revealStart = now;
@@ -15472,394 +15643,610 @@ class MainApp {
         const isOk = !inBuildup && resolved && resolved.outcome === 'enhanced';
         const isFail = !inBuildup && !isOk;
 
-        // 카메라 흔들림 (타격 펄스 + 임계점 떨림 + 실패 강한 반동)
-        let shakeX = 0, shakeY = 0;
-        if (inBuildup) {
-          const totalShake = pulseShake + (inCritical ? critProg * 3.0 : 0);
-          if (totalShake > 0) {
-            shakeX = Math.sin(now * 0.21) * totalShake;
-            shakeY = Math.cos(now * 0.27) * totalShake * 0.65;
+        if (!inBuildup && !climaxSpawned) {
+          climaxSpawned = true;
+          if (isOk) {
+            spawnSparks(cx, cy - 34, 62, ['#ffffff', '#fef08a', '#67e8f9', '#4ade80', '#f472b6'], 1.45, -5.2);
+            shockwaves.push({ x: cx, y: cy - 28, r: 16, maxR: 220, life: 0, maxLife: 0.72, col: '#ffffff', flat: true });
+            shockwaves.push({ x: cx, y: cy - 28, r: 10, maxR: 195, life: -0.09, maxLife: 0.78, col: '#fde047', flat: true });
+            shockwaves.push({ x: cx, y: cy - 28, r: 8, maxR: 170, life: -0.18, maxLife: 0.84, col: '#38bdf8', flat: true });
+          } else {
+            spawnShards(cx, cy - 18, 36);
+            spawnSmoke(cx, cy + 4, 18, true);
+            spawnSparks(cx, cy - 18, 22, ['#f87171', '#fb923c', '#94a3b8'], 1.1, -2.5);
+            shockwaves.push({ x: cx, y: cy - 12, r: 16, maxR: 175, life: 0, maxLife: 0.62, col: '#ef4444', flat: true });
           }
-        } else if (isFail && rProg < 0.45) {
-          const damp = 1 - (rProg / 0.45);
-          shakeX = Math.sin(now * 0.14) * 8.5 * damp;
-          shakeY = Math.cos(now * 0.18) * 5.2 * damp;
-        } else if (isOk && rProg < 0.18) {
-          const damp = 1 - (rProg / 0.18);
-          shakeX = Math.sin(now * 0.19) * 3.2 * damp;
-          shakeY = Math.cos(now * 0.23) * 2.4 * damp;
+        }
+
+        // 물리 파티클 업데이트 (히트스톱 동안 일시정지 → 강렬한 타격감!)
+        const inHitStop = now < hitStopUntil;
+        const simStep = inHitStop ? 0.12 : 1.0;
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.life += dtSec * simStep;
+          if (p.life >= p.maxLife) { sparks.splice(i, 1); continue; }
+          p.px = p.x; p.py = p.y;
+          p.vx *= 0.982;
+          p.vy += 12.5 * dtSec * simStep;
+          p.x += p.vx * (dtSec * 60) * simStep;
+          p.y += p.vy * (dtSec * 60) * simStep;
+          if (p.y > floorY) {
+            p.y = floorY;
+            p.vy = -Math.abs(p.vy) * 0.45;
+            p.vx *= 0.78;
+          }
+        }
+        for (let i = smokes.length - 1; i >= 0; i--) {
+          const s = smokes[i];
+          s.life += dtSec;
+          if (s.life >= s.maxLife) { smokes.splice(i, 1); continue; }
+          s.x += s.vx * (dtSec * 60);
+          s.y += s.vy * (dtSec * 60);
+          s.vx *= 0.96;
+        }
+        for (let i = shards.length - 1; i >= 0; i--) {
+          const sh = shards[i];
+          sh.life += dtSec;
+          if (sh.life >= sh.maxLife) { shards.splice(i, 1); continue; }
+          sh.vy += 15.5 * dtSec;
+          sh.x += sh.vx * (dtSec * 60);
+          sh.y += sh.vy * (dtSec * 60);
+          sh.rot += sh.vRot;
+          if (sh.y > floorY) {
+            sh.y = floorY;
+            sh.vy = -Math.abs(sh.vy) * 0.36;
+            sh.vx *= 0.65;
+            sh.vRot *= 0.6;
+          }
+        }
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.life += dtSec;
+          if (sw.life >= sw.maxLife) shockwaves.splice(i, 1);
+        }
+
+        // 동적 카메라 줌 (+6~+9강만 1.00 → 1.22x 강렬한 클로즈업, 1~5강은 안정적인 1.00 → 1.04x)
+        let camZoom = 1.0;
+        if (isMythicTier) {
+          if (inBuildup) {
+            camZoom = 1.0 + bProg * 0.14 + critProg * 0.08 + strikePulse * 0.025;
+          } else {
+            camZoom = 1.0 + Math.max(0, 1 - rProg * 3.5) * 0.16;
+          }
+        } else if (inBuildup) {
+          camZoom = 1.0 + bProg * 0.04;
+        }
+
+        let shakeX = 0, shakeY = 0;
+        if (inBuildup && !inBreathHold) {
+          const tot = strikeShake + (inCritical ? critProg * 3.4 : 0);
+          if (tot > 0) {
+            shakeX = Math.sin(now * 0.24) * tot;
+            shakeY = Math.cos(now * 0.31) * tot * 0.7;
+          }
+        } else if (isFail && rProg < 0.48) {
+          const damp = 1 - rProg / 0.48;
+          shakeX = Math.sin(now * 0.17) * 11 * damp;
+          shakeY = Math.cos(now * 0.21) * 7 * damp;
+        } else if (isOk && rProg < 0.22) {
+          const damp = 1 - rProg / 0.22;
+          shakeX = Math.sin(now * 0.22) * 5 * damp;
+          shakeY = Math.cos(now * 0.26) * 3.5 * damp;
         }
 
         ctx.save();
-        ctx.translate(shakeX, shakeY);
+        ctx.translate(cx + shakeX, (cy - 18) + shakeY);
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-cx, -(cy - 18));
 
-        // 1. 대장간 딥 스튜디오 배경
-        const bg = ctx.createRadialGradient(cx, cy - 22, 12, cx, cy, 300);
-        if (isOk) {
-          bg.addColorStop(0, '#1e3a3a');
-          bg.addColorStop(0.55, '#0f172a');
-          bg.addColorStop(1, '#070b14');
+        // 1. 신화 대장간 석조 챔버 배경 + 좌우 화로 림라이트
+        const bg = ctx.createRadialGradient(cx, cy - 26, 12, cx, cy, 310);
+        if (inBreathHold) {
+          bg.addColorStop(0, '#0f172a');
+          bg.addColorStop(0.5, '#030712');
+          bg.addColorStop(1, '#000000');
+        } else if (isOk) {
+          bg.addColorStop(0, '#1e3a5f');
+          bg.addColorStop(0.5, '#0f172a');
+          bg.addColorStop(1, '#050811');
         } else if (isFail) {
-          bg.addColorStop(0, '#38121a');
-          bg.addColorStop(0.55, '#11131f');
-          bg.addColorStop(1, '#05070e');
+          bg.addColorStop(0, '#3b0e18');
+          bg.addColorStop(0.52, '#11111b');
+          bg.addColorStop(1, '#04060b');
         } else {
-          bg.addColorStop(0, inCritical ? '#2e1f4d' : '#1e2942');
-          bg.addColorStop(0.58, '#0f172a');
-          bg.addColorStop(1, '#060912');
+          bg.addColorStop(0, inCritical ? '#311a4f' : '#1b263f');
+          bg.addColorStop(0.56, '#0d1424');
+          bg.addColorStop(1, '#050811');
         }
         ctx.fillStyle = bg;
-        ctx.fillRect(-14, -14, W + 28, H + 28);
+        ctx.fillRect(-40, -40, W + 80, H + 80);
 
-        // 부유 불씨/마력 먼지
-        embers.forEach((em, idx) => {
-          const t = ((elapsed * 0.001 * em.speed * 0.06) + em.phase) % 1;
-          const ex = em.x + Math.sin(elapsed * 0.002 + idx) * em.sway;
-          const ey = (H - 35) - t * (H - 45);
-          const ea = Math.sin(t * Math.PI) * 0.65;
-          ctx.fillStyle = isOk
-            ? `rgba(253, 224, 71, ${ea})`
-            : (isFail ? `rgba(248, 113, 113, ${ea * 0.7})` : `rgba(103, 232, 249, ${ea})`);
-          ctx.beginPath(); ctx.arc(ex, ey, em.size, 0, Math.PI * 2); ctx.fill();
-        });
+        // 원경 대장간 석조 기둥 실루엣 & 양옆 화로 잔광 (+6~+9강 신화 단조 전용)
+        if (isMythicTier && !inBreathHold) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.fillRect(42, 0, 26, H);
+          ctx.fillRect(W - 68, 0, 26, H);
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy + 10, 210, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.stroke();
 
-        // 2. 원근 투영 3D 천체 마법진 (임계점 시 빠르게 회전 & 수축)
-        const spin = elapsed * 0.0038 * (1 + bProg * 2.8 + critProg * 1.8);
-        const ringScale = inBuildup
-          ? (1.16 - bProg * 0.22 - critProg * 0.16 + pulseBoost * 0.08)
-          : (isOk ? 1 + rProg * 0.42 : 0.92);
+          // 양옆 화로 따뜻한 주황 잔광
+          const fAlpha = isFail ? 0.06 : (0.14 + heatLevel * 0.14);
+          [26, W - 26].forEach((fx) => {
+            const fg = ctx.createRadialGradient(fx, cy + 30, 4, fx, cy + 30, 95);
+            fg.addColorStop(0, `rgba(249, 115, 22, ${fAlpha})`);
+            fg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.arc(fx, cy + 30, 95, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        // 부유 불씨
+        if (!inBreathHold) {
+          embers.forEach((em, idx) => {
+            const t = ((elapsed * 0.001 * em.speed * 0.06) + em.phase) % 1;
+            const ex = em.x + Math.sin(elapsed * 0.002 + idx) * em.sway;
+            const ey = (H - 30) - t * (H - 40);
+            const ea = Math.sin(t * Math.PI) * 0.72;
+            ctx.fillStyle = isOk
+              ? `rgba(253, 224, 71, ${ea})`
+              : (isFail ? `rgba(248, 113, 113, ${ea * 0.6})` : (heatLevel > 0.5 ? `rgba(251, 146, 60, ${ea})` : `rgba(103, 232, 249, ${ea})`));
+            ctx.beginPath(); ctx.arc(ex, ey, em.size, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        // 2. 원근 투영 3D 신화 마법진
+        const spin = elapsed * 0.004 * (1 + bProg * 3.0 + critProg * 2.2);
+        const ringScale = inBreathHold ? 0.55 : (inBuildup
+          ? (1.16 - bProg * 0.22 - critProg * 0.22 + strikePulse * 0.09)
+          : (isOk ? 1.05 + rProg * 0.45 : 0.92));
+
         ctx.save();
         ctx.translate(cx, cy + 40);
         ctx.scale(1, 0.30);
 
-        const circleCol = isFail ? '239, 68, 68' : (isOk ? '250, 204, 21' : (inCritical ? '245, 158, 11' : '56, 189, 248'));
+        const circleCol = isFail ? '239, 68, 68' : (isOk ? '250, 204, 21' : (inCritical ? '245, 158, 11' : (heatLevel >= 0.6 ? '251, 146, 60' : '56, 189, 248')));
         const accentCol = isFail ? '148, 163, 184' : (isOk ? '74, 222, 128' : '192, 132, 252');
 
-        const floorGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, 136 * ringScale);
-        floorGlow.addColorStop(0, `rgba(${circleCol}, ${inBuildup ? 0.24 + bProg * 0.3 + pulseBoost * 0.25 : 0.42 * (1 - rProg * 0.35)})`);
+        const floorGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, 142 * ringScale);
+        floorGlow.addColorStop(0, `rgba(${circleCol}, ${inBreathHold ? 0.15 : (inBuildup ? 0.28 + bProg * 0.34 + strikePulse * 0.25 : 0.48 * (1 - rProg * 0.35))})`);
         floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = floorGlow;
-        ctx.beginPath(); ctx.arc(0, 0, 136 * ringScale, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 142 * ringScale, 0, Math.PI * 2); ctx.fill();
 
-        ctx.strokeStyle = `rgba(${accentCol}, ${inBuildup ? 0.48 + bProg * 0.5 : 0.78 * (1 - rProg * 0.25)})`;
-        ctx.lineWidth = 3 + pulseBoost * 1.8;
-        ctx.beginPath(); ctx.arc(0, 0, 124 * ringScale, 0, Math.PI * 2); ctx.stroke();
-
-        ctx.save();
-        ctx.rotate(-spin * 0.95);
-        ctx.strokeStyle = `rgba(${circleCol}, ${inBuildup ? 0.55 + bProg * 0.45 : 0.85 * (1 - rProg * 0.2)})`;
-        ctx.lineWidth = 2.6;
-        ctx.setLineDash([12, 8]);
-        ctx.beginPath(); ctx.arc(0, 0, 96 * ringScale, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        ctx.save();
-        ctx.rotate(spin * 0.7);
-        ctx.strokeStyle = `rgba(${circleCol}, ${inBuildup ? 0.3 + bProg * 0.48 : (isOk ? 0.72 * (1 - rProg * 0.35) : 0.28)})`;
-        ctx.lineWidth = 2.2;
-        for (let tri = 0; tri < 2; tri++) {
-          ctx.beginPath();
-          for (let v = 0; v < 3; v++) {
-            const a = (tri * Math.PI / 3) + (v * Math.PI * 2 / 3);
-            const vx = Math.cos(a) * 92 * ringScale;
-            const vy = Math.sin(a) * 92 * ringScale;
-            if (v === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
-          }
-          ctx.closePath();
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        for (let m = 0; m < 12; m++) {
-          const ma = spin + (m * Math.PI / 6);
-          const mx = Math.cos(ma) * 124 * ringScale;
-          const my = Math.sin(ma) * 124 * ringScale;
-          ctx.fillStyle = m % 2 === 0 ? `rgba(${circleCol}, 0.95)` : `rgba(${accentCol}, 0.9)`;
-          ctx.beginPath(); ctx.arc(mx, my, 4.2 + pulseBoost * 1.5, 0, Math.PI * 2); ctx.fill();
-        }
-
-        // 실패 시 마법진 위 붉은 균열 6가닥
-        if (isFail) {
-          ctx.strokeStyle = `rgba(248, 113, 113, ${Math.max(0.25, 1 - rProg * 0.6)})`;
-          ctx.lineWidth = 2.8;
-          for (let cr = 0; cr < 6; cr++) {
-            const ca = cr * (Math.PI / 3) + 0.3;
-            const crLen = (48 + (cr % 2) * 32) * Math.min(1, rProg * 3);
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(ca + 0.14) * crLen * 0.5, Math.sin(ca + 0.14) * crLen * 0.5);
-            ctx.lineTo(Math.cos(ca) * crLen, Math.sin(ca) * crLen);
-            ctx.stroke();
-          }
-        }
-        ctx.restore();
-
-        // 3. 성공 시 솟구치는 대성당급 황금·시안 빛기둥 + 회전 성광 8줄
-        if (isOk) {
-          const beamAlpha = Math.sin(Math.min(1, rProg * 1.05) * Math.PI) * 0.85;
-          const beamW = 68 + rProg * 54;
-          const beamG = ctx.createLinearGradient(cx, cy + 34, cx, 0);
-          beamG.addColorStop(0, `rgba(253, 224, 71, ${beamAlpha})`);
-          beamG.addColorStop(0.45, `rgba(56, 189, 248, ${beamAlpha * 0.65})`);
-          beamG.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = beamG;
-          ctx.fillRect(cx - beamW / 2, 0, beamW, cy + 34);
+        if (!inBreathHold) {
+          ctx.strokeStyle = `rgba(${accentCol}, ${inBuildup ? 0.52 + bProg * 0.46 : 0.8 * (1 - rProg * 0.25)})`;
+          ctx.lineWidth = 3.2 + strikePulse * 2;
+          ctx.beginPath(); ctx.arc(0, 0, 126 * ringScale, 0, Math.PI * 2); ctx.stroke();
 
           ctx.save();
-          ctx.translate(cx, cy - 34);
-          ctx.rotate(rProg * 0.9);
-          for (let ray = 0; ray < 8; ray++) {
-            ctx.rotate(Math.PI / 4);
-            const rayG = ctx.createLinearGradient(0, 0, 0, -110);
-            rayG.addColorStop(0, `rgba(254, 240, 138, ${0.42 * (1 - rProg * 0.55)})`);
+          ctx.rotate(-spin * 0.95);
+          ctx.strokeStyle = `rgba(${circleCol}, ${inBuildup ? 0.58 + bProg * 0.42 : 0.88 * (1 - rProg * 0.2)})`;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 98 * ringScale, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          ctx.save();
+          ctx.rotate(spin * 0.72);
+          ctx.strokeStyle = `rgba(${circleCol}, ${inBuildup ? 0.32 + bProg * 0.5 : (isOk ? 0.78 * (1 - rProg * 0.35) : 0.28)})`;
+          ctx.lineWidth = 2.2;
+          for (let tri = 0; tri < 2; tri++) {
+            ctx.beginPath();
+            for (let v = 0; v < 3; v++) {
+              const a = (tri * Math.PI / 3) + (v * Math.PI * 2 / 3);
+              const vx = Math.cos(a) * 94 * ringScale;
+              const vy = Math.sin(a) * 94 * ringScale;
+              if (v === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          for (let m = 0; m < 12; m++) {
+            const ma = spin + (m * Math.PI / 6);
+            const mx = Math.cos(ma) * 126 * ringScale;
+            const my = Math.sin(ma) * 126 * ringScale;
+            ctx.fillStyle = m % 2 === 0 ? `rgba(${circleCol}, 0.95)` : `rgba(${accentCol}, 0.9)`;
+            ctx.beginPath(); ctx.arc(mx, my, 4.4 + strikePulse * 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // 실패 시 마법진 위 붉은 균열 웹
+          if (isFail) {
+            ctx.strokeStyle = `rgba(248, 113, 113, ${Math.max(0.28, 1 - rProg * 0.55)})`;
+            ctx.lineWidth = 3;
+            for (let cr = 0; cr < 7; cr++) {
+              const ca = cr * (Math.PI * 2 / 7) + 0.2;
+              const crLen = (62 + (cr % 2) * 44) * Math.min(1, rProg * 3.5);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(Math.cos(ca + 0.16) * crLen * 0.45, Math.sin(ca + 0.16) * crLen * 0.45);
+              ctx.lineTo(Math.cos(ca - 0.08) * crLen * 0.78, Math.sin(ca - 0.08) * crLen * 0.78);
+              ctx.lineTo(Math.cos(ca) * crLen, Math.sin(ca) * crLen);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+
+        // 3. 성공 시 가산 블렌딩 대성당 오로라 빛기둥 + 12줄 회전 성광
+        if (isOk) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const beamAlpha = Math.sin(Math.min(1, rProg * 1.05) * Math.PI) * 0.9;
+          const beamW = 80 + rProg * 68;
+          const beamG = ctx.createLinearGradient(cx, cy + 36, cx, -20);
+          beamG.addColorStop(0, `rgba(253, 224, 71, ${beamAlpha})`);
+          beamG.addColorStop(0.42, `rgba(56, 189, 248, ${beamAlpha * 0.65})`);
+          beamG.addColorStop(0.78, `rgba(192, 132, 252, ${beamAlpha * 0.35})`);
+          beamG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = beamG;
+          ctx.fillRect(cx - beamW / 2, -20, beamW, cy + 56);
+
+          ctx.translate(cx, cy - 36);
+          ctx.rotate(rProg * 1.15);
+          for (let ray = 0; ray < 12; ray++) {
+            ctx.rotate(Math.PI / 6);
+            const rayG = ctx.createLinearGradient(0, 0, 0, -140);
+            rayG.addColorStop(0, `rgba(254, 240, 138, ${0.42 * (1 - rProg * 0.45)})`);
             rayG.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = rayG;
-            ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.lineTo(14, -110); ctx.lineTo(-14, -110); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(-3.5, 0); ctx.lineTo(3.5, 0); ctx.lineTo(13, -140); ctx.lineTo(-13, -140); ctx.closePath(); ctx.fill();
           }
           ctx.restore();
         }
 
-        // 4. 조각된 3D 백년 대리석 제단 + 정통 대장간 모루(Horned Anvil)
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-        ctx.beginPath(); ctx.ellipse(cx, cy + 44, 64, 11, 0, 0, Math.PI * 2); ctx.fill();
+        // 4. 3단 조각 대리석 제단 + 정통 대장간 모루 (열기 반영)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 44, 68, 11.5, 0, 0, Math.PI * 2); ctx.fill();
 
-        const plinthG = ctx.createLinearGradient(cx - 58, cy + 24, cx + 58, cy + 44);
+        const plinthG = ctx.createLinearGradient(cx - 60, cy + 24, cx + 60, cy + 44);
         plinthG.addColorStop(0, '#f8fafc');
         plinthG.addColorStop(0.45, '#e2e8f0');
         plinthG.addColorStop(1, '#64748b');
         ctx.fillStyle = plinthG;
         ctx.beginPath();
-        ctx.moveTo(cx - 52, cy + 24); ctx.lineTo(cx + 52, cy + 24);
-        ctx.lineTo(cx + 60, cy + 40); ctx.lineTo(cx - 60, cy + 40);
+        ctx.moveTo(cx - 54, cy + 24); ctx.lineTo(cx + 54, cy + 24);
+        ctx.lineTo(cx + 62, cy + 40); ctx.lineTo(cx - 62, cy + 40);
         ctx.closePath(); ctx.fill();
         ctx.strokeStyle = isFail ? '#64748b' : '#f59e0b';
         ctx.lineWidth = 1.6;
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.fillRect(cx - 48, cy + 25.5, 96, 2.5);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.fillRect(cx - 50, cy + 25.5, 100, 2.5);
 
         const anvilG = ctx.createLinearGradient(cx, cy - 2, cx, cy + 24);
-        anvilG.addColorStop(0, '#94a3b8');
+        anvilG.addColorStop(0, heatLevel > 0.6 && !isFail ? '#cbd5e1' : '#94a3b8');
         anvilG.addColorStop(0.35, '#475569');
         anvilG.addColorStop(1, '#1e293b');
         ctx.fillStyle = anvilG;
         ctx.beginPath();
-        ctx.moveTo(cx - 38, cy + 2);
-        ctx.lineTo(cx + 34, cy + 1);
-        ctx.lineTo(cx + 34, cy + 9);
-        ctx.quadraticCurveTo(cx + 16, cy + 12, cx + 22, cy + 24);
-        ctx.lineTo(cx - 22, cy + 24);
-        ctx.quadraticCurveTo(cx - 16, cy + 13, cx - 24, cy + 10);
-        ctx.quadraticCurveTo(cx - 31, cy + 6, cx - 38, cy + 2);
+        ctx.moveTo(cx - 40, cy + 2);
+        ctx.lineTo(cx + 36, cy + 1);
+        ctx.lineTo(cx + 36, cy + 9);
+        ctx.quadraticCurveTo(cx + 17, cy + 12, cx + 23, cy + 24);
+        ctx.lineTo(cx - 23, cy + 24);
+        ctx.quadraticCurveTo(cx - 17, cy + 13, cx - 25, cy + 10);
+        ctx.quadraticCurveTo(cx - 32, cy + 6, cx - 40, cy + 2);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.1; ctx.stroke();
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.65)';
-        ctx.fillRect(cx - 30, cy + 2.2, 61, 2);
-        drawFourPointStar(cx, cy + 14, 4.5 + pulseBoost * 2.5, isFail ? '#ef4444' : (isOk ? '#fde047' : '#38bdf8'));
+        ctx.strokeStyle = isFail ? '#64748b' : (heatLevel > 0.6 ? '#fef08a' : '#cbd5e1');
+        ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.fillRect(cx - 31, cy + 2.2, 63, 2);
+        drawFourPointStar(cx, cy + 14, 4.5 + strikePulse * 3, isFail ? '#ef4444' : (isOk ? '#fde047' : (heatLevel > 0.6 ? '#fb923c' : '#38bdf8')));
 
-        // 5. Phase 1~3 충전 연출: 3가닥 소용돌이 플라즈마 + 6개 대리석 룬 + 다중 꺾임 고전압 번개 + 타격 불티
-        if (inBuildup) {
-          // 3가닥 소용돌이 플라즈마 리본
+        // 5. Phase 1~3 가산 플라즈마 소용돌이 + 고전압 번개
+        if (inBuildup && !inBreathHold) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
           for (let r = 0; r < 3; r++) {
-            ctx.save();
-            ctx.strokeStyle = r === 0 ? `rgba(103, 232, 249, ${0.35 + bProg * 0.45})` : `rgba(192, 132, 252, ${0.28 + bProg * 0.45})`;
-            ctx.lineWidth = 2.2 + critProg * 1.5;
+            ctx.strokeStyle = r === 0
+              ? `rgba(103, 232, 249, ${0.32 + bProg * 0.45})`
+              : (r === 1 ? `rgba(192, 132, 252, ${0.28 + bProg * 0.45})` : `rgba(251, 146, 60, ${0.2 + heatLevel * 0.5})`);
+            ctx.lineWidth = 2.4 + critProg * 1.8;
             ctx.beginPath();
             for (let s = 0; s <= 14; s++) {
               const sp = s / 14;
-              const ang = spin * 1.6 + (r * Math.PI * 2 / 3) - sp * 2.4;
-              const dist = (1 - sp * 0.72) * (128 * (1 - critProg * 0.55));
+              const ang = spin * 1.65 + (r * Math.PI * 2 / 3) - sp * 2.5;
+              const dist = (1 - sp * 0.74) * (132 * (1 - critProg * 0.62));
               const rx = cx + Math.cos(ang) * dist;
-              const ry = (cy - 34) + Math.sin(ang) * dist * 0.38 + (1 - sp) * 26;
+              const ry = (cy - 34) + Math.sin(ang) * dist * 0.36 + (1 - sp) * 26;
               if (s === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
             }
             ctx.stroke();
+          }
+
+          // +1~+5강 일반 단조 전용: 수렴하는 6개 백년 대리석 룬 파편 나선
+          if (!isMythicTier) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'source-over';
+            for (let i = 0; i < 6; i++) {
+              for (let tr = 3; tr >= 0; tr--) {
+                const tProg = Math.max(0, bProg - tr * 0.032);
+                const tSpin = spin * 1.6 - tr * 0.14;
+                const ang = tSpin + (i * Math.PI / 3);
+                const dist = (1 - tProg * 0.86) * 126;
+                const mx = cx + Math.cos(ang) * dist;
+                const my = cy - 30 + Math.sin(ang) * dist * 0.4;
+                const alpha = tr === 0 ? 0.95 : (tr === 1 ? 0.45 : (tr === 2 ? 0.22 : 0.1));
+                const sz = tr === 0 ? 6.8 : (tr === 1 ? 4.8 : (tr === 2 ? 3.2 : 2));
+                drawDiamond(mx, my, sz, sz * 1.3, i % 2 === 0 ? `rgba(248,250,252,${alpha})` : `rgba(103,232,249,${alpha})`, tr === 0 ? '#ffffff' : null);
+              }
+            }
             ctx.restore();
           }
 
-          // 6개 대리석 룬 파편 나선 수렴
-          for (let i = 0; i < 6; i++) {
-            for (let tr = 3; tr >= 0; tr--) {
-              const tProg = Math.max(0, bProg - tr * 0.032);
-              const tSpin = spin * 1.6 - tr * 0.14;
-              const ang = tSpin + (i * Math.PI / 3);
-              const dist = (1 - tProg * 0.86) * 126;
-              const mx = cx + Math.cos(ang) * dist;
-              const my = cy - 30 + Math.sin(ang) * dist * 0.4;
-              const alpha = tr === 0 ? 0.95 : (tr === 1 ? 0.45 : (tr === 2 ? 0.22 : 0.1));
-              const sz = tr === 0 ? 6.8 : (tr === 1 ? 4.8 : (tr === 2 ? 3.2 : 2));
-              drawDiamond(mx, my, sz, sz * 1.3, i % 2 === 0 ? `rgba(248,250,252,${alpha})` : `rgba(103,232,249,${alpha})`, tr === 0 ? '#ffffff' : null);
-            }
-          }
-
-          // 다중 꺾임 고전압 아크 번개선 (타격/임계점 시 강렬하게)
-          if (bProg > 0.2) {
-            ctx.save();
-            ctx.strokeStyle = inCritical ? 'rgba(253, 224, 71, 0.92)' : `rgba(103, 232, 249, ${0.42 + bProg * 0.5 + pulseBoost * 0.3})`;
-            ctx.lineWidth = 1.6 + pulseBoost * 1.4;
+          if (bProg > 0.18) {
+            ctx.strokeStyle = inCritical ? 'rgba(254, 240, 138, 0.95)' : `rgba(103, 232, 249, ${0.45 + bProg * 0.5})`;
+            ctx.lineWidth = 1.6 + strikePulse * 1.8;
             for (let a = -1; a <= 1; a += 2) {
               ctx.beginPath();
-              ctx.moveTo(cx + a * 12, cy + 2);
-              for (let seg = 1; seg <= 3; seg++) {
-                const sp = seg / 4;
-                const jitter = Math.sin(elapsed * 0.08 + seg * 7 + a) * (10 + pulseBoost * 8);
-                ctx.lineTo(cx + a * (12 * (1 - sp)) + jitter, (cy + 2) - sp * 38);
+              ctx.moveTo(cx + a * 16, cy + 2);
+              for (let seg = 1; seg <= 4; seg++) {
+                const sp = seg / 5;
+                const jitter = Math.sin(elapsed * 0.09 + seg * 9 + a) * (11 + strikePulse * 9);
+                ctx.lineTo(cx + a * (16 * (1 - sp)) + jitter, (cy + 2) - sp * 40);
               }
               ctx.lineTo(cx, cy - 34);
               ctx.stroke();
             }
-            ctx.restore();
-          }
-
-          // Phase 2 타격 순간: 모루에서 양옆으로 튀는 황금 불티 + 무기 중앙 십자 섬광
-          if (pulseBoost > 0.05) {
-            drawFourPointStar(cx, cy - 34, 16 + pulseBoost * 22, `rgba(255, 255, 255, ${pulseBoost * 0.85})`);
-            for (let sp = 0; sp < 10; sp++) {
-              const dir = sp % 2 === 0 ? 1 : -1;
-              const spd = (1 - pulseBoost) * (42 + (sp % 5) * 14);
-              const sx = cx + dir * (12 + spd);
-              const sy = cy + 2 - Math.sin((1 - pulseBoost) * Math.PI) * (16 + (sp % 3) * 8);
-              ctx.fillStyle = `rgba(253, 224, 71, ${pulseBoost})`;
-              ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
-            }
-          }
-        }
-
-        // 6. 무기 뒤 마력 헤일로 & 무기 본체 렌더링
-        const glowR = inBuildup ? (44 + bProg * 54 + pulseBoost * 20) : (isOk ? 105 : 42);
-        const g = ctx.createRadialGradient(cx, cy - 34, 4, cx, cy - 34, glowR);
-        g.addColorStop(0, inBuildup ? (inCritical ? 'rgba(254,240,138,0.88)' : `rgba(56,189,248,${0.36 + bProg * 0.54})`) : (isOk ? 'rgba(250,204,21,0.78)' : 'rgba(239,68,68,0.45)'));
-        g.addColorStop(0.5, inBuildup ? `rgba(168,85,247,${0.18 + bProg * 0.3})` : (isOk ? 'rgba(56,189,248,0.32)' : 'rgba(153,27,27,0.16)'));
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(cx, cy - 34, glowR, 0, Math.PI * 2); ctx.fill();
-
-        const weaponHoverY = inBuildup
-          ? Math.sin(elapsed * 0.009) * 3 - bProg * 4 - pulseBoost * 4
-          : (isOk ? -10 - Math.sin(Math.min(1, rProg * 1.4) * Math.PI) * 6 : 3);
-        const weaponRot = inBuildup
-          ? Math.sin(elapsed * (inCritical ? 0.085 : 0.038)) * (0.045 * bProg + critProg * 0.04)
-          : (isFail && rProg < 0.45 ? Math.sin(elapsed * 0.07) * 0.1 * (1 - rProg / 0.45) : 0);
-
-        drawTargetWeaponHD(cx, cy - 34 + weaponHoverY, weaponRot, inBuildup ? bProg : 0, isOk, isFail);
-
-        // Phase 3: 임계점 압축 — 눈부신 백금 코어 + 만화풍 집중선 28줄 + 외곽 암전 비네트
-        if (inCritical) {
-          const coreR = 6 + critProg * 14;
-          const coreG = ctx.createRadialGradient(cx, cy - 34, 1, cx, cy - 34, coreR * 2.2);
-          coreG.addColorStop(0, `rgba(255, 255, 255, ${0.45 + critProg * 0.55})`);
-          coreG.addColorStop(0.5, `rgba(103, 232, 249, ${0.25 + critProg * 0.45})`);
-          coreG.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = coreG;
-          ctx.beginPath(); ctx.arc(cx, cy - 34, coreR * 2.2, 0, Math.PI * 2); ctx.fill();
-
-          // 사방에서 중심으로 빨려드는 집중선 28줄
-          ctx.save();
-          for (let ln = 0; ln < 28; ln++) {
-            const ang = (ln / 28) * Math.PI * 2 + (elapsed * 0.002);
-            const rOuter = 270;
-            const rInner = 64 - critProg * 28 + (ln % 3) * 10;
-            ctx.strokeStyle = ln % 2 === 0
-              ? `rgba(255, 255, 255, ${0.15 + critProg * 0.5})`
-              : `rgba(103, 232, 249, ${0.12 + critProg * 0.42})`;
-            ctx.lineWidth = 1.1 + critProg * 1.3;
-            ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(ang) * rOuter, (cy - 30) + Math.sin(ang) * rOuter * 0.65);
-            ctx.lineTo(cx + Math.cos(ang) * rInner, (cy - 30) + Math.sin(ang) * rInner * 0.65);
-            ctx.stroke();
           }
           ctx.restore();
         }
 
-        // 화면 외곽 비네트 조임 (쪼이는 느낌)
-        if (inBuildup && (bProg > 0.35 || pulseBoost > 0)) {
-          const vigA = Math.min(0.65, (bProg - 0.35) * 0.45 + critProg * 0.35 + pulseBoost * 0.18);
-          const vig = ctx.createRadialGradient(cx, cy - 20, 95 - critProg * 35, cx, cy - 20, 300);
+        // 6. 무기 뒤 마력 헤일로 + 고디테일 무기 본체 (+ 임계점 RGB 색수차 떨림)
+        const glowR = inBreathHold ? 22 : (inBuildup ? (46 + bProg * 58 + strikePulse * 28) : (isOk ? 118 : 34));
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(cx, cy - 34, 4, cx, cy - 34, glowR);
+        g.addColorStop(0, inBreathHold ? 'rgba(255,255,255,0.95)' : (inBuildup ? (inCritical ? 'rgba(254,240,138,0.9)' : `rgba(56,189,248,${0.38 + bProg * 0.52})`) : (isOk ? 'rgba(250,204,21,0.85)' : 'rgba(239,68,68,0.42)')));
+        g.addColorStop(0.5, inBuildup ? `rgba(168,85,247,${0.2 + bProg * 0.3})` : (isOk ? 'rgba(56,189,248,0.38)' : 'rgba(153,27,27,0.14)'));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy - 34, glowR, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        const weaponHoverY = inBuildup
+          ? Math.sin(elapsed * 0.009) * 3 - bProg * 4 + strikePulse * 5
+          : (isOk ? -14 - Math.sin(Math.min(1, rProg * 1.35) * Math.PI) * 7 : 6);
+        const weaponRot = inBuildup && !inBreathHold
+          ? Math.sin(elapsed * (inCritical ? 0.095 : 0.04)) * (0.04 * bProg + critProg * 0.045)
+          : (isFail && rProg < 0.45 ? Math.sin(elapsed * 0.08) * 0.14 * (1 - rProg / 0.45) : (isFail ? 0.06 : 0));
+
+        // 임계점 / 실패 순간 RGB 색수차 고스트
+        if ((inCritical && !inBreathHold) || (isFail && rProg < 0.28)) {
+          const splitPx = inCritical ? (1.5 + critProg * 3.5) : (5 * (1 - rProg / 0.28));
+          ctx.save();
+          ctx.globalAlpha = 0.34;
+          ctx.globalCompositeOperation = 'lighter';
+          drawTargetWeaponHD(cx - splitPx, cy - 34 + weaponHoverY, weaponRot, heatLevel, isOk, isFail, -1);
+          drawTargetWeaponHD(cx + splitPx, cy - 34 + weaponHoverY, weaponRot, heatLevel, isOk, isFail, -1);
+          ctx.restore();
+        }
+        const sheenProg = isOk ? ((rProg - 0.12) / 0.55) : -1;
+        drawTargetWeaponHD(cx, cy - 34 + weaponHoverY, weaponRot, heatLevel, isOk, isFail, sheenProg);
+
+        // 7. +6~+9강 신화 전용: 성광 대장간 망치 3연속 내려치기 애니메이션
+        if (isMythicTier && inBuildup && elapsed < 2720) {
+          let hammerAng = 0.65;
+          let hammerAlpha = 0;
+          let swingBlur = 0;
+          for (let i = 0; i < STRIKE_TIMES.length; i++) {
+            const st = STRIKE_TIMES[i];
+            const winStart = st - 440;
+            const winEnd = st + 170;
+            if (elapsed >= winStart && elapsed <= winEnd) {
+              hammerAlpha = Math.min(1, (elapsed - winStart) / 110) * (elapsed > st + 75 ? Math.max(0, 1 - (elapsed - st - 75) / 95) : 1);
+              if (elapsed < st - 85) {
+                const wp = (elapsed - winStart) / 355;
+                hammerAng = 0.25 + Math.sin(wp * Math.PI * 0.5) * 0.95;
+              } else if (elapsed <= st) {
+                const sp = (elapsed - (st - 85)) / 85;
+                hammerAng = 1.20 - (sp * sp) * 2.02;
+                swingBlur = sp;
+              } else {
+                const rp = (elapsed - st) / 170;
+                hammerAng = -0.82 + Math.sin(rp * Math.PI * 0.5) * 0.36;
+                swingBlur = Math.max(0, 1 - rp * 2.1);
+              }
+              break;
+            }
+          }
+          if (hammerAlpha > 0.01) {
+            drawAstralHammer(cx + 66, cy - 12, hammerAng, hammerAlpha, swingBlur);
+          }
+        }
+
+        // 타격 순간 가로 360px 슬래시 플레어
+        if (inBuildup && strikePulse > 0.1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const flW = 140 + strikePulse * 220;
+          const flG = ctx.createLinearGradient(cx - flW / 2, cy - 22, cx + flW / 2, cy - 22);
+          flG.addColorStop(0, 'rgba(255,255,255,0)');
+          flG.addColorStop(0.5, `rgba(255,255,255,${strikePulse * 0.95})`);
+          flG.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = flG;
+          ctx.fillRect(cx - flW / 2, cy - 25, flW, 6);
+          drawFourPointStar(cx, cy - 22, 18 + strikePulse * 30, `rgba(254, 240, 138, ${strikePulse})`);
+          ctx.restore();
+        }
+
+        // 8. Phase 3 임계점 진공 압축: 40줄 집중선 + 백금 특이점 + 0.08초 정적 점광
+        if (inCritical) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          if (!inBreathHold) {
+            for (let ln = 0; ln < 40; ln++) {
+              const ang = (ln / 40) * Math.PI * 2 + (elapsed * 0.0025);
+              const rOuter = 290;
+              const rInner = 70 - critProg * 42 + (ln % 3) * 8;
+              ctx.strokeStyle = ln % 2 === 0
+                ? `rgba(255, 255, 255, ${0.18 + critProg * 0.58})`
+                : `rgba(103, 232, 249, ${0.14 + critProg * 0.48})`;
+              ctx.lineWidth = 1.1 + critProg * 1.6;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(ang) * rOuter, (cy - 30) + Math.sin(ang) * rOuter * 0.65);
+              ctx.lineTo(cx + Math.cos(ang) * rInner, (cy - 30) + Math.sin(ang) * rInner * 0.65);
+              ctx.stroke();
+            }
+            const coreR = 7 + critProg * 18;
+            const cG = ctx.createRadialGradient(cx, cy - 34, 1, cx, cy - 34, coreR * 2.4);
+            cG.addColorStop(0, `rgba(255,255,255,${0.55 + critProg * 0.45})`);
+            cG.addColorStop(0.5, `rgba(103,232,249,${0.3 + critProg * 0.45})`);
+            cG.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = cG;
+            ctx.beginPath(); ctx.arc(cx, cy - 34, coreR * 2.4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // 0.08초 숨 멈춤 — 어두운 화면 중앙의 날카로운 백금 점광!
+            drawFourPointStar(cx, cy - 34, 24, '#ffffff');
+          }
+          ctx.restore();
+        }
+
+        // 9. 물리 파티클 렌더링 (충격파 링, 연기, 파편, 바운스 용융 불티)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        shockwaves.forEach((sw) => {
+          if (sw.life < 0) return;
+          const p = Math.min(1, sw.life / sw.maxLife);
+          const rad = sw.r + (sw.maxR - sw.r) * (1 - Math.pow(1 - p, 2.2));
+          ctx.strokeStyle = sw.col;
+          ctx.globalAlpha = Math.max(0, 1 - p);
+          ctx.lineWidth = 3.5 * (1 - p);
+          ctx.beginPath();
+          ctx.ellipse(sw.x, sw.y, rad, sw.flat ? rad * 0.36 : rad, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // 연기 구름 (일반 블렌딩)
+        smokes.forEach((s) => {
+          const p = s.life / s.maxLife;
+          const r = s.r + s.grow * p;
+          const alpha = Math.sin(p * Math.PI) * (s.dark ? 0.36 : 0.22);
+          ctx.fillStyle = s.dark ? `rgba(51, 65, 85, ${alpha})` : `rgba(226, 232, 240, ${alpha})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // 실패 시 회전 파편
+        shards.forEach((sh) => {
+          const p = sh.life / sh.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p);
+          ctx.translate(sh.x, sh.y);
+          ctx.rotate(sh.rot);
+          ctx.fillStyle = sh.col;
+          ctx.beginPath();
+          ctx.moveTo(0, -sh.size); ctx.lineTo(sh.size * 0.7, 0); ctx.lineTo(-sh.size * 0.6, sh.size * 0.8);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        });
+
+        // 용융 불티 (가산 모션블러 궤적)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        sparks.forEach((p) => {
+          const t = p.life / p.maxLife;
+          const alpha = Math.max(0, 1 - t * t);
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = p.size;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.px, p.py);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          if (p.star && t < 0.7) {
+            drawFourPointStar(p.x, p.y, p.size * 2.2, p.color);
+          }
+        });
+        ctx.restore();
+
+        // 실패 시 화면 모서리 균열 오버레이 + 냉각 수증기
+        if (isFail) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(248, 113, 113, ${Math.max(0.2, 0.85 - rProg * 0.55)})`;
+          ctx.lineWidth = 2;
+          // 좌상단 & 우하단 유리 균열
+          [[0, 0, 56, 38], [W, H, W - 64, H - 44]].forEach(([x0, y0, x1, y1]) => {
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo((x0 + x1) * 0.5 + 8, (y0 + y1) * 0.5 - 6);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        // 성공 시 거대 화이트아웃 플래시 + 대각선 렌즈 플레어 + "+N" 황금 각성 스탬프
+        if (!inBuildup) {
+          if (rProg < 0.18) {
+            ctx.fillStyle = isOk
+              ? `rgba(255,255,255,${(1 - rProg / 0.18) * 0.86})`
+              : `rgba(220,38,38,${(1 - rProg / 0.18) * 0.44})`;
+            ctx.fillRect(-40, -40, W + 80, H + 80);
+          }
+          if (isOk && rProg < 0.65) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const flA = (1 - rProg / 0.65) * 0.85;
+            const flG = ctx.createLinearGradient(cx - 210, cy - 34, cx + 210, cy - 34);
+            flG.addColorStop(0, 'rgba(255,255,255,0)');
+            flG.addColorStop(0.5, `rgba(255,255,255,${flA})`);
+            flG.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = flG;
+            ctx.fillRect(cx - 210, cy - 37, 420, 6);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore(); // 카메라 줌/쉐이크 해제 (UI·레터박스는 화면 고정)
+
+        // 10. 시네마틱 레터박스 & 외곽 비네트
+        if (inBuildup) {
+          const vigA = Math.min(0.75, Math.max(0, bProg - 0.25) * 0.48 + critProg * 0.42 + (inBreathHold ? 0.25 : 0));
+          const vig = ctx.createRadialGradient(cx, cy - 18, 92 - critProg * 42, cx, cy - 18, 300);
           vig.addColorStop(0, 'rgba(0,0,0,0)');
           vig.addColorStop(1, `rgba(2, 6, 23, ${vigA})`);
           ctx.fillStyle = vig;
           ctx.fillRect(0, 0, W, H);
         }
-
-        // 7. Phase 4 폭발적 클라이맥스
-        if (!inBuildup) {
-          if (rProg < 0.22) {
-            ctx.fillStyle = isOk ? `rgba(255,255,255,${(1 - rProg / 0.22) * 0.72})` : `rgba(220,38,38,${(1 - rProg / 0.22) * 0.38})`;
-            ctx.fillRect(-14, -14, W + 28, H + 28);
-          }
-
-          if (isOk) {
-            // 대각선 렌즈 플레어
-            if (rProg < 0.6) {
-              const flA = (1 - rProg / 0.6) * 0.75;
-              const flG = ctx.createLinearGradient(cx - 170, cy - 34, cx + 170, cy - 34);
-              flG.addColorStop(0, 'rgba(255,255,255,0)');
-              flG.addColorStop(0.5, `rgba(255,255,255,${flA})`);
-              flG.addColorStop(1, 'rgba(255,255,255,0)');
-              ctx.fillStyle = flG;
-              ctx.fillRect(cx - 170, cy - 36, 340, 4);
-            }
-            // 3겹 충격파 링
-            for (let w = 0; w < 3; w++) {
-              const wp = Math.max(0, Math.min(1, (rProg - w * 0.09) / 0.78));
-              if (wp > 0 && wp < 1) {
-                ctx.strokeStyle = w === 0 ? `rgba(255,255,255,${1 - wp})` : (w === 1 ? `rgba(253,224,71,${1 - wp})` : `rgba(103,232,249,${(1 - wp) * 0.85})`);
-                ctx.lineWidth = 3 * (1 - wp);
-                ctx.beginPath();
-                ctx.ellipse(cx, cy - 28, 22 + wp * 155, 12 + wp * 64, 0, 0, Math.PI * 2);
-                ctx.stroke();
-              }
-            }
-            // 48개 십자별·다이아 폭발
-            for (let i = 0; i < 48; i++) {
-              const a = (i / 48) * Math.PI * 2 + (i % 3) * 0.11;
-              const d = (0.12 + rProg * 0.88) * (95 + (i % 5) * 20);
-              const px = cx + Math.cos(a) * d;
-              const py = cy - 30 + Math.sin(a) * d * 0.62 - rProg * 30;
-              const alpha = Math.max(0, 1 - rProg);
-              if (i % 3 === 0) {
-                drawFourPointStar(px, py, 6 * (1 - rProg * 0.4), `rgba(254,240,138,${alpha})`);
-              } else {
-                drawDiamond(px, py, 3.4, 3.4, i % 2 === 0 ? `rgba(103,232,249,${alpha})` : `rgba(74,222,128,${alpha})`, null);
-              }
-            }
-          } else {
-            // 실패: 크림슨 충격파 링 + 모루 연기 구름 12개 + 파편 24개
-            if (rProg < 0.65) {
-              const fp = rProg / 0.65;
-              ctx.strokeStyle = `rgba(239, 68, 68, ${(1 - fp) * 0.85})`;
-              ctx.lineWidth = 3.2 * (1 - fp);
-              ctx.beginPath();
-              ctx.ellipse(cx, cy - 10, 18 + fp * 120, 10 + fp * 48, 0, 0, Math.PI * 2);
-              ctx.stroke();
-            }
-            for (let s = 0; s < 12; s++) {
-              const ang = (s / 12) * Math.PI * 2;
-              const sd = 14 + rProg * 78;
-              const sx = cx + Math.cos(ang) * sd;
-              const sy = cy - 4 + Math.sin(ang) * sd * 0.36 - rProg * 42;
-              const sr = 11 + rProg * 18;
-              ctx.fillStyle = `rgba(71, 85, 105, ${(1 - rProg) * 0.34})`;
-              ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
-            }
-            for (let i = 0; i < 24; i++) {
-              const a = (i / 24) * Math.PI * 2;
-              const d = rProg * (95 + (i % 3) * 18);
-              const px = cx + Math.cos(a) * d;
-              const py = cy - 24 + Math.sin(a) * d * 0.55 + rProg * 22;
-              const alpha = Math.max(0, 1 - rProg);
-              drawDiamond(px, py, 3.2, 3.2, i % 2 === 0 ? `rgba(248,113,113,${alpha})` : `rgba(148,163,184,${alpha})`, null);
-            }
-          }
+        const barH = isMythicTier
+          ? (inBuildup ? Math.round(bProg * 7 + critProg * 11) : Math.round(Math.max(0, 1 - rProg * 3.8) * 16))
+          : 0;
+        if (barH > 0) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, W, barH);
+          ctx.fillRect(0, H - barH, W, barH);
         }
 
-        // 8. 하단 그라데이션 게이지 바 + 임계점 진동
-        const bw = 340, bh = 13, bx = (W - bw) / 2, by = 228;
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill();
+        // 11. +6~+9강 성공 시 우측 "+N" 황금 스탬프 슬램 임팩트
+        if (isMythicTier && isOk && rProg > 0.06) {
+          const sp = Math.min(1, (rProg - 0.06) / 0.22);
+          const sc = 2.1 - (1 - Math.pow(1 - sp, 3)) * 1.1;
+          ctx.save();
+          ctx.translate(cx + 96, cy - 42);
+          ctx.scale(sc, sc);
+          ctx.shadowColor = 'rgba(250, 204, 21, 0.9)';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 32px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`+${resolved.newLv}`, 0, 10);
+          ctx.restore();
+        }
 
-        const barRatio = inBuildup ? (inCritical ? Math.min(0.99, bProg + Math.sin(elapsed * 0.1) * 0.015) : bProg) : 1;
+        // 12. 하단 그라데이션 게이지 바
+        const bw = 340, bh = 12, bx = (W - bw) / 2, by = 228;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill();
+
+        const barRatio = inBuildup ? (inCritical ? Math.min(0.99, bProg + Math.sin(elapsed * 0.12) * 0.015) : bProg) : 1;
         const fillW = Math.max(14, bw * barRatio);
         const barG = ctx.createLinearGradient(bx, by, bx + bw, by);
         if (inBuildup) {
@@ -15875,37 +16262,46 @@ class MainApp {
           barG.addColorStop(1, '#ef4444');
         }
         ctx.fillStyle = barG;
-        ctx.beginPath(); ctx.roundRect(bx, by, fillW, bh, 7); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(bx, by, fillW, bh, 6); ctx.fill();
 
         ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.fillRect(bx + 6, by + 2, Math.max(0, fillW - 12), 3);
+        ctx.fillRect(bx + 6, by + 2, Math.max(0, fillW - 12), 2.5);
         if (inBuildup) {
           ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(bx + fillW - 4, by + bh / 2, 4.5 + pulseBoost * 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx + fillW - 4, by + bh / 2, 4.5 + strikePulse * 2, 0, Math.PI * 2); ctx.fill();
         }
         ctx.strokeStyle = isOk ? '#86efac' : (isFail ? '#f87171' : (inCritical ? '#fde047' : '#475569'));
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.stroke();
 
         if (inBuildup) {
           ctx.fillStyle = inCritical ? '#fde047' : '#e2e8f0';
-          ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.font = '800 12.5px "Pretendard", "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(inCritical ? '⚡ 마력 임계점 도달! 결과 판정 중...' : '🌌 대리석 마력 응축 중...', cx, by - 9);
+          const statusMsg = inBreathHold
+            ? '✦ 운명의 순간...'
+            : (inCritical
+              ? (isMythicTier ? '⚡ 신화 마력 임계점 압축 중!' : '⚡ 마력 임계점 도달! 결과 판정 중...')
+              : (isMythicTier ? '🔥 신화 대장간 가열 중...' : '🌌 대리석 마력 응축 중...'));
+          ctx.fillText(statusMsg, cx, by - 9);
         }
 
-        // 9. 상단 상태 타이틀
+        // 13. 상단 상태 타이틀
+        ctx.save();
         ctx.textAlign = 'center';
         if (inBuildup) {
+          ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+          ctx.shadowBlur = 10;
           ctx.fillStyle = inCritical ? '#fde047' : '#fef08a';
           ctx.font = '900 18px "Pretendard", "Malgun Gothic", sans-serif';
           ctx.fillText(`🔥 +${startLv} → +${Math.min(9, startLv + 1)} 강화 중`, cx, 32);
         } else {
+          ctx.shadowColor = isOk ? 'rgba(74, 222, 128, 0.85)' : 'rgba(239, 68, 68, 0.8)';
+          ctx.shadowBlur = 14;
           ctx.fillStyle = isOk ? '#4ade80' : '#f87171';
-          ctx.font = '900 20px "Pretendard", "Malgun Gothic", sans-serif';
-          ctx.fillText(isOk ? `✨ 강화 성공! +${resolved.newLv}` : '💨 강화 실패...', cx, 32);
+          ctx.font = '900 21px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.fillText(isOk ? `✨ 강화 성공! +${resolved.newLv}` : '💨 강화 실패...', cx, 33);
         }
-
         ctx.restore();
 
         if (revealStart !== null && rProg >= 1) {
