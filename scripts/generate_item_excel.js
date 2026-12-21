@@ -1,12 +1,85 @@
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const XLSX = require('xlsx');
+
+const ROOT_DIR = path.join(__dirname, '..');
+
+function loadLiveGameData() {
+  const serverSrc = fs.readFileSync(path.join(ROOT_DIR, 'server.js'), 'utf8');
+  const itemMatch = serverSrc.match(/const ALL_GAME_ITEMS\s*=\s*(\{[\s\S]*?\n\});/);
+  const allItems = itemMatch ? vm.runInNewContext('(' + itemMatch[1] + ')') : {};
+
+  let codexById = {};
+  try {
+    const codexSrc = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'codex_data.js'), 'utf8');
+    const cCtx = { window: {} };
+    vm.runInNewContext(codexSrc + '\n;window.__CODEX = typeof ITEM_CODEX_DATABASE !== "undefined" ? ITEM_CODEX_DATABASE : window.ITEM_CODEX_DATABASE;', cCtx);
+    const list = Array.isArray(cCtx.window.__CODEX) ? cCtx.window.__CODEX : [];
+    list.forEach((entry) => { if (entry && entry.id) codexById[entry.id] = entry; });
+  } catch (_) {}
+
+  let recipes = [];
+  try {
+    recipes = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'data', 'craft_recipes.json'), 'utf8'));
+  } catch (_) {}
+
+  let worldData = null;
+  try {
+    const worldSrc = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'world.js'), 'utf8');
+    const wCtx = { window: {} };
+    vm.runInNewContext(worldSrc + '\n;window.__WD = typeof WORLD_DATA !== "undefined" ? WORLD_DATA : window.WORLD_DATA;', wCtx);
+    worldData = wCtx.window.__WD || null;
+  } catch (_) {}
+
+  return { allItems, codexById, recipes, worldData };
+}
+
+function formatItemStats(it, codex) {
+  const meta = (it && it.meta) || {};
+  const parts = [];
+  if (meta.stats) {
+    if (meta.stats.atk) parts.push(`ATK +${meta.stats.atk}`);
+    if (meta.stats.def) parts.push(`DEF +${meta.stats.def}`);
+    if (meta.stats.hp) parts.push(`HP +${meta.stats.hp}`);
+  }
+  if (meta.heal) parts.push(`HP +${meta.heal} 회복`);
+  if (meta.expGain) parts.push(`EXP +${meta.expGain}`);
+  if (meta.requiredLevel || meta.reqLevel) parts.push(`Lv.${meta.requiredLevel || meta.reqLevel}+`);
+  if (parts.length > 0) return parts.join(', ');
+  if (codex && codex.effect) return codex.effect;
+  return meta.effect || '-';
+}
+
+function formatCategory(meta) {
+  const t = (meta && meta.type) || 'material';
+  if (t === 'equipment') return '장비';
+  if (t === 'consumable') return '소비품';
+  if (t === 'quest') return '퀘스트/특수';
+  return '재료';
+}
+
+function formatSlot(meta) {
+  const slotMap = {
+    weapon: '무기 (Weapon)',
+    helmet: '투구 (Helmet)',
+    armor: '갑옷 (Armor)',
+    shoes: '신발 (Shoes)',
+    accessory: '장신구 (Accessory)',
+    consumable: '소비품'
+  };
+  const s = meta && meta.slot;
+  if (s && slotMap[s]) return slotMap[s];
+  if (meta && meta.type === 'quest') return '특수/열쇠';
+  return '재료/기타';
+}
 
 function buildItemDropWorkbook() {
   const wb = XLSX.utils.book_new();
+  const { allItems, codexById, recipes, worldData } = loadLiveGameData();
 
   // ==========================================
-  // SHEET 1: 전체 아이템 종합 도감 (Master Catalog)
+  // SHEET 1: 전체 아이템 종합 도감 (서버 ALL_GAME_ITEMS + 도감 100% 실시간 동기화)
   // ==========================================
   const itemHeaders = [
     '아이템 코드 (ID)',
@@ -15,57 +88,47 @@ function buildItemDropWorkbook() {
     '대분류',
     '슬롯 (장착부위)',
     '효과 및 스펙 (Stats & Effects)',
-    '주요 획득 경로 (드랍 / 제작 / 보상)',
+    '주요 획득 경로 (드랍 / 제작 / 교환)',
     '비고 및 게임 내 용도'
   ];
 
-  const itemRows = [
-    ['item_wood', '🪵', '단단한 목재', '재료', '기초 재료', '장비 제작 기본 재료', '1반 목재 스팟(35%), 사물함', '1학년 1반 기본 노가다 채집 재료 (나무 장비 제작)'],
-    ['item_herb', '🌿', '향긋한 허브', '재료', '약초 재료', '물약 및 주문서 제작 재료', '1반 허브 스팟(25%), 사물함', '회복 물약 및 부활 주문서의 핵심 연금술 재료'],
-    ['item_forsythia', '🌼', '노란 개나리 꽃잎', '재료', '교화 재료', '개나리 반지 및 청동 장비 재료', '1반 개나리 스팟(10%), 농구장/풋살장 전 몬스터(15%)', '숭실중학교 교화(개나리)를 상징하는 희귀 장신구/청동 장비 재료'],
-    ['item_ginkgo', '🍂', '황금 은행잎', '재료', '교목 재료', '은행나무 부적 및 부활 주문서 재료', '1반 은행잎 스팟(7%), 사물함', '숭실중학교 교목(은행나무)을 상징하는 최고급 부적 재료'],
-    ['item_boss_leather', '🟫', '질긴 보스의 가죽', '재료', '보스 전리품', '가죽 장비 핵심 제작 재료', '👾 가죽 골렘 토벌(100% 확정 1~2개)', '2티어 스포츠 가죽 장비 3종(세이버/투구/갑옷) 필수 재료'],
-    ['item_bronze_heart', '🥉', '청동 드래곤의 심장', '재료', '보스 전리품', '3티어 청동 장비 필수 재료', '🐉 숭실 청동 드래곤 토벌(100% 확정)', '3티어 청동 장비 3종(검/투구/갑옷) 필수 제작 재료'],
-    ['item_basketball_leather', '🏀', '농구공 가죽 조각', '재료', '스포츠 가죽', '가죽 갑옷 & 세이버 제작 재료', '농구장 몬스터 전원(100%)', '가죽갑옷(30개) 및 가죽손잡이 세이버(10개) 제작 재료'],
-    ['item_futsal_leather', '⚽', '탄력있는 풋살공 가죽', '재료', '스포츠 가죽', '가죽 투구 & 세이버 제작 재료', '풋살장 몬스터 전원(100%)', '가죽투구(20개) 및 가죽손잡이 세이버(10개) 제작 재료'],
-    ['item_perfect_exam', '💯', '백점만점 시험지', '재료', '이벤트 전리품', '📚 시험의 제왕 호칭 교환 재료', '😈 중간고사 대마왕 토벌(100% 확정)', '매점 호칭 교환소에서 [📚 시험의 제왕] 호칭 교환용'],
-    ['item_eval_paper', '📜', 'A+ 만점 수행평가지', '재료', '보스 전리품', '수행평가 만점 증표 · 매점 매각 25G', '🐕 수행평가 3두마수 케르베로스 토벌(100% 확정)', '케르베로스 전용 전리품 (매점 매각 시 25G 환전 가능)'],
-    ['item_red_potion', '🍷', '빨간 물약', '소비품', '즉시 회복', '체력(HP) +10 즉시 회복', '복도 제작(허브 1+5G), 보스전 드랍', '가장 기본적인 휴대용 회복 물약'],
-    ['item_orange_potion', '🧪', '주홍 물약', '소비품', '즉시 회복', '체력(HP) +25 즉시 회복', '복도 제작(허브 2+개나리 1+10G), 보스전 드랍', '중급 체력 회복 물약으로 필드 전투 생존율 극대화'],
-    ['item_revive_scroll', '📜', '부활 주문서', '소비품', '부활 주문', '쓰러진 동료 50% HP 부활', '복도 제작(허브 3+은행잎 1+25G)', '보스 레이드 중 사망한 급우를 부활시키는 파티 필수템'],
-    ['equip_wood_sword', '🗡️', '나무검', '장비', '무기 (Weapon)', '공격력(ATK) +15', '복도 제작(목재 10+15G), 숭실이 선물', '1학년 신입생 입학 기본 무기 (1티어)'],
-    ['equip_wood_helmet', '🪖', '나무투구', '장비', '투구 (Helmet)', '방어력(DEF) +8, 체력(HP) +25', '복도 제작(목재 10+15G), 골렘 드랍(25%)', '1학년 1반 기본 방어구 (1티어)'],
-    ['equip_wood_armor', '🛡️', '나무갑옷', '장비', '갑옷 (Armor)', '방어력(DEF) +15, 체력(HP) +15', '복도 제작(목재 10+20G), 골렘 드랍(25%)', '1학년 1반 기본 방어구 (1티어)'],
-    ['equip_leather_sword', '🗡️', '가죽손잡이 세이버', '장비', '무기 (Weapon)', '공격력(ATK) +20', '복도 제작(보스가죽 1+농구가죽 10+풋살가죽 10+35G), 골키퍼(5%), 골렘(15%)', '2티어 실전 검'],
-    ['equip_leather_helmet', '⛑️', '가죽투구', '장비', '투구 (Helmet)', '방어력(DEF) +12, 체력(HP) +28', '복도 제작(보스가죽 1+풋살가죽 20+40G), 골키퍼(8%)', '2티어 스포츠 방어구'],
-    ['equip_leather_armor', '🥋', '가죽갑옷', '장비', '갑옷 (Armor)', '방어력(DEF) +17, 체력(HP) +20', '복도 제작(보스가죽 1+농구가죽 30+50G), 림가디언(8%)', '2티어 스포츠 방어구'],
-    ['equip_forsythia_ring', '🌼', '성실의 개나리 반지', '장비', '장신구 (Accessory)', 'ATK +10, DEF +10, HP +20', '복도 제작(개나리 20+30G), 보스 레이드(5%)', '숭실의 교화 개나리의 성실한 빛이 담긴 반지'],
-    ['equip_ginkgo_talisman', '🍂', '합심의 황금 은행잎 부적', '장비', '장신구 (Accessory)', 'ATK +15, DEF +10, HP +30', '복도 제작(은행잎 10+50G)', '숭실의 교목 은행나무의 합심과 지혜가 깃든 부적'],
-    ['equip_elevator_pass', '🪪', '엘리베이터 작동권', '장비', '장신구 (Accessory)', '기본 스탯 보너스 없음', '👾 가죽 골렘 토벌(100% 확정 지급)', '중앙 엘리베이터 가동 필수 장비 (장신구 슬롯 장착 시 운동장 이동 가능)'],
-    ['equip_vintage_armband', '🎗️', '선배의 낡은 승리 완장', '장비', '장신구 (Accessory)', 'ATK +3, DEF +3, 모든 EXP +10%', '2004 타임캡슐 발굴 & 교감선생님 롤링페이퍼 히든 퀘스트', '2004년 숭실 축구 챔피언 선배들의 유물 완장. 착용 시 모든 획득 경험치(EXP) +10% 부스터 (매각 불가)'],
-    ['equip_bronze_sword', '⚔️', '청동검', '장비', '무기 (Weapon)', '공격력(ATK) +25', '복도 제작(청동심장 1+개나리 20+50G), 드래곤(20%), 대마왕(35%)', '3티어 최상급 무기'],
-    ['equip_bronze_helmet', '🪖', '청동투구', '장비', '투구 (Helmet)', '방어력(DEF) +14, 체력(HP) +35', '복도 제작(청동심장 1+개나리 10+50G), 드래곤(20%), 대마왕(35%)', '3티어 최상급 방어구'],
-    ['equip_bronze_armor', '🛡️', '청동갑옷', '장비', '갑옷 (Armor)', '방어력(DEF) +22, 체력(HP) +25', '복도 제작(청동심장 1+개나리 15+70G), 드래곤(20%), 대마왕(35%)', '3티어 최상급 중갑옷'],
-    ['title_perfect_exam', '📚', '[호칭] 시험의 제왕', '호칭', '칭호 (Title)', '학생 닉네임 앞 [시험의 제왕] 표기', '매점 호칭 교환소 (백점만점 시험지 1장)', '중간고사 대마왕 토벌자 특권 명예 호칭'],
-    ['item_centennial_marble', '🏛️', '백년 대리석 조각', '재료', '언덕 전리품', '매점 매각 15G · 추후 100주년 기념관 제작 재료', '100주년 기념관 언덕 몬스터 전원 (65% 드랍)', 'Lv.15~20 100주년 기념관 언덕길 기본 전리품'],
-    ['item_centennial_coin', '💰', '백년 기념 주화', '재료', '희귀 환금템', '매점 매각 시 150G 획득', '100주년 기념관 언덕 몬스터 (일반 5% / 상급 10% / 정예 15%)', '1학년 6반 코스튬 자금 파밍용 희귀 환금 주화']
-  ];
+  const fallbackSources = {
+    item_soongsil_secret_gem: '비밀 보물상자 희귀 획득 (3% 확률) · 2층 도서관 마력 교환소 사용',
+    equip_elevator_pass: '👾 가죽 골렘 토벌 100% 확정 지급',
+    item_cafeteria_key: '6층 교무실 퀘스트 / 교사 지급',
+    item_gym_key: '6층 교무실 20번 자리 2학년 체육선생님 퀘스트',
+    item_golem_weakness_scroll: '1학년 2반 한강우 NPC 퀘스트',
+    equip_vintage_armband: '2004 타임캡슐 발굴 & 교감선생님 히든 퀘스트'
+  };
+
+  const itemRows = Object.entries(allItems).map(([id, it]) => {
+    const codex = codexById[id] || null;
+    const meta = (it && it.meta) || {};
+    const source = (codex && codex.source) || fallbackSources[id] || (meta.type === 'quest' ? '퀘스트 진행 획득' : '필드 / 제작 / 상점');
+    const note = (codex && codex.recipe)
+      ? `제작/교환: ${codex.recipe}`
+      : (meta.effect || (codex && codex.tierBadge) || '-');
+    return [
+      id,
+      it.icon || '',
+      it.name || id,
+      formatCategory(meta),
+      formatSlot(meta),
+      formatItemStats(it, codex),
+      source,
+      note
+    ];
+  });
 
   const wsItems = XLSX.utils.aoa_to_sheet([itemHeaders, ...itemRows]);
   wsItems['!cols'] = [
-    { wch: 24 }, // ID
-    { wch: 8 },  // 아이콘
-    { wch: 24 }, // 이름
-    { wch: 10 }, // 대분류
-    { wch: 18 }, // 슬롯
-    { wch: 32 }, // 효과
-    { wch: 54 }, // 획득경로
-    { wch: 48 }  // 비고
+    { wch: 28 }, { wch: 6 }, { wch: 24 }, { wch: 12 },
+    { wch: 18 }, { wch: 34 }, { wch: 46 }, { wch: 44 }
   ];
   XLSX.utils.book_append_sheet(wb, wsItems, '전체아이템도감');
 
   // ==========================================
-  // SHEET 2: 지상 운동장 몬스터 드랍 테이블 (Field Drops)
+  // SHEET 2: 필드 몬스터 스펙 & 드랍 테이블 (world.js 실시간 동기화)
   // ==========================================
   const fieldHeaders = [
     '필드 구역',
@@ -78,127 +141,190 @@ function buildItemDropWorkbook() {
     '오답 반격 피해',
     '처치 골드',
     '처치 EXP',
-    '확정/확률 재료 드랍 (Material Drops)',
-    '완제품 대박 드랍 (Rare Jackpot)',
-    '리스폰 주기'
+    '재료 / 소비품 드랍',
+    '희귀 / 완제품 드랍',
+    '리스폰'
   ];
 
-  const fieldRows = [
-    // 농구장 (5단원 Lesson 5)
-    ['지상 농구장 (Lv.3~6)', '🏀 덩크 고블린 (4마리)', '일반', '5단원 (Lesson 5)', 60, 11, 2, '20 HP', '8 G', '15 EXP', '🏀 농구공 가죽 1~2개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)', '-', '15초'],
-    ['지상 농구장 (Lv.3~6)', '🔥 불꽃 드리블러 (2마리)', '중급', '5단원 (Lesson 5)', 90, 14, 3, '27 HP', '15 G', '25 EXP', '🏀 농구공 가죽 1~2개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)', '-', '20초'],
-    ['지상 농구장 (Lv.3~6)', '👑 림 가디언 (1마리, 골대앞)', '엘리트', '5단원 (Lesson 5)', 160, 18, 5, '35 HP', '35 G', '50 EXP', '🏀 농구공 가죽 3~5개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)', '🥋 가죽갑옷 (8%)\n👟 가죽 운동화 (15%)', '45초'],
-
-    // 풋살장 (6단원 Lesson 6)
-    ['지상 풋살장 (Lv.5~7)', '⚽ 태클 고블린 (4마리)', '일반', '6단원 (Lesson 6)', 95, 16, 4, '24 HP', '14 G', '28 EXP', '⚽ 풋살공 가죽 1~3개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)', '-', '15초'],
-    ['지상 풋살장 (Lv.5~7)', '🔥 불꽃 스트라이커 (2마리)', '중급', '6단원 (Lesson 6)', 120, 22, 6, '32 HP', '24 G', '42 EXP', '⚽ 풋살공 가죽 2~4개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)', '-', '20초'],
-    ['지상 풋살장 (Lv.5~7)', '🧤 거미손 골키퍼 (1마리, 골대앞)', '엘리트', '6단원 (Lesson 6)', 190, 28, 8, '42 HP', '50 G', '80 EXP', '⚽ 풋살공 가죽 4~6개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)', '⛑️ 가죽투구 (8%)\n🗡️ 가죽 세이버 (5%)\n👟 가죽 운동화 (15%)', '45초'],
-
-    // 숭실역사관 (5~6단원)
-    ['숭실역사관 (Lv.8~10)', '🏛️ 시간의 수호석상 / 파수병 / 기록관 골렘 / 사명의 기사', '일반', '5~6단원', '150~175', '18~19', '8~10', '30~34 HP', '30~38 G', '60~68 EXP', '🏛️ 역사의 정수 1~2개 (70%)\n💎 사명석 (35%)\n🧪 빨간/주홍 물약 (18%)', '👟 1897 헤리티지 부츠 (5%)', '15초'],
-
-    // 학생 급식실 (7단원 Lesson 7)
-    ['학생 급식실 (Lv.10~12)', '🍱 급식 슬라임 / 밥통 골렘 / 쟁반·영양 몬스터', '일반', '7단원 (Lesson 7)', '220~280', '28~34', '14~18', '36~42 HP', '35~45 G', '75~95 EXP', '🍱 영양의 정수 1~2개 (65%)\n✨ 스텐 조각 (35%)\n🧪 빨/주/맑은 물약 (20%)', '-', '15초'],
-
-    // 체육관 실내 (8단원 Lesson 8 — 엘릭서 드랍 제거, 제작 전용)
-    ['체육관 실내 (Lv.12~15)', '🏀 불멸의 덩크 머신 / 백보드 분쇄기 / 심판 골렘', '일반', '8단원 (Lesson 8)', '420~460', '65~70', '26~30', '58~65 HP', '50 G', '135~155 EXP', '🏵️ 황금 월계수 잎 1개 (35%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '👟 불멸의 에어 농구화 (5%)', '15~18초'],
-    ['체육관 실내 (Lv.12~15)', '🏆 불멸의 실내 코트 제왕', '정예', '8단원 (Lesson 8)', 580, 80, 34, '75 HP', '50 G', '220 EXP', '🏵️ 황금 월계수 잎 1~2개 (50%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '👟 불멸의 에어 농구화 (10%)', '25초'],
-
-    // 100주년 기념관 언덕길 (Lv.15~20, 5~8단원 종합 심화)
-    ['100주년 기념관 언덕 (Lv.15+)', '⛰️ 급경사 언덕 정령 (Lv.15)', '일반', '5~8단원 종합', 600, 86, 36, '72 HP', '50 G', '240 EXP', '🏛️ 백년 대리석 조각 1~2개 (65%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '💰 백년 기념 주화 150G (5%)\n📜 주문서 랜덤 1종 (10%)', '15초'],
-    ['100주년 기념관 언덕 (Lv.15+)', '📚 무거운 교과서 골렘 (Lv.16)', '일반', '5~8단원 종합', 650, 90, 38, '76 HP', '50 G', '265 EXP', '🏛️ 백년 대리석 조각 1~2개 (65%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '💰 백년 기념 주화 150G (5%)\n📜 주문서 랜덤 1종 (10%)', '15초'],
-    ['100주년 기념관 언덕 (Lv.15+)', '🐦 숭실 언덕 까치 대장 (Lv.17)', '일반', '5~8단원 종합', 720, 94, 40, '82 HP', '50 G', '300 EXP', '🏛️ 백년 대리석 조각 1~2개 (65%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '💰 백년 기념 주화 150G (5%)\n📜 주문서 랜덤 1종 (10%)', '18초'],
-    ['100주년 기념관 언덕 (Lv.15+)', '⚔️ 대리석 회랑 기사 (Lv.18)', '상급', '5~8단원 종합', 800, 98, 43, '88 HP', '50 G', '340 EXP', '🏛️ 백년 대리석 조각 1~3개 (65%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '💰 백년 기념 주화 150G (10%)\n📜 주문서 랜덤 1종 (15%)', '18초'],
-    ['100주년 기념관 언덕 (Lv.15+)', '🕰️ 백년 시계 수호령 (Lv.19)', '상급', '5~8단원 종합', 880, 104, 46, '94 HP', '50 G', '390 EXP', '🏛️ 백년 대리석 조각 1~3개 (65%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '💰 백년 기념 주화 150G (10%)\n📜 주문서 랜덤 1종 (15%)', '20초'],
-    ['100주년 기념관 언덕 (Lv.15+)', '🦁 백년 기념관 대리석 사자상 (Lv.20)', '정예', '5~8단원 종합', 1050, 112, 50, '102 HP', '50 G', '480 EXP', '🏛️ 백년 대리석 조각 2~4개 (65%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)', '💰 백년 기념 주화 150G (15%)\n📜 주문서 랜덤 1종 (20%)', '25초']
+  const zoneMeta = [
+    {
+      path: ['playground', 'basketballMonsters'],
+      zone: '지상 농구장 (Lv.3~6)',
+      unit: '5단원 (Lesson 5)',
+      matDrop: (m) => `🏀 농구공 가죽 ${m.leatherMin || 1}~${m.leatherMax || 2}개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)`,
+      rareDrop: (m) => m.type === 'elite' ? '🥋 가죽갑옷 (8%)\n👟 가죽 운동화 (15%)' : '-'
+    },
+    {
+      path: ['playground', 'futsalMonsters'],
+      zone: '지상 풋살장 (Lv.5~7)',
+      unit: '6단원 (Lesson 6)',
+      matDrop: (m) => `⚽ 풋살공 가죽 ${m.leatherMin || 1}~${m.leatherMax || 3}개 (75%)\n🌼 개나리 꽃잎 (20%)\n🧪 빨간 물약 (15%)`,
+      rareDrop: (m) => m.type === 'elite' ? '⛑️ 가죽투구 (8%)\n🗡️ 가죽 세이버 (5%)\n👟 가죽 운동화 (15%)' : '-'
+    },
+    {
+      path: ['classroom_history', 'historyMonsters'],
+      zone: '숭실역사관 (Lv.8~10)',
+      unit: '5~6단원',
+      matDrop: () => '🏛️ 숭실 역사의 정수 1~2개 (70%)\n💎 꺾이지 않는 사명석 (35%)\n🧪 빨간/주홍 물약 (18%)',
+      rareDrop: () => '👟 1897 헤리티지 부츠 (5%)'
+    },
+    {
+      path: ['classroom_cafeteria', 'cafeteriaMonsters'],
+      zone: '학생 급식실 (Lv.10~12)',
+      unit: '7단원 (Lesson 7)',
+      matDrop: (m) => m.isStudent ? '퀘스트 진정 대상 (일반 드랍 없음)' : '🍱 정제된 영양의 정수 1~2개 (65%)\n✨ 특수 강화 스텐 조각 (35%)\n🧪 빨/주/맑은 물약 (20%)',
+      rareDrop: () => '-'
+    },
+    {
+      path: ['classroom_gym', 'gymMonsters'],
+      zone: '체육관 실내 (Lv.12~15)',
+      unit: '8단원 (Lesson 8)',
+      matDrop: (m) => `🏵️ 황금 월계수 잎 1개 (${m.type === 'elite' ? '25%' : '15%'})\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)`,
+      rareDrop: (m) => m.type === 'elite' ? '👟 불멸의 에어 농구화 (5% · 엘리트 전용)' : '-'
+    },
+    {
+      path: ['playground_memorial', 'memorialMonsters'],
+      zone: '100주년 기념관 언덕 (Lv.15~20)',
+      unit: '5~8단원 종합',
+      matDrop: (m) => `🏛️ 백년 대리석 조각 ${m.type === 'elite' ? '1~2개' : '1개'} (25%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)`,
+      rareDrop: (m) => {
+        const coin = m.type === 'elite' ? '15%' : (m.type === 'advanced' ? '10%' : '5%');
+        const scr = m.type === 'elite' ? '20%' : (m.type === 'advanced' ? '15%' : '10%');
+        return `💰 백년 기념 주화 150G (${coin})\n📜 주문서 랜덤 1종 (${scr})`;
+      }
+    }
   ];
+
+  const typeLabel = { regular: '일반', mid: '중급', advanced: '상급', elite: '엘리트' };
+  const fieldRows = [];
+  if (worldData) {
+    zoneMeta.forEach((zm) => {
+      const arr = worldData[zm.path[0]] && worldData[zm.path[0]][zm.path[1]];
+      if (!Array.isArray(arr)) return;
+      const grouped = new Map();
+      arr.forEach((m) => {
+        if (!grouped.has(m.name)) grouped.set(m.name, { ...m, count: 1 });
+        else grouped.get(m.name).count += 1;
+      });
+      for (const m of grouped.values()) {
+        fieldRows.push([
+          zm.zone,
+          `${m.icon || ''} ${m.name} (${m.count}마리)`.trim(),
+          typeLabel[m.type] || m.type || '일반',
+          zm.unit,
+          m.maxHp || m.hp || 0,
+          m.atk || 0,
+          m.def || 0,
+          m.counterDmg ? `${m.counterDmg} HP` : '-',
+          `${m.goldReward || 0} G`,
+          `${m.expReward || 0} EXP`,
+          zm.matDrop(m),
+          zm.rareDrop(m),
+          `${m.respawnSec || 15}초`
+        ]);
+      }
+    });
+  }
 
   const wsField = XLSX.utils.aoa_to_sheet([fieldHeaders, ...fieldRows]);
   wsField['!cols'] = [
-    { wch: 22 }, // 구역
-    { wch: 25 }, // 이름
-    { wch: 12 }, // 구분
-    { wch: 18 }, // 문제단원
-    { wch: 10 }, // HP
-    { wch: 10 }, // ATK
-    { wch: 10 }, // DEF
-    { wch: 15 }, // 반격
-    { wch: 10 }, // 골드
-    { wch: 12 }, // EXP
-    { wch: 32 }, // 재료
-    { wch: 32 }, // 완제품
-    { wch: 12 }  // 리스폰
+    { wch: 24 }, { wch: 28 }, { wch: 10 }, { wch: 16 },
+    { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 12 },
+    { wch: 10 }, { wch: 11 }, { wch: 36 }, { wch: 30 }, { wch: 10 }
   ];
-  XLSX.utils.book_append_sheet(wb, wsField, '운동장_몬스터드랍');
+  XLSX.utils.book_append_sheet(wb, wsField, '필드_몬스터드랍');
 
   // ==========================================
-  // SHEET 3: 보스 레이드 전리품 드랍 테이블 (Boss Raid Drops)
+  // SHEET 3: 보스 레이드 & 중간보스 전리품 테이블 (최신 밸런스 반영)
   // ==========================================
   const bossHeaders = [
     '보스 몬스터 이름',
-    '등장 구역 / 추천 인원',
+    '등장 구역 / 출제 범위',
     '보스 스펙 (HP / ATK / DEF)',
     '토벌 기본 보상 (골드 / EXP)',
-    '소비품 기본 보상',
-    '고유 전리품 드랍 확률',
-    '진행 효과 및 비고'
+    '공통 / 소비품 확정 보상',
+    '고유 전리품 및 확률 드랍',
+    '진행 해금 효과 및 비고'
   ];
 
   const bossRows = [
     [
-      '👾 가죽 골렘 (Leather Golem)',
-      '1학년 2반 1차 관문 보스 (10인 권장)',
-      'HP 2000 / ATK 30 / DEF 14',
-      '🪙 +50 Gold, 🌟 +100 EXP',
-      '🍷 빨간 물약 + 🧪 주홍 물약 2~3개 확정 드랍',
-      '• 🟫 질긴 보스의 가죽: 1~2개 확정 (100%)\n• 🪪 엘리베이터 작동권: 100% 확정 지급\n• 1티어 나무장비(검/투구/갑옷 중 1개): 25%\n• 🌼 성실의 개나리 반지: 5%',
-      '🎉 토벌 시 [🪪 엘리베이터 작동권] 획득! ➔ 장신구 슬롯 장착 후 10G로 지상 운동장 가동!'
+      '👾 가죽 골렘',
+      '1학년 2반 교실 · 1~4단원',
+      'HP 2000 / ATK 35 / DEF 14',
+      '🪙 +50G, 🌟 +100 EXP',
+      '빨간/주홍 물약 2~3개 확정\n개나리 반지 15%',
+      '• 🥋 질긴 보스의 가죽 1~2개 (100%)\n• 🪪 엘리베이터 작동권 (100% 확정)\n• 1티어 나무장비 1종 (25%)\n• 👟 삼디다스 실내화 (15%) / 가죽 운동화 (5%)',
+      '1차 관문 보스: 토벌 시 중앙 엘리베이터 해금 → 지상 운동장 진출'
     ],
     [
-      '🐉 숭실 청동 드래곤 (Bronze Dragon)',
-      '1학년 2반 2차 졸업 보스 (20인 권장)',
-      'HP 5000 / ATK 50 / DEF 20',
-      '🪙 +120 Gold, 🌟 +250 EXP',
-      '🍷 빨간 물약 + 🧪 주홍 물약 2~3개 확정 드랍',
-      '• 🥉 청동 드래곤의 심장: 1개 확정 (100%)\n• 2티어 가죽장비(세이버/투구/갑옷 중 1개): 20% (완제품!)\n• 🌼 성실의 개나리 반지: 5%',
-      '3티어 청동 장비 세트 제작 핵심 재료 공급 (2티어 완제품 지원)'
+      '🐲 숭실 청동 드래곤',
+      '축구장 서쪽 골대 · 1~4단원',
+      'HP 3300 / ATK 45 / DEF 15',
+      '🪙 +250G, 🌟 +400 EXP',
+      '빨간/주홍 물약 2~3개 + 주홍 물약 x2 + 맑은 물약 x1 확정\n개나리 반지 15%',
+      '• ❤️‍🔥 청동 드래곤의 심장 1~2개 (100% 가중치)\n• 👟 가죽 운동화 (25%) / 삼디다스 실내화 (25%)\n• 2티어 가죽장비 완제품 1종 (20%)',
+      '3티어 청동 장비 핵심 재료(심장) 파밍 보스'
     ],
     [
-      '😈 중간고사 대마왕 (Demon King)',
-      '축구장 서쪽 골대 (이벤트 레이드)',
-      'HP 7500 / ATK 86 / DEF 28',
-      '🪙 +300 Gold, 🌟 +600 EXP',
-      '🧪 주홍 물약 3개 확정 + 🍷/🧪 추가 물약 2~3개 확정',
-      '• 💯 백점만점 시험지: 1개 확정 (100% ➔ 📚 시험의 제왕 호칭 교환)\n• 3티어 청동장비(청동검/청동투구/청동갑옷 중 1종): 35% 확률 대박!\n• 🌼 성실의 개나리 반지: 5%',
-      '이벤트성 대형 보스 (대량 골드/EXP 및 부족한 청동 장비 세트 보충)'
+      '😈 중간고사 대마왕',
+      '축구장 서쪽 골대 · 1~5단원',
+      'HP 6000 / ATK 86 / DEF 28',
+      '🪙 +450G, 🌟 +750 EXP',
+      '빨간/주홍 물약 2~3개 + 주홍 물약 x3 + 맑은 물약 x2 확정\n개나리 반지 15%',
+      '• 💯 백점만점 시험지 x1 (100% · 호칭 교환)\n• 🍂 황금 은행잎 1~3개 (100% 가중치)\n• 3티어 청동장비 완제품 1종 (25%)',
+      '청동 장비 보충 + [📚 시험의 제왕] 호칭 재료 획득'
     ],
     [
       '🐕 수행평가 3두마수 케르베로스',
-      '축구장 서쪽 골대 (관문 레이드)',
-      'HP 8000 / ATK 90 / DEF 28',
-      '🪙 +200 Gold, 🌟 +400 EXP',
-      '🍷 빨간 물약 + 🧪 주홍 물약 2~3개 확정 드랍',
-      '• 📜 A+ 만점 수행평가지: 1개 확정 (100% ➔ 매점 25G 매각)\n• 🌼 성실의 개나리 반지: 5%',
-      '풀청동 세트 착용 후 토벌 권장 (5~6단원 출제, 토벌 시 다음 신규 모험 구역 해금)'
+      '축구장 서쪽 골대 · 1~6단원',
+      'HP 8000 / ATK 93 / DEF 28',
+      '🪙 +550G, 🌟 +900 EXP',
+      '빨간/주홍 물약 2~3개 + 맑은 물약 3~5개(가중치) + 순간이동 주문서 x1\n개나리 반지 15%',
+      '• 📜 A+ 만점 수행평가지 x1 (100%)\n• 🍂 황금 은행잎 x1 (100%)\n• 🏛️ 숭실 역사의 정수 3~7개 (100% 가중치)\n• 💎 꺾이지 않는 사명석 2~5개 (100% 가중치)\n• 👟 가죽 운동화 (15%) / 삼디다스 실내화 (20%)',
+      '4티어(역사관) 재료 집중 공급 + 기말고사 파멸신과 함께 토벌 시 100주년 언덕 해금'
+    ],
+    [
+      '💀 기말고사 파멸신',
+      '축구장 서쪽 골대 · 5~8단원',
+      'HP 10000 / ATK 105 / DEF 35',
+      '🪙 +700G, 🌟 +1200 EXP',
+      '빨간/주홍 물약 2~3개 + 순간이동 주문서 1~3개(가중치)\n개나리 반지 15%',
+      '• 🍂 황금 은행잎 x1 (100%)\n• 🍱 정제된 영양의 정수 4~8개 (100% 가중치)\n• ✨ 특수 강화 스텐 조각 3~6개 (100% 가중치)\n• 👟 1897 헤리티지 부츠 (15%)\n• 🍂 합심의 황금 은행잎 부적 (10%)',
+      '5티어(급식실) 재료 집중 공급 + 케르베로스와 함께 토벌 시 100주년 언덕 해금'
+    ],
+    [
+      '🗿 백년의 대리석 수호거상 (중간보스)',
+      '100주년 기념관 평지 광장 (매시 :30~:50, Lv.20+)',
+      'HP 1000 / ATK 105 / DEF 55 (제한 3분)',
+      '초회: 🪙 500G, 🌟 1000 EXP\n2회차~: 🪙 150G, 🌟 300 EXP',
+      '선착순 1명 토벌 시 소멸 (출현당 1회 도전)',
+      '• 🏛️ 백년 대리석 조각: 초회 3개 확정 / 2회차~ 랜덤\n• 💰 백년 기념 주화 x2 (매각 150G)\n• 🏛️ [백년의 수호자] 호칭 해금',
+      '100주년 기념관 언덕 정예 솔로 중간보스 (강화 핵심 재료 공급)'
+    ],
+    [
+      '🦥 방학 직전 나태신',
+      '축구장 서쪽 골대 · 1~8단원 + 불규칙동사 혼합',
+      'HP 15000 / ATK 120 / DEF 35 (제한 4분, 턴 10~15초)',
+      '🪙 +1000G, 🌟 +1800 EXP',
+      '시즌 1 피날레 특별 이벤트 보스 (물약/장비 드랍 없음)',
+      '• 🐤 오리튜브 워터파크 특수 기믹 + 피날레 축포 연출',
+      '시즌 1 최종 피날레 보스 (컴싸 마법봉은 2층 도서관 마력 교환소 전용)'
     ]
   ];
 
   const wsBoss = XLSX.utils.aoa_to_sheet([bossHeaders, ...bossRows]);
   wsBoss['!cols'] = [
-    { wch: 32 }, // 이름
-    { wch: 32 }, // 구역
-    { wch: 28 }, // 스펙
-    { wch: 26 }, // 보상
-    { wch: 36 }, // 소비품
-    { wch: 54 }, // 드랍
-    { wch: 48 }  // 비고
+    { wch: 30 }, { wch: 34 }, { wch: 30 }, { wch: 26 },
+    { wch: 36 }, { wch: 48 }, { wch: 44 }
   ];
   XLSX.utils.book_append_sheet(wb, wsBoss, '보스레이드_전리품');
 
   // ==========================================
-  // SHEET 4: 복도 제작대 조합 레시피 (Crafting Recipes)
+  // SHEET 4: 제작대 조합 레시피 (data/craft_recipes.json 100% 실시간 동기화)
   // ==========================================
   const craftHeaders = [
+    '레시피 ID',
     '제작 결과물',
     '아이콘',
     '분류',
@@ -207,74 +333,86 @@ function buildItemDropWorkbook() {
     '소모 골드',
     '필요 재료 1',
     '필요 재료 2',
-    '필요 재료 3'
+    '필요 재료 3',
+    '필요 재료 4'
   ];
 
-  const craftRows = [
-    ['나무검', '🗡️', '장비', '무기', 'ATK +15', '15 Gold', '🪵 단단한 목재 x10개', '-', '-'],
-    ['나무투구', '🪖', '장비', '투구', 'DEF +8, HP +25', '15 Gold', '🪵 단단한 목재 x10개', '-', '-'],
-    ['나무갑옷', '🛡️', '장비', '갑옷', 'DEF +15, HP +15', '15 Gold', '🪵 단단한 목재 x10개', '-', '-'],
-    ['가죽갑옷', '🥋', '장비', '갑옷', 'DEF +17, HP +20', '50 Gold', '🟫 질긴 보스의 가죽 x1개', '🏀 농구공 가죽 조각 x30개', '-'],
-    ['가죽투구', '⛑️', '장비', '투구', 'DEF +12, HP +28', '40 Gold', '🟫 질긴 보스의 가죽 x1개', '⚽ 탄력있는 풋살공 가죽 x20개', '-'],
-    ['가죽손잡이 세이버', '🗡️', '장비', '무기', 'ATK +20', '35 Gold', '🟫 질긴 보스의 가죽 x1개', '🏀 농구공 가죽 조각 x10개', '⚽ 탄력있는 풋살공 가죽 x10개'],
-    ['청동검', '⚔️', '장비', '무기', 'ATK +25', '50 Gold', '🥉 청동 드래곤의 심장 x1개', '🌼 노란 개나리 꽃잎 x20개', '-'],
-    ['청동투구', '🪖', '장비', '투구', 'DEF +14, HP +35', '50 Gold', '🥉 청동 드래곤의 심장 x1개', '🌼 노란 개나리 꽃잎 x10개', '-'],
-    ['청동갑옷', '🛡️', '장비', '갑옷', 'DEF +22, HP +25', '70 Gold', '🥉 청동 드래곤의 심장 x1개', '🌼 노란 개나리 꽃잎 x15개', '-'],
-    ['성실의 개나리 반지', '🏵️', '장비', '장신구', 'ATK +10, DEF +10, HP +20', '30 Gold', '🌼 노란 개나리 꽃잎 x20개', '-', '-'],
-    ['황금 은행잎 부적', '🍂', '장비', '장신구', 'ATK +20, DEF +12, HP +40', '50 Gold', '🍂 황금 은행잎 x10개', '-', '-'],
-    ['빨간 물약', '🍷', '소비품', '물약', '체력(HP) +10 즉시 회복', '5 Gold', '🌿 향긋한 허브 x1개', '-', '-'],
-    ['주홍 물약', '🧪', '소비품', '물약', '체력(HP) +25 즉시 회복', '10 Gold', '🌿 향긋한 허브 x2개', '🌼 노란 개나리 꽃잎 x1개', '-'],
-    ['부활 주문서', '📜', '소비품', '주문서', '쓰러진 동료 50% HP 부활', '25 Gold', '🌿 향긋한 허브 x3개', '🍂 황금 은행잎 x1개', '-']
-  ];
+  const craftRows = (Array.isArray(recipes) ? recipes : []).map((r) => {
+    const out = r.result || r.output || {};
+    const outId = out.item || '';
+    const outCanon = allItems[outId] || {};
+    const outMeta = out.meta || outCanon.meta || {
+      type: out.type || r.category,
+      slot: out.slot,
+      stats: out.stats,
+      heal: out.heal,
+      expGain: out.expGain,
+      requiredLevel: out.requiredLevel,
+      effect: out.effect
+    };
+    const ingList = Array.isArray(r.requiredItems) ? r.requiredItems
+      : (Array.isArray(r.ingredients) ? r.ingredients : []);
+    const ingStrs = ingList.map((ing) => {
+      const ic = allItems[ing.item] || {};
+      return `${ic.icon || ''} ${ic.name || ing.name || ing.item} x${ing.count}개`.trim();
+    });
+    while (ingStrs.length < 4) ingStrs.push('-');
+    const goldVal = (r.requiredGold !== undefined) ? r.requiredGold : (r.goldCost || 0);
+    return [
+      r.id || '',
+      out.name || outCanon.name || r.name || outId,
+      out.icon || outCanon.icon || r.icon || '',
+      formatCategory(outMeta),
+      formatSlot(outMeta),
+      formatItemStats({ meta: outMeta }, codexById[outId]),
+      `${goldVal} Gold`,
+      ingStrs[0],
+      ingStrs[1],
+      ingStrs[2],
+      ingStrs[3]
+    ];
+  });
 
   const wsCraft = XLSX.utils.aoa_to_sheet([craftHeaders, ...craftRows]);
   wsCraft['!cols'] = [
-    { wch: 22 }, // 이름
-    { wch: 8 },  // 아이콘
-    { wch: 10 }, // 분류
-    { wch: 10 }, // 부위
-    { wch: 28 }, // 스펙
-    { wch: 12 }, // 골드
-    { wch: 28 }, // 재료1
-    { wch: 28 }, // 재료2
-    { wch: 28 }  // 재료3
+    { wch: 24 }, { wch: 24 }, { wch: 6 }, { wch: 10 },
+    { wch: 16 }, { wch: 30 }, { wch: 12 },
+    { wch: 26 }, { wch: 26 }, { wch: 26 }, { wch: 26 }
   ];
   XLSX.utils.book_append_sheet(wb, wsCraft, '제작대_조합레시피');
 
   // ==========================================
-  // SHEET 5: 학생 성장 곡선 & 티어별 스펙 밸런스 (Growth & Balance)
+  // SHEET 5: 강화 · 마력 교환소 · 1~5티어 성장 밸런스
   // ==========================================
   const balanceHeaders = [
-    '성장 항목 / 티어 구분',
-    '세부 구성',
+    '구분 / 시스템',
+    '세부 항목',
     '체력 (HP)',
     '공격력 (ATK)',
     '방어력 (DEF)',
-    '합산 스펙 및 특징',
-    '권장 도전 목표'
+    '핵심 조건 / 비용 / 확률',
+    '권장 도전 목표 및 비고'
   ];
 
   const balanceRows = [
-    ['레벨 1 기본 스펙', '기본 신입생', 'HP 100 (고정)', 'ATK 10', 'DEF 0', '기초 스펙 (레벨업 시 HP 증가 없음, ATK +1, DEF +1)', '1반 목재/약초 채집'],
-    ['레벨 5 기본 스펙', '성장 학생 (Lv.5)', 'HP 100 (고정)', 'ATK 14', 'DEF 4', '순수 레벨 보너스 (+4 ATK, +4 DEF)', '농구장 일반 몬스터'],
-    ['레벨 10 기본 스펙', '숙련 학생 (Lv.10)', 'HP 100 (고정)', 'ATK 19', 'DEF 9', '순수 레벨 보너스 (+9 ATK, +9 DEF)', '풋살장 및 보스전'],
-    ['1티어 나무 풀세트', '나무검 + 나무투구 + 나무갑옷', 'HP +40 (총 140)', 'ATK +15', 'DEF +23', '세트 합산: ATK +15, DEF +23, HP +40', '가죽 골렘 도전 (1학년 2반)'],
-    ['2티어 가죽 풀세트', '가죽세이버 + 가죽투구 + 가죽갑옷', 'HP +48 (총 148)', 'ATK +20', 'DEF +29', '세트 합산: ATK +20, DEF +29, HP +48', '청동 드래곤 도전 (1학년 2반)'],
-    ['3티어 청동 풀세트', '청동검 + 청동투구 + 청동갑옷', 'HP +60 (총 160)', 'ATK +25', 'DEF +36', '세트 합산: ATK +25, DEF +36, HP +60', '케르베로스 & 중간고사 대마왕 도전'],
-    ['풀청동 + 개나리 반지', '청동 풀세트 + 성실의 개나리 반지', 'HP +80 (총 180)', 'ATK +35', 'DEF +46', '최상위 스펙 (합산 공+35, 방+46, 체+80)', '레이드 MVP 및 최종 관문 돌파']
+    ['1티어 나무 풀세트', '나무검 + 나무투구 + 나무갑옷', 'HP +40', 'ATK +15', 'DEF +20', '단단한 목재 + 소액 골드', '가죽 골렘 도전 (1학년 2반)'],
+    ['2티어 가죽 풀세트', '가죽세이버 + 가죽투구 + 가죽갑옷', 'HP +48', 'ATK +22', 'DEF +27', '보스 가죽 + 농구/풋살 가죽', '청동 드래곤 & 풋살장 사냥'],
+    ['3티어 청동 풀세트', '청동검 + 청동투구 + 청동갑옷', 'HP +60', 'ATK +30', 'DEF +34', '청동 심장 + 개나리 꽃잎', '중간고사 대마왕 & 케르베로스 & 역사관'],
+    ['4티어 헤리티지 풀세트', '헤리티지 소드/투구/갑옷/부츠', 'HP +120', 'ATK +51', 'DEF +51', '숭실 역사의 정수 + 사명석 + 목재/허브', '학생 급식실 & 기말고사 파멸신'],
+    ['5티어 불멸 풀세트', '불멸 대검/투구/갑옷/에어 농구화', 'HP +155', 'ATK +68', 'DEF +63', '영양의 정수 + 스텐 조각 + 목재/허브 (Lv.12~15+)', '실내 체육관 & 100주년 언덕 & 나태신'],
+    ['💎 2층 도서관 마력 교환소', '🖊️ 컴싸 마법봉 (5티어 무기)', 'HP +30', 'ATK +60', 'DEF +5', '💎 신비한 마력 조각 1개 교환 (획득률 3%, Lv.12+)', '강화 가능 무기(최대 +9강) · 교환 완료 후 중복 불가'],
+    ['💎 2층 도서관 마력 교환소', '❄️ 프리즘 크리스탈 전설 오라', '-', '-', '-', '💎 신비한 마력 조각 1개 영구 해금', '장비창(E)에서 캐릭터/발밑 오라 개별 ON/OFF'],
+    ['🔥 100주년 언덕 장비 강화대', '강화 대상: 불멸의 열정 대검 / 컴싸 마법봉', '-', '단계당 ATK +1 (최대 +9)', '-', '불규칙동사 주관식 정답 후 도전 (오답 시 재료 소모 · 실패 시 파괴/하락 없음)', '+1~+5강 일반 연출 / +6~+9강 신화 망치 연출'],
+    ['🔥 강화 확률표 (+1~+5강)', '+1 / +2 / +3 / +4 / +5강', '-', '+1 ~ +5 ATK', '-', '대리석 1/2/3/4/5개 · 성공 100% / 90% / 80% / 70% / 60%', '인게임에서는 확률 비공개(강화 단계만 표시)'],
+    ['🔥 강화 확률표 (+6~+9강)', '+6 / +7 / +8 / +9강', '-', '+6 ~ +9 ATK', '-', '대리석 6/7/8/9개 · 성공 50% / 35% / 20% / 10%', '백년의 대리석 수호거상 & 언덕길 파밍 엔드콘텐츠']
   ];
 
   const wsBalance = XLSX.utils.aoa_to_sheet([balanceHeaders, ...balanceRows]);
   wsBalance['!cols'] = [
-    { wch: 24 }, // 구분
-    { wch: 34 }, // 구성
-    { wch: 18 }, // 체력
-    { wch: 16 }, // 공격력
-    { wch: 16 }, // 방어력
-    { wch: 42 }, // 합산스펙
-    { wch: 36 }  // 도전목표
+    { wch: 24 }, { wch: 32 }, { wch: 12 }, { wch: 18 },
+    { wch: 12 }, { wch: 48 }, { wch: 44 }
   ];
-  XLSX.utils.book_append_sheet(wb, wsBalance, '성장곡선_스펙밸런스');
+  XLSX.utils.book_append_sheet(wb, wsBalance, '강화_마력교환_성장밸런스');
 
   return wb;
 }
@@ -282,19 +420,20 @@ function buildItemDropWorkbook() {
 function generateItemDropsExcel() {
   const wb = buildItemDropWorkbook();
 
-  // Write outputs
-  const out1 = path.join(__dirname, '..', '숭실중_영어RPG_아이템획득경로_드랍테이블.xlsx');
-  const out2 = path.join(__dirname, '..', 'soongsil_rpg_item_drops_catalog.xlsx');
-  const out3 = path.join(__dirname, '..', 'public', 'downloads', 'soongsil_rpg_item_drops_catalog.xlsx');
-
-  XLSX.writeFile(wb, out1);
-  XLSX.writeFile(wb, out2);
-  XLSX.writeFile(wb, out3);
+  const targets = [
+    path.join(ROOT_DIR, '숭실중_영어RPG_아이템획득경로_드랍테이블.xlsx'),
+    path.join(ROOT_DIR, 'soongsil_rpg_item_drops_catalog.xlsx'),
+    path.join(ROOT_DIR, 'scripts', '숭실중_영어RPG_아이템획득경로_드랍테이블.xlsx'),
+    path.join(ROOT_DIR, 'public', 'downloads', 'soongsil_rpg_item_drops_catalog.xlsx')
+  ];
 
   console.log('[Excel Generation] Successfully generated:');
-  console.log('  1.', out1);
-  console.log('  2.', out2);
-  console.log('  3.', out3);
+  targets.forEach((outPath, idx) => {
+    const dir = path.dirname(outPath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    XLSX.writeFile(wb, outPath);
+    console.log(`  ${idx + 1}.`, outPath);
+  });
 }
 
 module.exports = {

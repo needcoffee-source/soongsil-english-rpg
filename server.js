@@ -60,11 +60,6 @@ function rejectIfLocalTeacherOnly(req, res, customMsg) {
   });
   return true;
 }
-
-function disallowOnLocalTeacherOnly(req, res, next) {
-  if (rejectIfLocalTeacherOnly(req, res)) return;
-  return next();
-}
 const CANONICAL_EQUIP_SLOTS = ['weapon', 'helmet', 'armor', 'shoes', 'accessory', 'accessory2'];
 const FORBIDDEN_STUDENT_ID_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'tostring', 'valueof', 'hasownproperty']);
 let suppressAutoSheetHydrate = false;
@@ -123,6 +118,11 @@ const sessionPruneTimer = setInterval(() => {
   }
   for (const [tid, offer] of pendingReviveOffers.entries()) {
     if (!offer || now - offer.at > 5 * 60 * 1000) pendingReviveOffers.delete(tid);
+  }
+  if (typeof lastBossAttackByStudent !== 'undefined' && lastBossAttackByStudent instanceof Map) {
+    for (const [rk, ts] of lastBossAttackByStudent.entries()) {
+      if (!ts || now - ts > 10 * 60 * 1000) lastBossAttackByStudent.delete(rk);
+    }
   }
 }, 5 * 60 * 1000);
 if (typeof sessionPruneTimer.unref === 'function') sessionPruneTimer.unref();
@@ -244,13 +244,14 @@ function applyWeatherDiscount(rawGold) {
   return base;
 }
 
-setInterval(() => {
+const weatherRotateTimer = setInterval(() => {
   if (!campusWeatherState.locked && Date.now() >= campusWeatherState.nextChangeAt) {
     const nextId = rollNextCampusWeather();
     applyCampusWeather(nextId, { forceNewCycle: true });
     console.log(`[Weather] Auto-rotated to ${nextId} (cycle ${campusWeatherState.cycleId})`);
   }
 }, 15000);
+if (typeof weatherRotateTimer.unref === 'function') weatherRotateTimer.unref();
 
 function signSessionPayload(payloadObj) {
   const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
@@ -391,7 +392,7 @@ app.use((req, res, next) => {
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
       } else {
-        res.setHeader('Cache-Control', req.query && req.query.v ? 'public, max-age=3600' : 'no-cache');
+        res.setHeader('Cache-Control', req.query && req.query.v ? 'public, max-age=86400, immutable' : 'no-cache');
       }
       res.setHeader('Content-Length', String(gzBuf.length));
       if (req.method === 'HEAD') return res.status(200).end();
@@ -516,17 +517,32 @@ const g1Questions = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'questions_gr
 const g2Questions = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'questions_grade2.json'), 'utf8'));
 const g3Questions = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'questions_grade3.json'), 'utf8'));
 const gradeQuestionsCache = { 1: g1Questions, 2: g2Questions, 3: g3Questions };
+const CRAFT_RECIPES_FILE = path.join(DATA_DIR, 'craft_recipes.json');
+let craftRecipesCache = { mtimeMs: -1, checkedAt: 0, data: null };
 const craftRecipes = loadCraftRecipesSafe([]);
 const schoolFloors = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'school_floors.json'), 'utf8'));
 
 function loadCraftRecipesSafe(fallback = null) {
   try {
-    const raw = fs.readFileSync(path.join(DATA_DIR, 'craft_recipes.json'), 'utf8');
+    const now = Date.now();
+    if (craftRecipesCache.data && (now - craftRecipesCache.checkedAt) < 5000) {
+      return craftRecipesCache.data;
+    }
+    const st = fs.statSync(CRAFT_RECIPES_FILE);
+    craftRecipesCache.checkedAt = now;
+    if (craftRecipesCache.data && craftRecipesCache.mtimeMs === st.mtimeMs) {
+      return craftRecipesCache.data;
+    }
+    const raw = fs.readFileSync(CRAFT_RECIPES_FILE, 'utf8');
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : fallback;
+    if (Array.isArray(parsed)) {
+      craftRecipesCache = { mtimeMs: st.mtimeMs, checkedAt: now, data: parsed };
+      return parsed;
+    }
+    return fallback;
   } catch (e) {
     console.error('[Craft Recipes Load Error]', e.message);
-    return fallback;
+    return craftRecipesCache.data || fallback;
   }
 }
 
@@ -612,8 +628,10 @@ const SHEETS_CONFIG_FILE = path.join(DATA_DIR, 'google_sheets_config.json');
 const DAILY_CHAMPIONS_FILE = path.join(DATA_DIR, 'daily_chat_champions.json');
 const DEFAULT_SPREADSHEET_ID = '1r-fa5wMoNLPLQX3j3dfo75UEzOkPPApaUD46yOtCwk4';
 
-function writeJsonAtomicSync(filePath, dataObj) {
-  const payload = JSON.stringify(dataObj !== undefined ? dataObj : {}, null, 2);
+function writeJsonAtomicSync(filePath, dataObj, compact = false) {
+  const payload = compact
+    ? JSON.stringify(dataObj !== undefined ? dataObj : {})
+    : JSON.stringify(dataObj !== undefined ? dataObj : {}, null, 2);
   const tmpPath = `${filePath}.tmp.${process.pid}`;
   fs.writeFileSync(tmpPath, payload, 'utf8');
   fs.renameSync(tmpPath, filePath);
@@ -1376,6 +1394,7 @@ if (!fs.existsSync(DELETED_FILE)) {
 
 let studentsProgressCache = null;
 let saveProgressTimer = null;
+let leaderboardBaseCache = null;
 
 function getStudentsProgress() {
   if (LOCAL_TEACHER_ONLY) {
@@ -1402,11 +1421,12 @@ let dailyChampionsDirty = false;
 let dailyChampionsWriteSeq = 0;
 
 function writeProgressFileAtomicSync(dataObj) {
-  writeJsonAtomicSync(PROGRESS_FILE, dataObj || {});
+  writeJsonAtomicSync(PROGRESS_FILE, dataObj || {}, true);
 }
 
 function saveStudentsProgress(allData, immediate = false) {
   studentsProgressCache = allData;
+  leaderboardBaseCache = null;
   if (LOCAL_TEACHER_ONLY) return;
   if (immediate) {
     progressWriteSeq++;
@@ -1426,7 +1446,7 @@ function saveStudentsProgress(allData, immediate = false) {
     saveProgressTimer = setTimeout(() => {
       saveProgressTimer = null;
       const mySeq = ++progressWriteSeq;
-      const snapshotStr = JSON.stringify(studentsProgressCache || {}, null, 2);
+      const snapshotStr = JSON.stringify(studentsProgressCache || {});
       const tmpPath = `${PROGRESS_FILE}.async.${mySeq}.tmp`;
       fs.writeFile(tmpPath, snapshotStr, 'utf8', (writeErr) => {
         if (writeErr) {
@@ -1493,18 +1513,25 @@ process.on('uncaughtException', (err) => {
   }
 });
 
+let deletedStudentsCache = null;
+
 function getDeletedStudents() {
+  if (deletedStudentsCache) return deletedStudentsCache;
   try {
     if (fs.existsSync(DELETED_FILE)) {
-      return JSON.parse(fs.readFileSync(DELETED_FILE, 'utf8'));
+      const parsed = JSON.parse(fs.readFileSync(DELETED_FILE, 'utf8'));
+      deletedStudentsCache = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      return deletedStudentsCache;
     }
   } catch (e) {}
-  return {};
+  deletedStudentsCache = {};
+  return deletedStudentsCache;
 }
 
 function saveDeletedStudents(data) {
+  deletedStudentsCache = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
   try {
-    writeJsonAtomicSync(DELETED_FILE, data || {});
+    writeJsonAtomicSync(DELETED_FILE, deletedStudentsCache);
   } catch (e) {
     console.error('[Deleted Save Error]', e);
   }
@@ -3526,7 +3553,17 @@ function parseStudentClassInfo(studentId) {
   };
 }
 
-function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = '') {
+function getLeaderboardBaseCached() {
+  const now = Date.now();
+  let onlineSig = '';
+  for (const p of Object.values(players)) {
+    if (!p || p.isTeacher || p.studentId === '교사' || !p.name) continue;
+    onlineSig += `${p.studentId || p.id}:${p.level || 1}:${p.exp || 0}:${p.atk || 0}:${p.def || 0}|`;
+  }
+  if (leaderboardBaseCache && leaderboardBaseCache.onlineSig === onlineSig && (now - leaderboardBaseCache.builtAt) < 2000) {
+    return leaderboardBaseCache;
+  }
+
   const merged = new Map();
   const savedAll = getStudentsProgress() || {};
 
@@ -3592,16 +3629,6 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
       (b.gold - a.gold)
     );
 
-  const reqSid = String(requesterStudentId || '').trim();
-  let myRank = -1;
-  if (reqSid || requesterSocketId) {
-    myRank = sorted.findIndex(e =>
-      (reqSid && e.studentId === reqSid) ||
-      (requesterSocketId && e.id === requesterSocketId)
-    );
-    if (myRank >= 0) myRank += 1;
-  }
-
   const classMap = new Map();
   for (const e of sorted) {
     const cInfo = parseStudentClassInfo(e.studentId);
@@ -3647,6 +3674,23 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
       (a.classNum - b.classNum)
     )
     .map(({ avgGold, ...rest }, idx) => ({ ...rest, rank: idx + 1 }));
+
+  leaderboardBaseCache = { builtAt: now, onlineSig, sorted, classRanking };
+  return leaderboardBaseCache;
+}
+
+function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = '') {
+  const { sorted, classRanking } = getLeaderboardBaseCached();
+
+  const reqSid = String(requesterStudentId || '').trim();
+  let myRank = -1;
+  if (reqSid || requesterSocketId) {
+    myRank = sorted.findIndex(e =>
+      (reqSid && e.studentId === reqSid) ||
+      (requesterSocketId && e.id === requesterSocketId)
+    );
+    if (myRank >= 0) myRank += 1;
+  }
 
   const reqClassInfo = parseStudentClassInfo(reqSid);
   const myClassKey = reqClassInfo ? reqClassInfo.classKey : null;
