@@ -240,7 +240,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '경험치 물약',
     tierColor: '#f59e0b',
     effect: '경험치 +50 획득',
-    source: '퀘스트 · 급식실·체육관·100주년 기념관 몬스터'
+    source: '확인 불가'
   },
   {
     id: 'item_revive_scroll',
