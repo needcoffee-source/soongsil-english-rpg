@@ -163,7 +163,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '회복 물약',
     tierColor: '#e11d48',
     effect: '체력 +10 회복',
-    source: '소비품 제작대 · 매점(30G) · 역사관/급식실',
+    source: '소비품 제작대 · 매점(30G)',
     recipe: '향긋한 허브'
   },
   {
@@ -174,7 +174,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '중급 회복 물약',
     tierColor: '#ea580c',
     effect: '체력 +25 회복',
-    source: '소비품 제작대 · 매점(80G) · 역사관/급식실 (Lv.5+)',
+    source: '소비품 제작대 · 매점(80G) (Lv.5+)',
     recipe: '허브 · 개나리 꽃잎'
   },
   {
@@ -185,7 +185,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '고급 회복 물약',
     tierColor: '#06b6d4',
     effect: '체력 +40 회복',
-    source: '소비품 제작대 · 매점(150G) · 급식실/체육관/보스 레이드 (Lv.10+)',
+    source: '소비품 제작대 · 매점(150G) (Lv.10+)',
     recipe: '허브 · 개나리 꽃잎'
   },
   {
@@ -272,7 +272,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '주문서',
     tierColor: '#9333ea',
     effect: '각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동',
-    source: '소비품 제작대 · 매점(100G) · 100주년 언덕 · 케르베로스/파멸신 레이드',
+    source: '소비품 제작대 · 매점(100G)',
     recipe: '목재 · 허브'
   },
 
@@ -351,7 +351,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '3티어 무기',
     tierColor: '#047857',
     effect: '공격력 +30',
-    source: '7층 장비 제작대 (Lv.5+) · 중간고사 대마왕 레이드',
+    source: '7층 장비 제작대 (Lv.5+)',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
   {
@@ -362,7 +362,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '3티어 투구',
     tierColor: '#047857',
     effect: '방어력 +14, 체력 +35',
-    source: '7층 장비 제작대 (Lv.5+) · 중간고사 대마왕 레이드',
+    source: '7층 장비 제작대 (Lv.5+)',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
   {
@@ -373,7 +373,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '3티어 갑옷',
     tierColor: '#047857',
     effect: '방어력 +20, 체력 +25',
-    source: '7층 장비 제작대 (Lv.5+) · 중간고사 대마왕 레이드',
+    source: '7층 장비 제작대 (Lv.5+)',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
   {
@@ -509,7 +509,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 신발',
     tierColor: '#ef4444',
     effect: '공격력 +8, 방어력 +8, 체력 +20',
-    source: '체육관 실내 엘리트 몬스터 사냥 (Lv.15+)'
+    source: '체육관 실내 몬스터 사냥 (Lv.15+)'
   },
 
   // 5. Special School Accessories (장신구)
@@ -532,7 +532,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교목 장신구',
     tierColor: '#d97706',
     effect: '공격력 +15, 방어력 +5, 체력 +30',
-    source: '7층 장신구 세공대 (Lv.10+) · 기말고사 파멸신 레이드',
+    source: '7층 장신구 세공대 (Lv.10+)',
     recipe: '황금 은행잎',
     stats: { atk: 15, def: 5, hp: 30 }
   },
