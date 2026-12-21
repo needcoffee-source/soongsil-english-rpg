@@ -1945,8 +1945,8 @@ app.post('/api/auth/student-login', async (req, res) => {
 });
 
 app.post('/api/auth/emergency-student', async (req, res) => {
-  const ip = getClientIp(req);
-  if (!checkRateLimit(loginAttemptsByIp, ip, 30, 60 * 1000)) {
+  const ip = req.ip || (req.connection && req.connection.remoteAddress) || 'unknown';
+  if (!checkRateLimit(`emergency_student_${ip}`, 30, 60 * 1000)) {
     return res.status(429).json({ success: false, error: '⚠️ 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.' });
   }
   if (!serverGateState.isOpen) {
@@ -2256,6 +2256,7 @@ app.post('/api/save-progress', (req, res) => {
     if (sanitizedEquipment && typeof sanitizedEquipment === 'object') {
       activeStudent.equipment = sanitizedEquipment;
     }
+    activeStudent.isAccessory2Unlocked = !!all[sid].isAccessory2Unlocked;
     const syncedCombat = computeStudentCombatStats({
       ...activeStudent
     });
@@ -3530,6 +3531,7 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
       def: stats.def,
       isOnline: false,
       equipment: saved.equipment || null,
+      isAccessory2Unlocked: !!saved.isAccessory2Unlocked,
       baseAtk: saved.baseAtk,
       baseDef: saved.baseDef
     });
@@ -3545,6 +3547,7 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
       ...p,
       studentId: sid,
       equipment: p.equipment || (prev && prev.equipment) || null,
+      isAccessory2Unlocked: p.isAccessory2Unlocked !== undefined ? !!p.isAccessory2Unlocked : !!(prev && prev.isAccessory2Unlocked),
       baseAtk: p.baseAtk !== undefined ? p.baseAtk : (prev && prev.baseAtk),
       baseDef: p.baseDef !== undefined ? p.baseDef : (prev && prev.baseDef)
     };
@@ -3563,7 +3566,7 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
   }
 
   const sorted = Array.from(merged.values())
-    .map(({ equipment, baseAtk, baseDef, ...entry }) => entry)
+    .map(({ equipment, baseAtk, baseDef, isAccessory2Unlocked, ...entry }) => entry)
     .sort((a, b) =>
       ((b.atk + b.def) - (a.atk + a.def)) ||
       (b.level - a.level) ||
@@ -3688,7 +3691,7 @@ function buildUphillLeaderboardPayload(requesterStudentId = '') {
   const reqSid = String(requesterStudentId || '').trim();
   const idx = reqSid ? entries.findIndex((e) => e.studentId === reqSid) : -1;
   return {
-    list: entries.slice(0, 3),
+    list: entries.slice(0, 10),
     myRank: idx >= 0 ? idx + 1 : -1,
     myBestMs: idx >= 0 ? entries[idx].bestMs : null,
     totalCount: entries.length,
@@ -4663,6 +4666,7 @@ function syncActivePlayerAfterMutation(studentId, record, opts = {}) {
     if (record.equipment && typeof record.equipment === 'object') {
       activeStudent.equipment = record.equipment;
     }
+    activeStudent.isAccessory2Unlocked = !!record.isAccessory2Unlocked;
     const computed = computeStudentCombatStats({
       ...activeStudent
     });
@@ -4828,6 +4832,16 @@ app.post('/api/craft', (req, res) => {
   }
   if (!auth.isTeacher && recipe.requiredLevel && pLevel < recipe.requiredLevel) {
     return res.status(403).json({ success: false, error: `레벨이 부족합니다! (필요: Lv.${recipe.requiredLevel}, 현재: Lv.${pLevel})` });
+  }
+  if (!auth.isTeacher && recipe.requiresElevatorPass) {
+    const hasElevatorPass = !!(
+      record.hasClearedFirstBoss ||
+      getServerInventoryCount(record.inventory, 'equip_elevator_pass') > 0 ||
+      Object.values(record.equipment || {}).some(e => e && e.item === 'equip_elevator_pass')
+    );
+    if (!hasElevatorPass) {
+      return res.status(403).json({ success: false, error: '잠긴 레시피입니다.' });
+    }
   }
 
   const expectedSentence = recipe.unscramble && recipe.unscramble.correct;
@@ -5524,7 +5538,8 @@ io.on('connection', (socket) => {
       ? { atk: 9999, def: 9999 }
       : computeStudentCombatStats({
           level: effectiveLevel,
-          equipment: effectiveEquipment
+          equipment: effectiveEquipment,
+          isAccessory2Unlocked: !!(savedRec && savedRec.isAccessory2Unlocked)
         });
     const initX = Number.isFinite(Number(data.x)) ? Math.max(-200, Math.min(6000, parseInt(data.x, 10))) : 14 * 32;
     const initY = Number.isFinite(Number(data.y)) ? Math.max(-200, Math.min(6000, parseInt(data.y, 10))) : 11 * 32;
@@ -5559,6 +5574,7 @@ io.on('connection', (socket) => {
         isVerifiedTeacher
       ),
       equippedTitle: typeof data.equippedTitle === 'string' ? data.equippedTitle.slice(0, 30) : null,
+      isAccessory2Unlocked: !!(savedRec && savedRec.isAccessory2Unlocked),
       inventory: []
     };
     lastOccupiedAt = Date.now();
@@ -6065,6 +6081,7 @@ io.on('connection', (socket) => {
       const savedAll = getStudentsProgress() || {};
       const savedRec = (p.studentId && hasOwn(savedAll, p.studentId)) ? savedAll[p.studentId] : null;
       if (savedRec) {
+        p.isAccessory2Unlocked = !!savedRec.isAccessory2Unlocked;
         if (stats.level !== undefined) {
           const reqLv = Math.max(1, Math.min(99, Math.floor(Number(stats.level) || 1)));
           const maxAllowedLv = Math.min(99, Math.max(p.level || 1, (Number(savedRec.level) || 1) + 2));
@@ -6972,7 +6989,7 @@ app.post('/api/memorial-midboss/enter', (req, res) => {
   }
 
   if (!isTeacherHttp) {
-    const all = loadStudentsProgress();
+    const all = getStudentsProgress() || {};
     const rec = all[sid];
     const recLv = Math.max(1, Number(rec && rec.level) || 1);
     if (recLv < 20) {
@@ -7057,13 +7074,13 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     });
   }
 
-  const graceValid = (
-    reqWindowKey &&
-    reqWindowKey === snap.windowKey &&
+  const graceValid = Boolean(
+    enteredAt &&
     (now - enteredAt) <= (MEMORIAL_MIDBOSS_CFG.durationSec + 20) * 1000 &&
     memorialMidBossState.defeatedWindowKey !== targetWindowKey
   );
-  if ((!snap.active && !graceValid) || (reqWindowKey && reqWindowKey !== snap.windowKey) || memorialMidBossState.defeatedWindowKey === snap.windowKey) {
+  const activeMatch = Boolean(snap.active && targetWindowKey === snap.windowKey && memorialMidBossState.defeatedWindowKey !== targetWindowKey);
+  if (!activeMatch && !graceValid) {
     return res.status(409).json({
       success: false,
       alreadyDefeated: true,
@@ -7080,11 +7097,11 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
   const resolvedName = (record && record.name) ? String(record.name).trim().slice(0, 20) : studentName;
 
   // 원자적 선착순 1명 확정 + 서버 보상 직접 지급!
-  memorialMidBossState.defeatedWindowKey = snap.windowKey;
+  memorialMidBossState.defeatedWindowKey = targetWindowKey;
   memorialMidBossState.defeatedBy = { name: resolvedName, studentId: sid };
   memorialMidBossState.defeatedAt = now;
   memorialMidBossState.lastBroadcastActive = false;
-  memorialMidBossState.lastBroadcastKey = snap.windowKey;
+  memorialMidBossState.lastBroadcastKey = targetWindowKey;
 
   const alreadyClearedBefore = !!(record && (
     record.hasClearedMemorialMidBoss ||
@@ -7121,14 +7138,15 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     syncActivePlayerAfterMutation(sid, record);
   }
 
-  const nextSnap = getMemorialMidBossSnapshot(now, sid);
-  io.emit('memorial_midboss_sync', nextSnap);
+  const broadcastSnap = getMemorialMidBossSnapshot(now, null);
+  const callerSnap = getMemorialMidBossSnapshot(now, sid);
+  io.emit('memorial_midboss_sync', broadcastSnap);
   io.emit('memorial_midboss_defeated', {
     winnerName: resolvedName,
     winnerStudentId: sid,
-    state: nextSnap
+    state: broadcastSnap
   });
-  console.log(`[Memorial MidBoss] Claimed by ${resolvedName} (${sid}) [${isFirstEverClear ? 'FIRST' : 'REPEAT'}] for window ${snap.windowKey}`);
+  console.log(`[Memorial MidBoss] Claimed by ${resolvedName} (${sid}) [${isFirstEverClear ? 'FIRST' : 'REPEAT'}] for window ${targetWindowKey}`);
 
   return res.json({
     success: true,
@@ -7142,8 +7160,8 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
       marbleCount,
       droppedOmrWand
     },
-    progress: record || null,
-    state: nextSnap
+    progress: record ? sanitizeStudentProgressForPublic(record) : null,
+    state: callerSnap
   });
 });
 

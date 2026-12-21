@@ -109,6 +109,10 @@ class CraftingManager {
       this.showNotice('제작대 안내', '해당 제작대에서 제작 가능한 레시피가 없습니다.', '🔨');
       return;
     }
+    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      return;
+    }
     this.renderRecipeList();
     this.selectRecipe(available[0]);
     this.modal.classList.remove('hidden');
@@ -139,6 +143,15 @@ class CraftingManager {
     return !!(pd && (pd.isTeacher || pd.studentId === '교사'));
   }
 
+  isRecipeElevatorLocked(recipe) {
+    if (!recipe || !recipe.requiresElevatorPass || this.isTeacherAccount()) return false;
+    const app = window.MainApp;
+    if (!app) return true;
+    const hasPass = (typeof app.isElevatorPassEquipped === 'function' && app.isElevatorPassEquipped())
+      || (typeof app.isElevatorUnlocked === 'function' && app.isElevatorUnlocked());
+    return !hasPass;
+  }
+
   renderRecipeList() {
     const prevTop = this.recipeListEl ? this.recipeListEl.scrollTop : 0;
     this.recipeListEl.innerHTML = '';
@@ -151,15 +164,17 @@ class CraftingManager {
       const item = document.createElement('div');
       item.className = 'recipe-item' + (this.selectedRecipe && this.selectedRecipe.id === r.id ? ' active' : '');
 
-      // Check level lock (teachers bypass level locks)
+      // Check level & elevator pass locks (teachers bypass)
       const pLevel = (window.MainApp && window.MainApp.playerData) ? (window.MainApp.playerData.level || 1) : 1;
       const isLevelLocked = Boolean(!isTeacher && r.requiredLevel && pLevel < r.requiredLevel);
+      const isElevatorLocked = this.isRecipeElevatorLocked(r);
+      const isLocked = isLevelLocked || isElevatorLocked;
 
       // Check if player has all materials & gold to craft this recipe
       const singleCraftGold = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
         ? window.CampusWeather.getDiscountedPrice(r.requiredGold || 0)
         : (r.requiredGold || 0);
-      let canCraft = !isLevelLocked && (playerGold >= singleCraftGold);
+      let canCraft = !isLocked && (playerGold >= singleCraftGold);
       if (canCraft) {
         for (const req of r.requiredItems) {
           const cur = inv.find(i => i.item === req.item);
@@ -195,7 +210,7 @@ class CraftingManager {
           </div>
           ${nameEn ? `<div class="recipe-name-en">${nameEn}</div>` : ''}
         </div>
-        ${isLevelLocked ? '<span class="recipe-lock-icon" title="레벨 제한 (Lv.' + r.requiredLevel + ' 필요)" style="font-size:13px; flex-shrink:0;">🔒</span>' : (canCraft ? '<span class="recipe-can-craft-icon" title="지금 제작 가능" style="flex-shrink:0;">🔨</span>' : '')}
+        ${isLevelLocked ? '<span class="recipe-lock-icon" title="레벨 제한 (Lv.' + r.requiredLevel + ' 필요)" style="font-size:13px; flex-shrink:0;">🔒</span>' : (isElevatorLocked ? '<span class="recipe-lock-icon" title="잠김" style="font-size:13px; flex-shrink:0;">🔒</span>' : (canCraft ? '<span class="recipe-can-craft-icon" title="지금 제작 가능" style="flex-shrink:0;">🔨</span>' : ''))}
       `;
       item.addEventListener('click', () => {
         this.selectRecipe(r);
@@ -281,10 +296,22 @@ class CraftingManager {
       this.materialsEl.appendChild(levelBadge);
     }
 
+    const isElevatorLocked = this.isRecipeElevatorLocked(recipe);
+    if (this.btnCheckCraft) {
+      if (isElevatorLocked) {
+        this.btnCheckCraft.disabled = true;
+        this.btnCheckCraft.innerText = '🔒 잠김';
+      } else {
+        this.btnCheckCraft.disabled = false;
+        this.btnCheckCraft.innerText = '제작 완성하기! ✨';
+      }
+    }
+
     // Toggle 5x bulk craft button for consumables/potions
     if (this.btnCheckCraftBulk) {
       const isConsumable = recipe.category === 'potion' || (recipe.result && recipe.result.type === 'consumable');
-      if (isConsumable) {
+      if (isConsumable && !isElevatorLocked) {
+        this.btnCheckCraftBulk.disabled = false;
         this.btnCheckCraftBulk.classList.remove('hidden');
         const bulkBase = (recipe.requiredGold || 0) * 5;
         const bulkCost = (window.CampusWeather && typeof window.CampusWeather.getDiscountedPrice === 'function')
@@ -292,6 +319,7 @@ class CraftingManager {
           : bulkBase;
         this.btnCheckCraftBulk.innerText = bulkCost > 0 ? `🧪 5개 한꺼번에 제작 (${bulkCost}G)` : '🧪 5개 한꺼번에 제작';
       } else {
+        this.btnCheckCraftBulk.disabled = isElevatorLocked;
         this.btnCheckCraftBulk.classList.add('hidden');
       }
     }
@@ -419,6 +447,10 @@ class CraftingManager {
       );
       return;
     }
+    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      return;
+    }
 
     // Check sentence order
     const assembled = this.placedWords.map(w => w.text).join(' ');
@@ -431,6 +463,10 @@ class CraftingManager {
         `문장의 어순이 올바르지 않습니다!\n\n현재 완성한 문장: "${assembled}"\n우리말 뜻을 생각하며 다시 순서를 맞춰보세요!`,
         '💡'
       );
+      return;
+    }
+    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
+      if (window.AudioManager) window.AudioManager.playWrong();
       return;
     }
 
@@ -468,9 +504,17 @@ class CraftingManager {
       );
       return;
     }
+    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
+      if (window.AudioManager) window.AudioManager.playWrong();
+      return;
+    }
 
     if (window.MainApp && typeof window.MainApp.canUseAuthoritativeServerApi === 'function' && window.MainApp.canUseAuthoritativeServerApi()) {
       this._attemptCraftOnServer(this.selectedRecipe, multiplier, assembled);
+      return;
+    }
+    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
+      if (window.AudioManager) window.AudioManager.playWrong();
       return;
     }
 

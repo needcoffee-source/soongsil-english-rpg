@@ -10877,7 +10877,7 @@ class GameEngine {
     const nm = String(p.name || '').trim();
     const matches = (champ) => {
       if (!champ) return false;
-      if (sid && champ.studentId && String(champ.studentId).trim() === sid) return true;
+      if (sid && champ.studentId) return String(champ.studentId).trim() === sid;
       return !!(nm && champ.name && String(champ.name).trim() === nm);
     };
     if (matches(dc.serverRank1)) return 'flame';

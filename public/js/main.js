@@ -6553,6 +6553,7 @@ class MainApp {
           this.playerData.uphillCleared = !!(saved.uphillCleared || (studentId && localStorage.getItem('soongsil_uphill_cleared_' + studentId) === 'true'));
           this.playerData.visitedBookshelves = Array.isArray(saved.visitedBookshelves) ? saved.visitedBookshelves : [];
           this.playerData.juncheolGuestbookNote = saved.juncheolGuestbookNote || (studentId ? (localStorage.getItem('soongsil_juncheol_guestbook_' + studentId) || localStorage.getItem('soongsil_juncheol_note_' + studentId)) : '') || '';
+          this.playerData.acidRainBestScore = Math.max(0, Number(saved.acidRainBestScore) || 0, Number(this.playerData.quests && this.playerData.quests.quest_okchohan_social && this.playerData.quests.quest_okchohan_social.acidRainScore) || 0);
           console.log(`[Storage] 학생(${studentId}) 누적 영구 데이터 복구 완료: Lv.${this.playerData.level}, ${this.playerData.gold}G, 인벤토리 ${this.playerData.inventory.length}종, 호칭: ${this.playerData.equippedTitle || '없음'}, 1차골렘클리어: ${this.playerData.hasClearedFirstBoss}, 704클리어: ${this.playerData.hasClearedClass704}`);
         } else {
           this.playerData.hasReceivedSoongsilGift = (studentId && localStorage.getItem('soongsil_gift_' + studentId) === 'true');
@@ -6603,6 +6604,7 @@ class MainApp {
           this.playerData.equippedTitle = null;
           this.playerData.secretHistoryRoomUnlocked = (studentId && localStorage.getItem('soongsil_secret_history_unlocked_' + studentId) === 'true');
           this.playerData.openedSecretHistoryChest = (studentId && localStorage.getItem('soongsil_secret_history_chest_' + studentId) === 'true');
+          this.playerData.acidRainBestScore = 0;
           this.playerData.hiddenQuestCareer1 = studentId ? localStorage.getItem('soongsil_hidden_career_1_' + studentId) : null;
           this.playerData.hasHangangwooBookmark = !!(studentId && localStorage.getItem('soongsil_hangangwoo_bookmark_' + studentId) === 'true');
           this.playerData.hiddenQuestCareer2 = studentId ? localStorage.getItem('soongsil_hidden_career_2_' + studentId) : null;
@@ -6977,6 +6979,7 @@ class MainApp {
 
     // 1:1 Field Monster Battle Modal buttons
     const requestBattleFlee = async () => {
+      if (this._fieldVictoryTimer) return;
       if (this.currentFieldMob && this.currentFieldMob.hp > 0 && this.playerData && this.playerData.hp > 0) {
         const flee = await this.confirmGameDialog(
           '도망치기',
@@ -8425,6 +8428,10 @@ class MainApp {
       clearTimeout(this._raidNextCooldownTimer);
       this._raidNextCooldownTimer = null;
     }
+    if (this._soloBossClearTimer) {
+      clearTimeout(this._soloBossClearTimer);
+      this._soloBossClearTimer = null;
+    }
     this.clearBossQuestionTimer({ hideBar: true });
     if (window.BattleMechanics) {
       if (resetMechanics) {
@@ -8482,6 +8489,7 @@ class MainApp {
           name: '🪵 가죽 골렘',
           title: '1-2반 1:1 솔로 상시 토벌',
           level: 10,
+          active: true,
           mode: 'solo', // 무조건 1:1 솔로 레이드로 고정 (전역 window.BOSS_CONFIG 미오염)
           unitFilter: 'ALL',
           maxHp: finalHp,
@@ -8629,7 +8637,9 @@ class MainApp {
     }
 
     const raidCfg = this.getActiveRaidConfig();
-    if (this.bossState.currentHp <= 0 || !window.BOSS_CONFIG.active) {
+    if (raidCfg.mode === 'coop' && raidCfg.active && Number.isFinite(Number(raidCfg.currentHp))) {
+      this.bossState.currentHp = Number(raidCfg.currentHp);
+    } else if (this.bossState.currentHp <= 0 || !window.BOSS_CONFIG.active) {
       this.bossState.currentHp = raidCfg.maxHp;
     }
     this.bossState.maxHp = raidCfg.maxHp;
@@ -8677,7 +8687,7 @@ class MainApp {
         this._persistedCoopSeal.startedAt === (raidCfg.startedAt || 0) &&
         this._persistedCoopSeal.turns > 0
       ) {
-        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns, true);
+        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns + 1, true);
       }
     }
     this.updateBossRaidUI();
@@ -8894,6 +8904,7 @@ class MainApp {
       this.engine.dragonFx.breathActive = false;
       this.engine.dragonFx.breathCallback = null;
     }
+    const wasModalOpen = !!(this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden'));
     this.closeBossRaidModal({ resetMechanics: true });
     if (!isSoloClear) {
       window.BOSS_CONFIG.active = false;
@@ -8910,7 +8921,6 @@ class MainApp {
     );
     const localHits = Number(this.bossState && this.bossState.correctHits) || 0;
     const myHits = Math.max(serverHits, localHits);
-    const wasModalOpen = !!(this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden'));
 
     // 참가 여부 판정 (솔로/교사 즉시 인정, 협동 레이드는 최소 2회 이상 정답 유효 타격 필요)
     const hasParticipated = isSoloClear || isTeacherUser || (
@@ -9441,7 +9451,8 @@ class MainApp {
     this._bossQuestionTurnToken = (this._bossQuestionTurnToken || 0) + 1;
     this._bossQuestionResolved = false;
     const token = this._bossQuestionTurnToken;
-    const deadline = Date.now() + durationMs;
+    let remMs = durationMs;
+    let lastTick = Date.now();
 
     const wrap = document.getElementById('raid-turn-timer-wrap');
     const fill = document.getElementById('raid-turn-timer-fill');
@@ -9466,7 +9477,13 @@ class MainApp {
         this.clearBossQuestionTimer({ hideBar: false });
         return;
       }
-      const remMs = Math.max(0, deadline - Date.now());
+      const now = Date.now();
+      const dt = now - lastTick;
+      lastTick = now;
+      if (window.RPGDialog && window.RPGDialog.isOpen) {
+        return;
+      }
+      remMs = Math.max(0, remMs - dt);
       const pct = Math.max(0, Math.min(100, (remMs / durationMs) * 100));
       const isUrgent = remMs <= 3500;
       if (fill) {
@@ -10422,6 +10439,10 @@ class MainApp {
     this.currentFieldMob = mob;
     this.fieldBattleListeningBonus = false;
     mob.inBattle = true;
+    const isMemorialStart = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
+    if (isMemorialStart && window.IrregularVerbQuiz && mob && mob.id) {
+      window.IrregularVerbQuiz.resetBattleFormat(mob.id);
+    }
     this.modalFieldBattle.classList.remove('hidden');
     this.updateFieldBattleUI();
     if (window.BattleMechanics) window.BattleMechanics.resetBattle('field');
@@ -10453,7 +10474,7 @@ class MainApp {
       window.ListeningTTS.hideBar(document.getElementById('battle-listening-bar'));
     }
     if (this.currentFieldMob) {
-      if (this.currentFieldMob.hp > 0 && this.currentFieldMob.maxHp) {
+      if (!this.currentFieldMob.defeated && this.currentFieldMob.maxHp) {
         this.currentFieldMob.hp = this.currentFieldMob.maxHp;
       }
       this.currentFieldMob.inBattle = false;
@@ -10517,9 +10538,6 @@ class MainApp {
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
     const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
-    if (isMemorial && window.IrregularVerbQuiz && mob && mob.id) {
-      window.IrregularVerbQuiz.resetBattleFormat(mob.id);
-    }
     const unitName = isMemorial
       ? (window.IrregularVerbQuiz ? `불규칙동사 · ${window.IrregularVerbQuiz.getStageLabel(mob)}` : '불규칙동사 86종 (100주년 기념관 언덕)')
       : (isGym
@@ -12465,34 +12483,42 @@ class MainApp {
       window.AudioManager.playRevive();
     }
 
-    if (window.RPGDialog) {
-      window.RPGDialog.show('✨ 부활 수락 완료!', '동료의 부활 주문서를 수락하여 체력 50%로 전투에 복귀했습니다!\n힘을 합쳐 보스를 공략해보세요!', '💫');
-    }
-
-    // Ensure boss raid window is open and load next turn ONLY when in the boss room
-    const activeCfg = this.getActiveRaidConfig();
-    const curRoom = this.engine && this.engine.player ? this.engine.player.room : '';
-    const isBossRoom = (curRoom === 'room_702' || curRoom === 'playground');
-    if (isBossRoom && activeCfg && activeCfg.active) {
-      if (!this.activeRaidConfig && window.BOSS_CONFIG && window.BOSS_CONFIG.active) {
-        this.activeRaidConfig = {
-          mode: 'coop',
-          ...window.BOSS_CONFIG
-        };
-        if (window.BattleMechanics && typeof window.BattleMechanics.configureBossRaid === 'function') {
-          window.BattleMechanics.configureBossRaid({
-            name: this.activeRaidConfig.name,
-            maxHp: this.activeRaidConfig.maxHp,
-            totalHealed: this.activeRaidConfig.totalHealed || 0,
-            maxHealCap: this.activeRaidConfig.maxHealCap
-          });
+    const resumeBossRaidIfApplicable = () => {
+      const activeCfg = this.getActiveRaidConfig();
+      const curRoom = this.engine && this.engine.player ? this.engine.player.room : '';
+      const isBossRoom = (curRoom === 'room_702' || curRoom === 'playground' || curRoom === 'playground_memorial');
+      if (isBossRoom && activeCfg && (activeCfg.active || activeCfg.mode === 'solo')) {
+        if (!this.activeRaidConfig && window.BOSS_CONFIG && window.BOSS_CONFIG.active) {
+          this.activeRaidConfig = {
+            mode: 'coop',
+            ...window.BOSS_CONFIG
+          };
+          if (window.BattleMechanics && typeof window.BattleMechanics.configureBossRaid === 'function') {
+            window.BattleMechanics.configureBossRaid({
+              name: this.activeRaidConfig.name,
+              maxHp: this.activeRaidConfig.maxHp,
+              totalHealed: this.activeRaidConfig.totalHealed || 0,
+              maxHealCap: this.activeRaidConfig.maxHealCap
+            });
+          }
         }
+        if (this.modalBossRaid) {
+          this.modalBossRaid.classList.remove('hidden');
+        }
+        this.startBossTimerLoop();
+        this.loadNextBossQuestion();
       }
-      if (this.modalBossRaid) {
-        this.modalBossRaid.classList.remove('hidden');
-      }
-      this.startBossTimerLoop();
-      this.loadNextBossQuestion();
+    };
+
+    if (window.RPGDialog) {
+      window.RPGDialog.show(
+        '✨ 부활 수락 완료!',
+        '동료의 부활 주문서를 수락하여 체력 50%로 전투에 복귀했습니다!\n힘을 합쳐 보스를 공략해보세요!',
+        '💫',
+        resumeBossRaidIfApplicable
+      );
+    } else {
+      resumeBossRaidIfApplicable();
     }
   }
 
@@ -15170,6 +15196,7 @@ class MainApp {
       uphillCleared: !!this.playerData.uphillCleared,
       visitedBookshelves: Array.isArray(this.playerData.visitedBookshelves) ? this.playerData.visitedBookshelves : [],
       juncheolGuestbookNote: this.playerData.juncheolGuestbookNote || '',
+      acidRainBestScore: Math.max(0, Number(this.playerData.acidRainBestScore) || 0),
       alchemyDaily: this.playerData.alchemyDaily || null,
       updatedAt: Date.now()
     };
@@ -15186,12 +15213,12 @@ class MainApp {
       data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
       (data.timeCapsuleClues || []).join(','), data.virtuePhysiqueDone, data.virtueMannerDone, data.virtueWisdomDone,
       data.virtueWisdomLibrary, data.virtueWisdomMuseum, data.virtuesQuestCompleted, data.hasClearedFirstBoss,
-      data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedClass704, data.hasCafeteriaKey, data.hasHistoryHallUnlocked,
+      data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedFinalGodRaid, data.hasClearedMemorialMidBoss, data.hasClearedClass704, data.hasCafeteriaKey, data.hasHistoryHallUnlocked,
       (data.solvedMoralQuestionIds || []).length, data.job, data.hasEscapedCareerRoom,
       (data.careerClues || []).join(','), (data.historyVitrines || []).join(','), (data.titles || []).join(','),
       data.equippedTitle, data.secretHistoryRoomUnlocked, data.openedSecretHistoryChest,
       data.hiddenQuestCareer1, data.hasHangangwooBookmark, data.hiddenQuestCareer2,
-      (data.uphillTopRecords || []).join(','), data.uphillBestTime, data.uphillCleared,
+      (data.uphillTopRecords || []).join(','), data.uphillBestTime, data.uphillCleared, data.acidRainBestScore,
       (data.visitedBookshelves || []).join(','), data.juncheolGuestbookNote,
       JSON.stringify(data.quests || {})
     ].join('_');
@@ -15247,6 +15274,7 @@ class MainApp {
     if (data.hasCafeteriaKey !== undefined) this.playerData.hasCafeteriaKey = !!data.hasCafeteriaKey;
     if (data.hasHistoryHallUnlocked !== undefined) this.playerData.hasHistoryHallUnlocked = !!data.hasHistoryHallUnlocked;
     if (data.retroGrantedCareerBronzeHeart !== undefined) this.playerData.retroGrantedCareerBronzeHeart = !!data.retroGrantedCareerBronzeHeart;
+    if (data.hasClearedMemorialMidBoss !== undefined) this.playerData.hasClearedMemorialMidBoss = !!data.hasClearedMemorialMidBoss;
 
     if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
     if (this.hudLevel) this.hudLevel.innerText = `Lv.${this.playerData.level}`;
@@ -15411,6 +15439,7 @@ class MainApp {
     if (updatedProgress.equippedTitle !== undefined) this.playerData.equippedTitle = updatedProgress.equippedTitle;
     if (updatedProgress.job !== undefined) this.playerData.job = updatedProgress.job;
     if (updatedProgress.isAccessory2Unlocked !== undefined) this.playerData.isAccessory2Unlocked = !!updatedProgress.isAccessory2Unlocked;
+    if (updatedProgress.acidRainBestScore !== undefined) this.playerData.acidRainBestScore = Math.max(0, Number(updatedProgress.acidRainBestScore) || 0);
 
     const sId = this.playerData.studentId;
     if (sId) {
@@ -15424,6 +15453,7 @@ class MainApp {
       if (this.playerData.hasClearedFirstBoss) localStorage.setItem('soongsil_first_boss_cleared_' + sId, 'true'); else localStorage.removeItem('soongsil_first_boss_cleared_' + sId);
       if (this.playerData.hasClearedDragonRaid) localStorage.setItem('soongsil_dragon_cleared_' + sId, 'true'); else localStorage.removeItem('soongsil_dragon_cleared_' + sId);
       if (this.playerData.hasClearedCerberusRaid) localStorage.setItem('soongsil_cerberus_cleared_' + sId, 'true'); else localStorage.removeItem('soongsil_cerberus_cleared_' + sId);
+      if (this.playerData.hasClearedFinalGodRaid) localStorage.setItem('soongsil_final_god_cleared_' + sId, 'true'); else localStorage.removeItem('soongsil_final_god_cleared_' + sId);
     }
     try {
       localStorage.setItem('soongsil_save_' + this.playerData.studentId, JSON.stringify(updatedProgress));
@@ -15757,8 +15787,8 @@ class MainApp {
       const myRank = Number(data.myRank) || -1;
       const myVal = isAcid
         ? `${(Number(data.myBestScore) || (this.playerData && Number(this.playerData.acidRainBestScore)) || 0).toLocaleString()}점`
-        : ((Number(data.myBestMs) || (this.playerData && Number(this.playerData.uphillBestMs)) || 0) > 0
-          ? `${((Number(data.myBestMs) || Number(this.playerData.uphillBestMs)) / 1000).toFixed(2)}초`
+        : ((Number(data.myBestMs) || (this.playerData && Number(this.playerData.uphillBestTime)) || 0) > 0
+          ? `${((Number(data.myBestMs) || Number(this.playerData.uphillBestTime)) / 1000).toFixed(2)}초`
           : '-');
       const rankLabel = this.playerData.isTeacher
         ? '👩‍🏫 교사 (순위 제외)'
@@ -16705,7 +16735,7 @@ class MainApp {
             <button class="btn-equip-card btn-primary" style="font-size: 12px; padding: 7px 16px; font-weight:800; background:#0284c7; border-color:#0369a1;">
               착용하기
             </button>
-          ` : (card.requiresQuest && !this.hasQuestDone(card.requiresQuest) ? `
+          ` : (t.requiresQuest && !this.hasQuestDone(t.requiresQuest) ? `
             <span style="font-size:11.5px; color:#fbbf24; font-weight:800; padding:6px 10px;">🔒 미획득 (퀘스트 필요)</span>
           ` : `
             <button class="btn-exchange-card btn-primary" ${!canAfford ? 'disabled' : ''} style="font-size: 12px; padding: 7px 16px; font-weight:800; ${!canAfford ? 'background:#334155; border-color:#475569; color:#64748b; cursor:not-allowed;' : 'background:#d97706; border-color:#b45309;'}">
@@ -20669,6 +20699,7 @@ class MainApp {
       name: '🗿 백년의 대리석 수호거상',
       title: '100주년 기념관 평지 광장 중간보스',
       level: 18,
+      active: true,
       mode: 'solo',
       isMemorialMidBoss: true,
       windowKey: (serverState && serverState.windowKey) || '',
@@ -20762,37 +20793,40 @@ class MainApp {
       droppedOmrWand: false
     };
 
-    this.addGold(rInfo.rewardGold);
-    this.addExp(rInfo.rewardExp);
-    this.addItem('item_centennial_coin', '백년 기념 주화', rInfo.coinCount, '💰', {
-      type: 'material',
-      effect: '100주년 기념관 언덕길 몬스터 전리품'
-    });
-    this.addItem('item_centennial_marble', '백년 대리석 조각', rInfo.marbleCount, '🏛️', {
-      type: 'material',
-      effect: '100주년 기념관 언덕길 몬스터 전리품'
-    });
-    if (rInfo.droppedOmrWand) {
-      this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
-        type: 'equipment',
-        slot: 'weapon',
-        requiredLevel: 12,
-        stats: { atk: 60, def: 5, hp: 30 },
-        effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
-      });
-    }
-    this.playerData.hasClearedMemorialMidBoss = true;
-
     const titleId = 'title_centennial_guardian';
     const titleName = '🏛️ 백년의 수호자';
-    if (!Array.isArray(this.playerData.titles)) this.playerData.titles = [];
-    let titleNew = false;
-    if (!this.playerData.titles.includes(titleId) && !this.playerData.titles.includes(titleName)) {
-      titleNew = true;
+    const existingTitles = Array.isArray(this.playerData.titles) ? this.playerData.titles : [];
+    const titleNew = !existingTitles.includes(titleId) && !existingTitles.includes(titleName);
+
+    if (claimRes.serverCredited && claimRes.progress) {
+      this.applyAuthoritativeServerState(claimRes.progress);
+      this.playerData.hasClearedMemorialMidBoss = true;
+    } else {
+      this.addGold(rInfo.rewardGold);
+      this.addExp(rInfo.rewardExp);
+      this.addItem('item_centennial_coin', '백년 기념 주화', rInfo.coinCount, '💰', {
+        type: 'material',
+        effect: '100주년 기념관 언덕길 몬스터 전리품'
+      });
+      this.addItem('item_centennial_marble', '백년 대리석 조각', rInfo.marbleCount, '🏛️', {
+        type: 'material',
+        effect: '100주년 기념관 언덕길 몬스터 전리품'
+      });
+      if (rInfo.droppedOmrWand) {
+        this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
+          type: 'equipment',
+          slot: 'weapon',
+          requiredLevel: 12,
+          stats: { atk: 60, def: 5, hp: 30 },
+          effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+        });
+      }
+      this.playerData.hasClearedMemorialMidBoss = true;
+      if (!Array.isArray(this.playerData.titles)) this.playerData.titles = [];
+      if (!this.playerData.titles.includes(titleId)) this.playerData.titles.push(titleId);
+      if (!this.playerData.titles.includes(titleName)) this.playerData.titles.push(titleName);
+      this.saveProgress(true);
     }
-    if (!this.playerData.titles.includes(titleId)) this.playerData.titles.push(titleId);
-    if (!this.playerData.titles.includes(titleName)) this.playerData.titles.push(titleName);
-    this.saveProgress(true);
     if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
       window.AudioManager.playFanfare();
     }

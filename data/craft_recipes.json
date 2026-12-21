@@ -1304,6 +1304,7 @@
     "id": "recipe_teleport_scroll",
     "name": "순간이동 주문서",
     "category": "potion",
+    "requiresElevatorPass": true,
     "description": "[소비품] 고위 시공간 마력이 담긴 비전 주문서입니다. 사용 시 각 층 복도(7·6·5·3·2층), 운동장, 체육관 광장(Lv.10+), 언덕 위(Lv.10+), 100주년 기념관 언덕(Lv.15+)으로 즉시 공간 이동합니다.",
     "icon": "📜",
     "gradeLevel": 1,

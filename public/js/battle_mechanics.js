@@ -777,22 +777,7 @@
             window.AudioManager.playSelect();
           }
           placed[slotIdx] = null;
-          optionsEl._forceTimeout = () => {
-      if (resolved) return false;
-      resolved = true;
-      resetBtn.disabled = true;
-      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
-        el.disabled = true;
-        el.classList.add('slot-wrong');
-      });
-      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
-        el.disabled = true;
-      });
-      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
-      return true;
-    };
-
-    syncUI();
+          syncUI();
         });
         trayEl.appendChild(slotBtn);
       });
@@ -813,22 +798,7 @@
             window.AudioManager.playSelect();
           }
           placed[emptyIdx] = bankIdx;
-          optionsEl._forceTimeout = () => {
-      if (resolved) return false;
-      resolved = true;
-      resetBtn.disabled = true;
-      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
-        el.disabled = true;
-        el.classList.add('slot-wrong');
-      });
-      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
-        el.disabled = true;
-      });
-      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
-      return true;
-    };
-
-    syncUI();
+          syncUI();
 
           if (!placed.includes(null)) {
             resolved = true;
@@ -857,22 +827,7 @@
     resetBtn.addEventListener('click', () => {
       if (resolved) return;
       for (let i = 0; i < placed.length; i++) placed[i] = null;
-      optionsEl._forceTimeout = () => {
-      if (resolved) return false;
-      resolved = true;
-      resetBtn.disabled = true;
-      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
-        el.disabled = true;
-        el.classList.add('slot-wrong');
-      });
-      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
-        el.disabled = true;
-      });
-      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
-      return true;
-    };
-
-    syncUI();
+      syncUI();
     });
 
     optionsEl._forceTimeout = () => {
