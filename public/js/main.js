@@ -119,7 +119,7 @@ const ALL_GAME_ITEMS = {
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', count: 9999, meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
-  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 5, hp: 30 }, effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5' } },
+  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', count: 1, meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
   'item_okchohan_textbook': { name: '옥촣한의 사회 탐구 교재', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재' } },
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
@@ -194,7 +194,7 @@ const ITEM_SELL_PRICES = {
   'item_centennial_coin': 150, // 100주년 기념관 언덕 환금 주화 매각가
 
   // 7. 최상위 엔드 레이드 전리품 & 퀘스트 아이템(매각 불가)
-  'equip_omr_wand': 180,
+  'equip_omr_wand': 300,
   'equip_vintage_armband': 0, // 2004년 유물 장신구 (매각 불가)
   'equip_elevator_pass': 0, // 작동권 매점 판매 불가 (퀘스트 핵심 아이템)
   'item_golem_weakness_scroll': 0,
@@ -548,8 +548,8 @@ window.BOSS_CONFIG = {
   currentHp: 2500,
   atk: 45,
   def: 15,
-  rewardGold: 150,
-  rewardExp: 300
+  rewardGold: 250,
+  rewardExp: 400
 };
 
 // QUEST_DEFINITIONS loaded from js/quests_data.js
@@ -7879,8 +7879,8 @@ class MainApp {
     const getEquipTier = (item) => {
       if (item && Number(item.tier) > 0) return Number(item.tier);
       const id = (item && item.item) || '';
-      if (id.includes('immortal') || id === 'equip_victory_medal') return 5;
-      if (id.includes('heritage') || id === 'equip_omr_wand') return 4;
+      if (id.includes('immortal') || id === 'equip_victory_medal' || id === 'equip_omr_wand') return 5;
+      if (id.includes('heritage')) return 4;
       if (id.includes('bronze') || id === 'equip_ginkgo_talisman') return 3;
       if (id.includes('leather') || id === 'equip_forsythia_ring') return 2;
       if (id.includes('wood') || id === 'equip_shoes_samdidas' || id === 'equip_vintage_armband') return 1;
@@ -8920,29 +8920,37 @@ class MainApp {
       this.addGold(bossFinalGold);
       this.addExp(bossFinalExp);
 
-      // 1. 체력회복 포션 (2~3개 확정 드랍: 빨간물약/주홍물약 랜덤 조합)
-      const potCount = Math.floor(Math.random() * 2) + 2; // 2 or 3
-      let droppedRed = 0, droppedOrange = 0;
-      for (let i = 0; i < potCount; i++) {
-        if (Math.random() < 0.5) {
-          droppedRed++;
-          this.addItem('item_red_potion', '빨간 물약', 1, '🧪', { type: 'consumable', heal: 10, effect: '체력 +10 회복' });
-        } else {
-          droppedOrange++;
-          this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', heal: 25, effect: '체력 +25 회복' });
-        }
-      }
-
       const rewardItemsList = [];
-      if (droppedRed > 0) rewardItemsList.push(`🧪 빨간 물약 x${droppedRed}`);
-      if (droppedOrange > 0) rewardItemsList.push(`🧪 주홍 물약 x${droppedOrange}`);
+      const isSlothBoss = bName.includes('나태') || bName.includes('거인') || bName.includes('sloth');
+      const pickWeighted12 = () => (Math.random() < 0.65 ? 1 : 2); // 1(65%) / 2(35%)
+      const pickWeighted13 = () => { const r = Math.random(); return r < 0.45 ? 1 : (r < 0.83 ? 2 : 3); }; // 1(45%) / 2(38%) / 3(17%)
+      const pickWeighted15 = () => { const r = Math.random(); return r < 0.25 ? 1 : (r < 0.55 ? 2 : (r < 0.80 ? 3 : (r < 0.93 ? 4 : 5))); }; // 1(25%) / 2(30%) / 3(25%) / 4(13%) / 5(7%)
+      const pickWeighted25 = () => { const r = Math.random(); return r < 0.35 ? 2 : (r < 0.70 ? 3 : (r < 0.90 ? 4 : 5)); }; // 2(35%) / 3(35%) / 4(20%) / 5(10%)
 
-      // 2. 개나리 반지 (5% 확률)
-      if (Math.random() * 100 < 5) {
-        this.addItem('equip_forsythia_ring', '성실의 개나리 반지', 1, '🌼', {
-          type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)'
-        });
-        rewardItemsList.push('🌼 성실의 개나리 반지');
+      if (!isSlothBoss) {
+        // 1. 체력회복 포션 (2~3개 확정 드랍: 빨간물약/주홍물약 랜덤 조합)
+        const potCount = Math.floor(Math.random() * 2) + 2; // 2 or 3
+        let droppedRed = 0, droppedOrange = 0;
+        for (let i = 0; i < potCount; i++) {
+          if (Math.random() < 0.5) {
+            droppedRed++;
+            this.addItem('item_red_potion', '빨간 물약', 1, '🧪', { type: 'consumable', heal: 10, effect: '체력 +10 회복' });
+          } else {
+            droppedOrange++;
+            this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', heal: 25, effect: '체력 +25 회복' });
+          }
+        }
+
+        if (droppedRed > 0) rewardItemsList.push(`🧪 빨간 물약 x${droppedRed}`);
+        if (droppedOrange > 0) rewardItemsList.push(`🧪 주홍 물약 x${droppedOrange}`);
+
+        // 2. 개나리 반지 (15% 확률)
+        if (Math.random() * 100 < 15) {
+          this.addItem('equip_forsythia_ring', '성실의 개나리 반지', 1, '🌼', {
+            type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)'
+          });
+          rewardItemsList.push('🌼 성실의 개나리 반지');
+        }
       }
 
       // 3. 가죽 골렘 전용 드랍 (엘리베이터 해금, 100% 작동권 지급, 100% 질긴 보스의 가죽, 25% 나무장비 1종)
@@ -8996,7 +9004,7 @@ class MainApp {
         }
       }
 
-      // 4. 숭실 청동 드래곤 전용 드랍 (100% 청동 드래곤의 심장, 20% 청동 장비 완제품)
+      // 4. 숭실 청동 드래곤 전용 드랍 (100% 심장 1~2개 가중치 + 주홍물약 x2 + 맑은물약 x1, 25% 가죽운동화, 25% 삼디다스 실내화, 20% 가죽 장비 완제품)
       if (bName.includes('드래곤') || bName.includes('dragon')) {
         this.playerData.hasClearedDragonRaid = true;
         const studentId = this.playerData.studentId || '';
@@ -9005,18 +9013,25 @@ class MainApp {
         }
         this.saveProgress(true);
 
-        // 확정 재료 드랍 (3티어 청동 장비 제작 핵심)
-        this.addItem('item_bronze_heart', '청동 드래곤의 심장', 1, '❤️‍🔥', { type: 'material', effect: '3티어 청동 장비 제작 핵심 재료' });
-        rewardItemsList.push('❤️‍🔥 청동 드래곤의 심장');
+        // 확정 재료 드랍 (3티어 청동 장비 제작 핵심: 1~2개 가중치 랜덤) + 주홍물약 2개 + 맑은 물약 1개
+        const heartCount = pickWeighted12();
+        this.addItem('item_bronze_heart', '청동 드래곤의 심장', heartCount, '❤️‍🔥', { type: 'material', effect: '3티어 청동 장비 제작 핵심 재료' });
+        rewardItemsList.push(`❤️‍🔥 청동 드래곤의 심장 x${heartCount}`);
 
-        // 👟 신발 특별 드랍: 삼디다스 실내화 (낮은 확률 15%), 가죽운동화 (25% 확률)
+        this.addItem('item_orange_potion', '주홍 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+        rewardItemsList.push('🧪 주홍 물약 x2');
+
+        this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push('🧪 맑은 물약 x1');
+
+        // 👟 신발 특별 드랍: 삼디다스 실내화 (25% 확률), 가죽운동화 (25% 확률)
         const dragonShoesRoll = Math.random() * 100;
         if (dragonShoesRoll < 25) {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
             type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
-        } else if (dragonShoesRoll < 40) {
+        } else if (dragonShoesRoll < 50) {
           this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
           });
@@ -9037,17 +9052,24 @@ class MainApp {
         }
       }
 
-      // 5. 중간고사 대마왕 전용 드랍 (주홍물약 3개, 💯 백점만점 시험지 100% 확정 + 35% 확률로 청동 무기/방어구 중 1종 획득)
+      // 5. 중간고사 대마왕 전용 드랍 (주홍물약 3개, 맑은물약 2개, 황금 은행잎 1~3개 가중치, 💯 백점만점 시험지 100% + 25% 청동 무기/방어구 1종)
       if (bName.includes('대마왕') || bName.includes('demon') || bName.includes('중간고사')) {
         this.addItem('item_orange_potion', '주홍 물약', 3, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
         rewardItemsList.push('🧪 주홍 물약 x3');
 
+        this.addItem('item_clear_potion', '맑은 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push('🧪 맑은 물약 x2');
+
+        const demonGinkgoCount = pickWeighted13();
+        this.addItem('item_ginkgo', '황금 은행잎', demonGinkgoCount, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
+        rewardItemsList.push(`🍂 황금 은행잎 x${demonGinkgoCount}`);
+
         this.addItem('item_perfect_exam', '💯 백점만점 시험지', 1, '💯', { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' });
         rewardItemsList.push('💯 백점만점 시험지 (호칭 교환소에서 📚 시험의 제왕 교환!)');
 
-        // 청동 장비 (청동검, 청동투구, 청동갑옷 중 1종): 35% 확률 드랍
+        // 청동 장비 (청동검, 청동투구, 청동갑옷 중 1종): 25% 확률 드랍
         const roll = Math.random() * 100;
-        if (roll < 35) {
+        if (roll < 25) {
           const bronzeGears = [
             { item: 'equip_bronze_sword', name: '청동검', icon: '⚔️', slot: 'weapon', stats: { atk: 30, def: 0, hp: 0 }, effect: '공격력 +30' },
             { item: 'equip_bronze_helmet', name: '청동투구', icon: '🪖', slot: 'helmet', stats: { atk: 0, def: 14, hp: 35 }, effect: '방어력 +14, 체력 +35' },
@@ -9061,7 +9083,7 @@ class MainApp {
         }
       }
 
-      // 6. 케르베로스 (3두마수) 전용 드랍 & 다음 구역 해금
+      // 6. 케르베로스 (3두마수) 전용 드랍 — 4티어 역사관 전용 파밍 보스
       if (bName.includes('케르베로스') || bName.includes('cerberus') || bName.includes('3두마수') || bName.includes('삼두마수')) {
         this.playerData.hasClearedCerberusRaid = true;
         const studentId = this.playerData.studentId || '';
@@ -9074,14 +9096,36 @@ class MainApp {
         this.addItem('item_eval_paper', 'A+ 만점 수행평가지', 1, '📜', { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' });
         rewardItemsList.push('📜 A+ 만점 수행평가지 (확정 전리품)');
 
-        // 👟 신발 특별 드랍: 삼디다스 실내화 (낮은 확률 15%), 가죽운동화 (25% 확률)
+        this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
+        rewardItemsList.push('🍂 황금 은행잎 x1');
+
+        const cerbClearPotCount = pickWeighted13() + 2; // 3(45%) / 4(38%) / 5(17%)
+        this.addItem('item_clear_potion', '맑은 물약', cerbClearPotCount, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push(`🧪 맑은 물약 x${cerbClearPotCount}`);
+
+        this.addItem('item_teleport_scroll', '순간이동 주문서', 1, '📜', {
+          type: 'consumable',
+          effect: '등록된 주요 장소로 즉시 공간이동'
+        });
+        rewardItemsList.push('📜 순간이동 주문서 x1');
+
+        // 역사관 제작 재료 (100% 가중치 랜덤: 역사의 정수 3~7개, 사명석 2~5개)
+        const cerbHistoryCount = pickWeighted15() + 2;
+        this.addItem('item_history_essence', '숭실 역사의 정수', cerbHistoryCount, '🏛️', { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' });
+        rewardItemsList.push(`🏛️ 숭실 역사의 정수 x${cerbHistoryCount}`);
+
+        const cerbStoneCount = pickWeighted25();
+        this.addItem('item_unyielding_stone', '꺾이지 않는 사명석', cerbStoneCount, '💎', { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료' });
+        rewardItemsList.push(`💎 꺾이지 않는 사명석 x${cerbStoneCount}`);
+
+        // 👟 신발 특별 드랍: 가죽운동화 (15% 확률), 삼디다스 실내화 (20% 확률)
         const beastShoesRoll = Math.random() * 100;
-        if (beastShoesRoll < 25) {
+        if (beastShoesRoll < 15) {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
             type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
-        } else if (beastShoesRoll < 40) {
+        } else if (beastShoesRoll < 35) {
           this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
             type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
           });
@@ -9089,21 +9133,36 @@ class MainApp {
         }
       }
 
-      // 7. 기말고사 파멸신 전용 드랍 테이블:
-      // • 순간이동 주문서 1개 (100% 확정 고정 드랍)
-      // • 4티어 헤리티지 부츠 (20% 확률)
-      // • 컴싸 마법봉 (40% 확률)
-      // • 합심의 황금 은행잎 부적 (1% 확률)
+      // 7. 기말고사 파멸신 전용 드랍 테이블 — 5티어 급식실 전용 파밍 보스:
+      // • 순간이동 주문서 1~3개 (100% 가중치)
+      // • 황금 은행잎 1개 (100%)
+      // • 정제된 영양의 정수 4~8개 (100% 가중치) & 특수 강화 스텐 조각 3~6개 (100% 가중치)
+      // • 4티어 헤리티지 부츠 (15% 확률)
+      // • 합심의 황금 은행잎 부적 (10% 확률)
+      // • 컴싸 마법봉 (2% 확률 · 5티어급)
       if (bName.includes('파멸신') || bName.includes('기말고사')) {
-        // 순간이동 주문서 1개 고정 드랍 (100%)
-        this.addItem('item_teleport_scroll', '순간이동 주문서', 1, '📜', {
+        // 순간이동 주문서 1~3개 (100% 가중치 랜덤)
+        const tpCount = pickWeighted13();
+        this.addItem('item_teleport_scroll', '순간이동 주문서', tpCount, '📜', {
           type: 'consumable',
           effect: '등록된 주요 장소로 즉시 공간이동'
         });
-        rewardItemsList.push('📜 순간이동 주문서 1개 (확정 전리품)');
+        rewardItemsList.push(`📜 순간이동 주문서 x${tpCount} (확정 전리품)`);
 
-        // 4티어 헤리티지 부츠 (20% 확률)
-        if (Math.random() * 100 < 20) {
+        this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
+        rewardItemsList.push('🍂 황금 은행잎 x1');
+
+        // 급식실 제작 재료 드랍 (100% 가중치 랜덤: 영양의 정수 4~8개, 스텐 조각 3~6개)
+        const finalNutritionCount = pickWeighted15() + 3;
+        this.addItem('item_nutrition_essence', '정제된 영양의 정수', finalNutritionCount, '🍱', { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' });
+        rewardItemsList.push(`🍱 정제된 영양의 정수 x${finalNutritionCount}`);
+
+        const finalShardCount = pickWeighted25() + 1;
+        this.addItem('item_stainless_shard', '특수 강화 스텐 조각', finalShardCount, '✨', { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료' });
+        rewardItemsList.push(`✨ 특수 강화 스텐 조각 x${finalShardCount}`);
+
+        // 4티어 헤리티지 부츠 (15% 확률)
+        if (Math.random() * 100 < 15) {
           this.addItem('equip_heritage_boots', '👑 1897 숭실 헤리티지 부츠', 1, '👟', {
             type: 'equipment',
             slot: 'shoes',
@@ -9114,20 +9173,8 @@ class MainApp {
           rewardItemsList.push('👟 👑 1897 숭실 헤리티지 부츠 (전설 신발 획득!)');
         }
 
-        // 컴싸 마법봉 (40% 확률)
-        if (Math.random() * 100 < 40) {
-          this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
-            type: 'equipment',
-            slot: 'weapon',
-            requiredLevel: 10,
-            stats: { atk: 45, def: 5, hp: 30 },
-            effect: '기말고사 파멸신 전리품 · 공격력 +45, 방어력 +5'
-          });
-          rewardItemsList.push('🖊️ 컴싸 마법봉 (희귀 무기 획득!)');
-        }
-
-        // 합심의 황금 은행잎 부적 (1% 대박 드랍)
-        if (Math.random() * 100 < 1) {
+        // 합심의 황금 은행잎 부적 (10% 확률)
+        if (Math.random() * 100 < 10) {
           this.addItem('equip_ginkgo_talisman', '합심의 황금 은행잎 부적', 1, '🍂', {
             type: 'equipment',
             slot: 'accessory',
@@ -9137,12 +9184,32 @@ class MainApp {
           });
           rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (전설 장신구 대박 획득!)');
         }
+
+        // 컴싸 마법봉 (2% 대박 드랍 · 5티어급)
+        if (Math.random() * 100 < 2) {
+          this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
+            type: 'equipment',
+            slot: 'weapon',
+            requiredLevel: 12,
+            stats: { atk: 60, def: 5, hp: 30 },
+            effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+          });
+          rewardItemsList.push('🖊️ 컴싸 마법봉 (초희귀 5티어 무기 획득!)');
+        }
       }
 
-      // 8. 나태의 거인 / 방학 직전 나태신 전용 드랍 & 시즌 1 피날레 축포
-      if (bName.includes('나태') || bName.includes('거인') || bName.includes('sloth')) {
-        this.addItem('item_orange_potion', '주홍 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 즉시 회복' });
-        rewardItemsList.push('🧪 주홍 물약 x2');
+      // 8. 나태의 거인 / 방학 직전 나태신 — 컴싸 마법봉 5% 드랍 + 시즌 1 피날레 축포 연출
+      if (isSlothBoss) {
+        if (Math.random() * 100 < 5) {
+          this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
+            type: 'equipment',
+            slot: 'weapon',
+            requiredLevel: 12,
+            stats: { atk: 60, def: 5, hp: 30 },
+            effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+          });
+          rewardItemsList.push('🖊️ 컴싸 마법봉 (초희귀 5티어 무기 획득!)');
+        }
         if (this.engine && typeof this.engine.triggerSlothGrandFinale === 'function') {
           this.engine.triggerSlothGrandFinale();
         }
@@ -11067,10 +11134,10 @@ class MainApp {
         }
       }
     } else if (mob.court === 'gym') {
-      // 1. Lv.15 장신구 제작 재료 (일반 35% 1개 / 엘리트 50% 1~2개, 완제품 미드랍)
-      const laurelRate = mob.type === 'elite' ? 50 : 35;
+      // 1. Lv.15 장신구 제작 재료 (일반 15% 1개 / 엘리트 25% 1개, 완제품 미드랍)
+      const laurelRate = mob.type === 'elite' ? 25 : 15;
       if (Math.random() * 100 < laurelRate) {
-        const laurelCount = mob.type === 'elite' ? (Math.floor(Math.random() * 2) + 1) : 1;
+        const laurelCount = 1;
         this.addItem('item_golden_laurel', '황금 월계수 잎', laurelCount, '🏵️', {
           type: 'material',
           effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료'
@@ -11104,9 +11171,8 @@ class MainApp {
         }
       }
 
-      // 4. 5티어 신발 완제품 (일반 5% / 엘리트 10%) — 엘릭서는 제작 전용으로 드랍 삭제
-      const shoeDropRate = mob.type === 'elite' ? 10 : 5;
-      if (Math.random() * 100 < shoeDropRate) {
+      // 4. 5티어 신발 완제품 (일반몹 드랍 제외, 엘리트 5%) — 엘릭서는 제작 전용으로 드랍 삭제
+      if (mob.type === 'elite' && Math.random() * 100 < 5) {
         this.addItem('equip_immortal_shoes', '불멸의 에어 농구화', 1, '👟', {
           type: 'equipment',
           slot: 'shoes',
@@ -11137,11 +11203,11 @@ class MainApp {
       const isElite = mob.type === 'elite';
       const isAdv = mob.type === 'advanced';
 
-      // 1. 백년 대리석 조각 (65% 확률: 일반 1~2 / 상급 1~3 / 정예 2~4)
-      if (Math.random() * 100 < 65) {
+      // 1. 백년 대리석 조각 (25% 확률: 일반/상급 1개 / 정예 1~2개)
+      if (Math.random() * 100 < 25) {
         const marbleCount = isElite
-          ? (Math.floor(Math.random() * 3) + 2)
-          : (isAdv ? (Math.floor(Math.random() * 3) + 1) : (Math.floor(Math.random() * 2) + 1));
+          ? (Math.floor(Math.random() * 2) + 1)
+          : 1;
         this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', {
           type: 'material',
           effect: '100주년 기념관 언덕길 몬스터 전리품'
@@ -12242,36 +12308,36 @@ class MainApp {
           hpEl.value = 2500;
           atkEl.value = 45;
           defEl.value = 15;
-          goldEl.value = 150;
-          expEl.value = 300;
+          goldEl.value = 250;
+          expEl.value = 400;
         } else if (val === 'demon') {
           nameEl.value = '😈 중간고사 대마왕';
           hpEl.value = 6500;
           atkEl.value = 86;
           defEl.value = 28;
-          goldEl.value = 300;
-          expEl.value = 600;
+          goldEl.value = 450;
+          expEl.value = 750;
         } else if (val === 'cerberus') {
           nameEl.value = '🐕 수행평가 3두마수 케르베로스';
           hpEl.value = 8000;
           atkEl.value = 93;
           defEl.value = 28;
-          goldEl.value = 200;
-          expEl.value = 400;
+          goldEl.value = 550;
+          expEl.value = 900;
         } else if (val === 'final_god') {
           nameEl.value = '💀 기말고사 파멸신';
           hpEl.value = 10000;
           atkEl.value = 105;
           defEl.value = 35;
-          goldEl.value = 400;
-          expEl.value = 800;
+          goldEl.value = 700;
+          expEl.value = 1200;
         } else if (val === 'sloth_titan') {
           nameEl.value = '🦥 방학 직전 나태신';
           hpEl.value = 15000;
           atkEl.value = 120;
           defEl.value = 35;
-          goldEl.value = 500;
-          expEl.value = 1000;
+          goldEl.value = 1000;
+          expEl.value = 1800;
         } else if (val === 'custom') {
           nameEl.value = '⚙️ 커스텀 보스';
         }

@@ -435,12 +435,22 @@
       {
         "item": "item_history_essence",
         "name": "🏛️ 숭실 역사의 정수",
-        "count": 5
+        "count": 10
       },
       {
         "item": "item_unyielding_stone",
         "name": "💎 꺾이지 않는 사명석",
-        "count": 3
+        "count": 6
+      },
+      {
+        "item": "item_wood",
+        "name": "🪵 단단한 목재",
+        "count": 8
+      },
+      {
+        "item": "item_herb",
+        "name": "🌿 향긋한 허브",
+        "count": 5
       }
     ],
     "unscramble": {
@@ -485,12 +495,22 @@
       {
         "item": "item_history_essence",
         "name": "🏛️ 숭실 역사의 정수",
-        "count": 4
+        "count": 8
       },
       {
         "item": "item_unyielding_stone",
         "name": "💎 꺾이지 않는 사명석",
-        "count": 2
+        "count": 4
+      },
+      {
+        "item": "item_wood",
+        "name": "🪵 단단한 목재",
+        "count": 5
+      },
+      {
+        "item": "item_herb",
+        "name": "🌿 향긋한 허브",
+        "count": 4
       }
     ],
     "unscramble": {
@@ -534,12 +554,22 @@
       {
         "item": "item_history_essence",
         "name": "🏛️ 숭실 역사의 정수",
-        "count": 5
+        "count": 10
       },
       {
         "item": "item_unyielding_stone",
         "name": "💎 꺾이지 않는 사명석",
-        "count": 3
+        "count": 6
+      },
+      {
+        "item": "item_wood",
+        "name": "🪵 단단한 목재",
+        "count": 6
+      },
+      {
+        "item": "item_herb",
+        "name": "🌿 향긋한 허브",
+        "count": 5
       }
     ],
     "unscramble": {
@@ -585,12 +615,12 @@
       {
         "item": "item_nutrition_essence",
         "name": "🍱 정제된 영양의 정수",
-        "count": 8
+        "count": 16
       },
       {
         "item": "item_stainless_shard",
         "name": "✨ 특수 강화 스텐 조각",
-        "count": 5
+        "count": 10
       },
       {
         "item": "item_wood",
@@ -644,12 +674,12 @@
       {
         "item": "item_nutrition_essence",
         "name": "🍱 정제된 영양의 정수",
-        "count": 6
+        "count": 12
       },
       {
         "item": "item_stainless_shard",
         "name": "✨ 특수 강화 스텐 조각",
-        "count": 4
+        "count": 8
       },
       {
         "item": "item_wood",
@@ -704,12 +734,12 @@
       {
         "item": "item_nutrition_essence",
         "name": "🍱 정제된 영양의 정수",
-        "count": 8
+        "count": 16
       },
       {
         "item": "item_stainless_shard",
         "name": "✨ 특수 강화 스텐 조각",
-        "count": 5
+        "count": 10
       },
       {
         "item": "item_wood",

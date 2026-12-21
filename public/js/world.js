@@ -610,7 +610,7 @@ const WORLD_DATA = {
         def: 16,
         counterDmg: 68,
         goldReward: 46,
-        expReward: 105,
+        expReward: 95,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       },
@@ -633,7 +633,7 @@ const WORLD_DATA = {
         def: 16,
         counterDmg: 68,
         goldReward: 46,
-        expReward: 105,
+        expReward: 95,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       },
@@ -656,7 +656,7 @@ const WORLD_DATA = {
         def: 16,
         counterDmg: 68,
         goldReward: 46,
-        expReward: 105,
+        expReward: 95,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       },
@@ -679,7 +679,7 @@ const WORLD_DATA = {
         def: 16,
         counterDmg: 68,
         goldReward: 46,
-        expReward: 105,
+        expReward: 95,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       },
@@ -702,7 +702,7 @@ const WORLD_DATA = {
         def: 19,
         counterDmg: 84,
         goldReward: 54,
-        expReward: 125,
+        expReward: 115,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       },
@@ -725,7 +725,7 @@ const WORLD_DATA = {
         def: 17,
         counterDmg: 76,
         goldReward: 48,
-        expReward: 115,
+        expReward: 105,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       },
@@ -748,7 +748,7 @@ const WORLD_DATA = {
         def: 17,
         counterDmg: 76,
         goldReward: 48,
-        expReward: 115,
+        expReward: 105,
         respawnSec: 15,
         itemId: "item_nutrition_essence"
       }
@@ -793,7 +793,7 @@ const WORLD_DATA = {
         def: 26,
         counterDmg: 86,
         goldReward: 50,
-        expReward: 160,
+        expReward: 120,
         respawnSec: 15
       },
       {
@@ -815,7 +815,7 @@ const WORLD_DATA = {
         def: 26,
         counterDmg: 86,
         goldReward: 50,
-        expReward: 160,
+        expReward: 120,
         respawnSec: 15
       },
       {
@@ -837,7 +837,7 @@ const WORLD_DATA = {
         def: 26,
         counterDmg: 86,
         goldReward: 50,
-        expReward: 160,
+        expReward: 120,
         respawnSec: 15
       },
       {
@@ -859,7 +859,7 @@ const WORLD_DATA = {
         def: 30,
         counterDmg: 96,
         goldReward: 50,
-        expReward: 190,
+        expReward: 140,
         respawnSec: 18
       },
       {
@@ -881,7 +881,7 @@ const WORLD_DATA = {
         def: 34,
         counterDmg: 110,
         goldReward: 50,
-        expReward: 250,
+        expReward: 180,
         respawnSec: 25
       }
     ],
@@ -1405,7 +1405,7 @@ const WORLD_DATA = {
         def: 30,
         counterDmg: 90,
         goldReward: 50,
-        expReward: 240,
+        expReward: 160,
         respawnSec: 8
       },
       {
@@ -1428,7 +1428,7 @@ const WORLD_DATA = {
         def: 30,
         counterDmg: 90,
         goldReward: 50,
-        expReward: 240,
+        expReward: 160,
         respawnSec: 8
       },
       {
@@ -1451,7 +1451,7 @@ const WORLD_DATA = {
         def: 36,
         counterDmg: 105,
         goldReward: 50,
-        expReward: 320,
+        expReward: 210,
         respawnSec: 10
       },
       {
@@ -1474,7 +1474,7 @@ const WORLD_DATA = {
         def: 36,
         counterDmg: 105,
         goldReward: 50,
-        expReward: 320,
+        expReward: 210,
         respawnSec: 10
       },
       {
@@ -1497,7 +1497,7 @@ const WORLD_DATA = {
         def: 42,
         counterDmg: 120,
         goldReward: 50,
-        expReward: 440,
+        expReward: 280,
         respawnSec: 15
       }
     ]

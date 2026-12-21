@@ -41,7 +41,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교목 재료',
     tierColor: '#d97706',
     effect: '부활 주문서·황금 은행잎 부적 제작 재료',
-    source: '1학년 1반 교목 은행나무 채집 (Lv.10+)'
+    source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 대마왕/케르베로스/파멸신 레이드'
   },
   {
     id: 'item_boss_leather',
@@ -111,7 +111,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '야외 전리품',
     tierColor: '#4f46e5',
     effect: '4티어 헤리티지 장비 제작 재료',
-    source: '숭실역사관 몬스터 사냥'
+    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
   },
   {
     id: 'item_unyielding_stone',
@@ -121,7 +121,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '야외 전리품',
     tierColor: '#0284c7',
     effect: '4티어 헤리티지 장비 제작 재료',
-    source: '숭실역사관 몬스터 사냥'
+    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
   },
   {
     id: 'item_nutrition_essence',
@@ -131,7 +131,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '야외 전리품',
     tierColor: '#059669',
     effect: '5티어 불멸 장비 제작 재료',
-    source: '급식실 몬스터 사냥'
+    source: '급식실 몬스터 사냥 · 파멸신 레이드'
   },
   {
     id: 'item_stainless_shard',
@@ -141,7 +141,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '야외 전리품',
     tierColor: '#0284c7',
     effect: '5티어 불멸 장비 제작 재료',
-    source: '급식실 몬스터 사냥'
+    source: '급식실 몬스터 사냥 · 파멸신 레이드'
   },
   {
     id: 'item_golden_laurel',
@@ -185,7 +185,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '고급 회복 물약',
     tierColor: '#06b6d4',
     effect: '체력 +40 회복',
-    source: '소비품 제작대 · 매점(150G) · 급식실/체육관 (Lv.10+)',
+    source: '소비품 제작대 · 매점(150G) · 급식실/체육관/보스 레이드 (Lv.10+)',
     recipe: '허브 · 개나리 꽃잎'
   },
   {
@@ -272,7 +272,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '주문서',
     tierColor: '#9333ea',
     effect: '각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동',
-    source: '소비품 제작대 · 매점(100G) · 100주년 기념관 언덕길 몬스터',
+    source: '소비품 제작대 · 매점(100G) · 100주년 언덕 · 케르베로스/파멸신 레이드',
     recipe: '목재 · 허브'
   },
 
@@ -351,7 +351,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '3티어 무기',
     tierColor: '#047857',
     effect: '공격력 +30',
-    source: '7층 장비 제작대 (Lv.5+)',
+    source: '7층 장비 제작대 (Lv.5+) · 중간고사 대마왕 레이드',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
   {
@@ -362,7 +362,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '3티어 투구',
     tierColor: '#047857',
     effect: '방어력 +14, 체력 +35',
-    source: '7층 장비 제작대 (Lv.5+)',
+    source: '7층 장비 제작대 (Lv.5+) · 중간고사 대마왕 레이드',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
   {
@@ -373,7 +373,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '3티어 갑옷',
     tierColor: '#047857',
     effect: '방어력 +20, 체력 +25',
-    source: '7층 장비 제작대 (Lv.5+)',
+    source: '7층 장비 제작대 (Lv.5+) · 중간고사 대마왕 레이드',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
   {
@@ -385,7 +385,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#6366f1',
     effect: '공격력 +45, 체력 +35',
     source: '숭실역사관 신비한 제단 (Lv.10+)',
-    recipe: '역사관 재료'
+    recipe: '역사관 재료 · 목재 · 허브'
   },
   {
     id: 'equip_heritage_helmet',
@@ -396,7 +396,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#6366f1',
     effect: '방어력 +20, 체력 +35',
     source: '숭실역사관 신비한 제단 (Lv.10+)',
-    recipe: '역사관 재료'
+    recipe: '역사관 재료 · 목재 · 허브'
   },
   {
     id: 'equip_heritage_armor',
@@ -407,17 +407,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#6366f1',
     effect: '방어력 +25, 체력 +35',
     source: '숭실역사관 신비한 제단 (Lv.10+)',
-    recipe: '역사관 재료'
-  },
-  {
-    id: 'equip_omr_wand',
-    name: '컴싸 마법봉',
-    icon: '🖊️',
-    category: 'weapon_armor', subCategory: 'weapon_armor',
-    tierBadge: '4티어 무기',
-    tierColor: '#7e22ce',
-    effect: '공격력 +45, 방어력 +5, 체력 +30',
-    source: '기말고사 파멸신 레이드 (Lv.10+)'
+    recipe: '역사관 재료 · 목재 · 허브'
   },
 
   // 5티어 불멸세트 (12레벨 락 · 급식실 핵심 재료 + 목재·허브)
@@ -454,6 +444,16 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
+  {
+    id: 'equip_omr_wand',
+    name: '컴싸 마법봉',
+    icon: '🖊️',
+    category: 'weapon_armor', subCategory: 'weapon_armor',
+    tierBadge: '5티어 무기',
+    tierColor: '#7e22ce',
+    effect: '공격력 +60, 방어력 +5, 체력 +30',
+    source: '기말고사 파멸신 · 나태신 레이드 (Lv.12+)'
+  },
 
   // 4. Shoes (신발 1~5티어 순 정렬)
   {
@@ -465,7 +465,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '1티어 신발',
     tierColor: '#059669',
     effect: '공격력 +2, 방어력 +2, 체력 +10',
-    source: '호칭 교환소 특별 교환'
+    source: '호칭 교환소 특별 교환 · 보스 레이드'
   },
   {
     id: 'equip_leather_shoes',
@@ -509,7 +509,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 신발',
     tierColor: '#ef4444',
     effect: '공격력 +8, 방어력 +8, 체력 +20',
-    source: '체육관 실내 몬스터 사냥 (Lv.15+)'
+    source: '체육관 실내 엘리트 몬스터 사냥 (Lv.15+)'
   },
 
   // 5. Special School Accessories (장신구)
@@ -521,7 +521,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교화 장신구',
     tierColor: '#ca8a04',
     effect: '공격력 +10, 방어력 +5, 체력 +20',
-    source: '7층 장신구 세공대 (Lv.5+)',
+    source: '7층 장신구 세공대 (Lv.5+) · 보스 레이드',
     recipe: '노란 개나리 꽃잎'
   },
   {
@@ -532,7 +532,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교목 장신구',
     tierColor: '#d97706',
     effect: '공격력 +15, 방어력 +5, 체력 +30',
-    source: '7층 장신구 세공대 (Lv.10+)',
+    source: '7층 장신구 세공대 (Lv.10+) · 기말고사 파멸신 레이드',
     recipe: '황금 은행잎',
     stats: { atk: 15, def: 5, hp: 30 }
   },
