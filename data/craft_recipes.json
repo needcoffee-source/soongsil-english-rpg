@@ -21,9 +21,9 @@
         "study",
         "English",
         "every",
-        "day."
+        "day"
       ],
-      "correct": "I study English every day."
+      "correct": "I study English every day"
     },
     "result": {
       "item": "equip_wood_sword",
@@ -61,9 +61,9 @@
         "can",
         "recycle",
         "plastic",
-        "bottles."
+        "bottles"
       ],
-      "correct": "We can recycle plastic bottles."
+      "correct": "We can recycle plastic bottles"
     },
     "result": {
       "item": "equip_wood_helmet",
@@ -103,9 +103,9 @@
         "out",
         "a book",
         "from",
-        "the bookshelf."
+        "the bookshelf"
       ],
-      "correct": "She is taking out a book from the bookshelf."
+      "correct": "She is taking out a book from the bookshelf"
     },
     "result": {
       "item": "equip_wood_armor",
@@ -155,9 +155,9 @@
         "soccer",
         "together",
         "on",
-        "the playground."
+        "the playground"
       ],
-      "correct": "We enjoy playing soccer together on the playground."
+      "correct": "We enjoy playing soccer together on the playground"
     },
     "result": {
       "item": "equip_leather_sword",
@@ -203,9 +203,9 @@
         "important",
         "factor",
         "in",
-        "the game."
+        "the game"
       ],
-      "correct": "Teamwork is the most important factor in the game."
+      "correct": "Teamwork is the most important factor in the game"
     },
     "result": {
       "item": "equip_leather_helmet",
@@ -254,9 +254,9 @@
         "Hanok",
         "Village",
         "this",
-        "weekend."
+        "weekend"
       ],
-      "correct": "I am going to visit Jeonju Hanok Village this weekend."
+      "correct": "I am going to visit Jeonju Hanok Village this weekend"
     },
     "result": {
       "item": "equip_leather_armor",
@@ -302,9 +302,9 @@
         "the forest",
         "and",
         "nature",
-        "together."
+        "together"
       ],
-      "correct": "We can protect the forest and nature together."
+      "correct": "We can protect the forest and nature together"
     },
     "result": {
       "item": "equip_bronze_sword",
@@ -350,9 +350,9 @@
         "bloom",
         "beautifully",
         "in",
-        "spring."
+        "spring"
       ],
-      "correct": "Yellow forsythia flowers bloom beautifully in spring."
+      "correct": "Yellow forsythia flowers bloom beautifully in spring"
     },
     "result": {
       "item": "equip_bronze_helmet",
@@ -398,9 +398,9 @@
         "difficulties",
         "with",
         "strong",
-        "courage."
+        "courage"
       ],
-      "correct": "He overcame all difficulties with strong courage."
+      "correct": "He overcame all difficulties with strong courage"
     },
     "result": {
       "item": "equip_bronze_armor",
@@ -457,9 +457,9 @@
         "will",
         "build",
         "a brighter",
-        "future."
+        "future"
       ],
-      "correct": "Those who remember history will build a brighter future."
+      "correct": "Those who remember history will build a brighter future"
     },
     "result": {
       "item": "equip_heritage_blade",
@@ -516,9 +516,9 @@
         "respect",
         "for",
         "our",
-        "roots."
+        "roots"
       ],
-      "correct": "True wisdom begins with respect for our roots."
+      "correct": "True wisdom begins with respect for our roots"
     },
     "result": {
       "item": "equip_heritage_helmet",
@@ -576,9 +576,9 @@
         "of",
         "faith",
         "and",
-        "courage."
+        "courage"
       ],
-      "correct": "We stand strong on the foundation of faith and courage."
+      "correct": "We stand strong on the foundation of faith and courage"
     },
     "result": {
       "item": "equip_heritage_armor",
@@ -635,9 +635,9 @@
         "us",
         "achieve",
         "our",
-        "dreams."
+        "dreams"
       ],
-      "correct": "Passion and perseverance help us achieve our dreams."
+      "correct": "Passion and perseverance help us achieve our dreams"
     },
     "result": {
       "item": "equip_immortal_blade",
@@ -694,9 +694,9 @@
         "the energy",
         "to",
         "keep",
-        "going."
+        "going"
       ],
-      "correct": "Balanced nutrition gives us the energy to keep going."
+      "correct": "Balanced nutrition gives us the energy to keep going"
     },
     "result": {
       "item": "equip_immortal_helmet",
@@ -753,9 +753,9 @@
         "from",
         "every",
         "difficult",
-        "challenge."
+        "challenge"
       ],
-      "correct": "Strong determination protects us from every difficult challenge."
+      "correct": "Strong determination protects us from every difficult challenge"
     },
     "result": {
       "item": "equip_immortal_armor",
@@ -796,9 +796,9 @@
         "wisdom",
         "from",
         "old",
-        "stories."
+        "stories"
       ],
-      "correct": "We learned wisdom from old stories."
+      "correct": "We learned wisdom from old stories"
     },
     "result": {
       "item": "equip_forsythia_ring",
@@ -838,9 +838,9 @@
         "the library",
         "to",
         "study",
-        "English."
+        "English"
       ],
-      "correct": "He went to the library to study English."
+      "correct": "He went to the library to study English"
     },
     "result": {
       "item": "equip_ginkgo_talisman",
@@ -882,9 +882,9 @@
         "with",
         "honor",
         "and",
-        "glory."
+        "glory"
       ],
-      "correct": "The victory medal shines with honor and glory."
+      "correct": "The victory medal shines with honor and glory"
     },
     "result": {
       "item": "equip_victory_medal",
@@ -921,9 +921,9 @@
         "The delicious",
         "omelet",
         "smells",
-        "good."
+        "good"
       ],
-      "correct": "The delicious omelet smells good."
+      "correct": "The delicious omelet smells good"
     },
     "result": {
       "item": "item_red_potion",
@@ -962,9 +962,9 @@
         "should",
         "recycle",
         "plastic",
-        "bottles."
+        "bottles"
       ],
-      "correct": "We should recycle plastic bottles."
+      "correct": "We should recycle plastic bottles"
     },
     "result": {
       "item": "item_orange_potion",
@@ -1007,9 +1007,9 @@
         "restores",
         "the tired",
         "adventurer's",
-        "vitality."
+        "vitality"
       ],
-      "correct": "This clear potion restores the tired adventurer's vitality."
+      "correct": "This clear potion restores the tired adventurer's vitality"
     },
     "result": {
       "item": "item_clear_potion",
@@ -1058,9 +1058,9 @@
         "that",
         "heals",
         "all",
-        "wounds."
+        "wounds"
       ],
-      "correct": "The mystic elixir is a legendary potion that heals all wounds."
+      "correct": "The mystic elixir is a legendary potion that heals all wounds"
     },
     "result": {
       "item": "item_elixir",
@@ -1101,9 +1101,9 @@
         "makes",
         "you",
         "run",
-        "faster."
+        "faster"
       ],
-      "correct": "Drinking this potion makes you run faster."
+      "correct": "Drinking this potion makes you run faster"
     },
     "result": {
       "item": "item_green_potion",
@@ -1142,9 +1142,9 @@
         "courage",
         "comes",
         "from",
-        "within."
+        "within"
       ],
-      "correct": "True courage comes from within."
+      "correct": "True courage comes from within"
     },
     "result": {
       "item": "item_courage_potion",
@@ -1186,9 +1186,9 @@
         "us",
         "from",
         "all",
-        "danger."
+        "danger"
       ],
-      "correct": "A strong guardian shield protects us from all danger."
+      "correct": "A strong guardian shield protects us from all danger"
     },
     "result": {
       "item": "item_protection_potion",
@@ -1227,9 +1227,9 @@
         "actions",
         "make",
         "a big",
-        "difference."
+        "difference"
       ],
-      "correct": "Small actions make a big difference."
+      "correct": "Small actions make a big difference"
     },
     "result": {
       "item": "item_revive_scroll",
@@ -1269,9 +1269,9 @@
         "return",
         "to",
         "school",
-        "safely."
+        "safely"
       ],
-      "correct": "We will return to school safely."
+      "correct": "We will return to school safely"
     },
     "result": {
       "item": "item_return_scroll",
@@ -1288,7 +1288,7 @@
     "name": "순간이동 주문서",
     "category": "potion",
     "requiresElevatorPass": true,
-    "description": "[소비품] 고위 시공간 마력이 담긴 비전 주문서입니다. 사용 시 각 층 복도(7·6·5·3·2층), 운동장, 체육관 광장(Lv.10+), 언덕 위(Lv.10+), 100주년 기념관 언덕(Lv.15+)으로 즉시 공간 이동합니다.",
+    "description": "[주문서] 원하는 주요 구역으로 즉시 이동하는 순간이동 주문서입니다.",
     "icon": "📜",
     "gradeLevel": 1,
     "requiredGold": 50,
@@ -1296,12 +1296,12 @@
       {
         "item": "item_wood",
         "name": "단단한 목재",
-        "count": 1
+        "count": 2
       },
       {
         "item": "item_herb",
         "name": "향긋한 허브",
-        "count": 2
+        "count": 3
       }
     ],
     "unscramble": {
@@ -1310,9 +1310,9 @@
         "We",
         "can",
         "go",
-        "anywhere."
+        "anywhere"
       ],
-      "correct": "We can go anywhere."
+      "correct": "We can go anywhere"
     },
     "result": {
       "item": "item_teleport_scroll",
@@ -1321,7 +1321,7 @@
       "type": "consumable",
       "slot": "consumable",
       "heal": 0,
-      "effect": "사용 시 각 층 복도 및 운동장으로 즉시 공간 이동"
+      "effect": "각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동"
     }
   }
 ]

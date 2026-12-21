@@ -2195,6 +2195,11 @@ app.post('/api/save-progress', (req, res) => {
   all[sid] = {
     ...existingRecord,
     ...cleanProgress,
+    hasMagicGemAura: !!existingRecord.hasMagicGemAura,
+    magicGemAuraEnabled: existingRecord.hasMagicGemAura
+      ? (cleanProgress.magicGemAuraEnabled !== undefined ? !!cleanProgress.magicGemAuraEnabled : !!existingRecord.magicGemAuraEnabled)
+      : false,
+    weaponEnhancements: sanitizeWeaponEnhancements(existingRecord.weaponEnhancements),
     ...(incomingNote ? { juncheolGuestbookNote: incomingNote, juncheolNoteUpdatedAt: nextNoteUpdatedAt } : {}),
     ...(nextName ? { name: nextName } : {}),
     level: nextLevel,
@@ -3428,7 +3433,7 @@ const ALL_GAME_ITEMS = {
   'equip_bronze_helmet': { name: '청동투구', icon: '🪖', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 5, stats: { atk: 0, def: 14, hp: 35 }, effect: '방어력 +14, 체력 +35 (Lv.5 이상)' } },
   'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25 (Lv.5 이상)' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
-  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
+  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '2층 도서관 마력 조각 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
   'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 45 }, effect: '5티어 무기 · 공격력 +60, 체력 +45 (Lv.12 이상)' } },
   'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 45 }, effect: '5티어 투구 · 방어력 +25, 체력 +45 (Lv.12 이상)' } },
   'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 45 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +45 (Lv.12 이상)' } },
@@ -3486,6 +3491,13 @@ function computeStudentCombatStats(record = {}) {
         bonusAtk += Number(canonStats.atk) || 0;
         bonusDef += Number(canonStats.def) || 0;
       }
+      if (slot === 'weapon' && ENHANCEABLE_WEAPONS.includes(eq.item)) {
+        const enhMap = record.weaponEnhancements;
+        const enhLv = (enhMap && typeof enhMap === 'object')
+          ? Math.max(0, Math.min(WEAPON_ENHANCE_MAX, Math.floor(Number(enhMap[eq.item]) || 0)))
+          : 0;
+        bonusAtk += enhLv;
+      }
     }
   }
 
@@ -3531,6 +3543,7 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
       def: stats.def,
       isOnline: false,
       equipment: saved.equipment || null,
+      weaponEnhancements: sanitizeWeaponEnhancements(saved.weaponEnhancements),
       isAccessory2Unlocked: !!saved.isAccessory2Unlocked,
       baseAtk: saved.baseAtk,
       baseDef: saved.baseDef
@@ -3547,6 +3560,7 @@ function buildLeaderboardPayload(requesterStudentId = '', requesterSocketId = ''
       ...p,
       studentId: sid,
       equipment: p.equipment || (prev && prev.equipment) || null,
+      weaponEnhancements: p.weaponEnhancements || (prev && prev.weaponEnhancements) || null,
       isAccessory2Unlocked: p.isAccessory2Unlocked !== undefined ? !!p.isAccessory2Unlocked : !!(prev && prev.isAccessory2Unlocked),
       baseAtk: p.baseAtk !== undefined ? p.baseAtk : (prev && prev.baseAtk),
       baseDef: p.baseDef !== undefined ? p.baseDef : (prev && prev.baseDef)
@@ -4322,8 +4336,22 @@ const SERVER_STORE_BUY_ITEMS = {
   'item_green_potion': { id: 'item_green_potion', name: '초록 물약', icon: '🧪', price: 80, requiredLevel: 5, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
   'item_revive_scroll': { id: 'item_revive_scroll', name: '부활 주문서', icon: '📜', price: 100, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' } },
   'item_return_scroll': { id: 'item_return_scroll', name: '귀환 주문서', icon: '📜', price: 100, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' } },
-  'item_teleport_scroll': { id: 'item_teleport_scroll', name: '순간이동 주문서', icon: '📜', price: 300, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' } }
+  'item_teleport_scroll': { id: 'item_teleport_scroll', name: '순간이동 주문서', icon: '📜', price: 250, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' } }
 };
+
+const ENHANCEABLE_WEAPONS = ['equip_immortal_blade', 'equip_omr_wand'];
+const WEAPON_ENHANCE_RATES = [100, 90, 80, 70, 60, 50, 35, 20, 10]; // +0->+1 .. +8->+9 (하드코어 절충안)
+const WEAPON_ENHANCE_MAX = 9;
+function sanitizeWeaponEnhancements(raw) {
+  const out = { equip_immortal_blade: 0, equip_omr_wand: 0 };
+  if (raw && typeof raw === 'object') {
+    for (const id of ENHANCEABLE_WEAPONS) {
+      const v = Math.floor(Number(raw[id]) || 0);
+      out[id] = Math.max(0, Math.min(WEAPON_ENHANCE_MAX, v));
+    }
+  }
+  return out;
+}
 
 // ✨ Lv.15 개방 1학년 6반 골드 코스튬 상점 공식 카탈로그 (순수 외형 · 50G/100G 단위)
 const COSTUME_MIN_LEVEL = 15;
@@ -4794,6 +4822,184 @@ app.post('/api/costume/equip', (req, res) => {
     success: true,
     ownedCostumes: owned,
     equippedCostume: nextEquipped
+  });
+});
+
+// 💎 2층 도서관 마력 조각 교환소 (컴싸 마법봉 / 전설 프리즘 크리스탈 오라 해금 & ON/OFF)
+app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
+  const sid = req.authenticatedStudentId;
+  const action = String((req.body && req.body.action) || '');
+  const all = loadAllStudentData();
+  const rec = all[sid];
+  if (!rec) return res.status(404).json({ error: '학생 기록을 찾을 수 없습니다.' });
+  if (!Array.isArray(rec.inventory)) rec.inventory = [];
+
+  const gemSlot = rec.inventory.find(i => i && i.item === 'item_magic_gem');
+  const gemCount = gemSlot ? (Number(gemSlot.count) || 0) : 0;
+
+  if (action === 'wand') {
+    if (gemCount < 1) {
+      return res.status(400).json({ error: '💎 신비한 마력 조각이 1개 이상 필요합니다.' });
+    }
+    gemSlot.count = gemCount - 1;
+    if (gemSlot.count <= 0) {
+      rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_magic_gem');
+    }
+    const wandMeta = ALL_GAME_ITEMS['equip_omr_wand'];
+    rec.inventory.push({
+      item: 'equip_omr_wand',
+      name: wandMeta.name,
+      count: 1,
+      icon: wandMeta.icon,
+      meta: JSON.parse(JSON.stringify(wandMeta.meta))
+    });
+    saveAllStudentData(all);
+    return res.json({
+      success: true,
+      action: 'wand',
+      inventory: rec.inventory,
+      hasMagicGemAura: !!rec.hasMagicGemAura,
+      magicGemAuraEnabled: !!rec.magicGemAuraEnabled,
+      message: '🖊️ 컴싸 마법봉을 교환했습니다!'
+    });
+  }
+
+  if (action === 'aura') {
+    if (rec.hasMagicGemAura) {
+      return res.status(400).json({ error: '이미 ❄️ 프리즘 크리스탈 전설 오라를 해금했습니다.' });
+    }
+    if (gemCount < 1) {
+      return res.status(400).json({ error: '💎 신비한 마력 조각이 1개 이상 필요합니다.' });
+    }
+    gemSlot.count = gemCount - 1;
+    if (gemSlot.count <= 0) {
+      rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_magic_gem');
+    }
+    rec.hasMagicGemAura = true;
+    rec.magicGemAuraEnabled = true;
+    saveAllStudentData(all);
+    for (const [sockId, p] of Object.entries(players)) {
+      if (p && p.studentId === sid) {
+        p.magicGemAura = true;
+        io.emit('player_aura_updated', { id: sockId, magicGemAura: true });
+      }
+    }
+    return res.json({
+      success: true,
+      action: 'aura',
+      inventory: rec.inventory,
+      hasMagicGemAura: true,
+      magicGemAuraEnabled: true,
+      message: '❄️ 프리즘 크리스탈 전설 오라를 영구 해금했습니다!'
+    });
+  }
+
+  if (action === 'toggle') {
+    if (!rec.hasMagicGemAura) {
+      return res.status(400).json({ error: '먼저 ❄️ 프리즘 크리스탈 전설 오라를 해금해야 합니다.' });
+    }
+    const nextEnabled = (req.body && typeof req.body.enabled === 'boolean')
+      ? req.body.enabled
+      : !rec.magicGemAuraEnabled;
+    rec.magicGemAuraEnabled = nextEnabled;
+    saveAllStudentData(all);
+    for (const [sockId, p] of Object.entries(players)) {
+      if (p && p.studentId === sid) {
+        p.magicGemAura = nextEnabled;
+        io.emit('player_aura_updated', { id: sockId, magicGemAura: nextEnabled });
+      }
+    }
+    return res.json({
+      success: true,
+      action: 'toggle',
+      hasMagicGemAura: true,
+      magicGemAuraEnabled: nextEnabled,
+      message: nextEnabled ? '❄️ 프리즘 크리스탈 오라를 켰습니다.' : '오라 표시를 껐습니다.'
+    });
+  }
+
+  return res.status(400).json({ error: '지원하지 않는 교환 작업입니다.' });
+});
+
+// 🔥 100주년 언덕길 5티어 무기 강화대 (불규칙동사 주관식 + 하드코어 절충안 100->10%)
+app.post('/api/weapon/enhance', requireStudentAuth, (req, res) => {
+  const sid = req.authenticatedStudentId;
+  const weaponId = String((req.body && req.body.weaponId) || '');
+  const quizPassed = !!(req.body && req.body.quizPassed);
+  if (!ENHANCEABLE_WEAPONS.includes(weaponId)) {
+    return res.status(400).json({ error: '강화할 수 없는 무기입니다.' });
+  }
+  const all = loadAllStudentData();
+  const rec = all[sid];
+  if (!rec) return res.status(404).json({ error: '학생 기록을 찾을 수 없습니다.' });
+  if (!Array.isArray(rec.inventory)) rec.inventory = [];
+
+  const ownsInEq = rec.equipment && rec.equipment.weapon && rec.equipment.weapon.item === weaponId;
+  const ownsInInv = rec.inventory.some(i => i && i.item === weaponId && (Number(i.count) || 0) > 0);
+  if (!ownsInEq && !ownsInInv) {
+    return res.status(400).json({ error: '보유 중인 5티어 무기만 강화할 수 있습니다.' });
+  }
+
+  rec.weaponEnhancements = sanitizeWeaponEnhancements(rec.weaponEnhancements);
+  const curLv = rec.weaponEnhancements[weaponId] || 0;
+  if (curLv >= WEAPON_ENHANCE_MAX) {
+    return res.status(400).json({ error: `이미 최고 강화(+${WEAPON_ENHANCE_MAX})에 도달했습니다.` });
+  }
+
+  const nextLv = curLv + 1;
+  const needMarble = nextLv;
+  const rate = WEAPON_ENHANCE_RATES[curLv];
+  const marbleSlot = rec.inventory.find(i => i && i.item === 'item_centennial_marble');
+  const marbleCount = marbleSlot ? (Number(marbleSlot.count) || 0) : 0;
+  if (marbleCount < needMarble) {
+    return res.status(400).json({ error: `🏛️ 백년 대리석 조각이 ${needMarble}개 필요합니다. (보유: ${marbleCount}개)` });
+  }
+
+  marbleSlot.count = marbleCount - needMarble;
+  if (marbleSlot.count <= 0) {
+    rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_centennial_marble');
+  }
+
+  if (!quizPassed) {
+    saveAllStudentData(all);
+    return res.json({
+      success: true,
+      outcome: 'quiz_failed',
+      weaponId,
+      curLv,
+      newLv: curLv,
+      needMarble,
+      rate,
+      inventory: rec.inventory,
+      weaponEnhancements: rec.weaponEnhancements,
+      message: `❌ 불규칙동사 오답! 백년 대리석 조각 ${needMarble}개가 부서졌습니다.`
+    });
+  }
+
+  const ok = (Math.random() * 100) < rate;
+  if (ok) {
+    rec.weaponEnhancements[weaponId] = nextLv;
+    for (const [sockId, p] of Object.entries(players)) {
+      if (p && p.studentId === sid) {
+        p.weaponEnhancements = { ...rec.weaponEnhancements };
+        io.emit('player_enhance_updated', { id: sockId, weaponEnhancements: p.weaponEnhancements });
+      }
+    }
+  }
+  saveAllStudentData(all);
+  return res.json({
+    success: true,
+    outcome: ok ? 'enhanced' : 'failed',
+    weaponId,
+    curLv,
+    newLv: rec.weaponEnhancements[weaponId],
+    needMarble,
+    rate,
+    inventory: rec.inventory,
+    weaponEnhancements: rec.weaponEnhancements,
+    message: ok
+      ? `🔥 강화 성공! +${nextLv} 달성! (공격력 +1)`
+      : `💨 강화 실패... (성공확률 ${rate}%) 백년 대리석 조각 ${needMarble}개가 소모되었습니다.`
   });
 });
 
@@ -5575,6 +5781,8 @@ io.on('connection', (socket) => {
       ),
       equippedTitle: typeof data.equippedTitle === 'string' ? data.equippedTitle.slice(0, 30) : null,
       isAccessory2Unlocked: !!(savedRec && savedRec.isAccessory2Unlocked),
+      weaponEnhancements: sanitizeWeaponEnhancements(savedRec && savedRec.weaponEnhancements),
+      magicGemAura: isVerifiedTeacher ? true : !!(savedRec && savedRec.hasMagicGemAura && savedRec.magicGemAuraEnabled !== false),
       inventory: []
     };
     lastOccupiedAt = Date.now();
@@ -5660,6 +5868,14 @@ io.on('connection', (socket) => {
     player.equippedCostume = sanitizeEquippedCostume(costume, rec && rec.ownedCostumes, !!player.isTeacher);
     const currentRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.to(currentRoom).emit('player_costume_updated', { id: socket.id, costume: player.equippedCostume });
+  });
+
+  // 👩‍🏫 교사 전용 아메시스트 다이아 전설 오라 ON/OFF 실시간 동기화
+  socket.on('player_teacher_aura_toggle', (enabled) => {
+    const p = players[socket.id];
+    if (!p || !p.isTeacher) return;
+    p.magicGemAura = !!enabled;
+    io.emit('player_aura_updated', { id: socket.id, magicGemAura: p.magicGemAura });
   });
 
   // Level-up celebration visual sync (레벨업 황금 빛기둥 연출 같은 방 브로드캐스트)
@@ -6852,7 +7068,7 @@ const MEMORIAL_MIDBOSS_CFG = {
   repeatRewardExp: 300,
   coinCount: 2,
   marbleCount: 3,
-  omrWandRate: 5,
+  omrWandRate: 0,
   titleId: 'title_centennial_guardian',
   titleName: '🏛️ 백년의 수호자',
   spawnMinStart: 30,

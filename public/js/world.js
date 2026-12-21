@@ -41,8 +41,7 @@ const WORLD_DATA = {
       rooms: [],
       elevator: { x: 16, y: 3 },
       interactive: [
-        { id: "wisdom_book", type: "wisdom_book", x: 10, y: 8, name: "📖 오늘의 지혜 명언 독서대", prompt: "지혜의 명언 읽기" },
-        { id: "library_reading_desk", type: "library_reading_desk", x: 10, y: 11, name: "🪑 중앙 독서 열람석", prompt: "자리에 앉아 독서하기" },
+        { id: "library_magic_gem_exchange", type: "magic_gem_exchange", x: 10, y: 10, name: "💎 마력 조각 교환소", prompt: "마력 조각 교환하기" },
         { id: "library_pc", type: "library_pc", x: 8, y: 17, name: "🖥️ 도서 검색기", prompt: "도서 및 자료 검색하기" },
         { id: "bookshelf_lit", type: "bookshelf_lit", x: 3, y: 4, name: "📚 [문학·철학 서가] 윤동주 시집 & 고전문학", prompt: "서가 둘러보기" },
         { id: "bookshelf_sci", type: "bookshelf_sci", x: 8, y: 4, name: "🔬 [자연과학·연금 서가] 졍경슉 비전서 & 실험일지", prompt: "서가 둘러보기" },
@@ -1359,6 +1358,32 @@ const WORLD_DATA = {
       y: 41.2,
       name: "🔭 하늘쉼터 전망 망원경",
       prompt: "동쪽 캠퍼스 전경 자동 감상하기"
+    },
+    weaponForge: {
+      id: "memorial_weapon_forge",
+      type: "weapon_forge",
+      x: 33.5,
+      y: 31.0,
+      name: "🔥 장비 강화대",
+      prompt: "장비 강화하기"
+    },
+    craftPotion: {
+      id: "craft_potion_memorial",
+      type: "craft",
+      category: "potion",
+      x: 29.5,
+      y: 31.5,
+      name: "🧪 소비품 제작대",
+      prompt: "소비품 제작하기"
+    },
+    craftAccessory: {
+      id: "craft_accessory_memorial",
+      type: "craft",
+      category: "accessory",
+      x: 37.5,
+      y: 31.5,
+      name: "💍 장신구 세공대",
+      prompt: "장신구 세공하기"
     },
     midBoss: {
       id: "boss_centennial_colossus",

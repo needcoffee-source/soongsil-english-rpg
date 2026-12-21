@@ -831,6 +831,135 @@
       });
     }
 
+    // 4D. 🔥 5티어 무기 강화대 (1안: 백년 대리석 모루 + 천체 룬 + 검 홀로그램) & 🧪 소비품 제작대 & 💍 장신구 세공대
+    const memRoot = window.WORLD_DATA && window.WORLD_DATA.playground_memorial;
+    if (memRoot && memRoot.craftPotion) {
+      const px = memRoot.craftPotion.x * 32;
+      const py = memRoot.craftPotion.y * 32;
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
+      ctx.beginPath(); ctx.ellipse(px, py + 16, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px - 20, py - 2, 40, 16);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px - 22, py - 6, 44, 6);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(px - 22, py - 6, 44, 6);
+      // 물약 플라스크 3종
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(px - 15, py - 14, 6, 8);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(px - 4, py - 16, 7, 10);
+      ctx.fillStyle = '#a855f7'; ctx.fillRect(px + 9, py - 13, 6, 7);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(px - 2, py - 18, 3, 2);
+      ctx.restore();
+      engine.drawSharpLabel(px, py + 30, '🧪 소비품 제작대', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#38bdf8',
+        textColor: '#e0f2fe',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    if (memRoot && memRoot.weaponForge) {
+      const fx = memRoot.weaponForge.x * 32;
+      const fy = memRoot.weaponForge.y * 32;
+      const t = now * 0.001;
+      ctx.save();
+      // 천체 룬 바닥 마법진
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.78)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(fx, fy + 16, 38, 13, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.ellipse(fx, fy + 16, 30, 9, t * 0.6, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 백년 대리석 기단 & 모루
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(fx - 26, fy + 4, 52, 13);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(fx - 26, fy + 13, 52, 4);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(fx - 26, fy + 4, 52, 13);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(fx - 11, fy - 4, 22, 8);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(fx - 16, fy - 11, 32, 7);
+      ctx.fillRect(fx + 14, fy - 11, 9, 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(fx - 14, fy - 11, 28, 2);
+
+      // 부유하는 검 홀로그램
+      const bob = Math.sin(t * 3) * 3;
+      const swY = fy - 28 + bob;
+      const g = ctx.createRadialGradient(fx, swY, 2, fx, swY, 20);
+      g.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+      g.addColorStop(0.55, 'rgba(168, 85, 247, 0.25)');
+      g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(fx, swY, 20, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.translate(fx, swY);
+      ctx.rotate(Math.sin(t * 2) * 0.08);
+      ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-2, -14, 4, 18);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1, -12, 2, 15);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(-6, 3, 12, 3);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(-1.5, 6, 3, 5);
+      ctx.restore();
+
+      // 상승 마력 불꽃
+      for (let i = 0; i < 6; i++) {
+        const ph = (t * 0.8 + i / 6) % 1;
+        const sx = fx + Math.sin(i * 2.1 + t * 2.5) * 20;
+        const sy = fy + 4 - ph * 38;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${1 - ph})` : `rgba(192, 132, 252, ${1 - ph})`;
+        ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+      }
+      ctx.restore();
+      engine.drawSharpLabel(fx, fy + 33, '🔥 장비 강화대', {
+        bgColor: 'rgba(15, 23, 42, 0.96)',
+        borderColor: '#fbbf24',
+        textColor: '#fef08a',
+        fontSize: 12.5,
+        paddingX: 11,
+        height: 22
+      });
+    }
+
+    if (memRoot && memRoot.craftAccessory) {
+      const ax = memRoot.craftAccessory.x * 32;
+      const ay = memRoot.craftAccessory.y * 32;
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
+      ctx.beginPath(); ctx.ellipse(ax, ay + 16, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(ax - 20, ay - 2, 40, 16);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(ax - 22, ay - 6, 44, 6);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(ax - 22, ay - 6, 44, 6);
+      // 벨벳 패드 & 황금 반지/보석
+      ctx.fillStyle = '#581c87'; ctx.fillRect(ax - 14, ay - 10, 28, 5);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ax - 5, ay - 11, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#67e8f9'; ctx.fillRect(ax + 4, ay - 14, 5, 5);
+      ctx.restore();
+      engine.drawSharpLabel(ax, ay + 30, '💍 장신구 세공대', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#f59e0b',
+        textColor: '#fef08a',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
     // Right-Side 5-Stall Parking Lot next to 하늘쉼터
     drawParkingRow(564, 482, 38, 38, 5, false, [
       { slot: 1, color: '#e2e8f0' }, { slot: 3, color: '#0ea5e9' }

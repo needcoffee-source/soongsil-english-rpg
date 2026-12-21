@@ -119,7 +119,7 @@ const ALL_GAME_ITEMS = {
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', count: 9999, meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
-  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
+  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '2층 도서관 마력 조각 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', count: 1, meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
   'item_okchohan_textbook': { name: '옥촣한의 사회 탐구 교재', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재' } },
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
@@ -280,8 +280,8 @@ const STORE_BUY_ITEMS = [
     id: 'item_teleport_scroll',
     name: '순간이동 주문서',
     icon: '📜',
-    price: 300,
-    desc: '레벨 조건을 충족한 복도·운동장(Lv.5)·체육관 광장/언덕 위(Lv.10)·100주년 언덕(Lv.15)으로 즉시 이동',
+    price: 250,
+    desc: '원하는 주요 구역(각 층 복도·운동장·체육관·언덕·100주년 기념관)으로 즉시 이동',
     badge: '차원 도약',
     badgeColor: '#c084fc',
     meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' }
@@ -600,6 +600,10 @@ class MainApp {
       isAccessory2Unlocked: false,
       ownedCostumes: [],
       equippedCostume: { head: null, outfit: null },
+      hasMagicGemAura: false,
+      magicGemAuraEnabled: false,
+      teacherAuraEnabled: true,
+      weaponEnhancements: { equip_immortal_blade: 0, equip_omr_wand: 0 },
       hasReceivedSoongsilGift: false,
       hasTalkedGraduate: false,
       hasOpenedSecretLocker: false,
@@ -2540,6 +2544,10 @@ class MainApp {
       this.handleHunihuniDeskInteraction();
     } else if (target.type === 'desk_oyesook') {
       this.handleOyesookDeskInteraction();
+    } else if (target.type === 'magic_gem_exchange') {
+      this.openMagicGemExchangeModal();
+    } else if (target.type === 'weapon_forge') {
+      this.openWeaponForgeModal();
     } else if (target.type === 'wisdom_book') {
       this.handleWisdomBookInteraction();
     } else if (target.type === 'library_reading_desk') {
@@ -6442,6 +6450,16 @@ class MainApp {
           this.playerData.equippedCostume = (saved.equippedCostume && typeof saved.equippedCostume === 'object')
             ? { head: saved.equippedCostume.head || null, outfit: saved.equippedCostume.outfit || null }
             : { head: null, outfit: null };
+          this.playerData.hasMagicGemAura = !!saved.hasMagicGemAura;
+          this.playerData.magicGemAuraEnabled = saved.hasMagicGemAura
+            ? (saved.magicGemAuraEnabled !== undefined ? !!saved.magicGemAuraEnabled : true)
+            : false;
+          this.playerData.weaponEnhancements = (saved.weaponEnhancements && typeof saved.weaponEnhancements === 'object')
+            ? {
+                equip_immortal_blade: Math.max(0, Math.min(9, Math.floor(Number(saved.weaponEnhancements.equip_immortal_blade) || 0))),
+                equip_omr_wand: Math.max(0, Math.min(9, Math.floor(Number(saved.weaponEnhancements.equip_omr_wand) || 0)))
+              }
+            : { equip_immortal_blade: 0, equip_omr_wand: 0 };
           this.playerData.alchemyDaily = (saved.alchemyDaily && typeof saved.alchemyDaily === 'object')
             ? saved.alchemyDaily
             : null;
@@ -7285,6 +7303,9 @@ class MainApp {
             bonusAtk += (eq.stats.atk || 0);
             bonusDef += (eq.stats.def || 0);
             bonusHp += (eq.stats.hp || 0);
+          }
+          if (eq.item && (eq.item === 'equip_immortal_blade' || eq.item === 'equip_omr_wand')) {
+            bonusAtk += this.getWeaponEnhanceLevel(eq.item);
           }
         }
       });
@@ -8255,12 +8276,16 @@ class MainApp {
 
   getCleanItemDisplayName(itemObj) {
     const id = itemObj && itemObj.item;
+    let baseName = '';
     if (id && ALL_GAME_ITEMS[id] && ALL_GAME_ITEMS[id].name) {
-      return ALL_GAME_ITEMS[id].name;
+      baseName = ALL_GAME_ITEMS[id].name;
+    } else {
+      baseName = String((itemObj && itemObj.name) || '')
+        .replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '')
+        .trim();
     }
-    return String((itemObj && itemObj.name) || '')
-      .replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '')
-      .trim();
+    const enhLv = this.getWeaponEnhanceLevel(id);
+    return enhLv > 0 ? `+${enhLv} ${baseName}` : baseName;
   }
 
   formatConciseEquipEffect(itemObj) {
@@ -8268,8 +8293,9 @@ class MainApp {
     const catalogMeta = (id && ALL_GAME_ITEMS[id] && ALL_GAME_ITEMS[id].meta) || {};
     const stats = (itemObj && (itemObj.stats || (itemObj.meta && itemObj.meta.stats))) || catalogMeta.stats || {};
     const slot = (itemObj && (itemObj.slot || (itemObj.meta && itemObj.meta.slot))) || catalogMeta.slot || '';
+    const enhLv = this.getWeaponEnhanceLevel(id);
     const parts = [];
-    if (stats.atk) parts.push(`⚔️ ATK +${stats.atk}`);
+    if (stats.atk) parts.push(enhLv > 0 ? `⚔️ ATK +${stats.atk + enhLv} (+${enhLv})` : `⚔️ ATK +${stats.atk}`);
     if (stats.def) parts.push(`🛡️ DEF +${stats.def}`);
     if (stats.hp) parts.push(`❤️ HP +${stats.hp}`);
     if (id === 'equip_vintage_armband') parts.push('✨ EXP +10%');
@@ -8399,6 +8425,41 @@ class MainApp {
 
       container.appendChild(card);
     });
+
+    // ✨ 전설 오라 [적용 / 미적용] 카드 (교사 또는 프리즘 오라 해금 학생)
+    if (this.playerData.isTeacher || this.playerData.hasMagicGemAura) {
+      const isTeacher = !!this.playerData.isTeacher;
+      const auraOn = isTeacher
+        ? (this.playerData.teacherAuraEnabled !== false)
+        : (this.playerData.magicGemAuraEnabled !== false);
+      const auraCard = document.createElement('div');
+      auraCard.className = 'equip-slot-card' + (auraOn ? ' equipped' : '');
+      auraCard.style.cssText = 'grid-column: 1 / -1; cursor: pointer;';
+      auraCard.innerHTML = `
+        <div class="equip-slot-header">
+          <span>${isTeacher ? '✨ 전설 오라 (교사 전용)' : '✨ 전설 오라'}</span>
+          <span style="color:${auraOn ? '#4ade80' : '#94a3b8'}; font-weight:800;">${auraOn ? '적용 중' : '미적용'}</span>
+        </div>
+        <div class="equip-slot-body">
+          <span class="equip-slot-icon">${isTeacher ? '💎' : '❄️'}</span>
+          <div class="equip-slot-info">
+            <span class="equip-slot-name">${isTeacher ? '아메시스트 다이아 오라' : '프리즘 크리스탈 오라'}</span>
+            <span class="equip-slot-effect">${isTeacher ? '선생님 전용 보라빛 다이아 회전 오라' : '시안·라벤더 교차 궤도 링 + 이름표 💎 장식'}</span>
+          </div>
+        </div>
+      `;
+      const btnToggleAura = document.createElement('button');
+      btnToggleAura.className = 'btn-item-action ' + (auraOn ? 'btn-equip-off' : 'btn-equip-on');
+      if (!auraOn) btnToggleAura.style.background = '#7c3aed';
+      btnToggleAura.innerText = auraOn ? '미적용' : '적용';
+      btnToggleAura.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleLegendaryAura();
+      });
+      auraCard.addEventListener('click', () => this.toggleLegendaryAura());
+      auraCard.appendChild(btnToggleAura);
+      container.appendChild(auraCard);
+    }
 
     this.modalEquipment.classList.remove('hidden');
   }
@@ -9233,31 +9294,10 @@ class MainApp {
           rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (전설 장신구 대박 획득!)');
         }
 
-        // 컴싸 마법봉 (2% 대박 드랍 · 5티어급)
-        if (Math.random() * 100 < 2) {
-          this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
-            type: 'equipment',
-            slot: 'weapon',
-            requiredLevel: 12,
-            stats: { atk: 60, def: 5, hp: 30 },
-            effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
-          });
-          rewardItemsList.push('🖊️ 컴싸 마법봉 (초희귀 5티어 무기 획득!)');
-        }
       }
 
-      // 8. 나태의 거인 / 방학 직전 나태신 — 컴싸 마법봉 5% 드랍 + 시즌 1 피날레 축포 연출
+      // 8. 나태의 거인 / 방학 직전 나태신 — 시즌 1 피날레 축포 연출
       if (isSlothBoss) {
-        if (Math.random() * 100 < 5) {
-          this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
-            type: 'equipment',
-            slot: 'weapon',
-            requiredLevel: 12,
-            stats: { atk: 60, def: 5, hp: 30 },
-            effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
-          });
-          rewardItemsList.push('🖊️ 컴싸 마법봉 (초희귀 5티어 무기 획득!)');
-        }
         if (this.engine && typeof this.engine.triggerSlothGrandFinale === 'function') {
           this.engine.triggerSlothGrandFinale();
         }
@@ -14708,6 +14748,570 @@ class MainApp {
     return !!(q && (q.bookHiCollected || q.status === 'done'));
   }
 
+  // 💎 2층 도서관 마력 조각 교환소 모달
+  openMagicGemExchangeModal() {
+    const modal = document.getElementById('modal-magic-gem-exchange');
+    if (!modal) return;
+    const closeModal = () => {
+      if (this._forgeRitualRaf) {
+        cancelAnimationFrame(this._forgeRitualRaf);
+        this._forgeRitualRaf = null;
+      }
+      this._forgeRitualRunning = false;
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    };
+    const btnX = document.getElementById('btn-close-magic-gem-x');
+    const btnClose = document.getElementById('btn-close-magic-gem');
+    if (btnX) btnX.onclick = closeModal;
+    if (btnClose) btnClose.onclick = closeModal;
+    modal.onclick = (e) => {
+      if (e.target === modal) closeModal();
+    };
+    this.renderMagicGemExchangeModal();
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+
+  renderMagicGemExchangeModal() {
+    const balEl = document.getElementById('magic-gem-balance');
+    const listEl = document.getElementById('magic-gem-exchange-list');
+    if (!listEl) return;
+
+    const pd = this.playerData || {};
+    const inv = Array.isArray(pd.inventory) ? pd.inventory : [];
+    const gemSlot = inv.find(i => i && i.item === 'item_magic_gem');
+    const gemCount = gemSlot ? (Number(gemSlot.count) || 0) : 0;
+    const hasAura = !!pd.hasMagicGemAura;
+    const auraEnabled = hasAura && pd.magicGemAuraEnabled !== false;
+    const isTeacher = !!pd.isTeacher;
+
+    if (balEl) balEl.innerText = `${gemCount}개`;
+
+    listEl.innerHTML = '';
+
+    const wandCard = document.createElement('div');
+    wandCard.style.cssText = 'background:rgba(30,41,59,0.85); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+    wandCard.innerHTML = `
+      <div>
+        <div style="font-size:15px; font-weight:800; color:#e0f2fe;">🖊️ 컴싸 마법봉 <span style="font-size:11px; color:#38bdf8;">(5티어급 무기 · Lv.12+)</span></div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">공격력 +60 · 방어력 +5 · 체력 +30</div>
+      </div>
+      <button data-action="wand" class="pixel-btn" style="background:${gemCount >= 1 ? '#0284c7' : '#334155'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;" ${gemCount < 1 && !isTeacher ? 'disabled' : ''}>
+        💎 1개 교환
+      </button>
+    `;
+    listEl.appendChild(wandCard);
+
+    const auraCard = document.createElement('div');
+    auraCard.style.cssText = 'background:rgba(30,41,59,0.85); border:1px solid rgba(168,85,247,0.45); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+    let auraBtnHtml = '';
+    if (isTeacher) {
+      const tOn = pd.teacherAuraEnabled !== false;
+      auraBtnHtml = `<button data-action="teacher_toggle" class="pixel-btn" style="background:${tOn ? '#7c3aed' : '#475569'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;">${tOn ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
+    } else if (hasAura) {
+      auraBtnHtml = `<button data-action="toggle" class="pixel-btn" style="background:${auraEnabled ? '#7c3aed' : '#475569'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;">${auraEnabled ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
+    } else {
+      auraBtnHtml = `<button data-action="aura" class="pixel-btn" style="background:${gemCount >= 1 ? '#7c3aed' : '#334155'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;" ${gemCount < 1 ? 'disabled' : ''}>💎 1개 해금</button>`;
+    }
+    auraCard.innerHTML = `
+      <div>
+        <div style="font-size:15px; font-weight:800; color:#f3e8ff;">❄️ 프리즘 크리스탈 전설 오라 <span style="font-size:11px; color:#c084fc;">(영구 해금)</span></div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">시안·라벤더 교차 궤도 링 + 이름표 💎 장식 (ON/OFF 가능)</div>
+      </div>
+      ${auraBtnHtml}
+    `;
+    listEl.appendChild(auraCard);
+
+    const btnWand = wandCard.querySelector('[data-action="wand"]');
+    if (btnWand) btnWand.onclick = () => this.performMagicGemExchange('wand');
+    const btnAura = auraCard.querySelector('[data-action="aura"]');
+    if (btnAura) btnAura.onclick = () => this.performMagicGemExchange('aura');
+    const btnToggle = auraCard.querySelector('[data-action="toggle"]');
+    if (btnToggle) btnToggle.onclick = () => this.toggleLegendaryAura();
+    const btnTeacherToggle = auraCard.querySelector('[data-action="teacher_toggle"]');
+    if (btnTeacherToggle) btnTeacherToggle.onclick = () => this.toggleLegendaryAura();
+  }
+
+  async toggleLegendaryAura() {
+    if (!this.playerData) return;
+    if (this.playerData.isTeacher) {
+      const next = !(this.playerData.teacherAuraEnabled !== false);
+      this.playerData.teacherAuraEnabled = next;
+      if (this.engine && this.engine.player) this.engine.player.magicGemAura = next;
+      const sock = this.networkManager && this.networkManager.socket;
+      if (sock && sock.connected) sock.emit('player_teacher_aura_toggle', next);
+      this.showToast(next ? '💎 아메시스트 다이아 오라를 적용했습니다.' : '전설 오라를 미적용 상태로 변경했습니다.');
+      if (this.modalEquipment && !this.modalEquipment.classList.contains('hidden')) {
+        this.openEquipmentModal();
+      }
+      const exModal = document.getElementById('modal-magic-gem-exchange');
+      if (exModal && !exModal.classList.contains('hidden')) {
+        this.renderMagicGemExchangeModal();
+      }
+      return;
+    }
+    if (!this.playerData.hasMagicGemAura) return;
+    await this.performMagicGemExchange('toggle');
+    if (this.modalEquipment && !this.modalEquipment.classList.contains('hidden')) {
+      this.openEquipmentModal();
+    }
+  }
+
+  getWeaponEnhanceLevel(itemId) {
+    if (itemId !== 'equip_immortal_blade' && itemId !== 'equip_omr_wand') return 0;
+    const map = this.playerData && this.playerData.weaponEnhancements;
+    if (!map || typeof map !== 'object') return 0;
+    return Math.max(0, Math.min(9, Math.floor(Number(map[itemId]) || 0)));
+  }
+
+  openWeaponForgeModal() {
+    const modal = document.getElementById('modal-weapon-forge');
+    if (!modal) return;
+    const closeModal = () => {
+      if (this._forgeRitualRaf) {
+        cancelAnimationFrame(this._forgeRitualRaf);
+        this._forgeRitualRaf = null;
+      }
+      this._forgeRitualRunning = false;
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    };
+    const btnX = document.getElementById('btn-close-weapon-forge-x');
+    const btnClose = document.getElementById('btn-close-weapon-forge');
+    if (btnX) btnX.onclick = closeModal;
+    if (btnClose) btnClose.onclick = closeModal;
+    modal.onclick = (e) => {
+      if (e.target === modal) closeModal();
+    };
+    this.renderWeaponForgeModal();
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+
+  renderWeaponForgeModal(resultBanner = null, keepStage = false) {
+    const balEl = document.getElementById('weapon-forge-marble-balance');
+    const listEl = document.getElementById('weapon-forge-weapon-list');
+    const stageEl = document.getElementById('weapon-forge-stage');
+    if (!listEl || !stageEl) return;
+
+    const pd = this.playerData || {};
+    const inv = Array.isArray(pd.inventory) ? pd.inventory : [];
+    const marbleSlot = inv.find(i => i && i.item === 'item_centennial_marble');
+    const marbleCount = marbleSlot ? (Number(marbleSlot.count) || 0) : 0;
+    const isTeacher = !!pd.isTeacher;
+    if (balEl) balEl.innerText = isTeacher ? '무제한 (교사)' : `${marbleCount}개`;
+
+    const rates = [100, 90, 80, 70, 60, 50, 35, 20, 10];
+    const weapons = [
+      { id: 'equip_immortal_blade', name: '불멸의 열정 대검', icon: '⚔️', baseAtk: 60 },
+      { id: 'equip_omr_wand', name: '컴싸 마법봉', icon: '🖊️', baseAtk: 60 }
+    ];
+
+    listEl.innerHTML = '';
+    if (resultBanner) {
+      const banner = document.createElement('div');
+      banner.style.cssText = `padding:10px 12px; border-radius:10px; font-size:13px; font-weight:800; border:1.5px solid ${resultBanner.color}; background:${resultBanner.bg}; color:#f8fafc;`;
+      banner.innerText = resultBanner.text;
+      listEl.appendChild(banner);
+    }
+
+    weapons.forEach(w => {
+      const owned = isTeacher ||
+        (pd.equipment && pd.equipment.weapon && pd.equipment.weapon.item === w.id) ||
+        inv.some(i => i && i.item === w.id && (Number(i.count) || 0) > 0);
+      const curLv = this.getWeaponEnhanceLevel(w.id);
+      const isMax = curLv >= 9;
+      const needMarble = curLv + 1;
+      const rate = rates[curLv] || 0;
+      const canTry = owned && !isMax && (isTeacher || marbleCount >= needMarble);
+
+      const card = document.createElement('div');
+      card.style.cssText = 'background:rgba(30,41,59,0.85); border:1px solid rgba(245,158,11,0.4); border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+      const lvBadge = curLv > 0 ? `<span style="color:#fbbf24;">+${curLv}</span> ` : '';
+      const subText = !owned
+        ? '<span style="color:#94a3b8;">미보유 무기</span>'
+        : isMax
+          ? `<span style="color:#4ade80;">최고 강화 달성! (ATK ${w.baseAtk + 9})</span>`
+          : `ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개 · 성공 <b style="color:#fef08a;">${rate}%</b>`;
+
+      card.innerHTML = `
+        <div>
+          <div style="font-size:15px; font-weight:800; color:#f8fafc;">${w.icon} ${lvBadge}${w.name}</div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">${subText}</div>
+        </div>
+        <button data-weapon="${w.id}" class="pixel-btn" style="background:${canTry ? '#d97706' : '#334155'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;" ${canTry ? '' : 'disabled'}>
+          ${isMax ? 'MAX' : (owned ? '🔥 강화 도전' : '미보유')}
+        </button>
+      `;
+      const btn = card.querySelector('button[data-weapon]');
+      if (btn && canTry) {
+        btn.onclick = () => {
+          if (this._forgeRitualRunning) return;
+          this.startWeaponForgeQuiz(w.id);
+        };
+      }
+      listEl.appendChild(card);
+    });
+
+    if (!this._activeForgeQuiz && !keepStage) {
+      stageEl.style.display = 'none';
+      stageEl.innerHTML = '';
+    }
+  }
+
+  startWeaponForgeQuiz(weaponId) {
+    const stageEl = document.getElementById('weapon-forge-stage');
+    if (!stageEl || !window.IrregularVerbQuiz) return;
+
+    const rates = [100, 90, 80, 70, 60, 50, 35, 20, 10];
+    const curLv = this.getWeaponEnhanceLevel(weaponId);
+    const rate = rates[curLv] || 0;
+    const needMarble = curLv + 1;
+
+    if (!this._activeForgeQuiz || this._activeForgeQuiz.weaponId !== weaponId) {
+      const q = window.IrregularVerbQuiz.pickQuestion({ mobId: 'mem_boss_guardian', mode: 'subjective' });
+      this._activeForgeQuiz = { weaponId, q };
+    }
+    const { q } = this._activeForgeQuiz;
+
+    stageEl.style.display = 'flex';
+    stageEl.innerHTML = `
+      <div style="font-size:13px; font-weight:800; color:#38bdf8;">📘 강화 인증: 불규칙동사 주관식 (+${curLv} → +${curLv + 1} · 🏛️ ${needMarble}개 · 성공 ${rate}%)</div>
+      <div>${window.IrregularVerbQuiz.renderQuestionCardHTML(q)}</div>
+      <div data-forge-options="1"></div>
+      <div data-forge-action="1"></div>
+    `;
+
+    const optsEl = stageEl.querySelector('[data-forge-options="1"]');
+    const actEl = stageEl.querySelector('[data-forge-action="1"]');
+    window.IrregularVerbQuiz.renderSubjectiveUI({
+      ctx: this,
+      q,
+      optionsEl: optsEl,
+      onResolve: ({ isCorrect }) => {
+        if (!isCorrect) {
+          if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
+            window.AudioManager.playWrong();
+          }
+          this._activeForgeQuiz = null;
+          this.submitWeaponForgeAttempt(weaponId, false);
+          return;
+        }
+        if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
+          window.AudioManager.playCorrect();
+        }
+        if (actEl) {
+          actEl.innerHTML = '';
+          const goBtn = document.createElement('button');
+          goBtn.className = 'pixel-btn';
+          goBtn.style.cssText = 'width:100%; background:linear-gradient(135deg,#d97706,#ea580c); color:#fff; font-size:14px; font-weight:900; padding:11px 14px; border:1.5px solid #fde047;';
+          goBtn.innerText = `🔥 정답! 즉시 강화 시도하기 (성공확률 ${rate}%)`;
+          goBtn.onclick = () => {
+            goBtn.disabled = true;
+            this._activeForgeQuiz = null;
+            this.submitWeaponForgeAttempt(weaponId, true);
+          };
+          actEl.appendChild(goBtn);
+        }
+      }
+    });
+  }
+
+  playWeaponForgeRitualAnimation(weaponId, resultPromise) {
+    const stageEl = document.getElementById('weapon-forge-stage');
+    if (!stageEl) return Promise.resolve();
+
+    if (this._forgeRitualRaf) {
+      cancelAnimationFrame(this._forgeRitualRaf);
+      this._forgeRitualRaf = null;
+    }
+    this._forgeRitualRunning = true;
+
+    stageEl.style.display = 'flex';
+    stageEl.innerHTML = '';
+    const canvas = document.createElement('canvas');
+    canvas.width = 360;
+    canvas.height = 220;
+    canvas.style.cssText = 'width:100%; height:auto; border-radius:10px; border:1.5px solid #334155; background:#0f172a;';
+    stageEl.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    // B안: 대리석 룬 충전 상승 효과음 3회
+    const playSynth = (freq, dur, vol, delay) => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!this._forgeAudioCtx) this._forgeAudioCtx = new AC();
+        const ac = this._forgeAudioCtx;
+        const t0 = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur);
+      } catch (_) {}
+    };
+    playSynth(260, 0.4, 0.05, 0.08);
+    playSynth(390, 0.4, 0.06, 0.62);
+    playSynth(580, 0.45, 0.08, 1.18);
+
+    let resolved = null;
+    resultPromise.then(r => { resolved = r; }).catch(() => { resolved = { outcome: 'error', message: '⚠️ 통신 오류' }; });
+
+    const BUILDUP_MS = 1750;
+    const REVEAL_MS = 950;
+    const startAt = performance.now();
+    let revealStart = null;
+    let soundPlayed = false;
+
+    return new Promise((done) => {
+      const drawTargetWeapon = (cx, cy, rot) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        if (weaponId === 'equip_omr_wand') {
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(-3, -6, 6, 22);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(-3, -1, 6, 10);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(-3, -4, 6, 2.5);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(-9, -8, 18, 3.5);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(-5, -20, 10, 12);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-2, -16, 4, 4);
+        } else {
+          ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-3.5, -24, 7, 32);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1.5, -22, 3, 28);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(-11, 6, 22, 4.5);
+          ctx.fillStyle = '#78350f'; ctx.fillRect(-2.5, 10.5, 5, 9);
+        }
+        ctx.restore();
+      };
+
+      const frame = (now) => {
+        const elapsed = now - startAt;
+        const w = canvas.width, h = canvas.height;
+        const cx = w / 2, cy = 122;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        const inBuildup = elapsed < BUILDUP_MS || !resolved;
+        const bProg = Math.min(1, elapsed / BUILDUP_MS);
+        if (!inBuildup && revealStart === null) {
+          revealStart = now;
+          if (!soundPlayed) {
+            soundPlayed = true;
+            if (resolved.outcome === 'enhanced') {
+              if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
+            } else {
+              if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') window.AudioManager.playWrong();
+            }
+          }
+        }
+        const rProg = revealStart !== null ? Math.min(1, (now - revealStart) / REVEAL_MS) : 0;
+        const isOk = resolved && resolved.outcome === 'enhanced';
+
+        // 천체 룬 마법진
+        const spin = elapsed * 0.0045 * (1 + bProg * 2.2);
+        const radScale = inBuildup ? (1.15 - bProg * 0.25) : (isOk ? 1 + rProg * 0.35 : 0.9);
+        ctx.save();
+        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(239,68,68,0.6)' : `rgba(168, 85, 247, ${0.4 + bProg * 0.5})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(cx, cy + 28, 70 * radScale, 21 * radScale, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(148,163,184,0.4)' : `rgba(56, 189, 248, ${0.45 + bProg * 0.55})`;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.ellipse(cx, cy + 28, 52 * radScale, 15 * radScale, spin, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 수렴하는 백년 대리석 파편 4개
+        if (inBuildup) {
+          for (let i = 0; i < 4; i++) {
+            const ang = spin * 1.4 + (i * Math.PI / 2);
+            const dist = (1 - bProg * 0.78) * 70;
+            const mx = cx + Math.cos(ang) * dist;
+            const my = cy - 10 + Math.sin(ang) * dist * 0.45;
+            ctx.fillStyle = i % 2 === 0 ? '#e2e8f0' : '#38bdf8';
+            ctx.fillRect(mx - 4, my - 4, 8, 8);
+          }
+        }
+
+        // 대리석 기단 & 모루
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx - 34, cy + 18, 68, 13);
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5; ctx.strokeRect(cx - 34, cy + 18, 68, 13);
+        ctx.fillStyle = '#475569'; ctx.fillRect(cx - 18, cy + 5, 36, 13);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(cx - 16, cy + 5, 32, 3);
+
+        // 마력 글로우 & 무기
+        const glowR = inBuildup ? (24 + bProg * 30) : (isOk ? 52 : 22);
+        const g = ctx.createRadialGradient(cx, cy - 22, 2, cx, cy - 22, glowR);
+        g.addColorStop(0, inBuildup ? `rgba(56,189,248,${0.25 + bProg * 0.55})` : (isOk ? 'rgba(74,222,128,0.58)' : 'rgba(239,68,68,0.38)'));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy - 22, glowR, 0, Math.PI * 2); ctx.fill();
+
+        drawTargetWeapon(cx, cy - 22, inBuildup ? Math.sin(elapsed * 0.03) * 0.05 * bProg : 0);
+
+        // 하단 진행 바
+        const bw = 240, bh = 12, bx = (w - bw) / 2, by = 192;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = inBuildup ? '#38bdf8' : (isOk ? '#22c55e' : '#ef4444');
+        ctx.fillRect(bx, by, Math.max(8, bw * (inBuildup ? bProg : 1)), bh);
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '800 11.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(inBuildup ? '🌌 대리석 마력 응축 중...' : (isOk ? '강화 완료!' : '다음 기회에...'), cx, by - 6);
+
+        if (!inBuildup) {
+          if (rProg < 0.22) {
+            ctx.fillStyle = isOk ? `rgba(255,255,255,${(1 - rProg / 0.22) * 0.6})` : `rgba(239,68,68,${(1 - rProg / 0.22) * 0.35})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            const d = rProg * 74;
+            ctx.fillStyle = isOk
+              ? (i % 2 === 0 ? `rgba(253, 224, 71, ${1 - rProg})` : `rgba(103, 232, 249, ${1 - rProg})`)
+              : (i % 2 === 0 ? `rgba(148, 163, 184, ${1 - rProg})` : `rgba(248, 113, 113, ${1 - rProg})`);
+            ctx.fillRect(cx + Math.cos(a) * d - 2, cy - 18 + Math.sin(a) * d * 0.65 - rProg * 18, 4, 4);
+          }
+          ctx.fillStyle = isOk ? '#4ade80' : '#f87171';
+          ctx.font = '900 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(isOk ? `✨ 강화 성공! +${resolved.newLv} (ATK +1)` : '💨 강화 실패... (대리석 소모)', cx, 32);
+        }
+
+        if (revealStart !== null && rProg >= 1) {
+          this._forgeRitualRaf = null;
+          this._forgeRitualRunning = false;
+          done(resolved);
+          return;
+        }
+        this._forgeRitualRaf = requestAnimationFrame(frame);
+      };
+      this._forgeRitualRaf = requestAnimationFrame(frame);
+    });
+  }
+
+  async submitWeaponForgeAttempt(weaponId, quizPassed) {
+    const rates = [100, 90, 80, 70, 60, 50, 35, 20, 10];
+    if (this.playerData && this.playerData.isTeacher) {
+      const curLv = this.getWeaponEnhanceLevel(weaponId);
+      const rate = rates[curLv] || 0;
+      if (!quizPassed) {
+        this.renderWeaponForgeModal({ text: `❌ [교사 테스트] 오답! (대리석 ${curLv + 1}개 소모 판정)`, color: '#ef4444', bg: 'rgba(127,29,29,0.55)' });
+        return;
+      }
+      const p = new Promise(resolve => {
+        const ok = (Math.random() * 100) < rate;
+        if (ok) {
+          if (!this.playerData.weaponEnhancements) this.playerData.weaponEnhancements = { equip_immortal_blade: 0, equip_omr_wand: 0 };
+          this.playerData.weaponEnhancements[weaponId] = curLv + 1;
+          resolve({ outcome: 'enhanced', newLv: curLv + 1, message: `🔥 [교사 테스트] 강화 성공! +${curLv + 1} 달성!` });
+        } else {
+          resolve({ outcome: 'failed', newLv: curLv, message: `💨 [교사 테스트] 강화 실패... (성공확률 ${rate}%)` });
+        }
+      });
+      const res = await this.playWeaponForgeRitualAnimation(weaponId, p);
+      if (res && res.outcome === 'enhanced') {
+        this.recalcCombatStats();
+        this.renderWeaponForgeModal({ text: res.message, color: '#4ade80', bg: 'rgba(20,83,45,0.55)' }, true);
+      } else if (res) {
+        this.renderWeaponForgeModal({ text: res.message, color: '#f59e0b', bg: 'rgba(120,53,15,0.55)' }, true);
+      }
+      return;
+    }
+
+    if (!this.canUseAuthoritativeServerApi()) {
+      this.showToast('⚠️ 서버 연결 및 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+    if (!quizPassed) {
+      try {
+        const res = await fetch('/api/weapon/enhance', {
+          method: 'POST',
+          headers: this.getAuthoritativeApiHeaders(),
+          body: JSON.stringify({ weaponId, quizPassed: false })
+        });
+        const data = await res.json();
+        if (res.ok && data && data.success) {
+          this.applyAuthoritativeServerState(data);
+          this.renderWeaponForgeModal({ text: data.message, color: '#ef4444', bg: 'rgba(127,29,29,0.65)' });
+        } else {
+          this.showToast((data && data.error) ? data.error : '강화 요청에 실패했습니다.');
+          this.renderWeaponForgeModal();
+        }
+      } catch (err) {
+        console.error('[WeaponForge] failed:', err);
+        this.showToast('⚠️ 서버 통신 중 오류가 발생했습니다.');
+      }
+      return;
+    }
+
+    const reqPromise = fetch('/api/weapon/enhance', {
+      method: 'POST',
+      headers: this.getAuthoritativeApiHeaders(),
+      body: JSON.stringify({ weaponId, quizPassed: true })
+    }).then(async res => {
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        return { outcome: 'error', error: (data && data.error) || '강화 요청에 실패했습니다.' };
+      }
+      return data;
+    });
+
+    const data = await this.playWeaponForgeRitualAnimation(weaponId, reqPromise);
+    if (!data || data.outcome === 'error') {
+      this.showToast((data && data.error) ? data.error : '강화 요청에 실패했습니다.');
+      this.renderWeaponForgeModal();
+      return;
+    }
+    this.applyAuthoritativeServerState(data);
+    if (data.outcome === 'enhanced') {
+      this.renderWeaponForgeModal({ text: data.message, color: '#4ade80', bg: 'rgba(20,83,45,0.65)' }, true);
+    } else {
+      this.renderWeaponForgeModal({ text: data.message, color: '#f59e0b', bg: 'rgba(120,53,15,0.65)' }, true);
+    }
+  }
+
+  async performMagicGemExchange(action) {
+    if (this.playerData && this.playerData.isTeacher) {
+      if (action === 'wand') {
+        const wandMeta = ALL_GAME_ITEMS['equip_omr_wand'];
+        this.addItem('equip_omr_wand', wandMeta.name, 1, wandMeta.icon, wandMeta.meta);
+        this.showToast('🖊️ [교사 테스트] 컴싸 마법봉을 지급했습니다!');
+      }
+      this.renderMagicGemExchangeModal();
+      return;
+    }
+    if (!this.canUseAuthoritativeServerApi()) {
+      this.showToast('⚠️ 서버 연결 및 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/magic-gem/exchange', {
+        method: 'POST',
+        headers: this.getAuthoritativeApiHeaders(),
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        this.showToast((data && data.error) ? data.error : '교환에 실패했습니다.');
+        return;
+      }
+      this.applyAuthoritativeServerState(data);
+      if (data.message) this.showToast(data.message);
+      this.renderMagicGemExchangeModal();
+    } catch (err) {
+      console.error('[MagicGemExchange] failed:', err);
+      this.showToast('⚠️ 서버 통신 중 오류가 발생했습니다.');
+    }
+  }
+
   // 1번 구현: '오늘의 지혜 명언' 독서대 (일일 명언 감상 및 30분간 경험치 +15% 버프 활성화)
   handleWisdomBookInteraction() {
     if (this._wisdomBookCooldown && Date.now() - this._wisdomBookCooldown < 1500) return;
@@ -15154,6 +15758,9 @@ class MainApp {
       isAccessory2Unlocked: !!this.playerData.isAccessory2Unlocked,
       ownedCostumes: Array.isArray(this.playerData.ownedCostumes) ? this.playerData.ownedCostumes : [],
       equippedCostume: this.playerData.equippedCostume || { head: null, outfit: null },
+      hasMagicGemAura: !!this.playerData.hasMagicGemAura,
+      magicGemAuraEnabled: !!this.playerData.magicGemAuraEnabled,
+      weaponEnhancements: this.playerData.weaponEnhancements || { equip_immortal_blade: 0, equip_omr_wand: 0 },
       hairColor: this.playerData.hairColor,
       outfitColor: this.playerData.outfitColor,
       hasReceivedSoongsilGift: !!this.playerData.hasReceivedSoongsilGift,
@@ -15221,7 +15828,7 @@ class MainApp {
     const invSig = (data.inventory || []).map(i => `${i && i.item}:${(i && i.count) || 0}`).join(',');
     return [
       data.level, data.exp, data.gold, data.hp, data.isFallen, invSig, JSON.stringify(data.equipment),
-      data.isAccessory2Unlocked, (data.ownedCostumes || []).join(','), JSON.stringify(data.equippedCostume || {}), data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
+      data.isAccessory2Unlocked, (data.ownedCostumes || []).join(','), JSON.stringify(data.equippedCostume || {}), data.hasMagicGemAura, data.magicGemAuraEnabled, JSON.stringify(data.weaponEnhancements || {}), data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
       data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
@@ -15289,6 +15896,14 @@ class MainApp {
     if (data.hasHistoryHallUnlocked !== undefined) this.playerData.hasHistoryHallUnlocked = !!data.hasHistoryHallUnlocked;
     if (data.retroGrantedCareerBronzeHeart !== undefined) this.playerData.retroGrantedCareerBronzeHeart = !!data.retroGrantedCareerBronzeHeart;
     if (data.hasClearedMemorialMidBoss !== undefined) this.playerData.hasClearedMemorialMidBoss = !!data.hasClearedMemorialMidBoss;
+    if (data.hasMagicGemAura !== undefined) this.playerData.hasMagicGemAura = !!data.hasMagicGemAura;
+    if (data.magicGemAuraEnabled !== undefined) this.playerData.magicGemAuraEnabled = !!data.magicGemAuraEnabled;
+    if (data.weaponEnhancements && typeof data.weaponEnhancements === 'object') {
+      this.playerData.weaponEnhancements = {
+        equip_immortal_blade: Math.max(0, Math.min(9, Math.floor(Number(data.weaponEnhancements.equip_immortal_blade) || 0))),
+        equip_omr_wand: Math.max(0, Math.min(9, Math.floor(Number(data.weaponEnhancements.equip_omr_wand) || 0)))
+      };
+    }
 
     if (this.hudGold) this.hudGold.innerText = this.playerData.gold;
     if (this.hudLevel) this.hudLevel.innerText = `Lv.${this.playerData.level}`;
@@ -20835,7 +21450,7 @@ class MainApp {
           slot: 'weapon',
           requiredLevel: 12,
           stats: { atk: 60, def: 5, hp: 30 },
-          effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+          effect: '2층 도서관 마력 조각 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
         });
       }
       this.playerData.hasClearedMemorialMidBoss = true;

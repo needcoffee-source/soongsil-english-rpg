@@ -227,6 +227,18 @@ class NetworkManager {
       if (p) p.equippedTitle = equippedTitle;
     });
 
+    this.socket.on('player_aura_updated', ({ id, magicGemAura }) => {
+      const p = this.engine.otherPlayers[id];
+      if (p) p.magicGemAura = !!magicGemAura;
+    });
+
+    this.socket.on('player_enhance_updated', ({ id, weaponEnhancements }) => {
+      const p = this.engine.otherPlayers[id];
+      if (p && weaponEnhancements && typeof weaponEnhancements === 'object') {
+        p.weaponEnhancements = weaponEnhancements;
+      }
+    });
+
     // 다른 학생이 레벨업하면 황금 빛기둥 연출 표시
     this.socket.on('player_level_up_effect', ({ id, level }) => {
       const p = this.engine.otherPlayers[id];

@@ -1744,6 +1744,9 @@ class GameEngine {
         }
         const memSpots = [
           { obj: memData.midBoss, radius: 92 },
+          { obj: memData.weaponForge, radius: 84 },
+          { obj: memData.craftPotion, radius: 74 },
+          { obj: memData.craftAccessory, radius: 74 },
           { obj: memData.skyTelescope, radius: 74 },
           { obj: memData.teleportNpc, radius: 74 },
           { obj: memData.gazeboRest, radius: 108 },
@@ -1755,7 +1758,7 @@ class GameEngine {
           if (!s.obj) continue;
           const d = Math.hypot(s.obj.x * 32 - this.player.x, s.obj.y * 32 - this.player.y);
           if (d < s.radius && d < minDist) {
-            closest = { type: s.obj.type, id: s.obj.id, name: s.obj.name, prompt: s.obj.prompt };
+            closest = { type: s.obj.type, id: s.obj.id, category: s.obj.category, data: s.obj, name: s.obj.name, prompt: s.obj.prompt };
             minDist = d;
           }
         }
@@ -2770,6 +2773,9 @@ class GameEngine {
         }
         const memSpots = [
           { obj: memData.midBoss, radius: 96 },
+          { obj: memData.weaponForge, radius: 88 },
+          { obj: memData.craftPotion, radius: 78 },
+          { obj: memData.craftAccessory, radius: 78 },
           { obj: memData.skyTelescope, radius: 78 },
           { obj: memData.teleportNpc, radius: 78 },
           { obj: memData.gazeboRest, radius: 112 },
@@ -2780,7 +2786,7 @@ class GameEngine {
         for (const s of memSpots) {
           if (!s.obj) continue;
           if (Math.hypot(s.obj.x * 32 - x, s.obj.y * 32 - y) < s.radius) {
-            return { type: s.obj.type, id: s.obj.id, name: s.obj.name, prompt: s.obj.prompt };
+            return { type: s.obj.type, id: s.obj.id, category: s.obj.category, data: s.obj, name: s.obj.name, prompt: s.obj.prompt };
           }
         }
       }
@@ -9933,10 +9939,19 @@ class GameEngine {
     // Upright sword/wand held at the side (front/back view)
     const drawSwordUpright = (bx, dy) => {
       if (gear.weapon === 'omr_wand') {
-        r(bx, 11 + dy, 2, 8, '#1e293b'); r(bx, 11 + dy, 1, 8, '#475569');
-        r(bx - 1, 14 + dy, 4, 1, '#fbbf24');
-        r(bx - 1, 7 + dy, 4, 4, '#38bdf8'); r(bx, 8 + dy, 2, 2, '#ffffff');
-        r(bx - 2, 6 + dy, 1, 1, '#fde047'); r(bx + 3, 9 + dy, 1, 1, '#c084fc');
+        // 컴싸 특유의 흰·검 투톤 배럴 + 빨간 띠 + 금빛 마법 날개 가드 + 별빛 크리스탈 펜촉
+        r(bx, 10 + dy, 2, 9, '#0f172a');
+        r(bx, 12 + dy, 2, 4, '#f8fafc');
+        r(bx + 1, 12 + dy, 1, 4, '#cbd5e1');
+        r(bx, 11 + dy, 2, 1, '#ef4444'); // 컴싸 레드 링 포인트
+        r(bx, 18 + dy, 2, 2, '#1e293b'); // 하단 캡
+        r(bx - 2, 9 + dy, 6, 1, '#fbbf24'); // 금빛 날개 가드
+        r(bx - 1, 10 + dy, 4, 1, '#f59e0b');
+        r(bx - 1, 5 + dy, 4, 4, '#38bdf8'); // 시안 크리스탈 오브
+        r(bx, 4 + dy, 2, 1, '#c084fc');     // 상단 아메시스트 팁
+        r(bx, 6 + dy, 2, 2, '#ffffff');     // 중앙 화이트 코어
+        r(bx - 2, 5 + dy, 1, 1, '#fde047'); // 좌우 마법 별빛
+        r(bx + 3, 7 + dy, 1, 1, '#67e8f9');
         return;
       }
       const w = W[gear.weapon] || W.wood;
@@ -10298,9 +10313,17 @@ class GameEngine {
     // Weapon pointing forward (전방 겨누기)
     if (gear.weapon) {
       if (gear.weapon === 'omr_wand') {
-        r(hx - 6, 16, 6, 2, '#1e293b'); r(hx - 2, 15, 1, 4, '#fbbf24');
-        r(hx - 9, 15, 3, 3, '#38bdf8'); r(hx - 8, 16, 1, 1, '#ffffff');
-        r(hx, 16, 2, 1, '#1e293b');
+        // 측면 컴싸 마법봉: 흰·검 투톤 배럴 + 빨간 링 + 금빛 날개 가드 + 시안/보라 크리스탈 촉
+        r(hx - 7, 16, 7, 2, '#0f172a');
+        r(hx - 5, 16, 4, 2, '#f8fafc');
+        r(hx - 5, 17, 4, 1, '#cbd5e1');
+        r(hx - 6, 16, 1, 2, '#ef4444');
+        r(hx - 1, 14, 1, 6, '#fbbf24');
+        r(hx - 10, 15, 3, 4, '#38bdf8');
+        r(hx - 11, 16, 1, 2, '#c084fc');
+        r(hx - 9, 16, 1, 2, '#ffffff');
+        r(hx - 9, 14, 1, 1, '#fde047');
+        r(hx, 16, 2, 2, '#1e293b');
       } else {
         const w = W[gear.weapon] || W.wood;
         if (w) {
@@ -10656,19 +10679,47 @@ class GameEngine {
           this.renderLevelUpEffectBack(this.ctx, px, py, lvlFx, now);
         }
 
-        // === 👩‍🏫 선생님 전용 황금빛 반짝이 아우라 이펙트 (뒷쪽에서 은은하게 발광) ===
+        // === 👩‍🏫 선생님 전용 아메시스트 다이아 전설 오라 & 학생 프리즘 크리스탈 전설 오라 (뒷쪽 발광) ===
         const champAura = !isTeacher ? this.getChampionAuraType(p, isLocal) : null;
+        const hasPrismAura = !isTeacher && (isLocal
+          ? !!(window.game && window.game.playerData && window.game.playerData.hasMagicGemAura && window.game.playerData.magicGemAuraEnabled !== false)
+          : !!p.magicGemAura);
+        const showTeacherAura = isTeacher && (isLocal
+          ? (!window.game || !window.game.playerData || window.game.playerData.teacherAuraEnabled !== false)
+          : (p.magicGemAura !== false));
+        const hasOmrWand = resolvedGear.weapon === 'omr_wand';
+        const rawWeaponId = (p && p.gear && p.gear.weapon) || null;
+        const weaponEnhLv = (!isTeacher && (rawWeaponId === 'equip_immortal_blade' || rawWeaponId === 'equip_omr_wand'))
+          ? (isLocal
+            ? (window.game && typeof window.game.getWeaponEnhanceLevel === 'function' ? window.game.getWeaponEnhanceLevel(rawWeaponId) : 0)
+            : Math.max(0, Math.min(9, Math.floor(Number(p.weaponEnhancements && p.weaponEnhancements[rawWeaponId]) || 0))))
+          : 0;
         if (isTeacher) {
-          this.renderTeacherGoldenAura(px, py, now);
+          if (showTeacherAura) {
+            this.renderTeacherGoldenAura(px, py, now);
+          }
         } else {
+          if (hasPrismAura) {
+            this.renderPrismCrystalAuraBack(px, py, now);
+          }
+          if (weaponEnhLv >= 1) {
+            this.renderWeaponEnhanceAuraBack(px, py, weaponEnhLv, now);
+          }
           const hasImmortal = resolvedGear.helmet === 'immortal' || resolvedGear.armor === 'immortal' || resolvedGear.weapon === 'immortal';
           const hasHeritage = resolvedGear.helmet === 'heritage' || resolvedGear.armor === 'heritage' || resolvedGear.weapon === 'heritage';
-          if (hasImmortal || hasHeritage) {
+          if (hasImmortal || hasHeritage || hasOmrWand) {
             const pulseR = 26 + Math.sin(now / 240) * 3;
             const cxAura = px + 12;
             const cyAura = py + 12;
             const auraGrad = this.ctx.createRadialGradient(cxAura, cyAura, 4, cxAura, cyAura, pulseR);
-            auraGrad.addColorStop(0, hasImmortal ? 'rgba(244, 63, 94, 0.28)' : 'rgba(56, 189, 248, 0.24)');
+            if (hasImmortal) {
+              auraGrad.addColorStop(0, 'rgba(244, 63, 94, 0.28)');
+            } else if (hasOmrWand) {
+              auraGrad.addColorStop(0, 'rgba(103, 232, 249, 0.30)');
+              auraGrad.addColorStop(0.55, 'rgba(168, 85, 247, 0.14)');
+            } else {
+              auraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+            }
             auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             this.ctx.fillStyle = auraGrad;
             this.ctx.beginPath();
@@ -10756,6 +10807,27 @@ class GameEngine {
         if (lvlFx) {
           this.renderLevelUpEffectFront(this.ctx, px, py, lvlFx, now);
         }
+        if (isTeacher) {
+          if (showTeacherAura) {
+            this.renderTeacherDiamondFront(px, py, now);
+          }
+        } else {
+          if (hasPrismAura) {
+            this.renderPrismCrystalAuraFront(px, py, now);
+          }
+          if (hasOmrWand && weaponEnhLv < 1) {
+            for (let wi = 0; wi < 2; wi++) {
+              const ang = now / 450 + wi * Math.PI;
+              const sx = px + 12 + Math.cos(ang) * 14;
+              const sy = py + 10 + Math.sin(ang) * 6;
+              this.ctx.fillStyle = wi === 0 ? 'rgba(103, 232, 249, 0.9)' : 'rgba(233, 213, 255, 0.9)';
+              this.ctx.fillRect(sx - 1, sy - 1, 2, 2);
+            }
+          }
+          if (weaponEnhLv >= 1) {
+            this.renderWeaponEnhanceSparksFront(px, py, weaponEnhLv, now);
+          }
+        }
         if (champAura) {
           this.renderChampionSparks(px, py, champAura, now);
         }
@@ -10796,9 +10868,12 @@ class GameEngine {
     const plateY = py - 32;
     const title = p.equippedTitle;
     const champAuraName = (!isFallen && !isTeacher && !hasAftereffect) ? this.getChampionAuraType(p, isLocal) : null;
+    const hasPrismNameAura = (!isFallen && !isTeacher && !hasAftereffect && !champAuraName) && (isLocal
+      ? !!(window.game && window.game.playerData && window.game.playerData.hasMagicGemAura && window.game.playerData.magicGemAuraEnabled !== false)
+      : !!p.magicGemAura);
     const champPrefix = champAuraName === 'flame'
       ? '👑🔥 '
-      : (champAuraName === 'lightning' ? '⚡ ' : (champAuraName === 'rainbow' ? '🌈 ' : ''));
+      : (champAuraName === 'lightning' ? '⚡ ' : (champAuraName === 'rainbow' ? '🌈 ' : (hasPrismNameAura ? '💎 ' : '')));
     const displayName = isFallen
       ? `💀 [기절] ${name}`
       : (hasAftereffect ? `🤕 ${title ? `[${title}] ` : ''}${name}` : `${champPrefix}${title ? `[${title}] ` : ''}${name}`);
@@ -12612,74 +12687,256 @@ class GameEngine {
   }
 
   // ========================================================
-  // 👩‍🏫 선생님 전용 황금빛 반짝반짝 후광 아우라 렌더러
+  // 👩‍🏫 선생님 전용 아메시스트 다이아 전설 오라 (A안) & 학생 프리즘 크리스탈 오라 (C안)
   // ========================================================
+  drawMagicDiamondShape(ctx, cx, cy, rx, ry, fillStyle, strokeStyle = null) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ry);
+    ctx.lineTo(cx + rx, cy);
+    ctx.lineTo(cx, cy + ry);
+    ctx.lineTo(cx - rx, cy);
+    ctx.closePath();
+    if (fillStyle) {
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+    }
+    if (strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+
   renderTeacherGoldenAura(px, py, now) {
-    this.ctx.save();
+    const ctx = this.ctx;
+    ctx.save();
 
     const cx = px + 12;
-    const cy = py + 4; // 캐릭터 몸통 중심
+    const cy = py + 4;
+    const footY = py + 23;
+    const t = now * 0.001;
 
-    // 1. 은은하게 호흡하는 황금빛 펄스 후광 글로우 (Soft Pulsing Radiant Glow)
-    const pulse = Math.sin(now / 360) * 3;
-    const glowRadius = 28 + pulse;
-    const grad = this.ctx.createRadialGradient(cx, cy, 4, cx, cy, glowRadius);
-    grad.addColorStop(0, 'rgba(254, 240, 138, 0.58)'); // 화사한 골드빛
-    grad.addColorStop(0.45, 'rgba(245, 158, 11, 0.32)'); // 따뜻한 앰버 골드
-    grad.addColorStop(1, 'rgba(217, 119, 6, 0)');        // 자연스러운 페이드아웃
-    this.ctx.fillStyle = grad;
-    this.ctx.beginPath();
-    this.ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
-    this.ctx.fill();
+    // 1. 발밑 3중 아메시스트 마법진 링
+    ctx.save();
+    ctx.translate(cx, footY);
+    ctx.scale(1, 0.42);
+    const pulse = Math.sin(t * 2.6) * 2;
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + pulse);
+    grad.addColorStop(0, 'rgba(232, 121, 249, 0.42)');
+    grad.addColorStop(0.55, 'rgba(168, 85, 247, 0.24)');
+    grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 32 + pulse, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 2. 반짝반짝 회전하는 황금 십자별 파티클 (Twinkling Sparkle Starbursts ✦)
-    const starCount = 6;
-    for (let i = 0; i < starCount; i++) {
-      const angle = (now / 1400) + (i * Math.PI * 2 / starCount);
-      const rx = 19 + Math.sin(now / 450 + i * 2) * 5;
-      const ry = 23 + Math.cos(now / 550 + i * 2) * 5;
-      const sx = cx + Math.cos(angle) * rx;
-      const sy = cy + Math.sin(angle) * ry;
+    ctx.strokeStyle = 'rgba(240, 171, 252, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26 + pulse * 0.4, 0, Math.PI * 2);
+    ctx.stroke();
 
-      // 트윙클 애니메이션 (크기 & 투명도 숨쉬기)
-      const twinkle = Math.sin(now / 220 + i * 1.8);
-      const alpha = Math.max(0.25, 0.55 + twinkle * 0.45);
-      const size = 3 + Math.abs(twinkle) * 3.2;
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.52)';
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -t * 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
 
-      // 4포인트 십자 반짝이 (✦)
-      this.ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
-      this.ctx.beginPath();
-      this.ctx.moveTo(sx, sy - size);
-      this.ctx.lineTo(sx + size * 0.35, sy);
-      this.ctx.lineTo(sx, sy + size);
-      this.ctx.lineTo(sx - size * 0.35, sy);
-      this.ctx.closePath();
-      this.ctx.fill();
-
-      this.ctx.beginPath();
-      this.ctx.moveTo(sx - size, sy);
-      this.ctx.lineTo(sx, sy + size * 0.35);
-      this.ctx.lineTo(sx + size, sy);
-      this.ctx.lineTo(sx, sy - size * 0.35);
-      this.ctx.closePath();
-      this.ctx.fill();
-
-      // 별 중심부 반짝이는 화이트 보석 코어
-      this.ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-      this.ctx.fillRect(sx - 1, sy - 1, 2, 2);
+    // 2. 뒤쪽 회전 아메시스트 다이아 파편 (sin < 0 인 것만)
+    for (let i = 0; i < 4; i++) {
+      const ang = t * 1.9 + (i * Math.PI / 2);
+      if (Math.sin(ang) >= 0) continue;
+      const dx = cx + Math.cos(ang) * 21;
+      const dy = cy + Math.sin(ang) * 7 - 2;
+      this.drawMagicDiamondShape(ctx, dx, dy, 3.6, 5.2, 'rgba(232, 121, 249, 0.85)', 'rgba(255, 255, 255, 0.7)');
     }
 
-    // 3. 위로 솟아오르는 황금 미세 글리터 입자 (Upward Rising Gold Glitters)
+    // 3. 위로 솟는 별빛 글리터
+    for (let j = 0; j < 6; j++) {
+      const phase = ((now * 0.04 + j * 45) % 100) / 100;
+      const gx = cx - 15 + ((j * 9 + Math.sin(t * 1.6 + j) * 7 + 20) % 30);
+      const gy = (py + 22) - phase * 38;
+      const alpha = Math.sin(phase * Math.PI) * 0.88;
+      ctx.fillStyle = j % 2 === 0 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+
+    ctx.restore();
+  }
+
+  renderTeacherDiamondFront(px, py, now) {
+    const ctx = this.ctx;
+    ctx.save();
+    const cx = px + 12;
+    const cy = py + 4;
+    const t = now * 0.001;
+
+    // 앞쪽 회전 아메시스트 다이아 파편 (sin >= 0)
+    for (let i = 0; i < 4; i++) {
+      const ang = t * 1.9 + (i * Math.PI / 2);
+      if (Math.sin(ang) < 0) continue;
+      const dx = cx + Math.cos(ang) * 21;
+      const dy = cy + Math.sin(ang) * 7 - 2;
+      this.drawMagicDiamondShape(ctx, dx, dy, 4, 5.8, 'rgba(245, 208, 254, 0.95)', 'rgba(255, 255, 255, 0.92)');
+    }
+
+    // 십자 별빛 하이라이트
+    for (let k = 0; k < 2; k++) {
+      const ang = -t * 1.4 + k * Math.PI;
+      const sx = cx + Math.cos(ang) * 16;
+      const sy = cy - 6 + Math.sin(ang) * 8;
+      const sz = 2.6 + Math.abs(Math.sin(t * 3 + k)) * 2;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      this.drawMagicDiamondShape(ctx, sx, sy, sz, sz * 0.35, 'rgba(255,255,255,0.9)');
+      this.drawMagicDiamondShape(ctx, sx, sy, sz * 0.35, sz, 'rgba(255,255,255,0.9)');
+    }
+
+    ctx.restore();
+  }
+
+  renderPrismCrystalAuraBack(px, py, now) {
+    const ctx = this.ctx;
+    ctx.save();
+    const cx = px + 12;
+    const cy = py + 4;
+    const footY = py + 23;
+    const t = now * 0.001;
+
+    // 1. 시안·라벤더 프리즘 바닥 글로우
+    ctx.save();
+    ctx.translate(cx, footY);
+    ctx.scale(1, 0.42);
+    const pulse = Math.sin(t * 2.4) * 2;
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 + pulse);
+    grad.addColorStop(0, 'rgba(103, 232, 249, 0.44)');
+    grad.addColorStop(0.55, 'rgba(167, 139, 250, 0.26)');
+    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 30 + pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24 + pulse * 0.4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. 교차 회전 이중 프리즘 링 (뒤쪽 반원 arc)
+    for (let r = 0; r < 2; r++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(r === 0 ? 0.42 : -0.42);
+      ctx.strokeStyle = r === 0 ? 'rgba(34, 211, 238, 0.55)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 23, 8, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  renderPrismCrystalAuraFront(px, py, now) {
+    const ctx = this.ctx;
+    ctx.save();
+    const cx = px + 12;
+    const cy = py + 4;
+    const t = now * 0.001;
+
+    // 교차 회전 이중 프리즘 링 (앞쪽 반원 arc) + 궤도 프리즘 점
+    for (let r = 0; r < 2; r++) {
+      const tilt = r === 0 ? 0.42 : -0.42;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tilt);
+      ctx.strokeStyle = r === 0 ? 'rgba(103, 232, 249, 0.85)' : 'rgba(216, 180, 254, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 23, 8, 0, 0, Math.PI);
+      ctx.stroke();
+
+      const orbAng = t * (r === 0 ? 2.4 : -2.1) + r * 2;
+      const ox = Math.cos(orbAng) * 23;
+      const oy = Math.sin(orbAng) * 8;
+      this.drawMagicDiamondShape(ctx, ox, oy, 3.2, 4.4, r === 0 ? '#67e8f9' : '#e9d5ff', '#ffffff');
+      ctx.restore();
+    }
+
+    // 솟아오르는 프리즘 크리스탈 스파클
     for (let j = 0; j < 5; j++) {
-      const phase = ((now * 0.045 + j * 55) % 100) / 100;
-      const gx = cx - 14 + ((j * 9 + Math.sin(now / 400 + j) * 8 + 20) % 28);
-      const gy = (py + 24) - phase * 36;
-      const gAlpha = Math.sin(phase * Math.PI) * 0.8;
-      this.ctx.fillStyle = `rgba(253, 224, 71, ${gAlpha})`;
-      this.ctx.fillRect(gx, gy, 2, 2);
+      const phase = ((now * 0.042 + j * 55) % 100) / 100;
+      const gx = cx - 14 + ((j * 11 + Math.sin(t * 2 + j) * 6 + 20) % 28);
+      const gy = (py + 22) - phase * 36;
+      const alpha = Math.sin(phase * Math.PI) * 0.9;
+      ctx.fillStyle = j % 2 === 0 ? `rgba(165, 243, 252, ${alpha})` : `rgba(221, 214, 254, ${alpha})`;
+      ctx.fillRect(gx, gy, 2, 2);
     }
 
-    this.ctx.restore();
+    ctx.restore();
+  }
+
+  // 🔥 강화 단계별(+1~+9) 인게임 무기 발광 이펙트
+  renderWeaponEnhanceAuraBack(px, py, lv, now) {
+    const ctx = this.ctx;
+    ctx.save();
+    const cx = px + 12;
+    const cy = py + 10;
+    const t = now * 0.001;
+    const pulseR = 28 + Math.sin(t * 4) * 3.5;
+    const g = ctx.createRadialGradient(cx, cy, 3, cx, cy, pulseR);
+    if (lv <= 3) {
+      g.addColorStop(0, 'rgba(103, 232, 249, 0.36)');
+    } else if (lv <= 6) {
+      g.addColorStop(0, 'rgba(251, 191, 36, 0.44)');
+      g.addColorStop(0.55, 'rgba(249, 115, 22, 0.22)');
+    } else if (lv <= 8) {
+      g.addColorStop(0, 'rgba(232, 121, 249, 0.48)');
+      g.addColorStop(0.55, 'rgba(139, 92, 246, 0.24)');
+    } else {
+      g.addColorStop(0, 'rgba(254, 240, 138, 0.54)');
+      g.addColorStop(0.45, 'rgba(56, 189, 248, 0.30)');
+      g.addColorStop(0.75, 'rgba(168, 85, 247, 0.18)');
+    }
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (lv >= 9) {
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, py + 24, 20 + Math.sin(t * 3) * 2, 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  renderWeaponEnhanceSparksFront(px, py, lv, now) {
+    const ctx = this.ctx;
+    ctx.save();
+    const cx = px + 12;
+    const cy = py + 8;
+    const t = now * 0.001;
+    const count = lv >= 9 ? 8 : (lv >= 7 ? 6 : (lv >= 4 ? 4 : 2));
+    for (let i = 0; i < count; i++) {
+      const a = t * 2.9 + (i * Math.PI * 2 / count);
+      const sx = cx + Math.cos(a) * 16;
+      const sy = cy + Math.sin(a) * 11;
+      if (lv <= 3) ctx.fillStyle = '#67e8f9';
+      else if (lv <= 6) ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#fb923c';
+      else if (lv <= 8) ctx.fillStyle = i % 2 === 0 ? '#f0abfc' : '#c084fc';
+      else ctx.fillStyle = i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#67e8f9' : '#e9d5ff');
+      ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+    }
+    ctx.restore();
   }
 
   renderChatBubble(x, y, text, style = 'default', createdAt = 0) {
@@ -13893,12 +14150,8 @@ class GameEngine {
     // Comic bookshelf: x: 17..18, y: 13..14
     if ((tileX === 17 || tileX === 18) && (tileY === 13 || tileY === 14)) return true;
 
-    // Central Wisdom Lectern: x: 10, y: 8
-    if (tileX === 10 && tileY === 8) return true;
-
-    // Central Reading Table (Oak study table with banker lamps): x: 8..12, y: 11
-    // (Note: Chair tiles at y: 10 and y: 12 are PASSABLE so player can sit on them!)
-    if (tileX >= 8 && tileX <= 12 && tileY === 11) return true;
+    // Central Magic Gem Altar (💎 마력 조각 교환소): x: 10, y: 10
+    if (tileX === 10 && tileY === 10) return true;
 
     // Smart Dibut Station: x: 3..5, y: 17
     if (tileX >= 3 && tileX <= 5 && tileY === 17) return true;
@@ -13983,11 +14236,8 @@ class GameEngine {
     // 6-G. [교양만화 서가] 세계 역사 & 과학 그래픽노블 (tx: 17..18, ty: 13)
     this.drawLibraryBookshelf(17 * 32, 13 * 32, 2, 'comic', '💬 [교양만화]');
 
-    // 7. Central Wisdom Lectern (오늘의 지혜 명언 독서대 at tx: 10, ty: 8)
-    this.drawLibraryWisdomLectern(10 * 32, 8 * 32);
-
-    // 8. Central Reading Table with Chairs (가운데 앉을 수 있는 책상과 의자 at tx: 8..12, ty: 11)
-    this.drawLibraryStudyTable(8 * 32, 11 * 32, 5);
+    // 7. Central Magic Gem Altar (💎 마력 조각 교환소 · 고대 수정 제단 at tx: 10, ty: 10)
+    this.drawLibraryMagicGemAltar(10 * 32, 10 * 32);
 
     // 9. Smart Dibut Tablet Docking Station (스마트 디벗 거치대 존 at tx: 3..5, ty: 17)
     this.drawLibraryDibutStation(3 * 32, 17 * 32);
@@ -14014,6 +14264,75 @@ class GameEngine {
 
     // 14. Librarian Quest Marker & '쉿! 정숙!' Comic Popup
     this.renderLibrarianOverhead();
+  }
+
+  // 💎 2층 도서관 중앙 마력 조각 교환소 (고대 수정 제단 · A안)
+  drawLibraryMagicGemAltar(px, py) {
+    const ctx = this.ctx;
+    const now = Date.now();
+    const cx = px + 16;
+    const cy = py + 16;
+    const bob = Math.sin(now / 420) * 3;
+    ctx.save();
+
+    // 은은한 시안-바이올렛 오라 글로우
+    const glow = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy - 4, 46);
+    glow.addColorStop(0, 'rgba(103, 232, 249, 0.38)');
+    glow.addColorStop(0.55, 'rgba(168, 85, 247, 0.18)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 4, 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 그림자
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 28, 17, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 고대 석조 2단 제단 받침대
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(px + 2, py + 20, 28, 8);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(px + 5, py + 14, 22, 7);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(px + 2, py + 20, 28, 8);
+    ctx.strokeRect(px + 5, py + 14, 22, 7);
+
+    // 금빛 룬 문양 라인
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(px + 8, py + 17, 16, 2);
+
+    // 부유하는 고대 수정 (다이아몬드 크리스탈)
+    const cryY = py + 2 + bob;
+    ctx.beginPath();
+    ctx.moveTo(cx, cryY - 14);
+    ctx.lineTo(cx + 10, cryY - 2);
+    ctx.lineTo(cx, cryY + 10);
+    ctx.lineTo(cx - 10, cryY - 2);
+    ctx.closePath();
+    const cryGrad = ctx.createLinearGradient(cx - 10, cryY - 14, cx + 10, cryY + 10);
+    cryGrad.addColorStop(0, '#e0f2fe');
+    cryGrad.addColorStop(0.5, '#38bdf8');
+    cryGrad.addColorStop(1, '#a855f7');
+    ctx.fillStyle = cryGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 공전 룬 반짝이 2개
+    for (let i = 0; i < 2; i++) {
+      const a = now / 700 + i * Math.PI;
+      const rx = cx + Math.cos(a) * 16;
+      const ry = cryY - 2 + Math.sin(a) * 5;
+      ctx.fillStyle = i === 0 ? '#67e8f9' : '#e9d5ff';
+      ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+    }
+
+    ctx.restore();
   }
 
   // High Arched Stained Glass Window with warm amber sunbeams streaming down
@@ -18337,6 +18656,7 @@ class GameEngine {
     this.drawStaffOfficeWallRun(7, 3, 7, 9);
     this.drawStaffOfficeWallRun(28, 3, 28, 9);
     this.drawStaffOfficeWallRun(7, 10, 21, 10);
+    this.drawStaffOfficeMeetingRoomDoor(22 * 32, 10 * 32);
     this.drawStaffOfficeWallRun(25, 10, 28, 10);
 
     // 2-B. 탕비실 · 인쇄실
@@ -18990,6 +19310,48 @@ class GameEngine {
   }
 
   // 끊김 없는 단일 벽체 (타일마다 줄무늬가 생기지 않도록 한 번에 그림)
+  // 6층 교무실 소회의실 출입문 (tx: 22..24, ty: 10 · 3타일 폭)
+  drawStaffOfficeMeetingRoomDoor(px, py) {
+    const ctx = this.ctx;
+    const w = 96; // 3 * 32
+    const h = 32;
+    const pd = window.game && window.game.playerData;
+    const isUnlocked = !!(pd && (pd.isTeacher || (pd.level || 1) >= 8));
+
+    ctx.save();
+    // 바닥 그림자
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillRect(px + 2, py + 4, w, h);
+
+    // 알루미늄/다크우드 문틀
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(px, py, w, h);
+
+    // 양문형 우드 도어 패널
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(px + 4, py + 3, w / 2 - 5, h - 6);
+    ctx.fillRect(px + w / 2 + 1, py + 3, w / 2 - 5, h - 6);
+
+    // 유리창 포인트
+    ctx.fillStyle = isUnlocked ? 'rgba(186, 230, 253, 0.55)' : 'rgba(51, 65, 85, 0.72)';
+    ctx.fillRect(px + 12, py + 7, 26, h - 14);
+    ctx.fillRect(px + w / 2 + 10, py + 7, 26, h - 14);
+
+    // 황동 문손잡이
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(px + w / 2 - 6, py + 13, 3, 6);
+    ctx.fillRect(px + w / 2 + 3, py + 13, 3, 6);
+
+    if (!isUnlocked) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🔒', px + w / 2, py + 21);
+    }
+
+    ctx.restore();
+  }
+
   drawStaffOfficeWallRun(tx1, ty1, tx2, ty2) {
     const ctx = this.ctx;
     const x = tx1 * 32;
@@ -21114,10 +21476,35 @@ class GameEngine {
     ctx.strokeRect(dX + 4, dY + 4, dW / 2 - 6, dH - 4);
     ctx.strokeRect(dX + dW / 2 + 2, dY + 4, dW / 2 - 6, dH - 4);
 
-    // Automatic Sensor Bar & LED
+    // 체육관 열쇠 / Lv.12 / 체육부 심부름 미완료 시 잠금 철창 & 자물쇠 표시
+    const pd = window.game && window.game.playerData;
+    const isGymUnlocked = !!(pd && (
+      pd.isTeacher ||
+      (pd.level || 1) >= 12 ||
+      (Array.isArray(pd.inventory) && pd.inventory.some(i => i && i.item === 'item_gym_key')) ||
+      (pd.quests && pd.quests.quest_pe_errand && pd.quests.quest_pe_errand.completed)
+    ));
+    if (!isGymUnlocked) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillRect(dX + 4, dY + 4, dW - 8, dH - 4);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.5;
+      for (let bx = dX + 14; bx < dX + dW - 10; bx += 14) {
+        ctx.beginPath();
+        ctx.moveTo(bx, dY + 4);
+        ctx.lineTo(bx, dY + dH);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🔒', dX + dW / 2, dY + dH / 2 + 7);
+    }
+
+    // Automatic Sensor Bar & LED (잠금 시 빨강, 개방 시 초록)
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(dX + dW / 2 - 12, dY - 4, 24, 4);
-    ctx.fillStyle = '#22c55e';
+    ctx.fillStyle = isGymUnlocked ? '#22c55e' : '#ef4444';
     ctx.fillRect(dX + dW / 2 - 3, dY - 3, 6, 2);
 
     // 6. Monumental Embossed Golden Signboard above Entrance (Centered at 46.5 * 32)

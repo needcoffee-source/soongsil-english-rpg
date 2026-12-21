@@ -272,7 +272,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '주문서',
     tierColor: '#9333ea',
     effect: '각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동',
-    source: '소비품 제작대 · 매점(100G)',
+    source: '소비품 제작대 · 매점(250G)',
     recipe: '목재 · 허브'
   },
 
@@ -452,7 +452,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 무기',
     tierColor: '#7e22ce',
     effect: '공격력 +60, 방어력 +5, 체력 +30',
-    source: '기말고사 파멸신 · 나태신 · 수호거상 (Lv.12+)'
+    source: '2층 도서관 💎 마력 조각 교환소 (신비한 마력 조각 ×1)'
   },
 
   // 4. Shoes (신발 1~5티어 순 정렬)
