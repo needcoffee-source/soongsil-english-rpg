@@ -10694,7 +10694,6 @@ class GameEngine {
         const showTeacherGroundAura = isTeacher && (isLocal
           ? (!appPd || appPd.teacherGroundAuraEnabled !== false)
           : (p.magicGemGroundAura !== false));
-        const hasOmrWand = resolvedGear.weapon === 'omr_wand';
         const rawWeaponId = (p && p.gear && p.gear.weapon) || null;
         const weaponEnhLv = (!isTeacher && (rawWeaponId === 'equip_immortal_blade' || rawWeaponId === 'equip_omr_wand'))
           ? (isLocal
@@ -10711,27 +10710,6 @@ class GameEngine {
           }
           if (weaponEnhLv >= 1) {
             this.renderWeaponEnhanceAuraBack(px, py, weaponEnhLv, now);
-          }
-          const hasImmortal = resolvedGear.helmet === 'immortal' || resolvedGear.armor === 'immortal' || resolvedGear.weapon === 'immortal';
-          const hasHeritage = resolvedGear.helmet === 'heritage' || resolvedGear.armor === 'heritage' || resolvedGear.weapon === 'heritage';
-          if (hasImmortal || hasHeritage || hasOmrWand) {
-            const pulseR = 26 + Math.sin(now / 240) * 3;
-            const cxAura = px + 12;
-            const cyAura = py + 12;
-            const auraGrad = this.ctx.createRadialGradient(cxAura, cyAura, 4, cxAura, cyAura, pulseR);
-            if (hasImmortal) {
-              auraGrad.addColorStop(0, 'rgba(244, 63, 94, 0.28)');
-            } else if (hasOmrWand) {
-              auraGrad.addColorStop(0, 'rgba(103, 232, 249, 0.30)');
-              auraGrad.addColorStop(0.55, 'rgba(168, 85, 247, 0.14)');
-            } else {
-              auraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
-            }
-            auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            this.ctx.fillStyle = auraGrad;
-            this.ctx.beginPath();
-            this.ctx.arc(cxAura, cyAura, pulseR, 0, Math.PI * 2);
-            this.ctx.fill();
           }
           if (champAura) {
             this.renderChampionGroundAura(px, py, champAura, now);
@@ -10822,15 +10800,6 @@ class GameEngine {
           if (hasPrismAura) {
             this.renderPrismCrystalAuraFront(px, py, now);
           }
-          if (hasOmrWand && weaponEnhLv < 1) {
-            for (let wi = 0; wi < 2; wi++) {
-              const ang = now / 450 + wi * Math.PI;
-              const sx = px + 12 + Math.cos(ang) * 14;
-              const sy = py + 10 + Math.sin(ang) * 6;
-              this.ctx.fillStyle = wi === 0 ? 'rgba(103, 232, 249, 0.9)' : 'rgba(233, 213, 255, 0.9)';
-              this.ctx.fillRect(sx - 1, sy - 1, 2, 2);
-            }
-          }
           if (weaponEnhLv >= 1) {
             this.renderWeaponEnhanceSparksFront(px, py, weaponEnhLv, now);
           }
@@ -10879,7 +10848,7 @@ class GameEngine {
       ? !!(window.MainApp && window.MainApp.playerData && window.MainApp.playerData.hasMagicGemAura && window.MainApp.playerData.magicGemAuraEnabled !== false)
       : !!p.magicGemAura);
     const champPrefix = champAuraName === 'flame'
-      ? '👑🔥 '
+      ? '👑 '
       : (champAuraName === 'lightning' ? '⚡ ' : (champAuraName === 'rainbow' ? '🌈 ' : (hasPrismNameAura ? '💎 ' : '')));
     const displayName = isFallen
       ? `💀 [기절] ${name}`
@@ -14353,9 +14322,54 @@ class GameEngine {
       ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
     }
 
+    // 제단 발동 인게임 이펙트 (마력 조각 소지 시 1.15초 공명 후 교환 메뉴 오픈)
+    if (this._magicAltarFx) {
+      const fx = this._magicAltarFx;
+      const elapsed = now - fx.startAt;
+      const p = Math.min(1, Math.max(0, elapsed / fx.duration));
+      // 확장되는 시안·바이올렛 룬 링 2겹
+      ctx.strokeStyle = `rgba(103, 232, 249, ${0.95 * (1 - p * 0.4)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, py + 24, 16 + p * 54, 7 + p * 20, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(192, 132, 252, ${0.9 * (1 - p * 0.45)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, py + 24, 10 + p * 38, 4 + p * 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 솟아오르는 마력 빛기둥
+      const beamW = Math.max(2, 26 * Math.sin(p * Math.PI));
+      const beamH = 120 * Math.min(1, p * 1.4);
+      const beamGrad = ctx.createLinearGradient(cx, py + 20, cx, py + 20 - beamH);
+      beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.78)');
+      beamGrad.addColorStop(0.5, 'rgba(192, 132, 252, 0.45)');
+      beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(cx - beamW / 2, py + 20 - beamH, beamW, beamH);
+
+      // 나선 상승 크리스탈 별빛 12개
+      for (let k = 0; k < 12; k++) {
+        const ang = p * 7 + (k * Math.PI * 2 / 12);
+        const rad = 10 + (1 - p) * 24;
+        const sx = cx + Math.cos(ang) * rad;
+        const sy = py + 18 - p * 85 - (k % 3) * 10;
+        ctx.fillStyle = k % 3 === 0 ? '#ffffff' : (k % 3 === 1 ? '#67e8f9' : '#e9d5ff');
+        ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+      }
+
+      if (elapsed >= fx.duration) {
+        const doneCb = fx.onDone;
+        this._magicAltarFx = null;
+        if (typeof doneCb === 'function') setTimeout(doneCb, 0);
+      }
+    }
+
     ctx.restore();
 
-    this.drawSharpLabel(cx, cy - 38, '💎 마력 조각 교환소', {
+    this.drawSharpLabel(cx, cy - 38, '💎 마력 교환소', {
       bgColor: 'rgba(15, 23, 42, 0.96)',
       borderColor: '#f59e0b',
       borderWidth: 2,
@@ -14364,6 +14378,18 @@ class GameEngine {
       paddingX: 12,
       height: 24
     });
+  }
+
+  triggerMagicAltarActivation(onDone) {
+    if (this._magicAltarFx) return;
+    if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
+      window.AudioManager.playCorrect();
+    }
+    this._magicAltarFx = {
+      startAt: Date.now(),
+      duration: 1150,
+      onDone
+    };
   }
 
   // High Arched Stained Glass Window with warm amber sunbeams streaming down

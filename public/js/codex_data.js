@@ -452,7 +452,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 무기',
     tierColor: '#7e22ce',
     effect: '공격력 +60, 방어력 +5, 체력 +30',
-    source: '2층 도서관 💎 마력 조각 교환소 (신비한 마력 조각 ×1)'
+    source: '2층 도서관 💎 마력 교환소 (신비한 마력 조각 ×1)'
   },
 
   // 4. Shoes (신발 1~5티어 순 정렬)

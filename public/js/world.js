@@ -41,7 +41,7 @@ const WORLD_DATA = {
       rooms: [],
       elevator: { x: 16, y: 3 },
       interactive: [
-        { id: "library_magic_gem_exchange", type: "magic_gem_exchange", x: 10, y: 10, name: "💎 마력 조각 교환소", prompt: "마력 조각 교환하기" },
+        { id: "library_magic_gem_exchange", type: "magic_gem_exchange", x: 10, y: 10, name: "💎 마력 교환소", prompt: "마력 교환하기" },
         { id: "library_pc", type: "library_pc", x: 8, y: 17, name: "🖥️ 도서 검색기", prompt: "도서 및 자료 검색하기" },
         { id: "bookshelf_lit", type: "bookshelf_lit", x: 3, y: 4, name: "📚 [문학·철학 서가] 윤동주 시집 & 고전문학", prompt: "서가 둘러보기" },
         { id: "bookshelf_sci", type: "bookshelf_sci", x: 8, y: 4, name: "🔬 [자연과학·연금 서가] 졍경슉 비전서 & 실험일지", prompt: "서가 둘러보기" },

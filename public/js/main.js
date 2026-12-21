@@ -119,7 +119,7 @@ const ALL_GAME_ITEMS = {
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', count: 9999, meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
-  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '2층 도서관 마력 조각 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
+  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '2층 도서관 마력 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', count: 1, meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
   'item_okchohan_textbook': { name: '옥촣한의 사회 탐구 교재', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재' } },
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
@@ -2547,7 +2547,7 @@ class MainApp {
     } else if (target.type === 'desk_oyesook') {
       this.handleOyesookDeskInteraction();
     } else if (target.type === 'magic_gem_exchange') {
-      this.openMagicGemExchangeModal();
+      this.handleMagicGemAltarInteraction();
     } else if (target.type === 'weapon_forge') {
       this.openWeaponForgeModal();
     } else if (target.type === 'wisdom_book') {
@@ -8063,9 +8063,10 @@ class MainApp {
         const heal = catalogMeta.heal || item.heal || item.meta?.heal;
 
         if (isEquip) {
+          const enhLv = this.getWeaponEnhanceLevel(item.item);
           const parts = [];
           if (stats) {
-            if (stats.atk) parts.push(`⚔️ ATK +${stats.atk}`);
+            if (stats.atk) parts.push(enhLv > 0 ? `⚔️ ATK +${stats.atk + enhLv} (+${enhLv})` : `⚔️ ATK +${stats.atk}`);
             if (stats.def) parts.push(`🛡️ DEF +${stats.def}`);
             if (stats.hp) parts.push(`❤️ HP +${stats.hp}`);
           }
@@ -8087,10 +8088,11 @@ class MainApp {
             }
             const curCatalogMeta = (curEq && window.ALL_GAME_ITEMS && window.ALL_GAME_ITEMS[curEq.item]?.meta) || {};
             const curStats = (curEq && (curEq.stats || curEq.meta?.stats || curCatalogMeta.stats)) || {};
-            const itemAtk = Number(stats?.atk) || 0;
+            const itemAtk = (Number(stats?.atk) || 0) + enhLv;
             const itemDef = Number(stats?.def) || 0;
             const itemHp = Number(stats?.hp) || 0;
-            const curAtk = Number(curStats.atk) || 0;
+            const curEnhLv = curEq ? this.getWeaponEnhanceLevel(curEq.item) : 0;
+            const curAtk = (Number(curStats.atk) || 0) + curEnhLv;
             const curDef = Number(curStats.def) || 0;
             const curHp = Number(curStats.hp) || 0;
             const dAtk = itemAtk - curAtk;
@@ -8467,7 +8469,7 @@ class MainApp {
         auraCard.innerHTML = `
           <div class="equip-slot-header">
             <span>${aDef.title}</span>
-            <span style="color:${aDef.on ? '#4ade80' : '#94a3b8'}; font-weight:800;">${aDef.on ? '적용 중' : '미적용'}</span>
+            <span style="color:${aDef.on ? '#4ade80' : '#94a3b8'}; font-weight:800;">${aDef.on ? '장착중' : '미장착'}</span>
           </div>
           <div class="equip-slot-body">
             <span class="equip-slot-icon">${aDef.icon}</span>
@@ -8480,7 +8482,7 @@ class MainApp {
         const btnToggleAura = document.createElement('button');
         btnToggleAura.className = 'btn-item-action ' + (aDef.on ? 'btn-equip-off' : 'btn-equip-on');
         if (!aDef.on) btnToggleAura.style.background = '#7c3aed';
-        btnToggleAura.innerText = aDef.on ? '미적용' : '적용';
+        btnToggleAura.innerText = aDef.on ? '해제' : '장착';
         btnToggleAura.addEventListener('click', (e) => {
           e.stopPropagation();
           this.toggleLegendaryAura(aDef.part);
@@ -14778,7 +14780,30 @@ class MainApp {
     return !!(q && (q.bookHiCollected || q.status === 'done'));
   }
 
-  // 💎 2층 도서관 마력 조각 교환소 모달
+  // 💎 2층 도서관 마력 교환소 상호작용 (마력 조각 미보유 시 차단 · 보유 시 인게임 발동 이펙트 후 오픈)
+  handleMagicGemAltarInteraction() {
+    const pd = this.playerData || {};
+    const isTeacher = !!pd.isTeacher;
+    const inv = Array.isArray(pd.inventory) ? pd.inventory : [];
+    const gemSlot = inv.find(i => i && i.item === 'item_soongsil_secret_gem');
+    const gemCount = gemSlot ? (Number(gemSlot.count) || 0) : 0;
+
+    if (!isTeacher && gemCount < 1) {
+      if (window.AudioManager && typeof window.AudioManager.playDeny === 'function') {
+        window.AudioManager.playDeny();
+      }
+      this.showToast('💎 신비한 마력 조각이 없어 제단이 반응하지 않습니다.', 'warning');
+      return;
+    }
+
+    if (this.engine && typeof this.engine.triggerMagicAltarActivation === 'function') {
+      this.engine.triggerMagicAltarActivation(() => this.openMagicGemExchangeModal());
+    } else {
+      this.openMagicGemExchangeModal();
+    }
+  }
+
+  // 💎 2층 도서관 마력 교환소 모달
   openMagicGemExchangeModal() {
     const modal = document.getElementById('modal-magic-gem-exchange');
     if (!modal) return;
@@ -14824,8 +14849,8 @@ class MainApp {
     wandCard.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
     wandCard.innerHTML = `
       <div>
-        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">🖊️ 컴싸 마법봉 <span style="font-size:12px; color:#60a5fa;">(5티어급 무기 · Lv.12+)</span></div>
-        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · 체력 +30</div>
+        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">🖊️ 컴싸 마법봉</div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · HP +30 · Lv.12+</div>
       </div>
       <button data-action="wand" class="${gemCount >= 1 || isTeacher ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 && !isTeacher ? 'disabled' : ''}>
         💎 1개 교환
@@ -14846,8 +14871,8 @@ class MainApp {
     }
     auraCard.innerHTML = `
       <div>
-        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">❄️ 프리즘 크리스탈 전설 오라 <span style="font-size:12px; color:#c084fc;">(영구 해금)</span></div>
-        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">캐릭터·발밑 오라 장비창(E)에서 개별 ON/OFF 가능</div>
+        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">❄️ 프리즘 크리스탈 전설 오라</div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">영구 해금 · 외형 효과</div>
       </div>
       ${auraBtnHtml}
     `;
@@ -14870,11 +14895,11 @@ class MainApp {
       if (targetPart === 'ground') {
         const next = !(this.playerData.teacherGroundAuraEnabled !== false);
         this.playerData.teacherGroundAuraEnabled = next;
-        this.showToast(next ? '⭕ 발밑 오라를 적용했습니다.' : '발밑 오라를 미적용 상태로 변경했습니다.');
+        this.showToast(next ? '⭕ 발밑 오라를 장착했습니다.' : '발밑 오라를 해제했습니다.');
       } else {
         const next = !(this.playerData.teacherAuraEnabled !== false);
         this.playerData.teacherAuraEnabled = next;
-        this.showToast(next ? '✨ 캐릭터 오라를 적용했습니다.' : '캐릭터 오라를 미적용 상태로 변경했습니다.');
+        this.showToast(next ? '✨ 캐릭터 오라를 장착했습니다.' : '캐릭터 오라를 해제했습니다.');
       }
       const bodyOn = this.playerData.teacherAuraEnabled !== false;
       const groundOn = this.playerData.teacherGroundAuraEnabled !== false;
@@ -14953,7 +14978,7 @@ class MainApp {
     listEl.innerHTML = '';
     if (resultBanner) {
       const banner = document.createElement('div');
-      banner.style.cssText = `padding:10px 12px; border-radius:10px; font-size:13px; font-weight:800; border:1.5px solid ${resultBanner.color}; background:${resultBanner.bg}; color:#f8fafc;`;
+      banner.style.cssText = `grid-column: 1 / -1; padding:8px 12px; border-radius:10px; font-size:13px; font-weight:800; border:1.5px solid ${resultBanner.color}; background:${resultBanner.bg}; color:#f8fafc;`;
       banner.innerText = resultBanner.text;
       listEl.appendChild(banner);
     }
@@ -14969,13 +14994,13 @@ class MainApp {
       const canTry = owned && !isMax && (isTeacher || marbleCount >= needMarble);
 
       const card = document.createElement('div');
-      card.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+      card.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;';
       const lvBadge = curLv > 0 ? `<span style="color:#fbbf24;">+${curLv}</span> ` : '';
       const subText = !owned
         ? '<span style="color:#a1a1aa;">미보유 무기</span>'
         : isMax
           ? `<span style="color:#4ade80;">최고 강화 달성! (ATK ${w.baseAtk + 9})</span>`
-          : `ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개 · 성공 <b style="color:#fef08a;">${rate}%</b>`;
+          : `+${curLv} → <b style="color:#fef08a;">+${curLv + 1}</b> · ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개`;
 
       card.innerHTML = `
         <div>
@@ -15019,7 +15044,6 @@ class MainApp {
 
     stageEl.style.display = 'flex';
     stageEl.innerHTML = `
-      <div style="font-size:13px; font-weight:800; color:#38bdf8;">📘 강화 인증: 불규칙동사 주관식 (+${curLv} → +${curLv + 1} · 🏛️ ${needMarble}개 · 성공 ${rate}%)</div>
       <div>${window.IrregularVerbQuiz.renderQuestionCardHTML(q)}</div>
       <div data-forge-options="1"></div>
       <div data-forge-action="1"></div>
@@ -15048,7 +15072,7 @@ class MainApp {
           const goBtn = document.createElement('button');
           goBtn.className = 'btn-primary';
           goBtn.style.cssText = 'width:100%; font-size:14px; font-weight:800; padding:11px 14px;';
-          goBtn.innerText = `🔥 정답! 즉시 강화 시도하기 (성공확률 ${rate}%)`;
+          goBtn.innerText = `🔥 정답! 즉시 강화 시도하기 (+${curLv} → +${curLv + 1})`;
           goBtn.onclick = () => {
             goBtn.disabled = true;
             this._activeForgeQuiz = null;
@@ -15060,9 +15084,10 @@ class MainApp {
     });
   }
 
-  playWeaponForgeRitualAnimation(weaponId, resultPromise) {
+  playWeaponForgeRitualAnimation(weaponId, resultPromise, explicitFromLv = null) {
     const stageEl = document.getElementById('weapon-forge-stage');
     if (!stageEl) return Promise.resolve();
+    const startLv = (typeof explicitFromLv === 'number') ? explicitFromLv : this.getWeaponEnhanceLevel(weaponId);
 
     if (this._forgeRitualRaf) {
       cancelAnimationFrame(this._forgeRitualRaf);
@@ -15072,12 +15097,16 @@ class MainApp {
 
     stageEl.style.display = 'flex';
     stageEl.innerHTML = '';
+    const W = 540;
+    const H = 260;
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
     const canvas = document.createElement('canvas');
-    canvas.width = 360;
-    canvas.height = 220;
-    canvas.style.cssText = 'width:100%; height:auto; border-radius:10px; border:1.5px solid #334155; background:#0f172a;';
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.cssText = 'width:auto; max-width:100%; max-height:215px; height:auto; display:block; margin:0 auto; border-radius:10px; border:1px solid #3f3f46; background:#090d16;';
     stageEl.appendChild(canvas);
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // B안: 대리석 룬 충전 상승 효과음 3회
     const playSynth = (freq, dur, vol, delay) => {
@@ -15112,34 +15141,97 @@ class MainApp {
     let revealStart = null;
     let soundPlayed = false;
 
-    return new Promise((done) => {
-      const drawTargetWeapon = (cx, cy, rot) => {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        if (weaponId === 'equip_omr_wand') {
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(-3, -6, 6, 22);
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(-3, -1, 6, 10);
-          ctx.fillStyle = '#ef4444'; ctx.fillRect(-3, -4, 6, 2.5);
-          ctx.fillStyle = '#fbbf24'; ctx.fillRect(-9, -8, 18, 3.5);
-          ctx.fillStyle = '#38bdf8'; ctx.fillRect(-5, -20, 10, 12);
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(-2, -16, 4, 4);
-        } else {
-          ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-3.5, -24, 7, 32);
-          ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1.5, -22, 3, 28);
-          ctx.fillStyle = '#fbbf24'; ctx.fillRect(-11, 6, 22, 4.5);
-          ctx.fillStyle = '#78350f'; ctx.fillRect(-2.5, 10.5, 5, 9);
-        }
-        ctx.restore();
-      };
+    const drawDiamond = (x, y, rx, ry, fill, stroke) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y - ry);
+      ctx.lineTo(x + rx, y);
+      ctx.lineTo(x, y + ry);
+      ctx.lineTo(x - rx, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+    };
 
+    const drawTargetWeaponHD = (cx, cy, rot) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      if (weaponId === 'equip_omr_wand') {
+        // 고해상도 컴싸 마법봉 (화이트-블랙 배럴 + 레드 링 + 금빛 날개 가드 + 다이아 크리스탈 촉)
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(-6, -12, 12, 46, 3); ctx.fill();
+        const barrelG = ctx.createLinearGradient(-6, 0, 6, 0);
+        barrelG.addColorStop(0, '#f8fafc');
+        barrelG.addColorStop(0.6, '#e2e8f0');
+        barrelG.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = barrelG;
+        ctx.fillRect(-6, -2, 12, 24);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-6, -8, 12, 4.5);
+        // 금빛 날개 가드
+        const guardG = ctx.createLinearGradient(-16, -14, 16, -14);
+        guardG.addColorStop(0, '#f59e0b');
+        guardG.addColorStop(0.5, '#fef08a');
+        guardG.addColorStop(1, '#d97706');
+        ctx.fillStyle = guardG;
+        ctx.beginPath(); ctx.roundRect(-16, -15, 32, 6, 3); ctx.fill();
+        // 크리스탈 오브 펜촉
+        const orbG = ctx.createLinearGradient(-10, -40, 10, -14);
+        orbG.addColorStop(0, '#e0f2fe');
+        orbG.addColorStop(0.5, '#38bdf8');
+        orbG.addColorStop(1, '#a855f7');
+        drawDiamond(0, -27, 10, 14, orbG, '#ffffff');
+        drawDiamond(0, -27, 4, 6, 'rgba(255,255,255,0.88)', null);
+      } else {
+        // 고해상도 불멸의 열정 대검 (테이퍼드 날 + 붉은-황금 그라데이션 + 루비 가드)
+        const bladeG = ctx.createLinearGradient(-9, -46, 9, 10);
+        bladeG.addColorStop(0, '#fef08a');
+        bladeG.addColorStop(0.35, '#fb7185');
+        bladeG.addColorStop(1, '#be123c');
+        ctx.beginPath();
+        ctx.moveTo(0, -52);
+        ctx.lineTo(8, -36);
+        ctx.lineTo(7, 12);
+        ctx.lineTo(-7, 12);
+        ctx.lineTo(-8, -36);
+        ctx.closePath();
+        ctx.fillStyle = bladeG;
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        // 검 중앙 풀러 하이라이트
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fillRect(-1.5, -40, 3, 46);
+        // 금빛 크로스가드 & 루비 코어
+        const guardG = ctx.createLinearGradient(-19, 10, 19, 16);
+        guardG.addColorStop(0, '#d97706');
+        guardG.addColorStop(0.5, '#fef08a');
+        guardG.addColorStop(1, '#b45309');
+        ctx.fillStyle = guardG;
+        ctx.beginPath(); ctx.roundRect(-19, 10, 38, 7, 3); ctx.fill();
+        drawDiamond(0, 13.5, 4.5, 4.5, '#f43f5e', '#fef08a');
+        // 손잡이 & 포멜
+        ctx.fillStyle = '#312e81';
+        ctx.fillRect(-4, 17, 8, 15);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(0, 34, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    return new Promise((done) => {
       const frame = (now) => {
         const elapsed = now - startAt;
-        const w = canvas.width, h = canvas.height;
-        const cx = w / 2, cy = 122;
+        const cx = W / 2, cy = 144;
 
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, w, h);
+        // 딥 스튜디오 배경 그라데이션
+        const bg = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy, 290);
+        bg.addColorStop(0, '#1e293b');
+        bg.addColorStop(0.6, '#0f172a');
+        bg.addColorStop(1, '#090d16');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
 
         const inBuildup = elapsed < BUILDUP_MS || !resolved;
         const bProg = Math.min(1, elapsed / BUILDUP_MS);
@@ -15157,74 +15249,118 @@ class MainApp {
         const rProg = revealStart !== null ? Math.min(1, (now - revealStart) / REVEAL_MS) : 0;
         const isOk = resolved && resolved.outcome === 'enhanced';
 
-        // 천체 룬 마법진
-        const spin = elapsed * 0.0045 * (1 + bProg * 2.2);
-        const radScale = inBuildup ? (1.15 - bProg * 0.25) : (isOk ? 1 + rProg * 0.35 : 0.9);
+        // 1. 고해상도 이중 천체 룬 마법진 + 회전 눈금
+        const spin = elapsed * 0.0042 * (1 + bProg * 2.2);
+        const radScale = inBuildup ? (1.16 - bProg * 0.24) : (isOk ? 1 + rProg * 0.35 : 0.9);
         ctx.save();
-        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(239,68,68,0.6)' : `rgba(168, 85, 247, ${0.4 + bProg * 0.5})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(cx, cy + 28, 70 * radScale, 21 * radScale, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(148,163,184,0.4)' : `rgba(56, 189, 248, ${0.45 + bProg * 0.55})`;
-        ctx.setLineDash([6, 5]);
-        ctx.beginPath(); ctx.ellipse(cx, cy + 28, 52 * radScale, 15 * radScale, spin, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(239,68,68,0.65)' : `rgba(168, 85, 247, ${0.42 + bProg * 0.52})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(cx, cy + 40, 118 * radScale, 34 * radScale, 0, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = !inBuildup && !isOk ? 'rgba(148,163,184,0.4)' : `rgba(56, 189, 248, ${0.5 + bProg * 0.5})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([9, 7]);
+        ctx.lineDashOffset = -spin * 26;
+        ctx.beginPath(); ctx.ellipse(cx, cy + 40, 90 * radScale, 25 * radScale, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+
+        // 룬 원주 눈금 8개
+        for (let m = 0; m < 8; m++) {
+          const ma = spin + (m * Math.PI / 4);
+          const mx = cx + Math.cos(ma) * 118 * radScale;
+          const my = cy + 40 + Math.sin(ma) * 34 * radScale;
+          drawDiamond(mx, my, 3.2, 3.2, m % 2 === 0 ? '#67e8f9' : '#e9d5ff', null);
+        }
         ctx.restore();
 
-        // 수렴하는 백년 대리석 파편 4개
+        // 2. 수렴하는 다이아몬드 컷 백년 대리석 파편 4개 + 잔상 트레일
         if (inBuildup) {
           for (let i = 0; i < 4; i++) {
-            const ang = spin * 1.4 + (i * Math.PI / 2);
-            const dist = (1 - bProg * 0.78) * 70;
-            const mx = cx + Math.cos(ang) * dist;
-            const my = cy - 10 + Math.sin(ang) * dist * 0.45;
-            ctx.fillStyle = i % 2 === 0 ? '#e2e8f0' : '#38bdf8';
-            ctx.fillRect(mx - 4, my - 4, 8, 8);
+            for (let tr = 2; tr >= 0; tr--) {
+              const tProg = Math.max(0, bProg - tr * 0.04);
+              const tSpin = spin - tr * 0.16;
+              const ang = tSpin * 1.45 + (i * Math.PI / 2);
+              const dist = (1 - tProg * 0.78) * 115;
+              const mx = cx + Math.cos(ang) * dist;
+              const my = cy - 16 + Math.sin(ang) * dist * 0.42;
+              const alpha = tr === 0 ? 0.95 : (tr === 1 ? 0.42 : 0.18);
+              const sz = tr === 0 ? 7.5 : (tr === 1 ? 5.2 : 3.5);
+              drawDiamond(mx, my, sz, sz * 1.25, i % 2 === 0 ? `rgba(241,245,249,${alpha})` : `rgba(103,232,249,${alpha})`, tr === 0 ? '#ffffff' : null);
+            }
           }
         }
 
-        // 대리석 기단 & 모루
-        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx - 34, cy + 18, 68, 13);
-        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5; ctx.strokeRect(cx - 34, cy + 18, 68, 13);
-        ctx.fillStyle = '#475569'; ctx.fillRect(cx - 18, cy + 5, 36, 13);
-        ctx.fillStyle = '#94a3b8'; ctx.fillRect(cx - 16, cy + 5, 32, 3);
+        // 3. 베벨 3D 백년 대리석 기단 & 메탈릭 모루
+        const plinthG = ctx.createLinearGradient(cx - 56, cy + 26, cx + 56, cy + 44);
+        plinthG.addColorStop(0, '#f8fafc');
+        plinthG.addColorStop(0.55, '#e2e8f0');
+        plinthG.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = plinthG;
+        ctx.beginPath(); ctx.roundRect(cx - 56, cy + 24, 112, 20, 4); ctx.fill();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(cx - 52, cy + 25.5, 104, 3);
 
-        // 마력 글로우 & 무기
-        const glowR = inBuildup ? (24 + bProg * 30) : (isOk ? 52 : 22);
-        const g = ctx.createRadialGradient(cx, cy - 22, 2, cx, cy - 22, glowR);
-        g.addColorStop(0, inBuildup ? `rgba(56,189,248,${0.25 + bProg * 0.55})` : (isOk ? 'rgba(74,222,128,0.58)' : 'rgba(239,68,68,0.38)'));
+        const anvilG = ctx.createLinearGradient(cx - 28, cy + 4, cx + 28, cy + 24);
+        anvilG.addColorStop(0, '#64748b');
+        anvilG.addColorStop(0.5, '#475569');
+        anvilG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = anvilG;
+        ctx.beginPath(); ctx.roundRect(cx - 22, cy + 12, 44, 12, 2); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(cx - 32, cy + 2, 64, 12, 3); ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(cx - 28, cy + 3, 56, 2.5);
+
+        // 4. 무기 뒤 마력 글로우 & 고해상도 무기
+        const glowR = inBuildup ? (42 + bProg * 48) : (isOk ? 82 : 36);
+        const g = ctx.createRadialGradient(cx, cy - 30, 3, cx, cy - 30, glowR);
+        g.addColorStop(0, inBuildup ? `rgba(56,189,248,${0.32 + bProg * 0.55})` : (isOk ? 'rgba(74,222,128,0.62)' : 'rgba(239,68,68,0.42)'));
+        g.addColorStop(0.55, inBuildup ? `rgba(168,85,247,${0.15 + bProg * 0.25})` : (isOk ? 'rgba(56,189,248,0.22)' : 'rgba(239,68,68,0.12)'));
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(cx, cy - 22, glowR, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy - 30, glowR, 0, Math.PI * 2); ctx.fill();
 
-        drawTargetWeapon(cx, cy - 22, inBuildup ? Math.sin(elapsed * 0.03) * 0.05 * bProg : 0);
+        drawTargetWeaponHD(cx, cy - 32, inBuildup ? Math.sin(elapsed * 0.03) * 0.05 * bProg : 0);
 
-        // 하단 진행 바
-        const bw = 240, bh = 12, bx = (w - bw) / 2, by = 192;
+        // 5. 하단 고해상도 진행 바
+        const bw = 340, bh = 13, bx = (W - bw) / 2, by = 228;
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(bx, by, bw, bh);
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill();
         ctx.fillStyle = inBuildup ? '#38bdf8' : (isOk ? '#22c55e' : '#ef4444');
-        ctx.fillRect(bx, by, Math.max(8, bw * (inBuildup ? bProg : 1)), bh);
-        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
-        ctx.fillStyle = '#e2e8f0'; ctx.font = '800 11.5px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(inBuildup ? '🌌 대리석 마력 응축 중...' : (isOk ? '강화 완료!' : '다음 기회에...'), cx, by - 6);
+        ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, bw * (inBuildup ? bProg : 1)), bh, 7); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.stroke();
+        if (inBuildup) {
+          ctx.fillStyle = '#f4f4f5';
+          ctx.font = '800 13px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🌌 대리석 마력 응축 중...', cx, by - 9);
+        }
 
-        if (!inBuildup) {
+        if (inBuildup) {
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 18px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`🔥 +${startLv} → +${Math.min(9, startLv + 1)} 강화 중`, cx, 32);
+        } else {
           if (rProg < 0.22) {
-            ctx.fillStyle = isOk ? `rgba(255,255,255,${(1 - rProg / 0.22) * 0.6})` : `rgba(239,68,68,${(1 - rProg / 0.22) * 0.35})`;
-            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = isOk ? `rgba(255,255,255,${(1 - rProg / 0.22) * 0.58})` : `rgba(239,68,68,${(1 - rProg / 0.22) * 0.32})`;
+            ctx.fillRect(0, 0, W, H);
           }
-          for (let i = 0; i < 16; i++) {
-            const a = (i / 16) * Math.PI * 2;
-            const d = rProg * 74;
-            ctx.fillStyle = isOk
+          for (let i = 0; i < 24; i++) {
+            const a = (i / 24) * Math.PI * 2;
+            const d = rProg * 125;
+            const px = cx + Math.cos(a) * d;
+            const py = cy - 26 + Math.sin(a) * d * 0.62 - rProg * 26;
+            const col = isOk
               ? (i % 2 === 0 ? `rgba(253, 224, 71, ${1 - rProg})` : `rgba(103, 232, 249, ${1 - rProg})`)
               : (i % 2 === 0 ? `rgba(148, 163, 184, ${1 - rProg})` : `rgba(248, 113, 113, ${1 - rProg})`);
-            ctx.fillRect(cx + Math.cos(a) * d - 2, cy - 18 + Math.sin(a) * d * 0.65 - rProg * 18, 4, 4);
+            drawDiamond(px, py, 3.6, 3.6, col, null);
           }
           ctx.fillStyle = isOk ? '#4ade80' : '#f87171';
-          ctx.font = '900 16px sans-serif';
+          ctx.font = '900 20px "Pretendard", "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(isOk ? `✨ 강화 성공! +${resolved.newLv} (ATK +1)` : '💨 강화 실패... (대리석 소모)', cx, 32);
+          ctx.fillText(isOk ? `✨ 강화 성공! +${resolved.newLv}` : '💨 강화 실패...', cx, 32);
         }
 
         if (revealStart !== null && rProg >= 1) {
@@ -15255,10 +15391,10 @@ class MainApp {
           this.playerData.weaponEnhancements[weaponId] = curLv + 1;
           resolve({ outcome: 'enhanced', newLv: curLv + 1, message: `🔥 [교사 테스트] 강화 성공! +${curLv + 1} 달성!` });
         } else {
-          resolve({ outcome: 'failed', newLv: curLv, message: `💨 [교사 테스트] 강화 실패... (성공확률 ${rate}%)` });
+          resolve({ outcome: 'failed', newLv: curLv, message: `💨 [교사 테스트] 강화 실패...` });
         }
       });
-      const res = await this.playWeaponForgeRitualAnimation(weaponId, p);
+      const res = await this.playWeaponForgeRitualAnimation(weaponId, p, curLv);
       if (res && res.outcome === 'enhanced') {
         this.recalcCombatStats();
         this.renderWeaponForgeModal({ text: res.message, color: '#4ade80', bg: 'rgba(20,83,45,0.55)' }, true);
@@ -21494,7 +21630,7 @@ class MainApp {
           slot: 'weapon',
           requiredLevel: 12,
           stats: { atk: 60, def: 5, hp: 30 },
-          effect: '2층 도서관 마력 조각 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+          effect: '2층 도서관 마력 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
         });
       }
       this.playerData.hasClearedMemorialMidBoss = true;

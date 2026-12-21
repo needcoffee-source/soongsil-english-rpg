@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=427">
+  <link rel="manifest" href="/manifest.json?v=428">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=427">
+  <link rel="stylesheet" href="css/style.css?v=428">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -595,7 +595,7 @@
   <div id="modal-magic-gem-exchange" class="modal-overlay hidden">
     <div class="modal-card" style="max-width: 560px;">
       <div class="modal-header">
-        <h3>💎 마력 조각 교환소</h3>
+        <h3>💎 마력 교환소</h3>
         <button class="btn-modal-close" id="btn-close-magic-gem-x">✕</button>
       </div>
       <div class="modal-body">
@@ -613,24 +613,23 @@
 
   <!-- 3-C. Equipment Enhancement Forge Modal (🔥 장비 강화대) -->
   <div id="modal-weapon-forge" class="modal-overlay hidden">
-    <div class="modal-card" style="max-width: 600px;">
-      <div class="modal-header">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header" style="padding: 10px 16px;">
         <h3>🔥 장비 강화대</h3>
         <button class="btn-modal-close" id="btn-close-weapon-forge-x">✕</button>
       </div>
-      <div class="modal-body">
-        <div style="display:flex; justify-content:space-between; align-items:center; background:#27272a; border:1px solid #3f3f46; border-radius:10px; padding:10px 14px;">
+      <div class="modal-body" style="padding: 12px 14px; gap: 8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#27272a; border:1px solid #3f3f46; border-radius:10px; padding:7px 12px;">
           <span style="font-size:13px; color:#d4d4d8; font-weight:700;">보유 중인 🏛️ 백년 대리석 조각</span>
-          <span id="weapon-forge-marble-balance" style="font-size:16px; font-weight:900; color:#fef08a;">0개</span>
+          <span id="weapon-forge-marble-balance" style="font-size:15px; font-weight:900; color:#fef08a;">0개</span>
         </div>
-        <div style="font-size:12.5px; color:#a1a1aa; line-height:1.5; background:#27272a; border:1px solid #3f3f46; border-radius:10px; padding:10px 14px;">
-          • 최대 <b style="color:#fef08a;">+9강</b> (단계당 공격력 <b style="color:#4ade80;">+1</b>) · 실패 시 장비 파괴·하락 없음<br>
-          • 불규칙동사 주관식 <b style="color:#60a5fa;">정답 후</b> 강화 확률 도전 · <b style="color:#f87171;">오답 시 재료 즉시 소모</b>
+        <div style="font-size:12.5px; color:#d4d4d8; line-height:1.4; background:#27272a; border:1px solid #3f3f46; border-radius:10px; padding:7px 12px; text-align:center; font-weight:700;">
+          ⚔️ <b style="color:#fef08a;">+9강까지</b> (단계당 <b style="color:#4ade80;">ATK +1</b>) · 📘 <b style="color:#60a5fa;">정답 시 강화</b> / ❌ <b style="color:#f87171;">오답 시 재료 소모</b>
         </div>
-        <div id="weapon-forge-weapon-list" style="display:flex; flex-direction:column; gap:10px;"></div>
-        <div id="weapon-forge-stage" style="display:none; flex-direction:column; gap:10px; background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:14px;"></div>
+        <div id="weapon-forge-weapon-list" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:8px;"></div>
+        <div id="weapon-forge-stage" style="display:none; flex-direction:column; gap:8px; background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:10px 12px;"></div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="padding: 8px 16px;">
         <button id="btn-close-weapon-forge" class="btn-secondary">닫기</button>
       </div>
     </div>
@@ -3472,30 +3471,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=427"></script>
-  <script src="js/dialog.js?v=427"></script>
+  <script src="js/audio.js?v=428"></script>
+  <script src="js/dialog.js?v=428"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=427"></script>
-  <script src="js/engine.js?v=427"></script>
-  <script src="js/hilltop_renderer.js?v=427"></script>
-  <script src="js/memorial_renderer.js?v=427"></script>
-  <script src="js/sky_panorama.js?v=427"></script>
-  <script src="js/treasure_wheel.js?v=427"></script>
-  <script src="js/irregular_verbs.js?v=427"></script>
-<script src="js/history_subjective.js?v=427"></script>
-  <script src="js/quiz.js?v=427"></script>
-  <script src="js/crafting.js?v=427"></script>
-  <script src="js/network.js?v=427"></script>
-  <script src="js/acid_rain.js?v=427"></script>
-  <script src="js/brawl_ball.js?v=427"></script>
-  <script src="js/uphill_rush.js?v=427"></script>
-  <script src="js/codex_data.js?v=427"></script>
-  <script src="js/quests_data.js?v=427"></script>
-  <script src="js/campus_map.js?v=427"></script>
-  <script src="js/weather.js?v=427"></script>
-  <script src="js/battle_mechanics.js?v=427"></script>
-  <script src="js/main.js?v=427"></script>
+  <script src="js/world.js?v=428"></script>
+  <script src="js/engine.js?v=428"></script>
+  <script src="js/hilltop_renderer.js?v=428"></script>
+  <script src="js/memorial_renderer.js?v=428"></script>
+  <script src="js/sky_panorama.js?v=428"></script>
+  <script src="js/treasure_wheel.js?v=428"></script>
+  <script src="js/irregular_verbs.js?v=428"></script>
+<script src="js/history_subjective.js?v=428"></script>
+  <script src="js/quiz.js?v=428"></script>
+  <script src="js/crafting.js?v=428"></script>
+  <script src="js/network.js?v=428"></script>
+  <script src="js/acid_rain.js?v=428"></script>
+  <script src="js/brawl_ball.js?v=428"></script>
+  <script src="js/uphill_rush.js?v=428"></script>
+  <script src="js/codex_data.js?v=428"></script>
+  <script src="js/quests_data.js?v=428"></script>
+  <script src="js/campus_map.js?v=428"></script>
+  <script src="js/weather.js?v=428"></script>
+  <script src="js/battle_mechanics.js?v=428"></script>
+  <script src="js/main.js?v=428"></script>
 
 </body>
 </html>
