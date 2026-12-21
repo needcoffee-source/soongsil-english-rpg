@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=421">
+  <link rel="manifest" href="/manifest.json?v=422">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=421">
+  <link rel="stylesheet" href="css/style.css?v=422">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -1520,6 +1520,11 @@
 
         <div class="battle-pane-right">
           <div class="battle-quiz-card">
+            <div id="raid-turn-timer-wrap" class="raid-turn-timer-wrap hidden">
+              <span class="raid-turn-timer-label">🦥 게으름 금지</span>
+              <div class="raid-turn-timer-track"><div id="raid-turn-timer-fill" class="raid-turn-timer-fill" style="width:100%;"></div></div>
+              <span id="raid-turn-timer-sec" class="raid-turn-timer-sec">10.0초</span>
+            </div>
             <div id="raid-listening-bar" class="listening-bar hidden"></div>
             <div class="quiz-question-text" id="raid-quiz-question">문제가 여기에 표시됩니다.</div>
           </div>
@@ -2039,7 +2044,7 @@
                   <option value="demon">😈 중간고사 대마왕 (축구장 서쪽 골대 · 20인 협동 8턴 · HP 6000 / ATK 86 / DEF 28 · 450G / 750 EXP)</option>
                   <option value="cerberus">🐕 수행평가 3두마수 케르베로스 (축구장 서쪽 골대 · 30인 권장 · HP 8000 / ATK 93 / DEF 28 · 550G / 900 EXP)</option>
                   <option value="final_god">💀 기말고사 파멸신 (축구장 서쪽 골대 · 25~30인 협동 · HP 10000 / ATK 105 / DEF 35 · 700G / 1200 EXP)</option>
-                  <option value="sloth_titan">🦥 방학 직전 나태신 (축구장 서쪽 골대 · HP 15000 / ATK 120 / DEF 35 · 1000G / 1800 EXP)</option>
+                  <option value="sloth_titan">🦥 방학 직전 나태신 (축구장 서쪽 골대 · HP 15000 / ATK 120 / DEF 35 · 1~8+불규칙 · 턴 제한시간)</option>
                   <option value="custom">⚙️ 직접 입력</option>
                 </select>
               </label>
@@ -2055,12 +2060,12 @@
               </label>
               <label style="flex:1; font-size:12px; color:#60a5fa;">출제 단원 범위
                 <select id="admin-boss-unit">
-                  <option value="AUTO">✨ 보스별 기본 범위 (골렘/드래곤: 1~4, 대마왕: 1~5, 케르베로스: 1~6, 파멸신: 5~8, 나태신: 1~8)</option>
+                  <option value="AUTO">✨ 보스별 기본 범위 (골렘/드래곤: 1~4, 대마왕: 1~5, 케르베로스: 1~6, 파멸신: 5~8, 나태신: 1~8+불규칙)</option>
                   <option value="1~4">📚 1~4단원 지정 (중간고사 전범위)</option>
                   <option value="1~5">😈 1~5단원 지정 (대마왕 범위)</option>
                   <option value="1~6">🐕 1~6단원 지정 (케르베로스 범위)</option>
                   <option value="5~8">💀 5~8단원 지정 (기말고사 파멸신 범위)</option>
-                  <option value="1~8">🦥 1~8단원 지정 (나태신 · 전범위)</option>
+                  <option value="1~8">🦥 1~8단원 지정 (나태신 · 전범위+불규칙)</option>
                   <option value="L1">🌿 1단원만 (L1. Finding Me)</option>
                   <option value="L2">🌼 2단원만 (L2. I Love My School)</option>
                   <option value="L3">🍂 3단원만 (L3. Let's Go Green!)</option>
@@ -3422,30 +3427,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=421"></script>
-  <script src="js/dialog.js?v=421"></script>
+  <script src="js/audio.js?v=422"></script>
+  <script src="js/dialog.js?v=422"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=421"></script>
-  <script src="js/engine.js?v=421"></script>
-  <script src="js/hilltop_renderer.js?v=421"></script>
-  <script src="js/memorial_renderer.js?v=421"></script>
-  <script src="js/sky_panorama.js?v=421"></script>
-  <script src="js/treasure_wheel.js?v=421"></script>
-  <script src="js/irregular_verbs.js?v=421"></script>
-<script src="js/history_subjective.js?v=421"></script>
-  <script src="js/quiz.js?v=421"></script>
-  <script src="js/crafting.js?v=421"></script>
-  <script src="js/network.js?v=421"></script>
-  <script src="js/acid_rain.js?v=421"></script>
-  <script src="js/brawl_ball.js?v=421"></script>
-  <script src="js/uphill_rush.js?v=421"></script>
-  <script src="js/codex_data.js?v=421"></script>
-  <script src="js/quests_data.js?v=421"></script>
-  <script src="js/campus_map.js?v=421"></script>
-  <script src="js/weather.js?v=421"></script>
-  <script src="js/battle_mechanics.js?v=421"></script>
-  <script src="js/main.js?v=421"></script>
+  <script src="js/world.js?v=422"></script>
+  <script src="js/engine.js?v=422"></script>
+  <script src="js/hilltop_renderer.js?v=422"></script>
+  <script src="js/memorial_renderer.js?v=422"></script>
+  <script src="js/sky_panorama.js?v=422"></script>
+  <script src="js/treasure_wheel.js?v=422"></script>
+  <script src="js/irregular_verbs.js?v=422"></script>
+<script src="js/history_subjective.js?v=422"></script>
+  <script src="js/quiz.js?v=422"></script>
+  <script src="js/crafting.js?v=422"></script>
+  <script src="js/network.js?v=422"></script>
+  <script src="js/acid_rain.js?v=422"></script>
+  <script src="js/brawl_ball.js?v=422"></script>
+  <script src="js/uphill_rush.js?v=422"></script>
+  <script src="js/codex_data.js?v=422"></script>
+  <script src="js/quests_data.js?v=422"></script>
+  <script src="js/campus_map.js?v=422"></script>
+  <script src="js/weather.js?v=422"></script>
+  <script src="js/battle_mechanics.js?v=422"></script>
+  <script src="js/main.js?v=422"></script>
 
 </body>
 </html>

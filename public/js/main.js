@@ -8425,6 +8425,7 @@ class MainApp {
       clearTimeout(this._raidNextCooldownTimer);
       this._raidNextCooldownTimer = null;
     }
+    this.clearBossQuestionTimer({ hideBar: true });
     if (window.BattleMechanics) {
       if (resetMechanics) {
         this._persistedCoopSeal = null;
@@ -9418,11 +9419,146 @@ class MainApp {
     });
   }
 
+  _isSlothTitanRaid(raidCfg) {
+    const cfg = raidCfg || this.getActiveRaidConfig();
+    const bName = String((cfg && cfg.name) || '').toLowerCase();
+    return bName.includes('나태') || bName.includes('방학') || bName.includes('거인') || bName.includes('sloth');
+  }
+
+  clearBossQuestionTimer({ hideBar = true } = {}) {
+    if (this._bossQuestionTimer) {
+      clearInterval(this._bossQuestionTimer);
+      this._bossQuestionTimer = null;
+    }
+    if (hideBar) {
+      const wrap = document.getElementById('raid-turn-timer-wrap');
+      if (wrap) wrap.classList.add('hidden');
+    }
+  }
+
+  startBossQuestionTimer(durationMs, pattern, payload) {
+    this.clearBossQuestionTimer({ hideBar: false });
+    this._bossQuestionTurnToken = (this._bossQuestionTurnToken || 0) + 1;
+    this._bossQuestionResolved = false;
+    const token = this._bossQuestionTurnToken;
+    const deadline = Date.now() + durationMs;
+
+    const wrap = document.getElementById('raid-turn-timer-wrap');
+    const fill = document.getElementById('raid-turn-timer-fill');
+    const secEl = document.getElementById('raid-turn-timer-sec');
+    if (wrap) wrap.classList.remove('hidden');
+    if (fill) {
+      fill.style.width = '100%';
+      fill.classList.remove('urgent');
+    }
+    if (secEl) {
+      secEl.textContent = `${(durationMs / 1000).toFixed(1)}초`;
+      secEl.classList.remove('urgent');
+    }
+
+    this._bossQuestionTimer = setInterval(() => {
+      if (
+        token !== this._bossQuestionTurnToken ||
+        this._bossQuestionResolved ||
+        !this.modalBossRaid ||
+        this.modalBossRaid.classList.contains('hidden')
+      ) {
+        this.clearBossQuestionTimer({ hideBar: false });
+        return;
+      }
+      const remMs = Math.max(0, deadline - Date.now());
+      const pct = Math.max(0, Math.min(100, (remMs / durationMs) * 100));
+      const isUrgent = remMs <= 3500;
+      if (fill) {
+        fill.style.width = `${pct.toFixed(1)}%`;
+        fill.classList.toggle('urgent', isUrgent);
+      }
+      if (secEl) {
+        secEl.textContent = `${(remMs / 1000).toFixed(1)}초`;
+        secEl.classList.toggle('urgent', isUrgent);
+      }
+      if (remMs <= 0) {
+        this.handleBossQuestionTimeout(pattern, payload);
+      }
+    }, 80);
+  }
+
+  handleBossQuestionTimeout(pattern, payload) {
+    if (this._bossQuestionResolved || !this.modalBossRaid || this.modalBossRaid.classList.contains('hidden')) return;
+    this._bossQuestionResolved = true;
+    this.clearBossQuestionTimer({ hideBar: false });
+
+    const fill = document.getElementById('raid-turn-timer-fill');
+    const secEl = document.getElementById('raid-turn-timer-sec');
+    if (fill) {
+      fill.style.width = '0%';
+      fill.classList.add('urgent');
+    }
+    if (secEl) {
+      secEl.textContent = '⏰ 초과!';
+      secEl.classList.add('urgent');
+    }
+
+    if (window.ListeningTTS) window.ListeningTTS.stop();
+
+    const optionsEl = document.getElementById('raid-quiz-options');
+    if (pattern === 'mc4') {
+      if (optionsEl) {
+        const allBtns = optionsEl.querySelectorAll('.quiz-opt-btn');
+        allBtns.forEach(b => {
+          b.disabled = true;
+          if (payload && (b.dataset.optionValue || b.innerText) === payload.answer) {
+            b.classList.add('correct');
+          }
+        });
+      }
+    } else if (pattern === 'irreg_subjective') {
+      if (payload && typeof payload._forceTimeout === 'function') {
+        payload._forceTimeout();
+      } else if (optionsEl) {
+        optionsEl.querySelectorAll('.iv-sub-input, .iv-sub-submit').forEach(el => { el.disabled = true; });
+      }
+    } else if (pattern === 'scramble') {
+      if (optionsEl && typeof optionsEl._forceTimeout === 'function') {
+        optionsEl._forceTimeout();
+      } else if (optionsEl) {
+        optionsEl.querySelectorAll('button').forEach(el => { el.disabled = true; });
+      }
+    }
+
+    if (window.AudioManager) window.AudioManager.playWrong();
+    if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+      window.BattleMechanics.onWrong('raid');
+    }
+
+    const raidCfg = this.getActiveRaidConfig();
+    const bossAtk = (raidCfg && raidCfg.atk) || 35;
+    let expectedInfo = '';
+    if (pattern === 'irreg_subjective' || (pattern === 'mc4' && payload && payload.isIrregularVerb)) {
+      expectedInfo = `📖 ${this.escapeHtml((payload && payload.verbSummary) || '')}`;
+    } else if (pattern === 'scramble') {
+      expectedInfo = `정답: ${this.escapeHtml((payload && payload.full) || '')}`;
+    } else {
+      expectedInfo = `정답: ${this.escapeHtml((payload && payload.answer) || '')}`;
+    }
+
+    this._resolveBossIntentOutcome({
+      isCorrect: false,
+      pattern,
+      myBaseDmg: 0,
+      effDef: this._computeBossBaseDamage().effDef,
+      bossAtk,
+      wrongLeadHtml: `🦥 <b>게으름 피우다 당했다! 시간 초과!</b> (${expectedInfo})`
+    });
+  }
+
   loadNextBossQuestion() {
     if (this._raidNextCooldownTimer) {
       clearTimeout(this._raidNextCooldownTimer);
       this._raidNextCooldownTimer = null;
     }
+    this.clearBossQuestionTimer({ hideBar: true });
+    this._bossQuestionResolved = false;
     const raidCfg = this.getActiveRaidConfig();
     let uFilter = (raidCfg.unitFilter && raidCfg.unitFilter !== 'ALL' && raidCfg.unitFilter !== 'AUTO')
       ? raidCfg.unitFilter
@@ -9471,6 +9607,7 @@ class MainApp {
     const optionsEl = document.getElementById('raid-quiz-options');
     if (questionEl) questionEl.classList.remove('burst-strike-armed');
     if (optionsEl) {
+      optionsEl._forceTimeout = null;
       optionsEl.classList.remove('battle-mini-options');
       optionsEl.innerHTML = '';
     }
@@ -9508,6 +9645,55 @@ class MainApp {
       return;
     }
 
+    const isSlothTitan = this._isSlothTitanRaid(raidCfgNow);
+    const rawUnitFilter = String((raidCfgNow && raidCfgNow.unitFilter) || 'AUTO').trim();
+    const allowSlothIrregular = isSlothTitan && (!rawUnitFilter || rawUnitFilter === 'AUTO' || rawUnitFilter === 'ALL' || rawUnitFilter === '1~8');
+
+    if (allowSlothIrregular && window.IrregularVerbQuiz && Math.random() < 0.35) {
+      if (window.ListeningTTS) window.ListeningTTS.hideBar(raidListenBar);
+      const q = window.IrregularVerbQuiz.pickQuestion({ mobId: 'all', mode: 'mixed' });
+      this.bossState.currentQuestion = q;
+      if (q.isSubjective) {
+        if (bm) {
+          if (typeof bm.prepareBossTurn === 'function') bm.prepareBossTurn('irreg_subjective');
+          bm.startTurn('raid', 'irreg_subjective');
+        }
+        if (questionEl) {
+          questionEl.innerHTML = window.IrregularVerbQuiz.renderQuestionCardHTML(q);
+        }
+        if (optionsEl) {
+          optionsEl.classList.add('battle-mini-options');
+          window.IrregularVerbQuiz.renderSubjectiveUI({
+            ctx: 'raid',
+            q,
+            optionsEl,
+            onResolve: ({ isCorrect }) => this.handleBossSubjectiveResult(q, isCorrect)
+          });
+        }
+        this.startBossQuestionTimer(15000, 'irreg_subjective', q);
+      } else {
+        if (bm) {
+          if (typeof bm.prepareBossTurn === 'function') bm.prepareBossTurn('mc4');
+          bm.startTurn('raid', 'mc4');
+        }
+        if (questionEl) {
+          questionEl.innerHTML = window.IrregularVerbQuiz.renderQuestionCardHTML(q);
+        }
+        if (optionsEl && Array.isArray(q.options)) {
+          q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'quiz-opt-btn has-choice-num';
+            btn.dataset.optionValue = opt;
+            btn.innerHTML = `<span class="quiz-choice-num">${idx + 1}</span><span class="quiz-choice-text">${this.escapeHtml(opt)}</span>`;
+            btn.addEventListener('click', () => this.handleBossRaidAnswer(opt, btn));
+            optionsEl.appendChild(btn);
+          });
+        }
+        this.startBossQuestionTimer(10000, 'mc4', q);
+      }
+      return;
+    }
+
     const turnPick = bm ? bm.pickTurnPattern('raid', uFilter, { disableParry: false }) : { type: 'mc4' };
     if ((turnPick.type === 'scramble' || turnPick.type === 'ox_parry') && bm && questionEl && optionsEl) {
       this.bossState.currentQuestion = null;
@@ -9522,6 +9708,9 @@ class MainApp {
           optionsEl,
           onResolve: (res) => this.resolveBossMiniTurn('scramble', res)
         });
+        if (isSlothTitan) {
+          this.startBossQuestionTimer(10000, 'scramble', turnPick.item);
+        }
       } else {
         bm.renderOxParryUI({
           ctx: 'raid',
@@ -9569,6 +9758,9 @@ class MainApp {
       btn.addEventListener('click', () => this.handleBossRaidAnswer(opt, btn));
       optionsEl.appendChild(btn);
     });
+    if (isSlothTitan) {
+      this.startBossQuestionTimer(q.isListening ? 12000 : 10000, 'mc4', q);
+    }
   }
 
   triggerBattleJuice(modalType, target, text, opts = {}) {
@@ -9670,6 +9862,7 @@ class MainApp {
     }
     this.bossState.currentHp = Math.max(0, this.bossState.currentHp - myDmg);
     if (this.bossState.currentHp <= 0) {
+      this.clearBossQuestionTimer({ hideBar: true });
       this.updateBossRaidUI();
       const isCrit = !!opts.isCrit;
       this.triggerBattleJuice('raid', 'enemy', isCrit ? `⚡ 치명타 -${myDmg}!` : `-${myDmg}!`, { isCrit });
@@ -9741,6 +9934,7 @@ class MainApp {
   _finalizeBossTurnResult(isCorrect) {
     const logEl = document.getElementById('raid-battle-log');
     if (this.playerData.hp <= 0) {
+      this.clearBossQuestionTimer({ hideBar: true });
       this.playerData.hp = 0;
       this.playerData.isFallen = true;
       this.engine.player.isFallen = true;
@@ -10017,7 +10211,9 @@ class MainApp {
   }
 
   resolveBossMiniTurn(pattern, res) {
-    if (!res) return;
+    if (!res || this._bossQuestionResolved) return;
+    this._bossQuestionResolved = true;
+    this.clearBossQuestionTimer({ hideBar: false });
     const logEl = document.getElementById('raid-battle-log');
     const raidCfg = this.getActiveRaidConfig();
     const bossAtk = raidCfg.atk || 35;
@@ -10102,26 +10298,26 @@ class MainApp {
   }
 
   handleBossRaidAnswer(selectedOpt, btnEl) {
-    if (!btnEl || btnEl.disabled) return;
+    if (!btnEl || btnEl.disabled || this._bossQuestionResolved) return;
     const q = this.bossState.currentQuestion;
     if (!q) return;
+    this._bossQuestionResolved = true;
+    this.clearBossQuestionTimer({ hideBar: false });
     if (window.ListeningTTS) {
       window.ListeningTTS.stop();
-      if (!q.isListening) {
+      if (!q.isListening && !q.isIrregularVerb) {
         window.ListeningTTS.mountPronunciationBar(document.getElementById('raid-listening-bar'), q, { revealAnswer: true });
       }
     }
     const isCorrect = (selectedOpt === q.answer);
-    if (q.isIrregularVerb && mob && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
-      window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
-    } else if (!q.isIrregularVerb) {
-      this._recordFieldRevenge(this._getFieldCourtKey(mob), q, isCorrect);
-    }
     const allBtns = document.getElementById('raid-quiz-options').querySelectorAll('.quiz-opt-btn');
     allBtns.forEach(b => b.disabled = true);
 
     const raidCfg = this.getActiveRaidConfig();
     const bossAtk = raidCfg.atk || 35;
+    const verbNote = (q.isIrregularVerb && q.verbSummary)
+      ? `<br><span style="color:#fde047;">📖 ${this.escapeHtml(q.verbSummary)}</span>`
+      : '';
 
     if (isCorrect) {
       btnEl.classList.add('correct');
@@ -10145,7 +10341,7 @@ class MainApp {
         wDefNote,
         comboTag,
         burstTag,
-        attackVerbHtml: '⚔️ 보스에게'
+        attackVerbHtml: verbNote ? `⚔️ 정답!${verbNote} 보스에게` : '⚔️ 보스에게'
       });
     } else {
       btnEl.classList.add('wrong');
@@ -10162,13 +10358,15 @@ class MainApp {
         myBaseDmg: 0,
         effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
-        wrongLeadHtml: `😢 오답 (정답: ${q.answer})`
+        wrongLeadHtml: `😢 오답 (정답: ${this.escapeHtml(q.answer)})${verbNote}`
       });
     }
   }
 
   handleBossSubjectiveResult(q, isCorrect) {
-    if (!q) return;
+    if (!q || this._bossQuestionResolved) return;
+    this._bossQuestionResolved = true;
+    this.clearBossQuestionTimer({ hideBar: false });
     const raidCfg = this.getActiveRaidConfig();
     const bossAtk = raidCfg.atk || 35;
     const verbNote = q.verbSummary ? `<br><span style="color:#fde047;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
@@ -12410,7 +12608,7 @@ class MainApp {
             demon: '1~5단원',
             cerberus: '1~6단원',
             final_god: '5~8단원',
-            sloth_titan: '1~8단원 (전범위)',
+            sloth_titan: '1~8단원 + 불규칙동사 (혼합 · 턴 제한시간 10~15초)',
             custom: '직접 지정'
           }[val] || '1~4단원';
           const spawnLocText = (val === 'golem') ? '1학년 2반 교실' : '운동장 천연잔디 축구장';

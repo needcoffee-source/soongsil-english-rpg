@@ -5172,6 +5172,58 @@ button.modal-seg-tab:hover {
   text-align: right;
 }
 
+.raid-turn-timer-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  background: rgba(127, 29, 29, 0.28);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 8px;
+}
+.raid-turn-timer-wrap.hidden {
+  display: none !important;
+}
+.raid-turn-timer-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fde047;
+  white-space: nowrap;
+}
+.raid-turn-timer-track {
+  flex: 1;
+  height: 10px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #475569;
+}
+.raid-turn-timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #eab308);
+  transition: width 0.08s linear;
+}
+.raid-turn-timer-fill.urgent {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+  animation: raidTurnPulse 0.45s ease-in-out infinite alternate;
+}
+.raid-turn-timer-sec {
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fde047;
+  min-width: 48px;
+  text-align: right;
+}
+.raid-turn-timer-sec.urgent {
+  color: #fca5a5;
+}
+@keyframes raidTurnPulse {
+  from { opacity: 1; }
+  to { opacity: 0.72; }
+}
+
 .ox-parry-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

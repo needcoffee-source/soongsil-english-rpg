@@ -560,7 +560,7 @@
       if (!curQ || !curQ.answer) return;
       const btns = Array.from(optionsEl.querySelectorAll('.quiz-opt-btn'));
       const expectedAns = String(curQ.answer || '').trim();
-      const wrongBtns = btns.filter(b => !b.disabled && (b.innerText || '').trim() !== expectedAns);
+      const wrongBtns = btns.filter(b => !b.disabled && (b.dataset.optionValue || b.innerText || '').trim() !== expectedAns);
       if (wrongBtns.length === 0) return;
 
       // Shuffle and eliminate up to 2 wrong choices
@@ -777,7 +777,22 @@
             window.AudioManager.playSelect();
           }
           placed[slotIdx] = null;
-          syncUI();
+          optionsEl._forceTimeout = () => {
+      if (resolved) return false;
+      resolved = true;
+      resetBtn.disabled = true;
+      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
+        el.disabled = true;
+        el.classList.add('slot-wrong');
+      });
+      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
+        el.disabled = true;
+      });
+      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
+      return true;
+    };
+
+    syncUI();
         });
         trayEl.appendChild(slotBtn);
       });
@@ -798,7 +813,22 @@
             window.AudioManager.playSelect();
           }
           placed[emptyIdx] = bankIdx;
-          syncUI();
+          optionsEl._forceTimeout = () => {
+      if (resolved) return false;
+      resolved = true;
+      resetBtn.disabled = true;
+      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
+        el.disabled = true;
+        el.classList.add('slot-wrong');
+      });
+      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
+        el.disabled = true;
+      });
+      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
+      return true;
+    };
+
+    syncUI();
 
           if (!placed.includes(null)) {
             resolved = true;
@@ -827,8 +857,38 @@
     resetBtn.addEventListener('click', () => {
       if (resolved) return;
       for (let i = 0; i < placed.length; i++) placed[i] = null;
-      syncUI();
+      optionsEl._forceTimeout = () => {
+      if (resolved) return false;
+      resolved = true;
+      resetBtn.disabled = true;
+      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
+        el.disabled = true;
+        el.classList.add('slot-wrong');
+      });
+      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
+        el.disabled = true;
+      });
+      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
+      return true;
+    };
+
+    syncUI();
     });
+
+    optionsEl._forceTimeout = () => {
+      if (resolved) return false;
+      resolved = true;
+      resetBtn.disabled = true;
+      trayEl.querySelectorAll('.scramble-slot').forEach(el => {
+        el.disabled = true;
+        el.classList.add('slot-wrong');
+      });
+      bankEl.querySelectorAll('.scramble-chip').forEach(el => {
+        el.disabled = true;
+      });
+      hintNote.innerHTML = `<span style="color:#fca5a5; font-weight:800;">⏰ 시간 초과! 정답: ${escapeHtml(item.full)}</span>`;
+      return true;
+    };
 
     syncUI();
     try {

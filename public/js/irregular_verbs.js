@@ -543,6 +543,22 @@
       hintBox.classList.remove('hidden');
     };
 
+    q._forceTimeout = () => {
+      if (submitted) return false;
+      submitted = true;
+      submitBtn.disabled = true;
+      submitBtn.classList.add('hidden');
+      inputEls.forEach(inp => {
+        inp.disabled = true;
+        inp.blur();
+        inp.classList.add('is-wrong');
+      });
+      resultBox.classList.remove('hidden');
+      resultBox.classList.add('is-wrong');
+      resultBox.innerHTML = `⏰ <b>시간 초과!</b> 정답: <b>${esc(q.verbSummary)}</b>`;
+      return true;
+    };
+
     const doSubmit = () => {
       if (submitted) return;
 
