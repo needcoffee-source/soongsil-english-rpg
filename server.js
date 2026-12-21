@@ -4826,15 +4826,18 @@ app.post('/api/costume/equip', (req, res) => {
 });
 
 // 💎 2층 도서관 마력 조각 교환소 (컴싸 마법봉 / 전설 프리즘 크리스탈 오라 해금 & ON/OFF)
-app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
-  const sid = req.authenticatedStudentId;
-  const action = String((req.body && req.body.action) || '');
-  const all = loadAllStudentData();
+app.post('/api/magic-gem/exchange', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+  const sid = auth.studentId;
+  const action = String(body.action || '');
+  const all = getStudentsProgress() || {};
   const rec = all[sid];
   if (!rec) return res.status(404).json({ error: '학생 기록을 찾을 수 없습니다.' });
   if (!Array.isArray(rec.inventory)) rec.inventory = [];
 
-  const gemSlot = rec.inventory.find(i => i && i.item === 'item_magic_gem');
+  const gemSlot = rec.inventory.find(i => i && i.item === 'item_soongsil_secret_gem');
   const gemCount = gemSlot ? (Number(gemSlot.count) || 0) : 0;
 
   if (action === 'wand') {
@@ -4843,7 +4846,7 @@ app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
     }
     gemSlot.count = gemCount - 1;
     if (gemSlot.count <= 0) {
-      rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_magic_gem');
+      rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_soongsil_secret_gem');
     }
     const wandMeta = ALL_GAME_ITEMS['equip_omr_wand'];
     rec.inventory.push({
@@ -4853,7 +4856,8 @@ app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
       icon: wandMeta.icon,
       meta: JSON.parse(JSON.stringify(wandMeta.meta))
     });
-    saveAllStudentData(all);
+    rec.updatedAt = Date.now();
+    saveStudentsProgress(all, true);
     return res.json({
       success: true,
       action: 'wand',
@@ -4873,11 +4877,12 @@ app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
     }
     gemSlot.count = gemCount - 1;
     if (gemSlot.count <= 0) {
-      rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_magic_gem');
+      rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_soongsil_secret_gem');
     }
     rec.hasMagicGemAura = true;
     rec.magicGemAuraEnabled = true;
-    saveAllStudentData(all);
+    rec.updatedAt = Date.now();
+    saveStudentsProgress(all, true);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = true;
@@ -4898,11 +4903,12 @@ app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
     if (!rec.hasMagicGemAura) {
       return res.status(400).json({ error: '먼저 ❄️ 프리즘 크리스탈 전설 오라를 해금해야 합니다.' });
     }
-    const nextEnabled = (req.body && typeof req.body.enabled === 'boolean')
-      ? req.body.enabled
+    const nextEnabled = (typeof body.enabled === 'boolean')
+      ? body.enabled
       : !rec.magicGemAuraEnabled;
     rec.magicGemAuraEnabled = nextEnabled;
-    saveAllStudentData(all);
+    rec.updatedAt = Date.now();
+    saveStudentsProgress(all, true);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = nextEnabled;
@@ -4922,14 +4928,17 @@ app.post('/api/magic-gem/exchange', requireStudentAuth, (req, res) => {
 });
 
 // 🔥 100주년 언덕길 5티어 무기 강화대 (불규칙동사 주관식 + 하드코어 절충안 100->10%)
-app.post('/api/weapon/enhance', requireStudentAuth, (req, res) => {
-  const sid = req.authenticatedStudentId;
-  const weaponId = String((req.body && req.body.weaponId) || '');
-  const quizPassed = !!(req.body && req.body.quizPassed);
+app.post('/api/weapon/enhance', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+  const sid = auth.studentId;
+  const weaponId = String(body.weaponId || '');
+  const quizPassed = !!body.quizPassed;
   if (!ENHANCEABLE_WEAPONS.includes(weaponId)) {
     return res.status(400).json({ error: '강화할 수 없는 무기입니다.' });
   }
-  const all = loadAllStudentData();
+  const all = getStudentsProgress() || {};
   const rec = all[sid];
   if (!rec) return res.status(404).json({ error: '학생 기록을 찾을 수 없습니다.' });
   if (!Array.isArray(rec.inventory)) rec.inventory = [];
@@ -4961,7 +4970,8 @@ app.post('/api/weapon/enhance', requireStudentAuth, (req, res) => {
   }
 
   if (!quizPassed) {
-    saveAllStudentData(all);
+    rec.updatedAt = Date.now();
+    saveStudentsProgress(all, true);
     return res.json({
       success: true,
       outcome: 'quiz_failed',
@@ -4986,7 +4996,8 @@ app.post('/api/weapon/enhance', requireStudentAuth, (req, res) => {
       }
     }
   }
-  saveAllStudentData(all);
+  rec.updatedAt = Date.now();
+  saveStudentsProgress(all, true);
   return res.json({
     success: true,
     outcome: ok ? 'enhanced' : 'failed',

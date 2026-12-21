@@ -14780,7 +14780,7 @@ class MainApp {
 
     const pd = this.playerData || {};
     const inv = Array.isArray(pd.inventory) ? pd.inventory : [];
-    const gemSlot = inv.find(i => i && i.item === 'item_magic_gem');
+    const gemSlot = inv.find(i => i && i.item === 'item_soongsil_secret_gem');
     const gemCount = gemSlot ? (Number(gemSlot.count) || 0) : 0;
     const hasAura = !!pd.hasMagicGemAura;
     const auraEnabled = hasAura && pd.magicGemAuraEnabled !== false;
@@ -15235,7 +15235,7 @@ class MainApp {
         const res = await fetch('/api/weapon/enhance', {
           method: 'POST',
           headers: this.getAuthoritativeApiHeaders(),
-          body: JSON.stringify({ weaponId, quizPassed: false })
+          body: JSON.stringify({ studentId: this.playerData.studentId, weaponId, quizPassed: false })
         });
         const data = await res.json();
         if (res.ok && data && data.success) {
@@ -15255,7 +15255,7 @@ class MainApp {
     const reqPromise = fetch('/api/weapon/enhance', {
       method: 'POST',
       headers: this.getAuthoritativeApiHeaders(),
-      body: JSON.stringify({ weaponId, quizPassed: true })
+      body: JSON.stringify({ studentId: this.playerData.studentId, weaponId, quizPassed: true })
     }).then(async res => {
       const data = await res.json();
       if (!res.ok || !data || !data.success) {
@@ -15296,7 +15296,7 @@ class MainApp {
       const res = await fetch('/api/magic-gem/exchange', {
         method: 'POST',
         headers: this.getAuthoritativeApiHeaders(),
-        body: JSON.stringify({ action })
+        body: JSON.stringify({ studentId: this.playerData.studentId, action })
       });
       const data = await res.json();
       if (!res.ok || !data || !data.success) {
