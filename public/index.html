@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=419">
+  <link rel="manifest" href="/manifest.json?v=420">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=419">
+  <link rel="stylesheet" href="css/style.css?v=420">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -2035,7 +2035,7 @@
               <label style="flex:1; font-size:12px; color:#fca5a5;">보스 프리셋 선택
                 <select id="admin-boss-preset">
                   <option value="golem">🪵 가죽 골렘 (1학년 2반 1:1 솔로 상시 개방 · HP 2000 / ATK 35 / DEF 14)</option>
-                  <option value="dragon">🐲 청동 드래곤 (운동장 천연잔디 축구장 · HP 2500 / ATK 45 / DEF 15 · 250G / 400 EXP)</option>
+                  <option value="dragon" selected>🐲 청동 드래곤 (운동장 천연잔디 축구장 · HP 2500 / ATK 45 / DEF 15 · 250G / 400 EXP)</option>
                   <option value="demon">😈 중간고사 대마왕 (축구장 서쪽 골대 · 20인 협동 8턴 · HP 6500 / ATK 86 / DEF 28 · 450G / 750 EXP)</option>
                   <option value="cerberus">🐕 수행평가 3두마수 케르베로스 (축구장 서쪽 골대 · 30인 권장 · HP 8000 / ATK 93 / DEF 28 · 550G / 900 EXP)</option>
                   <option value="final_god">💀 기말고사 파멸신 (축구장 서쪽 골대 · 25~30인 협동 · HP 10000 / ATK 105 / DEF 35 · 700G / 1200 EXP)</option>
@@ -2043,7 +2043,7 @@
                   <option value="custom">⚙️ 직접 입력</option>
                 </select>
               </label>
-              <input type="hidden" id="admin-boss-name" value="👾 가죽 골렘">
+              <input type="hidden" id="admin-boss-name" value="🐲 청동 드래곤">
             </div>
             <p style="font-size:11.5px; color:#fde047; margin:2px 0 8px;">💡 인원수는 권장사항이며, 실제 접속 학생 수(1명~전교생)와 무관하게 교사가 [시작]을 누르면 즉시 레이드가 열립니다.</p>
             <div class="input-row">
@@ -2074,24 +2074,24 @@
             </div>
             <div class="input-row">
               <label style="flex:1; font-size:12px; color:#f87171;">보스 최대 체력 (HP)
-                <input type="number" id="admin-boss-hp" value="2000" min="50" max="999999" step="100">
+                <input type="number" id="admin-boss-hp" value="2500" min="50" max="999999" step="100">
               </label>
               <label style="flex:1; font-size:12px; color:#fb923c;">보스 공격력 (ATK)
-                <input type="number" id="admin-boss-atk" value="35" min="1" max="9999">
+                <input type="number" id="admin-boss-atk" value="45" min="1" max="9999">
               </label>
               <label style="flex:1; font-size:12px; color:#93c5fd;">보스 방어력 (DEF)
-                <input type="number" id="admin-boss-def" value="14" min="0" max="9999">
+                <input type="number" id="admin-boss-def" value="15" min="0" max="9999">
               </label>
             </div>
             <div class="input-row">
               <label style="flex:1; font-size:12px; color:#fde047;">처치 보상 골드 (G)
-                <input type="number" id="admin-boss-gold" value="50" min="0" max="100000">
+                <input type="number" id="admin-boss-gold" value="250" min="0" max="100000">
               </label>
               <label style="flex:1; font-size:12px; color:#34d399;">처치 보상 경험치 (EXP)
-                <input type="number" id="admin-boss-exp" value="100" min="0" max="100000">
+                <input type="number" id="admin-boss-exp" value="400" min="0" max="100000">
               </label>
             </div>
-            <div id="admin-boss-meta-preview" class="admin-boss-meta-preview">📍 소환 위치: 1학년 2반 교실  |  📚 AUTO 기본 출제 범위: 1~4단원</div>
+            <div id="admin-boss-meta-preview" class="admin-boss-meta-preview">📍 소환 위치: 운동장 천연잔디 축구장  |  📚 AUTO 기본 출제 범위: 1~4단원</div>
             <div style="display:flex; flex-wrap:wrap; gap:16px; margin:6px 0 10px; font-size:12px; color:#e2e8f0;">
               <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
                 <input type="checkbox" id="admin-boss-announce" checked>
@@ -2099,7 +2099,7 @@
               </label>
               <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
                 <input type="checkbox" id="admin-boss-summon">
-                <span id="admin-boss-summon-label">🚀 접속 중인 학생 전원 1학년 2반으로 즉시 소환</span>
+                <span id="admin-boss-summon-label">🚀 접속 중인 학생 전원 운동장(축구장 서쪽 골대)으로 즉시 소환</span>
               </label>
             </div>
             <div style="display:flex; gap:10px;">
@@ -2833,6 +2833,7 @@
               </div>
               <div class="roadmap-rows">
                 <div class="roadmap-info-row"><span class="roadmap-info-label">📍 위치</span><div class="roadmap-info-val"><span class="roadmap-chip">100주년 기념관 언덕길</span> · <span class="roadmap-chip">Lv.15+</span></div></div>
+                <div class="roadmap-info-row"><span class="roadmap-info-label">🔒 입장</span><div class="roadmap-info-val"><span class="roadmap-chip">Lv.15+</span> · <span class="roadmap-chip">🐕 케르베로스 &amp; 💀 기말고사 파멸신 모두 토벌</span></div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🎯 목표</span><div class="roadmap-info-val">언덕길 몬스터 사냥 · <span class="roadmap-chip">불규칙동사 (객/주 1:1 · 🔁 오답 복수전)</span></div></div>
                 <div class="roadmap-info-row"><span class="roadmap-info-label">🗿 중간보스</span><div class="roadmap-info-val">매시각 :30~:50 상단 광장에 <span class="roadmap-chip">🗿 백년의 대리석 수호거상</span> 출현 (HP 1,000 · 선착순 1명 · 불규칙동사 주관식)!</div></div>
               </div>
@@ -3421,30 +3422,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=419"></script>
-  <script src="js/dialog.js?v=419"></script>
+  <script src="js/audio.js?v=420"></script>
+  <script src="js/dialog.js?v=420"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=419"></script>
-  <script src="js/engine.js?v=419"></script>
-  <script src="js/hilltop_renderer.js?v=419"></script>
-  <script src="js/memorial_renderer.js?v=419"></script>
-  <script src="js/sky_panorama.js?v=419"></script>
-  <script src="js/treasure_wheel.js?v=419"></script>
-  <script src="js/irregular_verbs.js?v=419"></script>
-<script src="js/history_subjective.js?v=419"></script>
-  <script src="js/quiz.js?v=419"></script>
-  <script src="js/crafting.js?v=419"></script>
-  <script src="js/network.js?v=419"></script>
-  <script src="js/acid_rain.js?v=419"></script>
-  <script src="js/brawl_ball.js?v=419"></script>
-  <script src="js/uphill_rush.js?v=419"></script>
-  <script src="js/codex_data.js?v=419"></script>
-  <script src="js/quests_data.js?v=419"></script>
-  <script src="js/campus_map.js?v=419"></script>
-  <script src="js/weather.js?v=419"></script>
-  <script src="js/battle_mechanics.js?v=419"></script>
-  <script src="js/main.js?v=419"></script>
+  <script src="js/world.js?v=420"></script>
+  <script src="js/engine.js?v=420"></script>
+  <script src="js/hilltop_renderer.js?v=420"></script>
+  <script src="js/memorial_renderer.js?v=420"></script>
+  <script src="js/sky_panorama.js?v=420"></script>
+  <script src="js/treasure_wheel.js?v=420"></script>
+  <script src="js/irregular_verbs.js?v=420"></script>
+<script src="js/history_subjective.js?v=420"></script>
+  <script src="js/quiz.js?v=420"></script>
+  <script src="js/crafting.js?v=420"></script>
+  <script src="js/network.js?v=420"></script>
+  <script src="js/acid_rain.js?v=420"></script>
+  <script src="js/brawl_ball.js?v=420"></script>
+  <script src="js/uphill_rush.js?v=420"></script>
+  <script src="js/codex_data.js?v=420"></script>
+  <script src="js/quests_data.js?v=420"></script>
+  <script src="js/campus_map.js?v=420"></script>
+  <script src="js/weather.js?v=420"></script>
+  <script src="js/battle_mechanics.js?v=420"></script>
+  <script src="js/main.js?v=420"></script>
 
 </body>
 </html>

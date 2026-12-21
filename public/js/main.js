@@ -618,6 +618,8 @@ class MainApp {
       hasReadDevNoteLibrary: false,
       hasClearedDragonRaid: false,
       hasClearedCerberusRaid: false,
+      hasClearedFinalGodRaid: false,
+      hasClearedMemorialMidBoss: false,
       hasClearedClass704: false,
       solvedMoralQuestionIds: [],
       job: null,
@@ -2115,10 +2117,13 @@ class MainApp {
       if (target.id === 'hilltop_memorial_path') {
         const playerLv = Number(this.playerData && this.playerData.level) || 1;
         const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
-        if (playerLv < 15 && !isTeacher) {
+        const hasLv = playerLv >= 15;
+        const hasCerberus = !!(this.playerData && this.playerData.hasClearedCerberusRaid);
+        const hasFinalGod = !!(this.playerData && this.playerData.hasClearedFinalGodRaid);
+        if (!isTeacher && !(hasLv && hasCerberus && hasFinalGod)) {
           this.showGameDialog(
             '🔒 100주년 기념관 언덕길 입장 제한',
-            `100주년 기념관 언덕길은 상급 모험가 전용 구역입니다!\n\n입장 조건: Lv.15 이상 (현재 Lv.${playerLv})\n체육관이나 역사관에서 레벨 15를 달성한 뒤 다시 도전해 보세요!`,
+            `100주년 기념관 언덕길은 상급 모험가 전용 구역입니다!\n아래 3가지 조건을 모두 달성해야 입장할 수 있습니다.\n\n• ${hasLv ? '✅' : '⬜'} 레벨 Lv.15 이상 (현재 Lv.${playerLv})\n• ${hasCerberus ? '✅' : '⬜'} 🐕 케르베로스 협동 레이드 토벌\n• ${hasFinalGod ? '✅' : '⬜'} 💀 기말고사 파멸신 협동 레이드 토벌`,
             '🔒'
           );
           return;
@@ -2799,8 +2804,8 @@ class MainApp {
     }
   }
 
-  // 1897 헤리티지 3종 세트 착용 검증 (부츠 제외, 무기는 컴싸봉으로 대체 가능)
-  is1897HeritageSetEquipped(allowOmrWand = true) {
+  // 1897 헤리티지 3종 세트 착용 검증 (부츠 제외, 4티어 투구·갑옷·소드 전용)
+  is1897HeritageSetEquipped(allowOmrWand = false) {
     const isHelm = this.isItemEquipped('equip_heritage_helmet');
     const isArmor = this.isItemEquipped('equip_heritage_armor');
     const isBoots = this.isItemEquipped('equip_heritage_boots');
@@ -2840,17 +2845,17 @@ class MainApp {
       return;
     }
 
-    // 3. 1897 3종 세트 착용 검증 (부츠 제외, 무기는 컴싸봉 대체 가능)
-    const check = this.is1897HeritageSetEquipped(true);
+    // 3. 1897 3종 세트 착용 검증 (부츠 제외, 4티어 투구·갑옷·소드 전용)
+    const check = this.is1897HeritageSetEquipped(false);
 
     if (!check.isComplete) {
       const statusLines = [
         `• 투구: ${check.isHelm ? '✅ [착용 중] 1897 숭실 헤리티지 투구' : '❌ [미착용] 1897 숭실 헤리티지 투구 필요'}`,
         `• 갑옷: ${check.isArmor ? '✅ [착용 중] 1897 숭실 헤리티지 갑옷' : '❌ [미착용] 1897 숭실 헤리티지 갑옷 필요'}`,
-        `• 무기: ${check.isWep ? `✅ [착용 중] ${check.weaponName}` : '❌ [미착용] 1897 숭실 헤리티지 소드 또는 컴싸 마법봉 필요'}`
+        `• 무기: ${check.isWep ? `✅ [착용 중] ${check.weaponName}` : '❌ [미착용] 1897 숭실 헤리티지 소드 필요'}`
       ].join('\n');
 
-      const msg = `🔒 [봉인된 문서 보관함 - 1897 숭실의 문양]\n\n보관함 전면에 1897년 평양 숭실학당의 고대 문양이 마법 결계로 붉게 빛나고 있습니다!\n\n"오직 숭실의 역사와 사명을 온전히 계승한 자만이 이 보관함을 열 수 있다."\n(1897 헤리티지 투구·갑옷·무기 착용 필요 · 전설의 '컴싸 마법봉'도 인정됩니다)\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n📋 [현재 1897 장비 착용 검증]:\n${statusLines}\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n💡 힌트: 역사관 제단 제작 및 보스 레이드에서 획득한 1897 3종 장비를 가방(I)에서 모두 [착용]한 후 다시 조사하세요!`;
+      const msg = `🔒 [봉인된 문서 보관함 - 1897 숭실의 문양]\n\n보관함 전면에 1897년 평양 숭실학당의 고대 문양이 마법 결계로 붉게 빛나고 있습니다!\n\n"오직 숭실의 역사와 사명을 온전히 계승한 자만이 이 보관함을 열 수 있다."\n(4티어 1897 헤리티지 3종 세트: 투구·갑옷·소드 착용 필요)\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n📋 [현재 1897 장비 착용 검증]:\n${statusLines}\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n💡 힌트: 역사관 제단에서 제작한 4티어 1897 3종 장비를 가방(I)에서 모두 [착용]한 후 다시 조사하세요!`;
 
       if (window.RPGDialog) {
         window.RPGDialog.show('🔒 봉인된 문서 보관함', msg, '🔒');
@@ -2869,7 +2874,7 @@ class MainApp {
         }
       }
 
-      const usedWep = check.isOmr ? '전설의 컴싸 마법봉' : '1897 숭실 헤리티지 소드';
+      const usedWep = '1897 숭실 헤리티지 소드';
       const successMsg = `✨ [1897 숭실 헤리티지 결계 해제!]\n\n착용 중인 1897 헤리티지 장비(투구·갑옷 및 ${usedWep})가 보관함의 고대 문양과 장엄하게 공명합니다!\n\n"철컥! 찰칵!"\n\n육중한 잠금장치가 해제되며, 안쪽에서 찬란하게 빛나는 [🔑 급식실 열쇠]를 발견했습니다!\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔑 [획득 아이템] 급식실 열쇠 x1\n• 용도: 학생 급식실 정문 개방\n• 위치: 야외 운동장 북동쪽 (중앙 엘리베이터 우측)\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"숭실의 진정한 용사여, 이제 운동장의 학생 급식실로 당당히 나아가세요!"`;
 
       if (window.RPGDialog) {
@@ -6483,6 +6488,8 @@ class MainApp {
           this.playerData.hasClearedFirstBoss = !!(saved.hasClearedFirstBoss || (studentId && localStorage.getItem('soongsil_first_boss_cleared_' + studentId) === 'true'));
           this.playerData.hasClearedDragonRaid = !!(saved.hasClearedDragonRaid || (studentId && localStorage.getItem('soongsil_dragon_cleared_' + studentId) === 'true'));
           this.playerData.hasClearedCerberusRaid = !!(saved.hasClearedCerberusRaid || (studentId && localStorage.getItem('soongsil_cerberus_cleared_' + studentId) === 'true'));
+          this.playerData.hasClearedFinalGodRaid = !!(saved.hasClearedFinalGodRaid || (studentId && localStorage.getItem('soongsil_final_god_cleared_' + studentId) === 'true'));
+          this.playerData.hasClearedMemorialMidBoss = !!(saved.hasClearedMemorialMidBoss || (Array.isArray(saved.titles) && (saved.titles.includes('🏛️ 백년의 수호자') || saved.titles.includes('title_centennial_guardian'))));
           this.playerData.hasClearedClass704 = !!(saved.hasClearedClass704 || (studentId && localStorage.getItem('soongsil_class704_cleared_' + studentId) === 'true'));
           this.playerData.job = saved.job || (studentId ? localStorage.getItem('soongsil_job_' + studentId) : null) || null;
           if (this.playerData.job === 'wrestler' || this.playerData.job === 'guardian' || this.playerData.job === 'mentor') {
@@ -6572,6 +6579,8 @@ class MainApp {
           this.playerData.hasClearedFirstBoss = !!(studentId && localStorage.getItem('soongsil_first_boss_cleared_' + studentId) === 'true');
           this.playerData.hasClearedDragonRaid = !!(studentId && localStorage.getItem('soongsil_dragon_cleared_' + studentId) === 'true');
           this.playerData.hasClearedCerberusRaid = !!(studentId && localStorage.getItem('soongsil_cerberus_cleared_' + studentId) === 'true');
+          this.playerData.hasClearedFinalGodRaid = !!(studentId && localStorage.getItem('soongsil_final_god_cleared_' + studentId) === 'true');
+          this.playerData.hasClearedMemorialMidBoss = false;
           this.playerData.hasClearedClass704 = !!(studentId && localStorage.getItem('soongsil_class704_cleared_' + studentId) === 'true');
           this.playerData.job = studentId ? localStorage.getItem('soongsil_job_' + studentId) : null;
           this.playerData.hasEscapedCareerRoom = !!(studentId && localStorage.getItem('soongsil_career_escaped_' + studentId) === 'true');
@@ -8441,6 +8450,7 @@ class MainApp {
       window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
     }
     if (this.modalBossRaid) {
+      this.saveProgress(true);
       this.modalBossRaid.classList.add('hidden');
     }
     if (this.bossTimerInterval) {
@@ -8489,6 +8499,7 @@ class MainApp {
         this.bossState.maxHp = finalHp;
         this.bossState.hasAttacked = false;
         this.bossState.damageDealt = 0;
+        this.bossState.correctHits = 0;
 
         const badgeEl = document.getElementById('boss-raid-badge');
         if (badgeEl) badgeEl.innerText = '⚔️ 1:1 토벌';
@@ -8623,6 +8634,7 @@ class MainApp {
     this.bossState.maxHp = raidCfg.maxHp;
     this.bossState.hasAttacked = false;
     this.bossState.damageDealt = 0;
+    this.bossState.correctHits = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
     if (badgeEl) badgeEl.innerText = raidCfg.mode === 'coop' ? '⚔️ 협동 레이드' : '⚔️ 1:1 토벌';
@@ -8760,6 +8772,7 @@ class MainApp {
     if (state.active && !isSoloOpen) {
       this.bossState.hasAttacked = false;
       this.bossState.damageDealt = 0;
+      this.bossState.correctHits = 0;
     }
     window.BOSS_CONFIG = {
       ...window.BOSS_CONFIG,
@@ -8888,27 +8901,46 @@ class MainApp {
     const myId = (this.networkManager && this.networkManager.socket) ? this.networkManager.socket.id : null;
     const myStudentId = this.playerData ? this.playerData.studentId : null;
 
-    // 참가 여부 판정 (실제로 데미지를 1회 이상 입혔거나 서버 참가자 목록에 등록된 학생)
-    const hasParticipated = (
+    const isTeacherUser = !!(this.playerData && this.playerData.isTeacher);
+    const minHits = Number(data && data.minHitsRequired) || 2;
+    const serverHits = Math.max(
+      Number(data && data.participantHitsByStudentId && myStudentId ? data.participantHitsByStudentId[myStudentId] : 0) || 0,
+      Number(data && data.participantHitsBySocketId && myId ? data.participantHitsBySocketId[myId] : 0) || 0
+    );
+    const localHits = Number(this.bossState && this.bossState.correctHits) || 0;
+    const myHits = Math.max(serverHits, localHits);
+    const wasModalOpen = !!(this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden'));
+
+    // 참가 여부 판정 (솔로/교사 즉시 인정, 협동 레이드는 최소 2회 이상 정답 유효 타격 필요)
+    const hasParticipated = isSoloClear || isTeacherUser || (
+      (myHits >= minHits) ||
       (data.participantIds && myId && data.participantIds.includes(myId)) ||
-      (data.participantStudentIds && myStudentId && data.participantStudentIds.includes(myStudentId)) ||
-      (this.bossState && (this.bossState.damageDealt > 0 || this.bossState.hasAttacked))
+      (data.participantStudentIds && myStudentId && data.participantStudentIds.includes(myStudentId))
     );
 
     const isInBossRoom = this.engine && this.engine.player && this.engine.player.room === 'room_702';
 
-    // 1차 관문 보스(가죽 골렘): 반드시 직접 레이드에 참가하여 유효 공격을 가한 학생만 엘리베이터 해금 & 보상 수령!
+    // 1차 관문 보스(가죽 골렘): 반드시 직접 레이드에 참가하여 최소 유효 타격을 입힌 학생만 엘리베이터 해금 & 보상 수령!
     if (bName.includes('골렘') || bName.includes('golem')) {
       if (!hasParticipated) {
-        if (isInBossRoom) {
+        if (isInBossRoom || wasModalOpen) {
           this.showGameDialog(
             '가죽 골렘 토벌 알림',
-            '급우들이 1차 관문 보스 [가죽 골렘]을 격파했습니다!\n\n※ 직접 골렘 레이드에 참가하여 1회 이상 유효 타격을 입혀야 중앙 엘리베이터 점검이 완료되어 운동장으로 갈 수 있습니다.\n(참가하지 못한 학생은 1학년 2반에서 언제든 다시 골렘 레이드에 도전할 수 있습니다!)',
+            `급우들이 1차 관문 보스 [가죽 골렘]을 격파했습니다!\n\n※ 직접 골렘 레이드에 참가하여 최소 ${minHits}문제 이상 정답을 맞혀 유효 타격을 입혀야 중앙 엘리베이터 점검이 완료되어 운동장으로 갈 수 있습니다.\n(이번 레이드 내 정답 횟수: ${myHits}회 · 1학년 2반에서 언제든 다시 도전할 수 있습니다!)`,
             '👾'
           );
         }
         return;
       }
+    } else if (!hasParticipated) {
+      if (myHits > 0 || (this.bossState && this.bossState.hasAttacked) || wasModalOpen) {
+        this.showGameDialog(
+          `[${data.bossName}] 토벌 완료 (보상 미지급)`,
+          `협동 보스 레이드 보상은 최소 ${minHits}문제 이상 정답을 맞혀 공격한 학생에게 지급됩니다.\n(이번 레이드 내 정답 횟수: ${myHits}회)\n\n다음 레이드에서는 빠르게 ${minHits}문제 이상 맞혀 보상을 챙겨보세요!`,
+          '⚔️'
+        );
+      }
+      return;
     }
 
     if (hasParticipated) {
@@ -9141,6 +9173,11 @@ class MainApp {
       // • 합심의 황금 은행잎 부적 (10% 확률)
       // • 컴싸 마법봉 (2% 확률 · 5티어급)
       if (bName.includes('파멸신') || bName.includes('기말고사')) {
+        this.playerData.hasClearedFinalGodRaid = true;
+        const studentId = this.playerData.studentId || '';
+        if (studentId) {
+          localStorage.setItem('soongsil_final_god_cleared_' + studentId, 'true');
+        }
         // 순간이동 주문서 1~3개 (100% 가중치 랜덤)
         const tpCount = pickWeighted13();
         this.addItem('item_teleport_scroll', '순간이동 주문서', tpCount, '📜', {
@@ -9230,11 +9267,14 @@ class MainApp {
       } else if (bName.includes('드래곤') || bName.includes('dragon')) {
         clearNotice = '\n\n🎉 숭실 청동 드래곤을 토벌하여 3티어 청동 장비의 핵심 재료를 획득했습니다!';
       } else if (bName.includes('케르베로스') || bName.includes('cerberus')) {
-        clearNotice = '\n\n🎉 [신규 구역 해금] 3두마수 케르베로스를 토벌하여 다음 미지의 모험 구역으로 향하는 길이 열렸습니다!';
+        clearNotice = '\n\n🎉 [100주년 언덕 입장 조건] 3두마수 케르베로스를 토벌했습니다! (Lv.15+ 및 케르베로스 · 기말고사 파멸신 모두 토벌 시 100주년 기념관 언덕길 입장 가능)';
+      } else if (bName.includes('파멸신') || bName.includes('기말고사')) {
+        clearNotice = '\n\n🎉 [100주년 언덕 입장 조건] 기말고사 파멸신을 토벌했습니다! (Lv.15+ 및 케르베로스 · 기말고사 파멸신 모두 토벌 시 100주년 기념관 언덕길 입장 가능)';
       } else if (bName.includes('나태') || bName.includes('거인') || bName.includes('sloth')) {
         clearNotice = '\n\n🎆 👑 [SEASON 1 GRAND CLEAR] 방학 직전 나태신을 물리치고 운동장에 진짜 여름방학이 개막했습니다!! 🏖️ 전교생에게 무한 방학의 축포가 쏟아집니다!';
       }
 
+      this.saveProgress(true);
       this.modalBossRaid.classList.add('hidden');
       const raidIcon = (bName.includes('나태') || bName.includes('거인') || bName.includes('sloth')) ? '🎆' : '🏆';
       const weatherNote = (wGoldMult !== 1 || wExpMult !== 1) && cw ? ` (${cw.getMeta().icon} 날씨 적용!)` : '';
@@ -9621,6 +9661,7 @@ class MainApp {
   _applyBossAttackDamage(myDmg, opts = {}) {
     this.bossState.hasAttacked = true;
     this.bossState.damageDealt = (this.bossState.damageDealt || 0) + myDmg;
+    this.bossState.correctHits = (this.bossState.correctHits || 0) + 1;
 
     const raidCfg = this.getActiveRaidConfig();
     if (raidCfg.active && raidCfg.mode === 'coop' && this.networkManager.socket) {
@@ -11805,6 +11846,10 @@ class MainApp {
     const reqLv = TELEPORT_LEVEL_REQUIREMENTS[target];
     if (!isTeacher && curLv < reqLv) {
       this.showToast(`🔒 해당 구역은 Lv.${reqLv} 이상부터 순간이동할 수 있습니다! (현재 Lv.${curLv})`, 'warning');
+      return;
+    }
+    if (!isTeacher && target === 'memorial_hill' && (!this.playerData.hasClearedCerberusRaid || !this.playerData.hasClearedFinalGodRaid)) {
+      this.showToast('🔒 100주년 기념관 언덕은 🐕 케르베로스 & 💀 기말고사 파멸신 레이드를 모두 토벌해야 이동할 수 있습니다!', 'warning');
       return;
     }
 
@@ -14897,6 +14942,8 @@ class MainApp {
       hasClearedFirstBoss: !!this.playerData.hasClearedFirstBoss,
       hasClearedDragonRaid: !!this.playerData.hasClearedDragonRaid,
       hasClearedCerberusRaid: !!this.playerData.hasClearedCerberusRaid,
+      hasClearedFinalGodRaid: !!this.playerData.hasClearedFinalGodRaid,
+      hasClearedMemorialMidBoss: !!this.playerData.hasClearedMemorialMidBoss,
       hasClearedClass704: !!this.playerData.hasClearedClass704,
       hasCafeteriaKey: !!this.playerData.hasCafeteriaKey,
       hasHistoryHallUnlocked: !!this.playerData.hasHistoryHallUnlocked,
@@ -15106,6 +15153,7 @@ class MainApp {
       localStorage.removeItem('soongsil_first_boss_cleared_' + studentId);
       localStorage.removeItem('soongsil_dragon_cleared_' + studentId);
       localStorage.removeItem('soongsil_cerberus_cleared_' + studentId);
+      localStorage.removeItem('soongsil_final_god_cleared_' + studentId);
       localStorage.removeItem('soongsil_class704_cleared_' + studentId);
       localStorage.removeItem('soongsil_class704_solved_' + studentId);
       localStorage.removeItem('soongsil_job_' + studentId);
@@ -15150,6 +15198,8 @@ class MainApp {
     this.playerData.hasClearedFirstBoss = !!updatedProgress.hasClearedFirstBoss;
     this.playerData.hasClearedDragonRaid = !!updatedProgress.hasClearedDragonRaid;
     this.playerData.hasClearedCerberusRaid = !!updatedProgress.hasClearedCerberusRaid;
+    this.playerData.hasClearedFinalGodRaid = !!updatedProgress.hasClearedFinalGodRaid;
+    this.playerData.hasClearedMemorialMidBoss = !!updatedProgress.hasClearedMemorialMidBoss;
     if (Array.isArray(updatedProgress.inventory)) this.playerData.inventory = updatedProgress.inventory;
     if (updatedProgress.equipment && typeof updatedProgress.equipment === 'object') this.playerData.equipment = updatedProgress.equipment;
     if (updatedProgress.quests && typeof updatedProgress.quests === 'object') this.playerData.quests = updatedProgress.quests;
@@ -15729,7 +15779,7 @@ class MainApp {
 
     return `
       <div style="margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.78); border: 1.5px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px;">
-        <span style="color: #cbd5e1; font-weight: 800;">💬 매일 08:30 챔피언${cycleLabel ? ` (${cycleLabel})` : ''}</span>
+        <span style="color: #cbd5e1; font-weight: 800;">💬 매일 08:00 챔피언${cycleLabel ? ` (${cycleLabel})` : ''}</span>
         <span style="display: inline-flex; flex-wrap: wrap; gap: 10px; color: #e2e8f0; font-weight: 700;">
           <span>👑 학반 1위: <b style="color:#fbbf24;">${clsName}</b></span>
           <span>🔥 서버 1위: <b style="color:#fb923c;">${srvName}</b></span>
@@ -19646,7 +19696,7 @@ class MainApp {
       this.playerData.acidRainBestScore = numericScore;
       dirty = true;
       if (isFinal) {
-        this.showToast(`⚡ [산성비 최고기록 갱신!] ${numericScore.toLocaleString()}점! (매일 08:30 1위에게 번개 오라·말풍선!)`, 'success');
+        this.showToast(`⚡ [산성비 최고기록 갱신!] ${numericScore.toLocaleString()}점! (매일 08:00 1위에게 번개 오라·말풍선!)`, 'success');
       }
     }
 
@@ -20435,6 +20485,7 @@ class MainApp {
     this.bossState.maxHp = maxHp;
     this.bossState.hasAttacked = false;
     this.bossState.damageDealt = 0;
+    this.bossState.correctHits = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
     if (badgeEl) badgeEl.innerText = '🏛️ 중간 보스';
@@ -20498,17 +20549,35 @@ class MainApp {
       return;
     }
 
-    // 확정 보상 지급: 골드 200G, 경험치 500 EXP, 백년 기념 주화 x2, 백년 대리석 조각 x3, 호칭 [🏛️ 백년의 수호자]
-    this.addGold(200);
-    this.addExp(500);
-    this.addItem('item_centennial_coin', '백년 기념 주화', 2, '💰', {
+    const rInfo = (claimRes && claimRes.rewards) || {
+      isFirstEverClear: !this.playerData.hasClearedMemorialMidBoss,
+      rewardGold: !this.playerData.hasClearedMemorialMidBoss ? 500 : 150,
+      rewardExp: !this.playerData.hasClearedMemorialMidBoss ? 1000 : 300,
+      coinCount: 2,
+      marbleCount: !this.playerData.hasClearedMemorialMidBoss ? 3 : 1,
+      droppedOmrWand: false
+    };
+
+    this.addGold(rInfo.rewardGold);
+    this.addExp(rInfo.rewardExp);
+    this.addItem('item_centennial_coin', '백년 기념 주화', rInfo.coinCount, '💰', {
       type: 'material',
       effect: '100주년 기념관 언덕길 몬스터 전리품'
     });
-    this.addItem('item_centennial_marble', '백년 대리석 조각', 3, '🏛️', {
+    this.addItem('item_centennial_marble', '백년 대리석 조각', rInfo.marbleCount, '🏛️', {
       type: 'material',
       effect: '100주년 기념관 언덕길 몬스터 전리품'
     });
+    if (rInfo.droppedOmrWand) {
+      this.addItem('equip_omr_wand', '컴싸 마법봉', 1, '🖊️', {
+        type: 'equipment',
+        slot: 'weapon',
+        requiredLevel: 12,
+        stats: { atk: 60, def: 5, hp: 30 },
+        effect: '기말고사 파멸신·나태신 전리품 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+      });
+    }
+    this.playerData.hasClearedMemorialMidBoss = true;
 
     const titleId = 'title_centennial_guardian';
     const titleName = '🏛️ 백년의 수호자';
@@ -20526,9 +20595,11 @@ class MainApp {
 
     const teacherNote = claimRes.isTeacherTest ? '\n\n(👑 교사 테스트 처치 — 학생 선착순 슬롯은 유지됩니다)' : '';
     const titleLine = titleNew ? '\n• 🏅 한정 호칭 [🏛️ 백년의 수호자] 최초 해금!' : '\n• 🏅 [🏛️ 백년의 수호자] (보유 중)';
+    const wandLine = rInfo.droppedOmrWand ? '\n• 🖊️ [초희귀 5티어] 컴싸 마법봉 ×1 당첨!!' : '';
+    const clearTierLabel = rInfo.isFirstEverClear ? '🌟 [최초 격파 대박 보상]' : '🔁 [반복 토벌 보상]';
     this.showGameDialog(
       '🏆 선착순 토벌 성공!',
-      `🗿 [백년의 대리석 수호거상]을 완벽하게 격파했습니다!\n\n🎁 [토벌 확정 보상]\n• 🪙 200 G\n• 🌟 500 EXP\n• 💰 백년 기념 주화 ×2\n• 🏛️ 백년 대리석 조각 ×3${titleLine}${teacherNote}`,
+      `🗿 [백년의 대리석 수호거상]을 완벽하게 격파했습니다!\n\n${clearTierLabel}\n• 🪙 ${rInfo.rewardGold} G\n• 🌟 ${rInfo.rewardExp} EXP\n• 💰 백년 기념 주화 ×${rInfo.coinCount}\n• 🏛️ 백년 대리석 조각 ×${rInfo.marbleCount}${wandLine}${titleLine}${teacherNote}`,
       '🏆'
     );
   }

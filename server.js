@@ -711,7 +711,7 @@ function hasSubstantialRpgProgress(rec = {}) {
   if (Array.isArray(rec.inventory) && rec.inventory.length > 0) return true;
   if ((Number(rec.exp) || 0) > 0) return true;
   if ((Number(rec.level) || 1) > 1) return true;
-  if (rec.hasClearedFirstBoss || rec.hasClearedDragonRaid || rec.hasClearedCerberusRaid || rec.hasClearedClass704 || rec.hasCafeteriaKey || rec.hasHistoryHallUnlocked) return true;
+  if (rec.hasClearedFirstBoss || rec.hasClearedDragonRaid || rec.hasClearedCerberusRaid || rec.hasClearedFinalGodRaid || rec.hasClearedMemorialMidBoss || rec.hasClearedClass704 || rec.hasCafeteriaKey || rec.hasHistoryHallUnlocked) return true;
   if (rec.quests && typeof rec.quests === 'object' && Object.keys(rec.quests).length > 0) return true;
   if (rec.equipment && typeof rec.equipment === 'object' && Object.values(rec.equipment).some(v => v && v.item)) return true;
   return false;
@@ -2072,6 +2072,7 @@ app.post('/api/save-progress', (req, res) => {
     isTeacher: _dropIsTeacher,
     email: _dropEmail,
     registeredAt: _dropRegAt,
+    dailyChampionsBackup: _dropDailyChampionsBackup,
     ...cleanProgress
   } = progress;
 
@@ -2205,6 +2206,8 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.hasClearedFirstBoss && !isTeacherHttp ? { hasClearedFirstBoss: true } : {}),
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
     ...(existingRecord.hasClearedCerberusRaid && !isTeacherHttp ? { hasClearedCerberusRaid: true } : {}),
+    ...(existingRecord.hasClearedFinalGodRaid && !isTeacherHttp ? { hasClearedFinalGodRaid: true } : {}),
+    ...(existingRecord.hasClearedMemorialMidBoss && !isTeacherHttp ? { hasClearedMemorialMidBoss: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
     ...(existingRecord.hasHistoryHallUnlocked && !isTeacherHttp ? { hasHistoryHallUnlocked: true } : {}),
     ...(existingRecord.retroGrantedCareerBronzeHeart && !isTeacherHttp ? { retroGrantedCareerBronzeHeart: true } : {}),
@@ -2222,6 +2225,7 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.pinPlain ? { pinPlain: existingRecord.pinPlain } : {}),
     ...(existingRecord.authProvider ? { authProvider: existingRecord.authProvider } : {}),
     ...(existingRecord.registeredAt ? { registeredAt: existingRecord.registeredAt } : {}),
+    ...(existingRecord.dailyChampionsBackup ? { dailyChampionsBackup: existingRecord.dailyChampionsBackup } : {}),
     studentId: sid,
     updatedAt: Date.now()
   };
@@ -2719,6 +2723,7 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
   let pinClearedCount = 0;
   let snapshotRestoredCount = 0;
   let skippedInvalidPinCount = 0;
+  let bestCloudChamp = null;
 
   for (const row of sheetRows) {
     const sid = String((row && row.studentId) || '').trim();
@@ -2728,6 +2733,21 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
     const sEmail = String((row && row.email) || '').trim().toLowerCase();
     const sPin = String((row && row.pin) || '').trim();
     const snap = parseProgressSnapshotJson(row && row.progressJson);
+    if (snap && snap.dailyChampionsBackup && typeof snap.dailyChampionsBackup === 'object') {
+      const cand = snap.dailyChampionsBackup;
+      const candCycle = String(cand.cycleKey || '');
+      const candTs = Number(cand.updatedAt) || 0;
+      if (candCycle && (!bestCloudChamp || candCycle > bestCloudChamp.cycleKey || (candCycle === bestCloudChamp.cycleKey && candTs > (Number(bestCloudChamp.updatedAt) || 0)))) {
+        bestCloudChamp = {
+          cycleKey: candCycle,
+          updatedAt: candTs,
+          serverRank1: cand.serverRank1 || null,
+          acidRainRank1: cand.acidRainRank1 || null,
+          uphillRank1: cand.uphillRank1 || null,
+          classRank1: cand.classRank1 || null
+        };
+      }
+    }
     const isPin4 = /^\d{4}$/.test(sPin);
     const isResetCmd = /^(초기화|reset)$/i.test(sPin);
     if (sPin && !isPin4 && !isResetCmd) {
@@ -2825,6 +2845,16 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
 
   if (createdCount > 0 || updatedCount > 0) {
     saveStudentsProgress(all, true);
+  }
+  const todayCycle = getKstDailyCycleKey();
+  const hasCurChamp = !!(dailyChatChampions && (dailyChatChampions.serverRank1 || dailyChatChampions.acidRainRank1 || dailyChatChampions.uphillRank1 || dailyChatChampions.classRank1));
+  if (!LOCAL_TEACHER_ONLY && bestCloudChamp && bestCloudChamp.cycleKey === todayCycle && (dailyChatChampions.cycleKey !== todayCycle || !hasCurChamp)) {
+    dailyChatChampions = bestCloudChamp;
+    saveDailyChatChampions(true);
+    if (io && typeof io.emit === 'function') {
+      io.emit('daily_champions_update', dailyChatChampions);
+    }
+    console.log(`[DailyChampions] Restored snapshot from Google Sheets backup (${todayCycle})`);
   }
   googleSheetsConfig.lastSyncAt = Date.now();
   googleSheetsConfig.lastSyncMessage = `시트 가져오기 완료 (신규 ${createdCount}, 갱신 ${updatedCount}, 상태복원 ${snapshotRestoredCount}, PIN 변경 ${pinUpdatedCount})`;
@@ -3672,7 +3702,7 @@ app.get('/api/uphill-leaderboard', (req, res) => {
 });
 
 // =========================================================================
-// 🌧️ 산성비 랭킹 & 매일 08:30 KST 말풍선 이펙트 자동 갱신 시스템
+// 🌧️ 산성비 랭킹 & 매일 08:00 KST 말풍선 이펙트 자동 갱신 시스템
 // =========================================================================
 let dailyChatChampions = {
   cycleKey: '',
@@ -3687,8 +3717,8 @@ function getKstDailyCycleKey(nowMs = Date.now()) {
   const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
   const kst = new Date(nowMs + KST_OFFSET_MS);
   const mins = kst.getUTCHours() * 60 + kst.getUTCMinutes();
-  // Daily snapshot resets at 08:30 KST (510 minutes after midnight)
-  const effective = mins < (8 * 60 + 30)
+  // Daily snapshot resets at 08:00 KST (480 minutes after midnight)
+  const effective = mins < (8 * 60)
     ? new Date(nowMs + KST_OFFSET_MS - 24 * 60 * 60 * 1000)
     : kst;
   const yyyy = effective.getUTCFullYear();
@@ -3757,6 +3787,28 @@ function saveDailyChatChampions(immediate = false) {
       }
     });
   });
+}
+
+function backupDailyChampionsToSheetAnchor(snapshot) {
+  if (LOCAL_TEACHER_ONLY || !isGoogleSheetsReady() || !snapshot || !snapshot.cycleKey) return;
+  const all = getStudentsProgress() || {};
+  let anchorSid = (snapshot.serverRank1 && snapshot.serverRank1.studentId && hasOwn(all, snapshot.serverRank1.studentId))
+    ? snapshot.serverRank1.studentId
+    : null;
+  if (!anchorSid) {
+    anchorSid = Object.keys(all).find(k => k && k !== '교사' && all[k] && !all[k].isTeacher);
+  }
+  if (!anchorSid || !all[anchorSid]) return;
+  all[anchorSid].dailyChampionsBackup = {
+    cycleKey: snapshot.cycleKey,
+    updatedAt: Number(snapshot.updatedAt) || Date.now(),
+    serverRank1: snapshot.serverRank1 || null,
+    acidRainRank1: snapshot.acidRainRank1 || null,
+    uphillRank1: snapshot.uphillRank1 || null,
+    classRank1: snapshot.classRank1 || null
+  };
+  saveStudentsProgress(all);
+  scheduleSheetStudentSync(anchorSid);
 }
 
 function buildAcidRainLeaderboardPayload(requesterStudentId = '') {
@@ -3859,6 +3911,7 @@ function refreshDailyChatChampions(force = false) {
   };
 
   saveDailyChatChampions();
+  backupDailyChampionsToSheetAnchor(dailyChatChampions);
   if (io && typeof io.emit === 'function') {
     io.emit('daily_champions_update', dailyChatChampions);
   }
@@ -5214,9 +5267,9 @@ app.post('/api/safe/cafeteria-key', (req, res) => {
   const isHelm = eq.helmet && eq.helmet.item === 'equip_heritage_helmet';
   const isArmor = eq.armor && eq.armor.item === 'equip_heritage_armor';
   const wepItem = eq.weapon && eq.weapon.item;
-  const isWep = (wepItem === 'equip_heritage_blade' || wepItem === 'equip_omr_wand');
+  const isWep = (wepItem === 'equip_heritage_blade');
   if (!auth.isTeacher && !(isHelm && isArmor && isWep)) {
-    return res.status(400).json({ success: false, error: '1897 헤리티지 3종 세트(투구·갑옷·무기/컴싸 마법봉)를 착용해야 보관함을 열 수 있습니다.' });
+    return res.status(400).json({ success: false, error: '1897 헤리티지 3종 세트(투구·갑옷·소드)를 모두 착용해야 보관함을 열 수 있습니다.' });
   }
 
   record.hasCafeteriaKey = true;
@@ -6086,11 +6139,13 @@ io.on('connection', (socket) => {
     const pStudentId = attacker.studentId || null;
     const partKey = pStudentId || socket.id;
     if (!bossRaidEvent.participants[partKey]) {
-      bossRaidEvent.participants[partKey] = { name: pName, damage: 0, studentId: pStudentId, socketId: socket.id };
+      bossRaidEvent.participants[partKey] = { name: pName, damage: 0, hits: 0, isTeacher: !!attacker.isTeacher, studentId: pStudentId, socketId: socket.id };
     }
     bossRaidEvent.participants[partKey].name = pName;
     bossRaidEvent.participants[partKey].socketId = socket.id;
+    bossRaidEvent.participants[partKey].isTeacher = !!attacker.isTeacher;
     bossRaidEvent.participants[partKey].damage += dmg;
+    bossRaidEvent.participants[partKey].hits = (bossRaidEvent.participants[partKey].hits || 0) + 1;
 
     const raidLeaderboard = Object.values(bossRaidEvent.participants)
       .filter(p => p && (Number(p.damage) || 0) > 0)
@@ -6113,15 +6168,31 @@ io.on('connection', (socket) => {
     if (bossRaidEvent.currentHp <= 0) {
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
-      const list = Object.values(bossRaidEvent.participants).sort((a, b) => b.damage - a.damage);
+      const MIN_COOP_HITS = 2;
+      const allParts = Object.values(bossRaidEvent.participants);
+      const list = allParts.slice().sort((a, b) => b.damage - a.damage);
       const mvp = list.length > 0 ? list[0] : { name: pName, damage: dmg };
 
-      // 가죽 골렘 토벌 시: 실제 참가하여 공격한 학생들의 영구 세이브에 hasClearedFirstBoss = true 자동 저장
-      if (bossRaidEvent.name.includes('골렘') || bossRaidEvent.name.includes('golem')) {
+      const participantHitsByStudentId = {};
+      const participantHitsBySocketId = {};
+      allParts.forEach(part => {
+        const h = Number(part.hits) || 0;
+        if (part.studentId) participantHitsByStudentId[part.studentId] = Math.max(participantHitsByStudentId[part.studentId] || 0, h);
+        if (part.socketId) participantHitsBySocketId[part.socketId] = Math.max(participantHitsBySocketId[part.socketId] || 0, h);
+      });
+      const eligibleParticipants = allParts.filter(part => (Number(part.hits) || 0) >= MIN_COOP_HITS || part.isTeacher);
+
+      // 가죽 골렘 / 케르베로스 / 기말고사 파멸신 토벌 시: 최소 2회 이상 유효 타격한 학생들의 영구 세이브에 클리어 플래그 자동 저장
+      const isGolemClear = bossRaidEvent.name.includes('골렘') || bossRaidEvent.name.includes('golem');
+      const isCerbClear = bossRaidEvent.name.includes('케르베로스') || bossRaidEvent.name.includes('cerberus') || bossRaidEvent.name.includes('3두마수') || bossRaidEvent.name.includes('삼두마수');
+      const isFinalGodClear = bossRaidEvent.name.includes('파멸신') || bossRaidEvent.name.includes('기말고사');
+      if (isGolemClear || isCerbClear || isFinalGodClear) {
         const all = getStudentsProgress();
-        Object.values(bossRaidEvent.participants).forEach(part => {
+        eligibleParticipants.forEach(part => {
           if (part.studentId && hasOwn(all, part.studentId) && all[part.studentId]) {
-            all[part.studentId].hasClearedFirstBoss = true;
+            if (isGolemClear) all[part.studentId].hasClearedFirstBoss = true;
+            if (isCerbClear) all[part.studentId].hasClearedCerberusRaid = true;
+            if (isFinalGodClear) all[part.studentId].hasClearedFinalGodRaid = true;
             scheduleSheetStudentSync(part.studentId);
           }
         });
@@ -6133,8 +6204,11 @@ io.on('connection', (socket) => {
         rewardGold: bossRaidEvent.rewardGold,
         rewardExp: bossRaidEvent.rewardExp,
         mvp,
-        participantIds: Object.values(bossRaidEvent.participants).map(p => p.socketId).filter(Boolean),
-        participantStudentIds: Array.from(new Set(Object.values(bossRaidEvent.participants).map(p => p.studentId).filter(Boolean)))
+        minHitsRequired: MIN_COOP_HITS,
+        participantIds: eligibleParticipants.map(p => p.socketId).filter(Boolean),
+        participantStudentIds: Array.from(new Set(eligibleParticipants.map(p => p.studentId).filter(Boolean))),
+        participantHitsByStudentId,
+        participantHitsBySocketId
       };
       bossRaidEvent.participants = {};
       io.emit('boss_raid_cleared', clearedPayload);
@@ -6752,10 +6826,16 @@ const MEMORIAL_MIDBOSS_CFG = {
   atk: 75,
   def: 55,
   durationSec: 180,
-  rewardGold: 200,
-  rewardExp: 500,
+  rewardGold: 500,
+  rewardExp: 1000,
+  firstRewardGold: 500,
+  firstRewardExp: 1000,
+  firstMarbleCount: 3,
+  repeatRewardGold: 150,
+  repeatRewardExp: 300,
   coinCount: 2,
   marbleCount: 3,
+  omrWandRate: 5,
   titleId: 'title_centennial_guardian',
   titleName: '🏛️ 백년의 수호자',
   spawnMinStart: 30,
@@ -6943,12 +7023,25 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
   const now = Date.now();
   const snap = getMemorialMidBossSnapshot(now, sid);
 
+  const pickMarbleRepeat = () => {
+    const r = Math.random();
+    return r < 0.45 ? 1 : (r < 0.83 ? 2 : 3);
+  };
+
   // 교사 테스트 처치: 서버 선착순 슬롯을 소모하지 않고 보상 미리보기만 반환
   if (isTeacherHttp) {
     return res.json({
       success: true,
       firstClear: true,
       isTeacherTest: true,
+      rewards: {
+        isFirstEverClear: true,
+        rewardGold: MEMORIAL_MIDBOSS_CFG.firstRewardGold,
+        rewardExp: MEMORIAL_MIDBOSS_CFG.firstRewardExp,
+        coinCount: MEMORIAL_MIDBOSS_CFG.coinCount,
+        marbleCount: MEMORIAL_MIDBOSS_CFG.firstMarbleCount,
+        droppedOmrWand: (Math.random() * 100 < MEMORIAL_MIDBOSS_CFG.omrWandRate)
+      },
       state: snap
     });
   }
@@ -6993,12 +7086,30 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
   memorialMidBossState.lastBroadcastActive = false;
   memorialMidBossState.lastBroadcastKey = snap.windowKey;
 
+  const alreadyClearedBefore = !!(record && (
+    record.hasClearedMemorialMidBoss ||
+    (Array.isArray(record.titles) && (
+      record.titles.includes(MEMORIAL_MIDBOSS_CFG.titleName) ||
+      record.titles.includes(MEMORIAL_MIDBOSS_CFG.titleId)
+    ))
+  ));
+  const isFirstEverClear = !alreadyClearedBefore;
+  const rewardGold = isFirstEverClear ? MEMORIAL_MIDBOSS_CFG.firstRewardGold : MEMORIAL_MIDBOSS_CFG.repeatRewardGold;
+  const rewardExp = isFirstEverClear ? MEMORIAL_MIDBOSS_CFG.firstRewardExp : MEMORIAL_MIDBOSS_CFG.repeatRewardExp;
+  const coinCount = MEMORIAL_MIDBOSS_CFG.coinCount;
+  const marbleCount = isFirstEverClear ? MEMORIAL_MIDBOSS_CFG.firstMarbleCount : pickMarbleRepeat();
+  const droppedOmrWand = (Math.random() * 100 < MEMORIAL_MIDBOSS_CFG.omrWandRate);
+
   if (record) {
-    record.gold = (Number(record.gold) || 0) + MEMORIAL_MIDBOSS_CFG.rewardGold;
-    applyServerExpAndLevelUp(record, MEMORIAL_MIDBOSS_CFG.rewardExp);
+    record.gold = (Number(record.gold) || 0) + rewardGold;
+    applyServerExpAndLevelUp(record, rewardExp);
     record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
-    addServerInventoryItem(record.inventory, 'item_centennial_coin', '백년 기념 주화', MEMORIAL_MIDBOSS_CFG.coinCount, '💰', ALL_GAME_ITEMS.item_centennial_coin.meta);
-    addServerInventoryItem(record.inventory, 'item_centennial_marble', '백년 대리석 조각', MEMORIAL_MIDBOSS_CFG.marbleCount, '🏛️', ALL_GAME_ITEMS.item_centennial_marble.meta);
+    addServerInventoryItem(record.inventory, 'item_centennial_coin', '백년 기념 주화', coinCount, '💰', ALL_GAME_ITEMS.item_centennial_coin.meta);
+    addServerInventoryItem(record.inventory, 'item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', ALL_GAME_ITEMS.item_centennial_marble.meta);
+    if (droppedOmrWand) {
+      addServerInventoryItem(record.inventory, 'equip_omr_wand', '컴싸 마법봉', 1, '🖊️', ALL_GAME_ITEMS.equip_omr_wand.meta);
+    }
+    record.hasClearedMemorialMidBoss = true;
     record.titles = Array.isArray(record.titles) ? [...record.titles] : [];
     if (!record.titles.includes(MEMORIAL_MIDBOSS_CFG.titleName)) {
       record.titles.push(MEMORIAL_MIDBOSS_CFG.titleName);
@@ -7006,6 +7117,7 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     record.updatedAt = now;
     all[sid] = record;
     saveStudentsProgress(all, true);
+    scheduleSheetStudentSync(sid);
     syncActivePlayerAfterMutation(sid, record);
   }
 
@@ -7016,12 +7128,20 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     winnerStudentId: sid,
     state: nextSnap
   });
-  console.log(`[Memorial MidBoss] First-clear claimed by ${resolvedName} (${sid}) for window ${snap.windowKey}`);
+  console.log(`[Memorial MidBoss] Claimed by ${resolvedName} (${sid}) [${isFirstEverClear ? 'FIRST' : 'REPEAT'}] for window ${snap.windowKey}`);
 
   return res.json({
     success: true,
     firstClear: true,
     serverCredited: !!record,
+    rewards: {
+      isFirstEverClear,
+      rewardGold,
+      rewardExp,
+      coinCount,
+      marbleCount,
+      droppedOmrWand
+    },
     progress: record || null,
     state: nextSnap
   });
