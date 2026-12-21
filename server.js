@@ -4146,11 +4146,11 @@ app.post('/api/treasure/claim', (req, res) => {
   const baseGold = 200;
   const baseExp = 200;
 
-  // 등급별 선물 원판 서버 권위 추첨 (일반 50% · 고급 30% · 희귀 15% · 전설 5%)
+  // 등급별 선물 원판 서버 권위 추첨 (일반 52% · 고급 30% · 희귀 15% · 전설 3%)
   const roll = Math.random() * 100;
   let wheel;
-  if (roll < 5) {
-    // 🌟 전설 (5%): 신비한 마력 조각 1개 + 순간이동 주문서 1장
+  if (roll < 3) {
+    // 🌟 전설 (3%): 신비한 마력 조각 1개 + 순간이동 주문서 1장
     wheel = {
       sliceIndex: 7,
       tier: 'legend',
@@ -4164,7 +4164,7 @@ app.post('/api/treasure/claim', (req, res) => {
         { item: 'item_teleport_scroll', name: '순간이동 주문서', count: 1, icon: '📜' }
       ]
     };
-  } else if (roll < 20) {
+  } else if (roll < 18) {
     // ✨ 희귀 (15%): 황금 보따리 (+300G · +200 EXP)
     wheel = {
       sliceIndex: 3,
@@ -4176,7 +4176,7 @@ app.post('/api/treasure/claim', (req, res) => {
       wonGem: false,
       items: []
     };
-  } else if (roll < 50) {
+  } else if (roll < 48) {
     // 고급 (30%): 순간이동 주문서 1장 (15%) 또는 보너스 골드 +150G (15%)
     if (Math.random() < 0.5) {
       wheel = {
@@ -4202,7 +4202,7 @@ app.post('/api/treasure/claim', (req, res) => {
       };
     }
   } else {
-    // 일반 (50%): 맑은 물약 2개 (25%) 또는 초소형 경험치 물약 2개 (25%)
+    // 일반 (52%): 맑은 물약 2개 (26%) 또는 초소형 경험치 물약 2개 (26%)
     if (Math.random() < 0.5) {
       wheel = {
         sliceIndex: Math.random() < 0.5 ? 0 : 4,
