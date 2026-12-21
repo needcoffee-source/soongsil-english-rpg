@@ -10681,26 +10681,33 @@ class GameEngine {
 
         // === 👩‍🏫 선생님 전용 아메시스트 다이아 전설 오라 & 학생 프리즘 크리스탈 전설 오라 (뒷쪽 발광) ===
         const champAura = !isTeacher ? this.getChampionAuraType(p, isLocal) : null;
+        const appPd = window.MainApp && window.MainApp.playerData;
         const hasPrismAura = !isTeacher && (isLocal
-          ? !!(window.game && window.game.playerData && window.game.playerData.hasMagicGemAura && window.game.playerData.magicGemAuraEnabled !== false)
+          ? !!(appPd && appPd.hasMagicGemAura && appPd.magicGemAuraEnabled !== false)
           : !!p.magicGemAura);
+        const hasPrismGroundAura = !isTeacher && (isLocal
+          ? !!(appPd && appPd.hasMagicGemAura && appPd.magicGemGroundAuraEnabled !== false)
+          : !!(p.magicGemGroundAura !== undefined ? p.magicGemGroundAura : p.magicGemAura));
         const showTeacherAura = isTeacher && (isLocal
-          ? (!window.game || !window.game.playerData || window.game.playerData.teacherAuraEnabled !== false)
+          ? (!appPd || appPd.teacherAuraEnabled !== false)
           : (p.magicGemAura !== false));
+        const showTeacherGroundAura = isTeacher && (isLocal
+          ? (!appPd || appPd.teacherGroundAuraEnabled !== false)
+          : (p.magicGemGroundAura !== false));
         const hasOmrWand = resolvedGear.weapon === 'omr_wand';
         const rawWeaponId = (p && p.gear && p.gear.weapon) || null;
         const weaponEnhLv = (!isTeacher && (rawWeaponId === 'equip_immortal_blade' || rawWeaponId === 'equip_omr_wand'))
           ? (isLocal
-            ? (window.game && typeof window.game.getWeaponEnhanceLevel === 'function' ? window.game.getWeaponEnhanceLevel(rawWeaponId) : 0)
+            ? (window.MainApp && typeof window.MainApp.getWeaponEnhanceLevel === 'function' ? window.MainApp.getWeaponEnhanceLevel(rawWeaponId) : 0)
             : Math.max(0, Math.min(9, Math.floor(Number(p.weaponEnhancements && p.weaponEnhancements[rawWeaponId]) || 0))))
           : 0;
         if (isTeacher) {
-          if (showTeacherAura) {
-            this.renderTeacherGoldenAura(px, py, now);
+          if (showTeacherAura || showTeacherGroundAura) {
+            this.renderTeacherGoldenAura(px, py, now, showTeacherGroundAura, showTeacherAura);
           }
         } else {
-          if (hasPrismAura) {
-            this.renderPrismCrystalAuraBack(px, py, now);
+          if (hasPrismAura || hasPrismGroundAura) {
+            this.renderPrismCrystalAuraBack(px, py, now, hasPrismGroundAura, hasPrismAura);
           }
           if (weaponEnhLv >= 1) {
             this.renderWeaponEnhanceAuraBack(px, py, weaponEnhLv, now);
@@ -10869,7 +10876,7 @@ class GameEngine {
     const title = p.equippedTitle;
     const champAuraName = (!isFallen && !isTeacher && !hasAftereffect) ? this.getChampionAuraType(p, isLocal) : null;
     const hasPrismNameAura = (!isFallen && !isTeacher && !hasAftereffect && !champAuraName) && (isLocal
-      ? !!(window.game && window.game.playerData && window.game.playerData.hasMagicGemAura && window.game.playerData.magicGemAuraEnabled !== false)
+      ? !!(window.MainApp && window.MainApp.playerData && window.MainApp.playerData.hasMagicGemAura && window.MainApp.playerData.magicGemAuraEnabled !== false)
       : !!p.magicGemAura);
     const champPrefix = champAuraName === 'flame'
       ? '👑🔥 '
@@ -12707,7 +12714,7 @@ class GameEngine {
     }
   }
 
-  renderTeacherGoldenAura(px, py, now) {
+  renderTeacherGoldenAura(px, py, now, showGround = true, showBody = true) {
     const ctx = this.ctx;
     ctx.save();
 
@@ -12717,51 +12724,55 @@ class GameEngine {
     const t = now * 0.001;
 
     // 1. 발밑 3중 아메시스트 마법진 링
-    ctx.save();
-    ctx.translate(cx, footY);
-    ctx.scale(1, 0.42);
-    const pulse = Math.sin(t * 2.6) * 2;
-    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + pulse);
-    grad.addColorStop(0, 'rgba(232, 121, 249, 0.42)');
-    grad.addColorStop(0.55, 'rgba(168, 85, 247, 0.24)');
-    grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, 32 + pulse, 0, Math.PI * 2);
-    ctx.fill();
+    if (showGround) {
+      ctx.save();
+      ctx.translate(cx, footY);
+      ctx.scale(1, 0.42);
+      const pulse = Math.sin(t * 2.6) * 2;
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + pulse);
+      grad.addColorStop(0, 'rgba(232, 121, 249, 0.42)');
+      grad.addColorStop(0.55, 'rgba(168, 85, 247, 0.24)');
+      grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32 + pulse, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.strokeStyle = 'rgba(240, 171, 252, 0.72)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, 26 + pulse * 0.4, 0, Math.PI * 2);
-    ctx.stroke();
+      ctx.strokeStyle = 'rgba(240, 171, 252, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26 + pulse * 0.4, 0, Math.PI * 2);
+      ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(192, 132, 252, 0.52)';
-    ctx.setLineDash([5, 4]);
-    ctx.lineDashOffset = -t * 18;
-    ctx.beginPath();
-    ctx.arc(0, 0, 20, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-
-    // 2. 뒤쪽 회전 아메시스트 다이아 파편 (sin < 0 인 것만)
-    for (let i = 0; i < 4; i++) {
-      const ang = t * 1.9 + (i * Math.PI / 2);
-      if (Math.sin(ang) >= 0) continue;
-      const dx = cx + Math.cos(ang) * 21;
-      const dy = cy + Math.sin(ang) * 7 - 2;
-      this.drawMagicDiamondShape(ctx, dx, dy, 3.6, 5.2, 'rgba(232, 121, 249, 0.85)', 'rgba(255, 255, 255, 0.7)');
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.52)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineDashOffset = -t * 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
 
-    // 3. 위로 솟는 별빛 글리터
-    for (let j = 0; j < 6; j++) {
-      const phase = ((now * 0.04 + j * 45) % 100) / 100;
-      const gx = cx - 15 + ((j * 9 + Math.sin(t * 1.6 + j) * 7 + 20) % 30);
-      const gy = (py + 22) - phase * 38;
-      const alpha = Math.sin(phase * Math.PI) * 0.88;
-      ctx.fillStyle = j % 2 === 0 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
-      ctx.fillRect(gx, gy, 2, 2);
+    if (showBody) {
+      // 2. 뒤쪽 회전 아메시스트 다이아 파편 (sin < 0 인 것만)
+      for (let i = 0; i < 4; i++) {
+        const ang = t * 1.9 + (i * Math.PI / 2);
+        if (Math.sin(ang) >= 0) continue;
+        const dx = cx + Math.cos(ang) * 21;
+        const dy = cy + Math.sin(ang) * 7 - 2;
+        this.drawMagicDiamondShape(ctx, dx, dy, 3.6, 5.2, 'rgba(232, 121, 249, 0.85)', 'rgba(255, 255, 255, 0.7)');
+      }
+
+      // 3. 위로 솟는 별빛 글리터
+      for (let j = 0; j < 6; j++) {
+        const phase = ((now * 0.04 + j * 45) % 100) / 100;
+        const gx = cx - 15 + ((j * 9 + Math.sin(t * 1.6 + j) * 7 + 20) % 30);
+        const gy = (py + 22) - phase * 38;
+        const alpha = Math.sin(phase * Math.PI) * 0.88;
+        ctx.fillStyle = j % 2 === 0 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+        ctx.fillRect(gx, gy, 2, 2);
+      }
     }
 
     ctx.restore();
@@ -12797,7 +12808,7 @@ class GameEngine {
     ctx.restore();
   }
 
-  renderPrismCrystalAuraBack(px, py, now) {
+  renderPrismCrystalAuraBack(px, py, now, showGround = true, showBody = true) {
     const ctx = this.ctx;
     ctx.save();
     const cx = px + 12;
@@ -12806,37 +12817,41 @@ class GameEngine {
     const t = now * 0.001;
 
     // 1. 시안·라벤더 프리즘 바닥 글로우
-    ctx.save();
-    ctx.translate(cx, footY);
-    ctx.scale(1, 0.42);
-    const pulse = Math.sin(t * 2.4) * 2;
-    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 + pulse);
-    grad.addColorStop(0, 'rgba(103, 232, 249, 0.44)');
-    grad.addColorStop(0.55, 'rgba(167, 139, 250, 0.26)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, 30 + pulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 24 + pulse * 0.4, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // 2. 교차 회전 이중 프리즘 링 (뒤쪽 반원 arc)
-    for (let r = 0; r < 2; r++) {
+    if (showGround) {
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(r === 0 ? 0.42 : -0.42);
-      ctx.strokeStyle = r === 0 ? 'rgba(34, 211, 238, 0.55)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.translate(cx, footY);
+      ctx.scale(1, 0.42);
+      const pulse = Math.sin(t * 2.4) * 2;
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 + pulse);
+      grad.addColorStop(0, 'rgba(103, 232, 249, 0.44)');
+      grad.addColorStop(0.55, 'rgba(167, 139, 250, 0.26)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 30 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 23, 8, 0, Math.PI, Math.PI * 2);
+      ctx.arc(0, 0, 24 + pulse * 0.4, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+    }
+
+    // 2. 교차 회전 이중 프리즘 링 (뒤쪽 반원 arc)
+    if (showBody) {
+      for (let r = 0; r < 2; r++) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(r === 0 ? 0.42 : -0.42);
+        ctx.strokeStyle = r === 0 ? 'rgba(34, 211, 238, 0.55)' : 'rgba(192, 132, 252, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 23, 8, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     ctx.restore();
@@ -14236,8 +14251,8 @@ class GameEngine {
     // 6-G. [교양만화 서가] 세계 역사 & 과학 그래픽노블 (tx: 17..18, ty: 13)
     this.drawLibraryBookshelf(17 * 32, 13 * 32, 2, 'comic', '💬 [교양만화]');
 
-    // 7. Central Magic Gem Altar (💎 마력 조각 교환소 · 고대 수정 제단 at tx: 10, ty: 10)
-    this.drawLibraryMagicGemAltar(10 * 32, 10 * 32);
+    // 7. Central Magic Gem Altar (💎 마력 조각 교환소 · 고대 수정 제단 at carpet center 320, 320)
+    this.drawLibraryMagicGemAltar(10 * 32 - 16, 10 * 32 - 16);
 
     // 9. Smart Dibut Tablet Docking Station (스마트 디벗 거치대 존 at tx: 3..5, ty: 17)
     this.drawLibraryDibutStation(3 * 32, 17 * 32);
@@ -14275,15 +14290,21 @@ class GameEngine {
     const bob = Math.sin(now / 420) * 3;
     ctx.save();
 
-    // 은은한 시안-바이올렛 오라 글로우
-    const glow = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy - 4, 46);
+    // 은은한 시안-바이올렛 오라 글로우 + 바닥 마법 룬 링
+    const glow = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy - 4, 50);
     glow.addColorStop(0, 'rgba(103, 232, 249, 0.38)');
     glow.addColorStop(0.55, 'rgba(168, 85, 247, 0.18)');
     glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy - 4, 46, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 4, 50, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 27, 26, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
 
     // 그림자
     ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
@@ -14333,6 +14354,16 @@ class GameEngine {
     }
 
     ctx.restore();
+
+    this.drawSharpLabel(cx, cy - 38, '💎 마력 조각 교환소', {
+      bgColor: 'rgba(15, 23, 42, 0.96)',
+      borderColor: '#f59e0b',
+      borderWidth: 2,
+      textColor: '#fef08a',
+      fontSize: 12.5,
+      paddingX: 12,
+      height: 24
+    });
   }
 
   // High Arched Stained Glass Window with warm amber sunbeams streaming down
@@ -19315,7 +19346,7 @@ class GameEngine {
     const ctx = this.ctx;
     const w = 96; // 3 * 32
     const h = 32;
-    const pd = window.game && window.game.playerData;
+    const pd = window.MainApp && window.MainApp.playerData;
     const isUnlocked = !!(pd && (pd.isTeacher || (pd.level || 1) >= 8));
 
     ctx.save();
@@ -21477,7 +21508,7 @@ class GameEngine {
     ctx.strokeRect(dX + dW / 2 + 2, dY + 4, dW / 2 - 6, dH - 4);
 
     // 체육관 열쇠 / Lv.12 / 체육부 심부름 미완료 시 잠금 철창 & 자물쇠 표시
-    const pd = window.game && window.game.playerData;
+    const pd = window.MainApp && window.MainApp.playerData;
     const isGymUnlocked = !!(pd && (
       pd.isTeacher ||
       (pd.level || 1) >= 12 ||

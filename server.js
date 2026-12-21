@@ -2199,6 +2199,9 @@ app.post('/api/save-progress', (req, res) => {
     magicGemAuraEnabled: existingRecord.hasMagicGemAura
       ? (cleanProgress.magicGemAuraEnabled !== undefined ? !!cleanProgress.magicGemAuraEnabled : !!existingRecord.magicGemAuraEnabled)
       : false,
+    magicGemGroundAuraEnabled: existingRecord.hasMagicGemAura
+      ? (cleanProgress.magicGemGroundAuraEnabled !== undefined ? !!cleanProgress.magicGemGroundAuraEnabled : (existingRecord.magicGemGroundAuraEnabled !== undefined ? !!existingRecord.magicGemGroundAuraEnabled : true))
+      : false,
     weaponEnhancements: sanitizeWeaponEnhancements(existingRecord.weaponEnhancements),
     ...(incomingNote ? { juncheolGuestbookNote: incomingNote, juncheolNoteUpdatedAt: nextNoteUpdatedAt } : {}),
     ...(nextName ? { name: nextName } : {}),
@@ -4881,12 +4884,14 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     }
     rec.hasMagicGemAura = true;
     rec.magicGemAuraEnabled = true;
+    rec.magicGemGroundAuraEnabled = true;
     rec.updatedAt = Date.now();
     saveStudentsProgress(all, true);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = true;
-        io.emit('player_aura_updated', { id: sockId, magicGemAura: true });
+        p.magicGemGroundAura = true;
+        io.emit('player_aura_updated', { id: sockId, magicGemAura: true, magicGemGroundAura: true });
       }
     }
     return res.json({
@@ -4895,6 +4900,7 @@ app.post('/api/magic-gem/exchange', (req, res) => {
       inventory: rec.inventory,
       hasMagicGemAura: true,
       magicGemAuraEnabled: true,
+      magicGemGroundAuraEnabled: true,
       message: '❄️ 프리즘 크리스탈 전설 오라를 영구 해금했습니다!'
     });
   }
@@ -4903,24 +4909,35 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     if (!rec.hasMagicGemAura) {
       return res.status(400).json({ error: '먼저 ❄️ 프리즘 크리스탈 전설 오라를 해금해야 합니다.' });
     }
-    const nextEnabled = (typeof body.enabled === 'boolean')
-      ? body.enabled
-      : !rec.magicGemAuraEnabled;
-    rec.magicGemAuraEnabled = nextEnabled;
+    const part = body.part === 'ground' ? 'ground' : 'body';
+    if (part === 'ground') {
+      const curGround = rec.magicGemGroundAuraEnabled !== false;
+      rec.magicGemGroundAuraEnabled = (typeof body.enabled === 'boolean') ? body.enabled : !curGround;
+    } else {
+      const curBody = rec.magicGemAuraEnabled !== false;
+      rec.magicGemAuraEnabled = (typeof body.enabled === 'boolean') ? body.enabled : !curBody;
+    }
+    const bodyOn = rec.magicGemAuraEnabled !== false;
+    const groundOn = rec.magicGemGroundAuraEnabled !== false;
     rec.updatedAt = Date.now();
     saveStudentsProgress(all, true);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
-        p.magicGemAura = nextEnabled;
-        io.emit('player_aura_updated', { id: sockId, magicGemAura: nextEnabled });
+        p.magicGemAura = bodyOn;
+        p.magicGemGroundAura = groundOn;
+        io.emit('player_aura_updated', { id: sockId, magicGemAura: bodyOn, magicGemGroundAura: groundOn });
       }
     }
     return res.json({
       success: true,
       action: 'toggle',
+      part,
       hasMagicGemAura: true,
-      magicGemAuraEnabled: nextEnabled,
-      message: nextEnabled ? '❄️ 프리즘 크리스탈 오라를 켰습니다.' : '오라 표시를 껐습니다.'
+      magicGemAuraEnabled: bodyOn,
+      magicGemGroundAuraEnabled: groundOn,
+      message: part === 'ground'
+        ? (groundOn ? '⭕ 발밑 오라를 적용했습니다.' : '발밑 오라를 미적용 상태로 변경했습니다.')
+        : (bodyOn ? '✨ 캐릭터 오라를 적용했습니다.' : '캐릭터 오라를 미적용 상태로 변경했습니다.')
     });
   }
 
@@ -5794,6 +5811,7 @@ io.on('connection', (socket) => {
       isAccessory2Unlocked: !!(savedRec && savedRec.isAccessory2Unlocked),
       weaponEnhancements: sanitizeWeaponEnhancements(savedRec && savedRec.weaponEnhancements),
       magicGemAura: isVerifiedTeacher ? true : !!(savedRec && savedRec.hasMagicGemAura && savedRec.magicGemAuraEnabled !== false),
+      magicGemGroundAura: isVerifiedTeacher ? true : !!(savedRec && savedRec.hasMagicGemAura && savedRec.magicGemGroundAuraEnabled !== false),
       inventory: []
     };
     lastOccupiedAt = Date.now();
@@ -5882,11 +5900,17 @@ io.on('connection', (socket) => {
   });
 
   // 👩‍🏫 교사 전용 아메시스트 다이아 전설 오라 ON/OFF 실시간 동기화
-  socket.on('player_teacher_aura_toggle', (enabled) => {
+  socket.on('player_teacher_aura_toggle', (payload) => {
     const p = players[socket.id];
     if (!p || !p.isTeacher) return;
-    p.magicGemAura = !!enabled;
-    io.emit('player_aura_updated', { id: socket.id, magicGemAura: p.magicGemAura });
+    if (payload && typeof payload === 'object') {
+      if (typeof payload.body === 'boolean') p.magicGemAura = payload.body;
+      if (typeof payload.ground === 'boolean') p.magicGemGroundAura = payload.ground;
+    } else {
+      p.magicGemAura = !!payload;
+      p.magicGemGroundAura = !!payload;
+    }
+    io.emit('player_aura_updated', { id: socket.id, magicGemAura: p.magicGemAura, magicGemGroundAura: p.magicGemGroundAura });
   });
 
   // Level-up celebration visual sync (레벨업 황금 빛기둥 연출 같은 방 브로드캐스트)

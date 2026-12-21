@@ -227,9 +227,12 @@ class NetworkManager {
       if (p) p.equippedTitle = equippedTitle;
     });
 
-    this.socket.on('player_aura_updated', ({ id, magicGemAura }) => {
+    this.socket.on('player_aura_updated', ({ id, magicGemAura, magicGemGroundAura }) => {
       const p = this.engine.otherPlayers[id];
-      if (p) p.magicGemAura = !!magicGemAura;
+      if (p) {
+        if (typeof magicGemAura === 'boolean') p.magicGemAura = magicGemAura;
+        if (typeof magicGemGroundAura === 'boolean') p.magicGemGroundAura = magicGemGroundAura;
+      }
     });
 
     this.socket.on('player_enhance_updated', ({ id, weaponEnhancements }) => {

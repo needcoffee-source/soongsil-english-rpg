@@ -602,7 +602,9 @@ class MainApp {
       equippedCostume: { head: null, outfit: null },
       hasMagicGemAura: false,
       magicGemAuraEnabled: false,
+      magicGemGroundAuraEnabled: false,
       teacherAuraEnabled: true,
+      teacherGroundAuraEnabled: true,
       weaponEnhancements: { equip_immortal_blade: 0, equip_omr_wand: 0 },
       hasReceivedSoongsilGift: false,
       hasTalkedGraduate: false,
@@ -6454,6 +6456,9 @@ class MainApp {
           this.playerData.magicGemAuraEnabled = saved.hasMagicGemAura
             ? (saved.magicGemAuraEnabled !== undefined ? !!saved.magicGemAuraEnabled : true)
             : false;
+          this.playerData.magicGemGroundAuraEnabled = saved.hasMagicGemAura
+            ? (saved.magicGemGroundAuraEnabled !== undefined ? !!saved.magicGemGroundAuraEnabled : true)
+            : false;
           this.playerData.weaponEnhancements = (saved.weaponEnhancements && typeof saved.weaponEnhancements === 'object')
             ? {
                 equip_immortal_blade: Math.max(0, Math.min(9, Math.floor(Number(saved.weaponEnhancements.equip_immortal_blade) || 0))),
@@ -8426,39 +8431,64 @@ class MainApp {
       container.appendChild(card);
     });
 
-    // ✨ 전설 오라 [적용 / 미적용] 카드 (교사 또는 프리즘 오라 해금 학생)
+    // ✨ 전설 오라 2종 구분 슬롯 (✨ 캐릭터 오라 / ⭕ 발밑 오라)
     if (this.playerData.isTeacher || this.playerData.hasMagicGemAura) {
       const isTeacher = !!this.playerData.isTeacher;
-      const auraOn = isTeacher
+      const bodyOn = isTeacher
         ? (this.playerData.teacherAuraEnabled !== false)
         : (this.playerData.magicGemAuraEnabled !== false);
-      const auraCard = document.createElement('div');
-      auraCard.className = 'equip-slot-card' + (auraOn ? ' equipped' : '');
-      auraCard.style.cssText = 'grid-column: 1 / -1; cursor: pointer;';
-      auraCard.innerHTML = `
-        <div class="equip-slot-header">
-          <span>${isTeacher ? '✨ 전설 오라 (교사 전용)' : '✨ 전설 오라'}</span>
-          <span style="color:${auraOn ? '#4ade80' : '#94a3b8'}; font-weight:800;">${auraOn ? '적용 중' : '미적용'}</span>
-        </div>
-        <div class="equip-slot-body">
-          <span class="equip-slot-icon">${isTeacher ? '💎' : '❄️'}</span>
-          <div class="equip-slot-info">
-            <span class="equip-slot-name">${isTeacher ? '아메시스트 다이아 오라' : '프리즘 크리스탈 오라'}</span>
-            <span class="equip-slot-effect">${isTeacher ? '선생님 전용 보라빛 다이아 회전 오라' : '시안·라벤더 교차 궤도 링 + 이름표 💎 장식'}</span>
+      const groundOn = isTeacher
+        ? (this.playerData.teacherGroundAuraEnabled !== false)
+        : (this.playerData.magicGemGroundAuraEnabled !== false);
+
+      const auraSlots = [
+        {
+          part: 'body',
+          title: isTeacher ? '✨ 캐릭터 오라 (교사)' : '✨ 캐릭터 오라',
+          icon: isTeacher ? '💎' : '❄️',
+          name: isTeacher ? '아메시스트 다이아' : '프리즘 크리스탈',
+          effect: isTeacher ? '공전 다이아 파편 · 별빛 글리터' : '교차 궤도 링 · 스파클 · 이름표 💎',
+          on: bodyOn
+        },
+        {
+          part: 'ground',
+          title: isTeacher ? '⭕ 발밑 오라 (교사)' : '⭕ 발밑 오라',
+          icon: isTeacher ? '🔮' : '🌀',
+          name: isTeacher ? '아메시스트 마법진' : '프리즘 바닥 링',
+          effect: isTeacher ? '발밑 3중 회전 마법진 링' : '발밑 시안·라벤더 발광 링',
+          on: groundOn
+        }
+      ];
+
+      auraSlots.forEach(aDef => {
+        const auraCard = document.createElement('div');
+        auraCard.className = 'equip-slot-card' + (aDef.on ? ' equipped' : '');
+        auraCard.style.cursor = 'pointer';
+        auraCard.innerHTML = `
+          <div class="equip-slot-header">
+            <span>${aDef.title}</span>
+            <span style="color:${aDef.on ? '#4ade80' : '#94a3b8'}; font-weight:800;">${aDef.on ? '적용 중' : '미적용'}</span>
           </div>
-        </div>
-      `;
-      const btnToggleAura = document.createElement('button');
-      btnToggleAura.className = 'btn-item-action ' + (auraOn ? 'btn-equip-off' : 'btn-equip-on');
-      if (!auraOn) btnToggleAura.style.background = '#7c3aed';
-      btnToggleAura.innerText = auraOn ? '미적용' : '적용';
-      btnToggleAura.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.toggleLegendaryAura();
+          <div class="equip-slot-body">
+            <span class="equip-slot-icon">${aDef.icon}</span>
+            <div class="equip-slot-info">
+              <span class="equip-slot-name">${aDef.name}</span>
+              <span class="equip-slot-effect">${aDef.effect}</span>
+            </div>
+          </div>
+        `;
+        const btnToggleAura = document.createElement('button');
+        btnToggleAura.className = 'btn-item-action ' + (aDef.on ? 'btn-equip-off' : 'btn-equip-on');
+        if (!aDef.on) btnToggleAura.style.background = '#7c3aed';
+        btnToggleAura.innerText = aDef.on ? '미적용' : '적용';
+        btnToggleAura.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.toggleLegendaryAura(aDef.part);
+        });
+        auraCard.addEventListener('click', () => this.toggleLegendaryAura(aDef.part));
+        auraCard.appendChild(btnToggleAura);
+        container.appendChild(auraCard);
       });
-      auraCard.addEventListener('click', () => this.toggleLegendaryAura());
-      auraCard.appendChild(btnToggleAura);
-      container.appendChild(auraCard);
     }
 
     this.modalEquipment.classList.remove('hidden');
@@ -14791,33 +14821,33 @@ class MainApp {
     listEl.innerHTML = '';
 
     const wandCard = document.createElement('div');
-    wandCard.style.cssText = 'background:rgba(30,41,59,0.85); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+    wandCard.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
     wandCard.innerHTML = `
       <div>
-        <div style="font-size:15px; font-weight:800; color:#e0f2fe;">🖊️ 컴싸 마법봉 <span style="font-size:11px; color:#38bdf8;">(5티어급 무기 · Lv.12+)</span></div>
-        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">공격력 +60 · 방어력 +5 · 체력 +30</div>
+        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">🖊️ 컴싸 마법봉 <span style="font-size:12px; color:#60a5fa;">(5티어급 무기 · Lv.12+)</span></div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · 체력 +30</div>
       </div>
-      <button data-action="wand" class="pixel-btn" style="background:${gemCount >= 1 ? '#0284c7' : '#334155'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;" ${gemCount < 1 && !isTeacher ? 'disabled' : ''}>
+      <button data-action="wand" class="${gemCount >= 1 || isTeacher ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 && !isTeacher ? 'disabled' : ''}>
         💎 1개 교환
       </button>
     `;
     listEl.appendChild(wandCard);
 
     const auraCard = document.createElement('div');
-    auraCard.style.cssText = 'background:rgba(30,41,59,0.85); border:1px solid rgba(168,85,247,0.45); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+    auraCard.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
     let auraBtnHtml = '';
     if (isTeacher) {
       const tOn = pd.teacherAuraEnabled !== false;
-      auraBtnHtml = `<button data-action="teacher_toggle" class="pixel-btn" style="background:${tOn ? '#7c3aed' : '#475569'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;">${tOn ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
+      auraBtnHtml = `<button data-action="teacher_toggle" class="${tOn ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;">${tOn ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
     } else if (hasAura) {
-      auraBtnHtml = `<button data-action="toggle" class="pixel-btn" style="background:${auraEnabled ? '#7c3aed' : '#475569'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;">${auraEnabled ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
+      auraBtnHtml = `<button data-action="toggle" class="${auraEnabled ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;">${auraEnabled ? '적용 중 · 미적용' : '미적용 · 적용'}</button>`;
     } else {
-      auraBtnHtml = `<button data-action="aura" class="pixel-btn" style="background:${gemCount >= 1 ? '#7c3aed' : '#334155'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;" ${gemCount < 1 ? 'disabled' : ''}>💎 1개 해금</button>`;
+      auraBtnHtml = `<button data-action="aura" class="${gemCount >= 1 ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 ? 'disabled' : ''}>💎 1개 해금</button>`;
     }
     auraCard.innerHTML = `
       <div>
-        <div style="font-size:15px; font-weight:800; color:#f3e8ff;">❄️ 프리즘 크리스탈 전설 오라 <span style="font-size:11px; color:#c084fc;">(영구 해금)</span></div>
-        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">시안·라벤더 교차 궤도 링 + 이름표 💎 장식 (ON/OFF 가능)</div>
+        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">❄️ 프리즘 크리스탈 전설 오라 <span style="font-size:12px; color:#c084fc;">(영구 해금)</span></div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">캐릭터·발밑 오라 장비창(E)에서 개별 ON/OFF 가능</div>
       </div>
       ${auraBtnHtml}
     `;
@@ -14833,15 +14863,27 @@ class MainApp {
     if (btnTeacherToggle) btnTeacherToggle.onclick = () => this.toggleLegendaryAura();
   }
 
-  async toggleLegendaryAura() {
+  async toggleLegendaryAura(part = 'body') {
     if (!this.playerData) return;
+    const targetPart = part === 'ground' ? 'ground' : 'body';
     if (this.playerData.isTeacher) {
-      const next = !(this.playerData.teacherAuraEnabled !== false);
-      this.playerData.teacherAuraEnabled = next;
-      if (this.engine && this.engine.player) this.engine.player.magicGemAura = next;
+      if (targetPart === 'ground') {
+        const next = !(this.playerData.teacherGroundAuraEnabled !== false);
+        this.playerData.teacherGroundAuraEnabled = next;
+        this.showToast(next ? '⭕ 발밑 오라를 적용했습니다.' : '발밑 오라를 미적용 상태로 변경했습니다.');
+      } else {
+        const next = !(this.playerData.teacherAuraEnabled !== false);
+        this.playerData.teacherAuraEnabled = next;
+        this.showToast(next ? '✨ 캐릭터 오라를 적용했습니다.' : '캐릭터 오라를 미적용 상태로 변경했습니다.');
+      }
+      const bodyOn = this.playerData.teacherAuraEnabled !== false;
+      const groundOn = this.playerData.teacherGroundAuraEnabled !== false;
+      if (this.engine && this.engine.player) {
+        this.engine.player.magicGemAura = bodyOn;
+        this.engine.player.magicGemGroundAura = groundOn;
+      }
       const sock = this.networkManager && this.networkManager.socket;
-      if (sock && sock.connected) sock.emit('player_teacher_aura_toggle', next);
-      this.showToast(next ? '💎 아메시스트 다이아 오라를 적용했습니다.' : '전설 오라를 미적용 상태로 변경했습니다.');
+      if (sock && sock.connected) sock.emit('player_teacher_aura_toggle', { body: bodyOn, ground: groundOn });
       if (this.modalEquipment && !this.modalEquipment.classList.contains('hidden')) {
         this.openEquipmentModal();
       }
@@ -14852,7 +14894,7 @@ class MainApp {
       return;
     }
     if (!this.playerData.hasMagicGemAura) return;
-    await this.performMagicGemExchange('toggle');
+    await this.performMagicGemExchange('toggle', { part: targetPart });
     if (this.modalEquipment && !this.modalEquipment.classList.contains('hidden')) {
       this.openEquipmentModal();
     }
@@ -14927,20 +14969,20 @@ class MainApp {
       const canTry = owned && !isMax && (isTeacher || marbleCount >= needMarble);
 
       const card = document.createElement('div');
-      card.style.cssText = 'background:rgba(30,41,59,0.85); border:1px solid rgba(245,158,11,0.4); border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
+      card.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;';
       const lvBadge = curLv > 0 ? `<span style="color:#fbbf24;">+${curLv}</span> ` : '';
       const subText = !owned
-        ? '<span style="color:#94a3b8;">미보유 무기</span>'
+        ? '<span style="color:#a1a1aa;">미보유 무기</span>'
         : isMax
           ? `<span style="color:#4ade80;">최고 강화 달성! (ATK ${w.baseAtk + 9})</span>`
           : `ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개 · 성공 <b style="color:#fef08a;">${rate}%</b>`;
 
       card.innerHTML = `
         <div>
-          <div style="font-size:15px; font-weight:800; color:#f8fafc;">${w.icon} ${lvBadge}${w.name}</div>
-          <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">${subText}</div>
+          <div style="font-size:15px; font-weight:800; color:#f4f4f5;">${w.icon} ${lvBadge}${w.name}</div>
+          <div style="font-size:12.5px; color:#d4d4d8; margin-top:4px;">${subText}</div>
         </div>
-        <button data-weapon="${w.id}" class="pixel-btn" style="background:${canTry ? '#d97706' : '#334155'}; color:#fff; white-space:nowrap; font-size:12px; padding:8px 12px;" ${canTry ? '' : 'disabled'}>
+        <button data-weapon="${w.id}" class="${canTry ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${canTry ? '' : 'disabled'}>
           ${isMax ? 'MAX' : (owned ? '🔥 강화 도전' : '미보유')}
         </button>
       `;
@@ -15004,8 +15046,8 @@ class MainApp {
         if (actEl) {
           actEl.innerHTML = '';
           const goBtn = document.createElement('button');
-          goBtn.className = 'pixel-btn';
-          goBtn.style.cssText = 'width:100%; background:linear-gradient(135deg,#d97706,#ea580c); color:#fff; font-size:14px; font-weight:900; padding:11px 14px; border:1.5px solid #fde047;';
+          goBtn.className = 'btn-primary';
+          goBtn.style.cssText = 'width:100%; font-size:14px; font-weight:800; padding:11px 14px;';
           goBtn.innerText = `🔥 정답! 즉시 강화 시도하기 (성공확률 ${rate}%)`;
           goBtn.onclick = () => {
             goBtn.disabled = true;
@@ -15278,7 +15320,7 @@ class MainApp {
     }
   }
 
-  async performMagicGemExchange(action) {
+  async performMagicGemExchange(action, extraBody = {}) {
     if (this.playerData && this.playerData.isTeacher) {
       if (action === 'wand') {
         const wandMeta = ALL_GAME_ITEMS['equip_omr_wand'];
@@ -15296,7 +15338,7 @@ class MainApp {
       const res = await fetch('/api/magic-gem/exchange', {
         method: 'POST',
         headers: this.getAuthoritativeApiHeaders(),
-        body: JSON.stringify({ studentId: this.playerData.studentId, action })
+        body: JSON.stringify({ studentId: this.playerData.studentId, action, ...(extraBody || {}) })
       });
       const data = await res.json();
       if (!res.ok || !data || !data.success) {
@@ -15760,6 +15802,7 @@ class MainApp {
       equippedCostume: this.playerData.equippedCostume || { head: null, outfit: null },
       hasMagicGemAura: !!this.playerData.hasMagicGemAura,
       magicGemAuraEnabled: !!this.playerData.magicGemAuraEnabled,
+      magicGemGroundAuraEnabled: !!this.playerData.magicGemGroundAuraEnabled,
       weaponEnhancements: this.playerData.weaponEnhancements || { equip_immortal_blade: 0, equip_omr_wand: 0 },
       hairColor: this.playerData.hairColor,
       outfitColor: this.playerData.outfitColor,
@@ -15828,7 +15871,7 @@ class MainApp {
     const invSig = (data.inventory || []).map(i => `${i && i.item}:${(i && i.count) || 0}`).join(',');
     return [
       data.level, data.exp, data.gold, data.hp, data.isFallen, invSig, JSON.stringify(data.equipment),
-      data.isAccessory2Unlocked, (data.ownedCostumes || []).join(','), JSON.stringify(data.equippedCostume || {}), data.hasMagicGemAura, data.magicGemAuraEnabled, JSON.stringify(data.weaponEnhancements || {}), data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
+      data.isAccessory2Unlocked, (data.ownedCostumes || []).join(','), JSON.stringify(data.equippedCostume || {}), data.hasMagicGemAura, data.magicGemAuraEnabled, data.magicGemGroundAuraEnabled, JSON.stringify(data.weaponEnhancements || {}), data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
       data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
@@ -15898,6 +15941,7 @@ class MainApp {
     if (data.hasClearedMemorialMidBoss !== undefined) this.playerData.hasClearedMemorialMidBoss = !!data.hasClearedMemorialMidBoss;
     if (data.hasMagicGemAura !== undefined) this.playerData.hasMagicGemAura = !!data.hasMagicGemAura;
     if (data.magicGemAuraEnabled !== undefined) this.playerData.magicGemAuraEnabled = !!data.magicGemAuraEnabled;
+    if (data.magicGemGroundAuraEnabled !== undefined) this.playerData.magicGemGroundAuraEnabled = !!data.magicGemGroundAuraEnabled;
     if (data.weaponEnhancements && typeof data.weaponEnhancements === 'object') {
       this.playerData.weaponEnhancements = {
         equip_immortal_blade: Math.max(0, Math.min(9, Math.floor(Number(data.weaponEnhancements.equip_immortal_blade) || 0))),
