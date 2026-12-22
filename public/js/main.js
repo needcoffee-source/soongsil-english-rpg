@@ -7141,16 +7141,46 @@ class MainApp {
       })
       .catch(() => {});
 
-    const selectWarp = document.getElementById('select-gm-warp');
-    if (selectWarp) {
-      selectWarp.addEventListener('change', (e) => {
-        const val = e.target.value;
+    const btnGmWarpOpen = document.getElementById('btn-gm-warp-open');
+    const modalTeacherWarp = document.getElementById('modal-teacher-warp');
+    const btnCloseGmWarpX = document.getElementById('btn-close-gm-warp-x');
+    if (btnGmWarpOpen && modalTeacherWarp) {
+      btnGmWarpOpen.addEventListener('click', () => {
+        const curFloor = (this.engine && this.engine.player) ? Number(this.engine.player.floor) : 0;
+        const curRoom = (this.engine && this.engine.player) ? String(this.engine.player.room || '') : '';
+        modalTeacherWarp.querySelectorAll('[data-warp]').forEach(btn => {
+          const val = btn.getAttribute('data-warp') || '';
+          const parts = val.split('_');
+          const f = parseInt(parts[0], 10);
+          const r = parts.slice(1).join('_');
+          const matchRoom = (r === curRoom) || (curRoom === 'playground' && r.startsWith('playground_'));
+          const isMatch = (f === curFloor && r === curRoom) || (f === 0 && curRoom === r) || (f === 0 && matchRoom && curRoom === r);
+          btn.classList.toggle('is-current', isMatch);
+        });
+        modalTeacherWarp.classList.remove('hidden');
+      });
+    }
+    if (btnCloseGmWarpX && modalTeacherWarp) {
+      btnCloseGmWarpX.addEventListener('click', () => modalTeacherWarp.classList.add('hidden'));
+    }
+    if (modalTeacherWarp) {
+      modalTeacherWarp.addEventListener('click', (e) => {
+        if (e.target === modalTeacherWarp) {
+          modalTeacherWarp.classList.add('hidden');
+          return;
+        }
+        const btn = e.target.closest('[data-warp]');
+        if (!btn) return;
+        const val = btn.getAttribute('data-warp');
         if (!val) return;
         const parts = val.split('_');
-        const floor = parseInt(parts[0]);
+        const floor = parseInt(parts[0], 10);
         const room = parts.slice(1).join('_');
+        if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+          window.AudioManager.playSelect();
+        }
         this.engine.teleportTo(floor, room);
-        selectWarp.value = '';
+        modalTeacherWarp.classList.add('hidden');
       });
     }
 
@@ -8402,7 +8432,7 @@ class MainApp {
         card.innerHTML = `
           <div class="equip-slot-header">
             <span>${sDef.title}</span>
-            <span style="color:#4ade80;">장착중</span>
+            <button type="button" class="equip-mini-btn equip-mini-off" data-unequip-btn="1">해제</button>
           </div>
           <div class="equip-slot-body">
             <span class="equip-slot-icon">${equipped.icon}</span>
@@ -8412,15 +8442,14 @@ class MainApp {
             </div>
           </div>
         `;
-        const btnUnequip = document.createElement('button');
-        btnUnequip.className = 'btn-item-action btn-equip-off';
-        btnUnequip.innerText = '해제';
-        btnUnequip.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.unequipSlot(sDef.key);
-        });
+        const btnUnequip = card.querySelector('[data-unequip-btn="1"]');
+        if (btnUnequip) {
+          btnUnequip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.unequipSlot(sDef.key);
+          });
+        }
         card.addEventListener('click', () => this.unequipSlot(sDef.key));
-        card.appendChild(btnUnequip);
       } else {
         card.style.cursor = 'pointer';
         card.innerHTML = `
@@ -8473,8 +8502,8 @@ class MainApp {
               on: bodyOn,
               style: bodyStyle,
               choices: [
-                { id: 'teacher', icon: '💎', short: '아메시스트', name: '아메시스트 다이아', effect: '공전 다이아 파편 · 별빛 글리터' },
-                { id: 'prism', icon: '❄️', short: '프리즘', name: '프리즘 크리스탈', effect: '교차 궤도 링 · 스파클' }
+                { id: 'teacher', icon: '💎', short: '아메시스트', name: '아메시스트 다이아' },
+                { id: 'prism', icon: '❄️', short: '프리즘', name: '프리즘 크리스탈' }
               ]
             },
             {
@@ -8483,8 +8512,8 @@ class MainApp {
               on: groundOn,
               style: groundStyle,
               choices: [
-                { id: 'teacher', icon: '🔮', short: '아메시스트', name: '아메시스트 마법진', effect: '발밑 3중 회전 마법진 링' },
-                { id: 'prism', icon: '🌀', short: '프리즘', name: '프리즘 바닥 링', effect: '발밑 시안·라벤더 발광 링' }
+                { id: 'teacher', icon: '🔮', short: '아메시스트', name: '아메시스트 마법진' },
+                { id: 'prism', icon: '🌀', short: '프리즘', name: '프리즘 바닥 링' }
               ]
             }
           ]
@@ -8494,7 +8523,6 @@ class MainApp {
               title: '✨ 캐릭터 오라',
               icon: '❄️',
               name: '프리즘 크리스탈',
-              effect: '교차 궤도 링 · 스파클 · 이름표 💎',
               on: bodyOn
             },
             {
@@ -8502,7 +8530,6 @@ class MainApp {
               title: '⭕ 발밑 오라',
               icon: '🌀',
               name: '프리즘 바닥 링',
-              effect: '발밑 시안·라벤더 발광 링',
               on: groundOn
             }
           ];
@@ -8519,111 +8546,117 @@ class MainApp {
             auraCard.innerHTML = `
               <div class="equip-slot-header">
                 <span>${aDef.title}</span>
-                <span style="color:#4ade80; font-weight:800;">장착중</span>
+                <span class="equip-mini-group">
+                  <button type="button" class="equip-mini-btn equip-mini-switch" data-aura-switch="1">🔄 ${otherChoice.icon} ${otherChoice.short}</button>
+                  <button type="button" class="equip-mini-btn equip-mini-off" data-aura-off="1">해제</button>
+                </span>
               </div>
               <div class="equip-slot-body">
                 <span class="equip-slot-icon">${curChoice.icon}</span>
                 <div class="equip-slot-info">
                   <span class="equip-slot-name">${curChoice.name}</span>
-                  <span class="equip-slot-effect">${curChoice.effect}</span>
                 </div>
               </div>
             `;
-            const btnRow = document.createElement('div');
-            btnRow.style.cssText = 'display:grid; grid-template-columns: 1.35fr 1fr; gap:6px; width:100%; margin-top:6px;';
-
-            const btnSwitch = document.createElement('button');
-            btnSwitch.className = 'btn-item-action btn-equip-on';
-            btnSwitch.style.cssText = 'width:100%; margin-top:0; padding:6px 8px; white-space:nowrap; background:#7c3aed;';
-            btnSwitch.innerText = `🔄 ${otherChoice.icon} ${otherChoice.short}`;
-            btnSwitch.addEventListener('click', (e) => {
-              e.stopPropagation();
-              this.toggleLegendaryAura(aDef.part, otherChoice.id);
-            });
-
-            const btnOff = document.createElement('button');
-            btnOff.className = 'btn-item-action btn-equip-off';
-            btnOff.style.cssText = 'width:100%; margin-top:0; padding:6px 8px; white-space:nowrap;';
-            btnOff.innerText = '해제';
-            btnOff.addEventListener('click', (e) => {
-              e.stopPropagation();
-              this.toggleLegendaryAura(aDef.part, null);
-            });
-
-            btnRow.appendChild(btnSwitch);
-            btnRow.appendChild(btnOff);
-            auraCard.appendChild(btnRow);
+            const btnSw = auraCard.querySelector('[data-aura-switch="1"]');
+            if (btnSw) {
+              btnSw.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleLegendaryAura(aDef.part, otherChoice.id);
+              });
+            }
+            const btnOff = auraCard.querySelector('[data-aura-off="1"]');
+            if (btnOff) {
+              btnOff.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleLegendaryAura(aDef.part, null);
+              });
+            }
             auraCard.addEventListener('click', () => this.toggleLegendaryAura(aDef.part, null));
           } else {
             auraCard.innerHTML = `
               <div class="equip-slot-header">
                 <span>${aDef.title}</span>
-                <span style="color:#60a5fa; font-size:11px; font-weight:700;">+ 착용하기</span>
+                <span class="equip-mini-group" data-aura-picks="1"></span>
               </div>
               <div class="equip-slot-body">
                 <span class="equip-slot-icon" style="opacity:0.35">${curChoice.icon}</span>
                 <div class="equip-slot-info">
                   <span class="equip-slot-name" style="color:#64748b;">(비어 있음)</span>
-                  <span class="equip-slot-effect" style="color:#93c5fd; font-size:11.5px;">착용할 오라를 선택하세요</span>
                 </div>
               </div>
             `;
-            const btnRow = document.createElement('div');
-            btnRow.style.cssText = 'display:grid; grid-template-columns: 1fr 1fr; gap:6px; width:100%; margin-top:6px;';
-            aDef.choices.forEach((c, idx) => {
-              const btnPick = document.createElement('button');
-              btnPick.className = 'btn-item-action btn-equip-on';
-              btnPick.style.cssText = `width:100%; margin-top:0; padding:6px 8px; white-space:nowrap; background:${idx === 0 ? '#7c3aed' : '#0284c7'};`;
-              btnPick.innerText = `${c.icon} ${c.short}`;
-              btnPick.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.toggleLegendaryAura(aDef.part, c.id);
+            const pickWrap = auraCard.querySelector('[data-aura-picks="1"]');
+            if (pickWrap) {
+              aDef.choices.forEach((c, idx) => {
+                const btnPick = document.createElement('button');
+                btnPick.type = 'button';
+                btnPick.className = 'equip-mini-btn ' + (idx === 0 ? 'equip-mini-switch' : 'equip-mini-on');
+                btnPick.innerText = `${c.icon} ${c.short}`;
+                btnPick.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  this.toggleLegendaryAura(aDef.part, c.id);
+                });
+                pickWrap.appendChild(btnPick);
               });
-              btnRow.appendChild(btnPick);
-            });
-            auraCard.appendChild(btnRow);
+            }
           }
         } else {
           if (aDef.on) {
             auraCard.innerHTML = `
               <div class="equip-slot-header">
                 <span>${aDef.title}</span>
-                <span style="color:#4ade80; font-weight:800;">장착중</span>
+                <button type="button" class="equip-mini-btn equip-mini-off" data-aura-toggle="1">해제</button>
               </div>
               <div class="equip-slot-body">
                 <span class="equip-slot-icon">${aDef.icon}</span>
                 <div class="equip-slot-info">
                   <span class="equip-slot-name">${aDef.name}</span>
-                  <span class="equip-slot-effect">${aDef.effect}</span>
                 </div>
               </div>
             `;
-            const btnToggleAura = document.createElement('button');
-            btnToggleAura.className = 'btn-item-action btn-equip-off';
-            btnToggleAura.innerText = '해제';
-            btnToggleAura.addEventListener('click', (e) => {
-              e.stopPropagation();
-              this.toggleLegendaryAura(aDef.part);
-            });
-            auraCard.appendChild(btnToggleAura);
           } else {
             auraCard.innerHTML = `
               <div class="equip-slot-header">
                 <span>${aDef.title}</span>
-                <span style="color:#64748b">+ 착용하기</span>
+                <button type="button" class="equip-mini-btn equip-mini-on" data-aura-toggle="1">장착</button>
               </div>
               <div class="equip-slot-body">
                 <span class="equip-slot-icon" style="opacity:0.35">${aDef.icon}</span>
                 <div class="equip-slot-info">
-                  <span class="equip-slot-name empty">(비어 있음)</span>
-                  <span class="equip-slot-effect">클릭하여 ${aDef.name} 장착</span>
+                  <span class="equip-slot-name empty">(미착용)</span>
                 </div>
               </div>
             `;
           }
+          const btnTgl = auraCard.querySelector('[data-aura-toggle="1"]');
+          if (btnTgl) {
+            btnTgl.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.toggleLegendaryAura(aDef.part);
+            });
+          }
           auraCard.addEventListener('click', () => this.toggleLegendaryAura(aDef.part));
         }
         container.appendChild(auraCard);
+      });
+    } else {
+      ['✨ 캐릭터 오라', '⭕ 발밑 오라'].forEach(title => {
+        const lockedAuraCard = document.createElement('div');
+        lockedAuraCard.className = 'equip-slot-card locked';
+        lockedAuraCard.innerHTML = `
+          <div class="equip-slot-header">
+            <span>${title}</span>
+            <span style="color:#f87171; font-size:11px; font-weight:800; background:rgba(239,68,68,0.15); padding:2px 6px; border-radius:4px; border:1px solid rgba(239,68,68,0.3);">🔒 잠김</span>
+          </div>
+          <div class="equip-slot-body">
+            <span class="equip-slot-icon" style="opacity:0.35;">🔒</span>
+            <div class="equip-slot-info">
+              <span class="equip-slot-name" style="color:#94a3b8; font-size:13px;">잠긴 슬롯</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(lockedAuraCard);
       });
     }
 

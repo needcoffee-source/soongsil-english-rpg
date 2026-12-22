@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=435">
+  <link rel="manifest" href="/manifest.json?v=436">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=435">
+  <link rel="stylesheet" href="css/style.css?v=436">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -315,50 +315,7 @@
         <div class="gm-title">👑 선생님 전용 마스터 기능 (갓준철 선생님)</div>
         <div class="gm-btn-grid">
           <button class="gm-btn" id="btn-gm-noclip">⚡ 공간돌파: OFF</button>
-          <select class="gm-select" id="select-gm-warp">
-            <option value="">🚀 공간 이동</option>
-            <optgroup label="🏔️ 언덕 &amp; 체육관 구역">
-              <option value="0_playground_memorial_shelter">🏯 하늘쉼터</option>
-              <option value="0_playground_memorial">🏛️ 100주년 기념관 언덕</option>
-              <option value="0_playground_hilltop">🏔️ 언덕 위</option>
-              <option value="0_playground_gym">🚗 체육관 광장 &amp; 주차장</option>
-              <option value="0_room_gym">🏀 숭실 체육관 실내</option>
-            </optgroup>
-            <optgroup label="🌳 지상 — 운동장 · 급식실 · 역사관">
-              <option value="0_playground_soccer">⚽ 운동장 축구장</option>
-              <option value="0_playground_basketball">🏀 운동장 농구장</option>
-              <option value="0_playground_futsal">🥅 운동장 풋살장</option>
-              <option value="0_room_cafeteria">🍱 학생 급식실</option>
-              <option value="0_room_history">🏛️ 숭실역사관</option>
-              <option value="0_room_secret_history">🗝️ 역사관 비밀의 방</option>
-            </optgroup>
-            <optgroup label="🏫 7층 — 1학년 구역">
-              <option value="7_hallway">🏫 7층 복도</option>
-              <option value="7_room_701">📝 1학년 1반</option>
-              <option value="7_room_702">👾 1학년 2반</option>
-              <option value="7_room_703">💻 1학년 3반</option>
-              <option value="7_room_704">🥁 1학년 4반</option>
-              <option value="7_room_705">⚗️ 1학년 5반</option>
-              <option value="7_room_706">✨ 1학년 6반 (코스튬)</option>
-            </optgroup>
-            <optgroup label="🏛️ 6층 — 교무실 구역">
-              <option value="6_hallway">🏛️ 6층 복도</option>
-              <option value="6_room_staff_office">🏛️ 본관 교무실</option>
-              <option value="6_room_staff_office_meeting">☕ 교무실 소회의실</option>
-            </optgroup>
-            <optgroup label="🌟 5층 — 진로상담실">
-              <option value="5_hallway">🌟 5층 복도</option>
-              <option value="5_room_career">🌟 진로상담실</option>
-            </optgroup>
-            <optgroup label="🏥 3층 — 보건실 &amp; Wee클래스">
-              <option value="3_hallway">🏥 3층 복도</option>
-              <option value="3_room_health">🏥 보건실</option>
-              <option value="3_room_wee">🕊️ Wee클래스</option>
-            </optgroup>
-            <optgroup label="📚 2층 — 도서관">
-              <option value="2_hallway">📚 2층 도서관</option>
-            </optgroup>
-          </select>
+          <button class="gm-btn" id="btn-gm-warp-open">🚀 공간 이동</button>
           <button class="gm-btn teacher-admin-btn" id="btn-teacher">👩‍🏫 관제탑</button>
           <button class="gm-btn" id="btn-teacher-hud-server-toggle" style="background:#15803d; border-color:#4ade80; color:#fff;" title="서버 개방/차단 원클릭 스위치">🟢 서버 열림</button>
         </div>
@@ -565,7 +522,15 @@
         <button class="btn-modal-close" id="btn-close-craft-x">✕</button>
       </div>
       <div class="modal-body crafting-body">
-        <div class="recipe-list-col" id="recipe-list"></div>
+        <div class="recipe-list-wrap">
+          <div id="craft-potion-subtabs" class="craft-subtabs hidden">
+            <button type="button" class="craft-subtab-btn active" data-subtab="all">전체</button>
+            <button type="button" class="craft-subtab-btn" data-subtab="potion">🧪 물약</button>
+            <button type="button" class="craft-subtab-btn" data-subtab="scroll">📜 주문서</button>
+            <button type="button" class="craft-subtab-btn" data-subtab="combat">⚔️ 전략</button>
+          </div>
+          <div class="recipe-list-col" id="recipe-list"></div>
+        </div>
         <div class="crafting-detail-col" id="craft-workspace">
           <div class="recipe-detail-header">
             <span class="recipe-detail-icon" id="craft-icon">📖</span>
@@ -680,6 +645,65 @@
           <span>🛡️ 총 방어력: <b id="equip-total-def">2</b></span>
         </div>
         <div class="equip-slots-grid" id="equip-slots-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-B2. Teacher One-Click Warp Modal (교사 전용 원클릭 공간 이동) -->
+  <div id="modal-teacher-warp" class="modal-overlay hidden">
+    <div class="modal-card gm-warp-card">
+      <div class="modal-header" style="background: linear-gradient(135deg, #1e3a8a, #1d4ed8); border-bottom: 1.5px solid #60a5fa; padding: 10px 16px;">
+        <h3 style="margin:0; font-size:15px; color:#fff;">🚀 교사 전용 공간 이동</h3>
+        <button class="btn-modal-close" id="btn-close-gm-warp-x">✕</button>
+      </div>
+      <div class="modal-body gm-warp-body">
+        <div class="gm-warp-section">
+          <div class="gm-warp-section-title">🏔️ 언덕 · 체육관 · 기념관</div>
+          <div class="gm-warp-grid">
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_memorial_shelter">🏯 하늘쉼터</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_memorial">🏛️ 100주년 언덕</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_hilltop">🏔️ 언덕 위</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_gym">🚗 체육관 광장</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_room_gym">🏀 체육관 실내</button>
+          </div>
+        </div>
+        <div class="gm-warp-section">
+          <div class="gm-warp-section-title">🌳 야외 사냥터 · 지상 시설</div>
+          <div class="gm-warp-grid">
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_soccer">⚽ 축구장</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_basketball">🏀 농구장</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_playground_futsal">🥅 풋살장</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_room_cafeteria">🍱 학생 급식실</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_room_history">🏛️ 숭실역사관</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_room_secret_history">🗝️ 역사관 비밀방</button>
+          </div>
+        </div>
+        <div class="gm-warp-section">
+          <div class="gm-warp-section-title">🏫 본관 7층 (1학년)</div>
+          <div class="gm-warp-grid">
+            <button type="button" class="gm-warp-btn" data-warp="7_hallway">🏫 7층 복도</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_701">📝 1학년 1반</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_702">👾 1학년 2반</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_703">💻 1학년 3반</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_704">🥁 1학년 4반</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_705">⚗️ 1학년 5반</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_706">✨ 1-6 (코스튬)</button>
+          </div>
+        </div>
+        <div class="gm-warp-section">
+          <div class="gm-warp-section-title">🏢 본관 6층 ~ 2층</div>
+          <div class="gm-warp-grid">
+            <button type="button" class="gm-warp-btn" data-warp="6_hallway">🏛️ 6층 복도</button>
+            <button type="button" class="gm-warp-btn" data-warp="6_room_staff_office">🏛️ 교무실</button>
+            <button type="button" class="gm-warp-btn" data-warp="6_room_staff_office_meeting">☕ 소회의실</button>
+            <button type="button" class="gm-warp-btn" data-warp="5_hallway">🌟 5층 복도</button>
+            <button type="button" class="gm-warp-btn" data-warp="5_room_career">🌟 진로상담실</button>
+            <button type="button" class="gm-warp-btn" data-warp="3_hallway">🏥 3층 복도</button>
+            <button type="button" class="gm-warp-btn" data-warp="3_room_health">🏥 보건실</button>
+            <button type="button" class="gm-warp-btn" data-warp="3_room_wee">🕊️ Wee클래스</button>
+            <button type="button" class="gm-warp-btn" data-warp="2_hallway">📚 2층 도서관</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -3505,30 +3529,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=435"></script>
-  <script src="js/dialog.js?v=435"></script>
+  <script src="js/audio.js?v=436"></script>
+  <script src="js/dialog.js?v=436"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=435"></script>
-  <script src="js/engine.js?v=435"></script>
-  <script src="js/hilltop_renderer.js?v=435"></script>
-  <script src="js/memorial_renderer.js?v=435"></script>
-  <script src="js/sky_panorama.js?v=435"></script>
-  <script src="js/treasure_wheel.js?v=435"></script>
-  <script src="js/irregular_verbs.js?v=435"></script>
-<script src="js/history_subjective.js?v=435"></script>
-  <script src="js/quiz.js?v=435"></script>
-  <script src="js/crafting.js?v=435"></script>
-  <script src="js/network.js?v=435"></script>
-  <script src="js/acid_rain.js?v=435"></script>
-  <script src="js/brawl_ball.js?v=435"></script>
-  <script src="js/uphill_rush.js?v=435"></script>
-  <script src="js/codex_data.js?v=435"></script>
-  <script src="js/quests_data.js?v=435"></script>
-  <script src="js/campus_map.js?v=435"></script>
-  <script src="js/weather.js?v=435"></script>
-  <script src="js/battle_mechanics.js?v=435"></script>
-  <script src="js/main.js?v=435"></script>
+  <script src="js/world.js?v=436"></script>
+  <script src="js/engine.js?v=436"></script>
+  <script src="js/hilltop_renderer.js?v=436"></script>
+  <script src="js/memorial_renderer.js?v=436"></script>
+  <script src="js/sky_panorama.js?v=436"></script>
+  <script src="js/treasure_wheel.js?v=436"></script>
+  <script src="js/irregular_verbs.js?v=436"></script>
+<script src="js/history_subjective.js?v=436"></script>
+  <script src="js/quiz.js?v=436"></script>
+  <script src="js/crafting.js?v=436"></script>
+  <script src="js/network.js?v=436"></script>
+  <script src="js/acid_rain.js?v=436"></script>
+  <script src="js/brawl_ball.js?v=436"></script>
+  <script src="js/uphill_rush.js?v=436"></script>
+  <script src="js/codex_data.js?v=436"></script>
+  <script src="js/quests_data.js?v=436"></script>
+  <script src="js/campus_map.js?v=436"></script>
+  <script src="js/weather.js?v=436"></script>
+  <script src="js/battle_mechanics.js?v=436"></script>
+  <script src="js/main.js?v=436"></script>
 
 </body>
 </html>

@@ -9,10 +9,12 @@ class CraftingManager {
     this.selectedRecipe = null;
     this.placedWords = [];
     this.availableWords = [];
+    this.currentPotionSubTab = 'all';
 
     // DOM Elements
     this.modal = document.getElementById('modal-crafting');
     this.recipeListEl = document.getElementById('recipe-list');
+    this.potionSubtabsEl = document.getElementById('craft-potion-subtabs');
     this.craftIcon = document.getElementById('craft-icon');
     this.craftName = document.getElementById('craft-name');
     this.craftDesc = document.getElementById('craft-desc');
@@ -31,6 +33,42 @@ class CraftingManager {
     }
     if (this.btnCheckCraftBulk) {
       this.btnCheckCraftBulk.addEventListener('click', () => this.attemptCraft(5));
+    }
+    if (this.potionSubtabsEl) {
+      this.potionSubtabsEl.querySelectorAll('.craft-subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-subtab') || 'all';
+          this.setPotionSubTab(tab);
+        });
+      });
+    }
+  }
+
+  getPotionSubCategory(recipe) {
+    if (!recipe || !recipe.id) return 'potion';
+    if (['recipe_insight_tea', 'recipe_wisdom_tea', 'recipe_burst_scroll'].includes(recipe.id)) {
+      return 'combat';
+    }
+    if (['recipe_revive_scroll', 'recipe_return_scroll', 'recipe_teleport_scroll', 'recipe_self_revive_scroll'].includes(recipe.id)) {
+      return 'scroll';
+    }
+    return 'potion';
+  }
+
+  setPotionSubTab(tab) {
+    this.currentPotionSubTab = tab || 'all';
+    if (this.potionSubtabsEl) {
+      this.potionSubtabsEl.querySelectorAll('.craft-subtab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-subtab') === this.currentPotionSubTab);
+      });
+    }
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.renderRecipeList();
+    const available = this.getFilteredRecipes();
+    if (available.length > 0 && (!this.selectedRecipe || !available.some(r => r.id === this.selectedRecipe.id))) {
+      this.selectRecipe(available[0]);
     }
   }
 
@@ -75,6 +113,13 @@ class CraftingManager {
       // 🔨 복도 장비 제작대: 나무, 가죽, 청동 장비(1~3티어)만 제작 가능
       return this.recipes.filter(r => (r.category === 'equipment' || r.category === 'heritage') && !r.id.startsWith('recipe_heritage_') && !r.id.startsWith('recipe_immortal_'));
     }
+    if (this.currentCategory === 'potion') {
+      const allPotions = this.recipes.filter(r => r.category === 'potion');
+      if (this.currentPotionSubTab && this.currentPotionSubTab !== 'all') {
+        return allPotions.filter(r => this.getPotionSubCategory(r) === this.currentPotionSubTab);
+      }
+      return allPotions;
+    }
     return this.recipes.filter(r => r.category === this.currentCategory);
   }
 
@@ -89,6 +134,13 @@ class CraftingManager {
 
   open(category = null) {
     this.currentCategory = category;
+    this.currentPotionSubTab = 'all';
+    if (this.potionSubtabsEl) {
+      this.potionSubtabsEl.classList.toggle('hidden', category !== 'potion');
+      this.potionSubtabsEl.querySelectorAll('.craft-subtab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-subtab') === 'all');
+      });
+    }
     const headerTitle = this.modal.querySelector('.modal-header h3');
     if (headerTitle) {
       if (category === 'equipment') {

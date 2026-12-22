@@ -1445,6 +1445,50 @@ body, html {
   min-height: 0;
   height: auto;
 }
+.recipe-list-wrap {
+  width: 310px;
+  min-width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1.5px solid #3f3f46;
+  padding-right: 10px;
+}
+.craft-subtabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 0 0 8px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #3f3f46;
+  flex-shrink: 0;
+}
+.craft-subtabs.hidden {
+  display: none !important;
+}
+.craft-subtab-btn {
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid #3f3f46;
+  background: #18181b;
+  color: #a1a1aa;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+.craft-subtab-btn:hover {
+  border-color: #60a5fa;
+  color: #f8fafc;
+}
+.craft-subtab-btn.active {
+  background: linear-gradient(180deg, #0284c7, #0369a1);
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+}
 .recipe-list-col {
   width: 310px;
   min-width: 300px;
@@ -1456,6 +1500,14 @@ body, html {
   gap: 8px;
   border-right: 1.5px solid #3f3f46;
   padding-right: 10px;
+}
+.recipe-list-wrap .recipe-list-col {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  min-height: 0;
+  border-right: none;
+  padding-right: 2px;
 }
 .recipe-item {
   background: #27272a;
@@ -2084,18 +2136,18 @@ button.modal-seg-tab:hover {
 .equip-slots-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 8px;
 }
 
 .equip-slot-card {
   background: #27272a;
   border: 2px solid #3f3f46;
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: 10px;
+  padding: 9px 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
 }
 
 .equip-slot-card.equipped {
@@ -2116,22 +2168,63 @@ button.modal-seg-tab:hover {
 }
 
 .equip-slot-header {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #94a3b8;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 4px;
 }
 
 .equip-slot-body {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 32px;
 }
 
 .equip-slot-icon {
-  font-size: 30px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.equip-mini-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.equip-mini-btn {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: 1.3;
+  transition: filter 0.14s ease;
+}
+
+.equip-mini-btn:hover {
+  filter: brightness(1.15);
+}
+
+.equip-mini-off {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.equip-mini-on {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.equip-mini-switch {
+  background: #7c3aed;
+  color: #ffffff;
 }
 
 .equip-slot-info {
@@ -4096,7 +4189,7 @@ button.modal-seg-tab:hover {
 .equip-slots-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .equip-slot-card:last-child:nth-child(odd) {
@@ -5744,6 +5837,15 @@ button.modal-seg-tab:hover {
     flex-direction: column;
     gap: 10px;
   }
+  .recipe-list-wrap {
+    width: 100%;
+    min-width: 0;
+    max-height: 30dvh;
+    border-right: none;
+    border-bottom: 1.5px solid #3f3f46;
+    padding-right: 0;
+    padding-bottom: 8px;
+  }
   .recipe-list-col {
     width: 100%;
     min-width: 0;
@@ -5753,6 +5855,69 @@ button.modal-seg-tab:hover {
     padding-right: 0;
     padding-bottom: 8px;
   }
+  .recipe-list-wrap .recipe-list-col {
+    max-height: none;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+/* Teacher One-Click Warp Modal */
+.gm-warp-card {
+  max-width: 660px !important;
+  width: 94% !important;
+  border: 2px solid #3b82f6 !important;
+}
+.gm-warp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px !important;
+  max-height: 76dvh;
+  overflow-y: auto;
+}
+.gm-warp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.gm-warp-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #93c5fd;
+  letter-spacing: -0.2px;
+}
+.gm-warp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 6px;
+}
+.gm-warp-btn {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #334155;
+  background: #1e293b;
+  color: #f1f5f9;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.14s ease;
+}
+.gm-warp-btn:hover {
+  border-color: #60a5fa;
+  background: #1d4ed8;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.gm-warp-btn.is-current {
+  border-color: #fde047;
+  background: rgba(250, 204, 21, 0.18);
+  color: #fef08a;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
 }
 
 /* Ensure primary gameplay modals sit above top-bar utility modals */
