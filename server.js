@@ -387,7 +387,7 @@ app.use((req, res, next) => {
       res.setHeader('Content-Type', mime);
       res.setHeader('Content-Encoding', 'gzip');
       res.setHeader('Vary', 'Accept-Encoding');
-      if (ext === '.html' || LOCAL_TEACHER_ONLY_MODE) {
+      if (ext === '.html' || LOCAL_TEACHER_ONLY) {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
