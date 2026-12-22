@@ -450,7 +450,7 @@ const TITLE_DEFINITIONS = [
   {
     id: 'title_history_bearer',
     name: '🏛️ 역사를 기억하는 자',
-    desc: '숭실역사관 4대 전시관을 모두 탐방하고 129년의 역사와 사명을 마음에 새긴 숭실의 후예!',
+    desc: '숭실역사관 4대 전시관을 모두 탐방하고 130년의 역사와 사명을 마음에 새긴 숭실의 후예!',
     costType: 'quest',
     costAmount: 0
   },
@@ -2514,6 +2514,10 @@ class MainApp {
       this.handleDevNote4Interaction();
     } else if (target.type === 'dev_note_5') {
       this.handleDevNote5Interaction();
+    } else if (target.type === 'dev_note_7') {
+      this.handleDevNote7Interaction();
+    } else if (target.type === 'dev_note_8') {
+      this.handleDevNote8Interaction();
     } else if (target.type === 'quest_memo') {
       this.handleQuestMemoPickup(target.data || target);
     } else if (target.type === 'quest_okchohan_book') {
@@ -3751,6 +3755,10 @@ class MainApp {
       successFeedback: '🎉 정답입니다! 편지의 주인공은 바로 🎓 7층 복도 졸업생 선배였어요!\n\n공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 도서관에 따뜻한 응원 편지와 선물을 남기고 갔답니다! 💖\n\n🎁 [보상 지급 완료]\n• 🌟 220 EXP & 🪙 150 G\n• 🏛️ 숭실 역사의 정수 x2\n• 💎 꺾이지 않는 사명석 x1',
       onSolved: () => {
         if (qB.status === 'done') return;
+        if (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi() && typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS['quest_mystery_letter']) {
+          this._completeQuestOnServer('quest_mystery_letter', QUEST_DEFINITIONS['quest_mystery_letter']);
+          return;
+        }
         qB.status = 'done';
         this.addExp(220);
         this.addGold(150);
@@ -5602,9 +5610,9 @@ class MainApp {
         `${currentExhibit.title}\n\n"${currentExhibit.desc}"\n\n` +
         `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
         `🎉 [숭실역사관 4대 전시관 완벽 답사 달성!]\n` +
-        `숭실 129년의 유구한 역사와 숭고한 정신을 모두 마음에 새겼습니다!\n\n` +
+        `숭실 130년의 유구한 역사와 숭고한 정신을 모두 마음에 새겼습니다!\n\n` +
         `🏛️ 특별 한정 칭호 [${titleName}]를 획득 및 자동 착용했습니다!\n` +
-        `• 숭실 129년의 역사를 가슴에 새긴 명예 칭호입니다!`
+        `• 숭실 130년의 역사를 가슴에 새긴 명예 칭호입니다!`
       );
       return;
     }
@@ -5634,7 +5642,7 @@ class MainApp {
       if (window.AudioManager && typeof window.AudioManager.playWarp === 'function') {
         window.AudioManager.playWarp();
       }
-      this.showToast('🗝️ [숭실 비밀의 서고] 129년 역사의 비전이 잠든 비밀의 방으로 입장합니다.', 'success');
+      this.showToast('🗝️ [숭실 비밀의 서고] 130년 역사의 비전이 잠든 비밀의 방으로 입장합니다.', 'success');
       this.engine.teleportTo(0, 'room_secret_history', 8 * 32, 14 * 32);
       return;
     }
@@ -5740,14 +5748,14 @@ class MainApp {
       `이제부터 비밀의 방을 언제든 자유롭게 드나들 수 있습니다!`
     );
 
-    this.showToast('🗝️ [비밀의 봉인 해제!] 숭실 129년 비밀의 서고에 입장합니다!', 'success');
+    this.showToast('🗝️ [비밀의 봉인 해제!] 숭실 130년 비밀의 서고에 입장합니다!', 'success');
     this.engine.teleportTo(0, 'room_secret_history', 8 * 32, 14 * 32);
   }
 
   async handleSecretHistoryChest() {
     if (!this.playerData) return;
     if (this.playerData.openedSecretHistoryChest) {
-      this.showAlertDialog('✨ [숭실 고대 비전의 보물함]\n\n"이미 129년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
+      this.showAlertDialog('✨ [숭실 고대 비전의 보물함]\n\n"이미 130년 역사의 비전이 담긴 전설의 보물을 모두 획득했습니다. 사명을 가슴에 품고 전진하세요!"');
       return;
     }
 
@@ -5803,7 +5811,7 @@ class MainApp {
 
     this.showAlertDialog(
       `🎉 [비밀의 방 최종 관문 통과! 고대 보물함 개방]\n\n` +
-      `"1897년 평양 창립의 역사를 증명하고 마침내 숭실 129년 역사의 비전을 손에 넣었습니다!"\n\n` +
+      `"1897년 평양 창립의 역사를 증명하고 마침내 숭실 130년 역사의 비전을 손에 넣었습니다!"\n\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `🪙 +500 G (골드 획득)\n` +
       `🌟 +500 EXP (경험치 획득)\n` +
@@ -5820,7 +5828,7 @@ class MainApp {
     if (isFirst) {
       this.showAlertDialog('📜 [숭실 독립운동 비화록 (평양편)]\n\n"1897년 평양 신양리에서 윌리엄 M. 베어드(W. M. Baird) 박사에 의해 설립된 숭실학당.\n일제의 신사참배 강요에 맞서 1938년 자진 폐교를 선택하며 민족의 신앙과 자주성을 지켜낸 불멸의 사명과 역사가 여기에 기록되어 있다."');
     } else {
-      this.showAlertDialog(`📜 [숭실 129년 비전 사명록 (서울편)]\n\n"1954년 서울 상도동 언덕에서 재건되어 오늘에 이르기까지, 수많은 민족의 지도자와 애국지사를 배출한 숭실.\n\n'진리와 봉사(Truth & Service)'의 교훈 아래 배움과 모험을 이어가는 후배들을 축복하노라!"`);
+      this.showAlertDialog(`📜 [숭실 130년 비전 사명록 (서울편)]\n\n"1954년 서울 상도동 언덕에서 재건되어 오늘에 이르기까지, 수많은 민족의 지도자와 애국지사를 배출한 숭실.\n\n'진리와 봉사(Truth & Service)'의 교훈 아래 배움과 모험을 이어가는 후배들을 축복하노라!"`);
     }
   }
 
@@ -6504,6 +6512,8 @@ class MainApp {
           this.playerData.hasReadDevNote3 = !!(saved.hasReadDevNote3 || (studentId && localStorage.getItem('soongsil_dev_note_3_' + studentId) === 'true'));
           this.playerData.hasReadDevNote4 = !!(saved.hasReadDevNote4 || (studentId && localStorage.getItem('soongsil_dev_note_4_' + studentId) === 'true'));
           this.playerData.hasReadDevNote5 = !!(saved.hasReadDevNote5 || (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true'));
+          this.playerData.hasReadDevNote7 = !!(saved.hasReadDevNote7 || (studentId && localStorage.getItem('soongsil_dev_note_7_' + studentId) === 'true'));
+          this.playerData.hasReadDevNote8 = !!(saved.hasReadDevNote8 || (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true'));
           this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
           this.playerData.timeCapsuleUnlocked = !!(saved.timeCapsuleUnlocked || this.playerData.hasOpenedTimeCapsule);
@@ -6602,6 +6612,8 @@ class MainApp {
           this.playerData.hasReadDevNote3 = (studentId && localStorage.getItem('soongsil_dev_note_3_' + studentId) === 'true');
           this.playerData.hasReadDevNote4 = (studentId && localStorage.getItem('soongsil_dev_note_4_' + studentId) === 'true');
           this.playerData.hasReadDevNote5 = (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true');
+          this.playerData.hasReadDevNote7 = (studentId && localStorage.getItem('soongsil_dev_note_7_' + studentId) === 'true');
+          this.playerData.hasReadDevNote8 = (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true');
           this.playerData.hasReadDevNoteLibrary = (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true');
           this.playerData.hasOpenedTimeCapsule = (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true');
           this.playerData.timeCapsuleUnlocked = this.playerData.hasOpenedTimeCapsule;
@@ -16905,6 +16917,8 @@ class MainApp {
       hasReadDevNote3: !!this.playerData.hasReadDevNote3,
       hasReadDevNote4: !!this.playerData.hasReadDevNote4,
       hasReadDevNote5: !!this.playerData.hasReadDevNote5,
+      hasReadDevNote7: !!this.playerData.hasReadDevNote7,
+      hasReadDevNote8: !!this.playerData.hasReadDevNote8,
       hasReadDevNoteLibrary: !!this.playerData.hasReadDevNoteLibrary,
       hasOpenedTimeCapsule: !!this.playerData.hasOpenedTimeCapsule,
       timeCapsuleUnlocked: !!this.playerData.timeCapsuleUnlocked,
@@ -17135,6 +17149,8 @@ class MainApp {
       localStorage.removeItem('soongsil_dev_note_3_' + studentId);
       localStorage.removeItem('soongsil_dev_note_4_' + studentId);
       localStorage.removeItem('soongsil_dev_note_5_' + studentId);
+      localStorage.removeItem('soongsil_dev_note_7_' + studentId);
+      localStorage.removeItem('soongsil_dev_note_8_' + studentId);
       localStorage.removeItem('soongsil_dev_note_library_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_opened_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_started_' + studentId);
@@ -19267,7 +19283,112 @@ class MainApp {
     }
   }
 
-  
+  // 📜 학생 급식실 떨어진 개발자노트 (제7편)
+  handleDevNote7Interaction() {
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const noteKey = 'soongsil_dev_note_7_' + studentId;
+    let alreadyRead = !!(this.playerData && this.playerData.hasReadDevNote7);
+    try {
+      if (!alreadyRead && studentId && localStorage.getItem(noteKey) === 'true') {
+        alreadyRead = true;
+      }
+    } catch (e) {}
+
+    if (window.AudioManager && window.AudioManager.playSelect) {
+      window.AudioManager.playSelect();
+    }
+
+    const noteStory =
+      "📜 [떨어진 개발자노트 — 제7편: 점심시간 급식실의 웃음소리]\n\n" +
+      "\"4교시 종이 울리자마자 '오늘 메뉴 뭐야!' 외치며 급식실로 달려오던 너희들의 밝은 얼굴이 떠오른단다.\n" +
+      "따뜻한 밥과 국을 식판에 가득 담고 친구들과 마주 앉아 재잘거리던 그 짧은 점심시간이,\n" +
+      "사실은 학교생활에서 가장 든든하고 소중한 충전의 시간이었지.\n\n" +
+      "오늘도 열심히 공부하고 뛰놀며 배가 고파진 너희를 위해,\n" +
+      "이른 아침부터 정성껏 식사를 준비해 주시는 급식실 선생님들께 감사하는 마음도 잊지 말자.\n\n" +
+      "든든하게 밥 한 끼 잘 챙겨 먹고 다시 웃으며 일어나는 힘!\n" +
+      "그 건강한 에너지가 앞으로 어떤 어려운 문제도 거뜬히 이겨내는 원동력이 되어줄 거야.\n\n" +
+      "— 맛있는 점심 냄새가 퍼지는 급식실에서, 개발자 갓준철 올림 🍱✨—\"";
+
+    if (!alreadyRead) {
+      if (this.playerData) this.playerData.hasReadDevNote7 = true;
+      try {
+        localStorage.setItem(noteKey, 'true');
+      } catch (e) {}
+
+      this.addGold(200);
+      this.addExp(250);
+      this.saveProgress();
+
+      if (window.AudioManager && window.AudioManager.playFanfare) {
+        window.AudioManager.playFanfare();
+      }
+
+      this.showAlertDialog(
+        noteStory + "\n\n" +
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
+        "🎁 [보상 획득!]\n" +
+        "• 갓준철 선생님의 따뜻한 급식실 응원 메시지가 마음을 든든하게 채워줍니다!\n" +
+        "• 🪙 골드 +200G 획득!\n" +
+        "• 🌟 경험치 +250 EXP 획득!"
+      );
+    } else {
+      this.showAlertDialog(noteStory);
+    }
+  }
+
+  // 📜 100주년 기념관 언덕길 하늘쉼터 옆 떨어진 개발자노트 (제8편)
+  handleDevNote8Interaction() {
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const noteKey = 'soongsil_dev_note_8_' + studentId;
+    let alreadyRead = !!(this.playerData && this.playerData.hasReadDevNote8);
+    try {
+      if (!alreadyRead && studentId && localStorage.getItem(noteKey) === 'true') {
+        alreadyRead = true;
+      }
+    } catch (e) {}
+
+    if (window.AudioManager && window.AudioManager.playSelect) {
+      window.AudioManager.playSelect();
+    }
+
+    const noteStory =
+      "📜 [떨어진 개발자노트 — 제8편: 100주년 언덕 위에서 내려다본 세상]\n\n" +
+      "\"여기 100주년 기념관 언덕 꼭대기까지 올라오느라 정말 수고 많았어!\n" +
+      "처음 7층 복도에서 나무검 하나를 들고 두근거리며 모험을 시작하던 때가 엊그제 같은데,\n" +
+      "어느새 불규칙동사까지 거뜬히 풀어내는 멋진 모험가가 되어 이 정상에 섰구나.\n\n" +
+      "잠시 망원경 너머로 펼쳐진 숭실 캠퍼스와 하늘을 바라보며 숨을 고르렴.\n" +
+      "지금까지 네가 풀어낸 수백 개의 영어 문제와 끝까지 포기하지 않은 끈기는\n" +
+      "게임 속 레벨보다 훨씬 더 단단한 진짜 실력이 되어 네 안에 남아 있을 거야.\n\n" +
+      "언제나 너희의 모든 도전을 진심으로 응원한다. 너희는 이미 최고의 숭실인이야!\n\n" +
+      "— 하늘쉼터 시원한 바람을 맞으며, 개발자 갓준철 올림 ⛰️🌟—\"";
+
+    if (!alreadyRead) {
+      if (this.playerData) this.playerData.hasReadDevNote8 = true;
+      try {
+        localStorage.setItem(noteKey, 'true');
+      } catch (e) {}
+
+      this.addGold(250);
+      this.addExp(300);
+      this.saveProgress();
+
+      if (window.AudioManager && window.AudioManager.playFanfare) {
+        window.AudioManager.playFanfare();
+      }
+
+      this.showAlertDialog(
+        noteStory + "\n\n" +
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
+        "🎁 [보상 획득!]\n" +
+        "• 갓준철 선생님의 마지막 응원 편지가 깊은 감동을 전합니다!\n" +
+        "• 🪙 골드 +250G 획득!\n" +
+        "• 🌟 경험치 +300 EXP 획득!"
+      );
+    } else {
+      this.showAlertDialog(noteStory);
+    }
+  }
+
   // =========================================================================
   // 👑 6층 교무실 갓준철 선생님 연구 책상 (26번 좌석) 인터랙션 시스템
   // =========================================================================

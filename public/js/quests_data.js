@@ -310,19 +310,19 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         id: 'book_pg',
         text: '운동장 관람석 스탠드에서 [소설책] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.bookPgCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.bookPgCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_lib_book_pg')) ? 1 : 0)
       },
       {
         id: 'book_of',
         text: '6층 교무실 연구석에서 [과학 잡지] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.bookOfCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.bookOfCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_lib_book_of')) ? 1 : 0)
       },
       {
         id: 'book_hi',
         text: '숭실역사관 전시실에서 [고문서 도록] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.bookHiCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.bookHiCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_lib_book_hi')) ? 1 : 0)
       }
     ],
     rewards: [

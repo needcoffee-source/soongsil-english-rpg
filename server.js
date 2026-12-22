@@ -4522,7 +4522,11 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_library_missing_books': {
     minLevel: 8,
-    isComplete: (q) => (!!q.bookPgCollected && !!q.bookOfCollected && !!q.bookHiCollected),
+    isComplete: (q, inv) => (
+      (!!q.bookPgCollected || getServerInventoryCount(inv, 'item_lib_book_pg') > 0) &&
+      (!!q.bookOfCollected || getServerInventoryCount(inv, 'item_lib_book_of') > 0) &&
+      (!!q.bookHiCollected || getServerInventoryCount(inv, 'item_lib_book_hi') > 0)
+    ),
     cleanupItems: ['item_lib_book_pg', 'item_lib_book_of', 'item_lib_book_hi'],
     rewards: [
       { type: 'gold', amount: 100 },

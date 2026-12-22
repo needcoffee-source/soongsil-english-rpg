@@ -1638,7 +1638,7 @@ class GameEngine {
             } else if (qStatus === 'completed') {
               prompt = `🎉 퀘스트 완료 & 보상 수령 [ ? ]`;
             }
-            const interactRadius = (npc.questId ? 75 : 64);
+            const interactRadius = (npc.id === 'npc_librarian' ? 96 : (npc.questId ? 75 : 64));
             if (dist < interactRadius && dist < minDist) {
               closest = { type: 'npc', data: npc, name: npc.name, prompt: prompt };
               minDist = dist;
@@ -1748,6 +1748,7 @@ class GameEngine {
           { obj: memData.craftPotion, radius: 74 },
           { obj: memData.craftAccessory, radius: 74 },
           { obj: memData.skyTelescope, radius: 74 },
+          { obj: memData.devNote8, radius: 64 },
           { obj: memData.teleportNpc, radius: 74 },
           { obj: memData.gazeboRest, radius: 108 },
           { obj: memData.hallEntrance, radius: 96 },
@@ -2777,6 +2778,7 @@ class GameEngine {
           { obj: memData.craftPotion, radius: 78 },
           { obj: memData.craftAccessory, radius: 78 },
           { obj: memData.skyTelescope, radius: 78 },
+          { obj: memData.devNote8, radius: 68 },
           { obj: memData.teleportNpc, radius: 78 },
           { obj: memData.gazeboRest, radius: 112 },
           { obj: memData.hallEntrance, radius: 100 },
@@ -23236,6 +23238,12 @@ class GameEngine {
 
     // 7. 🚪 출입문 (Entrance Door: 하단 중앙우측 tx: 23..25, ty: 22)
     this.drawCafeteriaEntranceDoor();
+
+    // 8. 📜 떨어진 개발자노트 (제7편 — 학생 급식실 출입문 좌측)
+    const cafDevNote = (cr && cr.interactive) ? cr.interactive.find(i => i.type === 'dev_note_7') : null;
+    if (cafDevNote) {
+      this.drawHighResDevNote(cafDevNote.x * 32, cafDevNote.y * 32, cafDevNote.name || '📜 떨어진 개발자노트 (제7편)');
+    }
 
     ctx.restore();
   }

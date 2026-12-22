@@ -422,7 +422,7 @@ const WORLD_DATA = {
         bookIndex: 2,
         x: 12,
         y: 6,
-        name: "📚 숭실 129년 비전 사명록 (서울편)",
+        name: "📚 숭실 130년 비전 사명록 (서울편)",
         prompt: "고문서 읽기"
       }
     ]
@@ -758,7 +758,8 @@ const WORLD_DATA = {
       { id: "cafeteria_teacher_desk", type: "cafeteria_teacher_desk", x: 14, y: 19, name: "📋 급식 지도석", prompt: "급식 지도석 살펴보기" },
       { id: "cafeteria_student_tables", type: "cafeteria_student_table", x: 20, y: 10, name: "🍽️ 학생 식당 좌석", prompt: "식탁 둘러보기" },
       { id: "cafeteria_teacher_dining", type: "cafeteria_teacher_room", x: 35, y: 8, name: "📋 교사 급식실", prompt: "교사 급식실 둘러보기" },
-      { id: "cafeteria_tray_return", type: "cafeteria_tray_return", x: 35, y: 17, name: "🥣 퇴식구 & 잔반 버리는 곳", prompt: "퇴식구 둘러보기" }
+      { id: "cafeteria_tray_return", type: "cafeteria_tray_return", x: 35, y: 17, name: "🥣 퇴식구 & 잔반 버리는 곳", prompt: "퇴식구 둘러보기" },
+      { id: "note_developer_cafeteria", type: "dev_note_7", x: 19, y: 20, name: "📜 떨어진 개발자노트 (제7편)", prompt: "개발자노트 7편 읽기" }
     ]
   },
   classroom_gym: {
@@ -1358,6 +1359,14 @@ const WORLD_DATA = {
       y: 41.2,
       name: "🔭 하늘쉼터 전망 망원경",
       prompt: "동쪽 캠퍼스 전경 자동 감상하기"
+    },
+    devNote8: {
+      id: "note_developer_memorial",
+      type: "dev_note_8",
+      x: 41.5,
+      y: 39.5,
+      name: "📜 떨어진 개발자노트 (제8편)",
+      prompt: "개발자노트 8편 읽기"
     },
     weaponForge: {
       id: "memorial_weapon_forge",

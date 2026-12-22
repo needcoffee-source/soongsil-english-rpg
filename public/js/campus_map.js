@@ -16,7 +16,7 @@
     f7:        { id: 'f7',        kind: 'floor',    minLv: 1,  x: 562, y: 92,  w: 178, h: 39,  rx: 6, badge: '7F', label: '📘 1학년',     shortName: '🏫 7층 복도',  elevY: 111, accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.14)',  info: '7층 1학년 구역 (제작대·세공대 · 1-5 연금술 · 1-6 코스튬 Lv.15+)', route: '🛗 엘베 7F / 귀환 주문서' },
     f6:        { id: 'f6',        kind: 'floor',    minLv: 1,  x: 562, y: 137, w: 178, h: 39,  rx: 6, badge: '6F', label: '🏛️ 교무실',    shortName: '🏛️ 6층 복도',  elevY: 156, accent: '#fbbf24', tint: 'rgba(251, 191, 36, 0.14)',  info: '6층 교무실',                 route: '🛗 엘베 6F → 교무실' },
     f5:        { id: 'f5',        kind: 'floor',    minLv: 1,  x: 562, y: 182, w: 178, h: 39,  rx: 6, badge: '5F', label: '🌟 진로실',    shortName: '🌟 5층 복도',  elevY: 201, accent: '#a78bfa', tint: 'rgba(167, 139, 250, 0.14)', info: '5층 진로상담실',             route: '🛗 엘베 5F → 진로상담실' },
-    f3:        { id: 'f3',        kind: 'floor',    minLv: 1,  x: 562, y: 227, w: 178, h: 39,  rx: 6, badge: '3F', label: '🏥 보건·Wee',  shortName: '🏥 3층 복도',  elevY: 246, accent: '#fb7185', tint: 'rgba(251, 113, 133, 0.14)', info: '3층 보건실 · Wee클래스',     route: '🛗 엘베 3F' },
+    f3:        { id: 'f3',        kind: 'floor',    minLv: 1,  x: 562, y: 227, w: 178, h: 39,  rx: 6, badge: '3F', label: '🏥 보건실·Wee', shortName: '🏥 3층 복도',  elevY: 246, accent: '#fb7185', tint: 'rgba(251, 113, 133, 0.14)', info: '3층 보건실 · Wee클래스',     route: '🛗 엘베 3F' },
     f2:        { id: 'f2',        kind: 'floor',    minLv: 1,  x: 562, y: 272, w: 178, h: 39,  rx: 6, badge: '2F', label: '📚 도서관',    shortName: '📚 2층 도서관', elevY: 291, accent: '#34d399', tint: 'rgba(52, 211, 153, 0.14)',  info: '2층 도서관',                 route: '🛗 엘베 2F' }
   };
 

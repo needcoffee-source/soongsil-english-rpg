@@ -831,6 +831,12 @@
       });
     }
 
+    // 4C-2. 📜 떨어진 개발자노트 (제8편 — 100주년 기념관 언덕 하늘쉼터 옆)
+    const memDevNote8 = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.devNote8;
+    if (memDevNote8 && typeof engine.drawHighResDevNote === 'function') {
+      engine.drawHighResDevNote(memDevNote8.x * 32, memDevNote8.y * 32, memDevNote8.name || '📜 떨어진 개발자노트 (제8편)');
+    }
+
     // 4D. 🔥 5티어 무기 강화대 (1안: 백년 대리석 모루 + 천체 룬 + 검 홀로그램) & 🧪 소비품 제작대 & 💍 장신구 세공대
     const memRoot = window.WORLD_DATA && window.WORLD_DATA.playground_memorial;
     if (memRoot && memRoot.craftPotion) {
