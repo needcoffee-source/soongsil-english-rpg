@@ -4925,7 +4925,7 @@ app.post('/api/magic-gem/exchange', (req, res) => {
 
   if (action === 'aura') {
     if (rec.hasMagicGemAura) {
-      return res.status(400).json({ error: '이미 ❄️ 프리즘 크리스탈 전설 오라를 해금했습니다.' });
+      return res.status(400).json({ error: '이미 ❄️ 프리즘 크리스탈 이펙트·오라를 해금했습니다.' });
     }
     if (gemCount < 1) {
       return res.status(400).json({ error: '💎 신비한 마력 조각이 1개 이상 필요합니다.' });
@@ -4953,13 +4953,13 @@ app.post('/api/magic-gem/exchange', (req, res) => {
       hasMagicGemAura: true,
       magicGemAuraEnabled: true,
       magicGemGroundAuraEnabled: true,
-      message: '❄️ 프리즘 크리스탈 전설 오라를 영구 해금했습니다!'
+      message: '❄️ 프리즘 크리스탈 이펙트·오라를 영구 해금했습니다!'
     });
   }
 
   if (action === 'toggle') {
     if (!rec.hasMagicGemAura) {
-      return res.status(400).json({ error: '먼저 ❄️ 프리즘 크리스탈 전설 오라를 해금해야 합니다.' });
+      return res.status(400).json({ error: '먼저 ❄️ 프리즘 크리스탈 이펙트·오라를 해금해야 합니다.' });
     }
     const part = body.part === 'ground' ? 'ground' : 'body';
     if (part === 'ground') {
@@ -4988,8 +4988,8 @@ app.post('/api/magic-gem/exchange', (req, res) => {
       magicGemAuraEnabled: bodyOn,
       magicGemGroundAuraEnabled: groundOn,
       message: part === 'ground'
-        ? (groundOn ? '⭕ 발밑 오라를 적용했습니다.' : '발밑 오라를 미적용 상태로 변경했습니다.')
-        : (bodyOn ? '✨ 캐릭터 오라를 적용했습니다.' : '캐릭터 오라를 미적용 상태로 변경했습니다.')
+        ? (groundOn ? '⭕ 오라를 적용했습니다.' : '오라를 해제했습니다.')
+        : (bodyOn ? '✨ 이펙트를 적용했습니다.' : '이펙트를 해제했습니다.')
     });
   }
 

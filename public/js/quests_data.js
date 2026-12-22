@@ -743,7 +743,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         id: 'pe_key_collect',
         text: '교무실 20번 자리에서 🔑 [2학년 체육관 열쇠] 챙기기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.keyCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.keyCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_gym_key')) ? 1 : 0)
       }
     ],
     rewards: [

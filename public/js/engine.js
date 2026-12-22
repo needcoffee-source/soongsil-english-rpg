@@ -8810,12 +8810,57 @@ class GameEngine {
       x: 18,
       y: 35,
       name: window.BOSS_CONFIG.name,
-      prompt: '청동 드래곤 레이드'
+      prompt: (() => {
+        const cleanBossName = String(window.BOSS_CONFIG.name || '')
+          .replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '')
+          .trim();
+        return cleanBossName ? `${cleanBossName} 레이드` : '보스 레이드';
+      })()
     } : (pg && pg.boss));
     if (soccerBossObj) {
       const bx = (soccerBossObj.x || 18) * 32 + 16;
       const by = (soccerBossObj.y || 35) * 32 + 16;
       this.drawSoccerBossArena(bx, by, soccerBossObj);
+    } else {
+      // 보스 미등장 시 레이드 등장 구역 대기 이펙트
+      const wx = 18 * 32 + 16;
+      const wy = 35 * 32 + 16;
+      const nowW = Date.now();
+      const wPulse = 0.28 + Math.sin(nowW * 0.0025) * 0.14;
+      const wRot = nowW * 0.0005;
+      this.ctx.save();
+      this.ctx.translate(wx, wy);
+      const wGrad = this.ctx.createRadialGradient(0, 0, 10, 0, 0, 74);
+      wGrad.addColorStop(0, `rgba(250, 204, 21, ${(wPulse * 0.35).toFixed(3)})`);
+      wGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      this.ctx.fillStyle = wGrad;
+      this.ctx.beginPath();
+      this.ctx.arc(0, 0, 74, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      this.ctx.strokeStyle = `rgba(250, 204, 21, ${wPulse.toFixed(3)})`;
+      this.ctx.lineWidth = 2;
+      this.ctx.setLineDash([8, 6]);
+      this.ctx.beginPath();
+      this.ctx.arc(0, 0, 62, wRot, wRot + Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.setLineDash([]);
+
+      this.ctx.strokeStyle = `rgba(56, 189, 248, ${(wPulse * 0.75).toFixed(3)})`;
+      this.ctx.lineWidth = 1.5;
+      this.ctx.beginPath();
+      this.ctx.arc(0, 0, 44, -wRot * 1.3, -wRot * 1.3 + Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+
+      this.drawSharpLabel(wx, wy + 58, '⏳ 보스 레이드 대기 구역', {
+        bgColor: 'rgba(15, 23, 42, 0.78)',
+        borderColor: 'rgba(250, 204, 21, 0.65)',
+        textColor: '#fde68a',
+        fontSize: 10.5,
+        paddingX: 9,
+        height: 18
+      });
     }
 
     // ========================================================
@@ -13406,7 +13451,12 @@ class GameEngine {
       this.drawHighResBossDragon(boss);
     }
 
-    const promptText = (boss && boss.prompt) ? boss.prompt : '⚔️ [SPACE: 청동 드래곤 레이드 도전]';
+    const cleanFallbackBossName = String((boss && boss.name) || '')
+      .replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '')
+      .trim();
+    const promptText = (boss && boss.prompt)
+      ? boss.prompt
+      : (cleanFallbackBossName ? `${cleanFallbackBossName} 레이드` : '보스 레이드 도전');
     this.drawSharpLabel(bx, by + promptOffsetY, promptText.includes('SPACE') ? promptText : `⚔️ [SPACE: ${promptText}]`, {
       bgColor: 'rgba(15, 23, 42, 0.92)',
       borderColor: '#ef4444',
@@ -18086,7 +18136,7 @@ class GameEngine {
         height: 18
       });
     };
-    drawLockedPedestal(5, 14, '🔒 발밑 오라 (예정)');
+    drawLockedPedestal(5, 14, '🔒 오라 (예정)');
     drawLockedPedestal(25, 14, '🔒 미니 펫 (예정)');
 
     // 11. Ambient Golden-Lavender Sparkle Motes

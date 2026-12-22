@@ -3564,6 +3564,10 @@ class MainApp {
       successFeedback: '🎉 정답입니다! 범인은 바로 🐶 7층 마스코트 숭실이였어요!\n\n특식 돈까스 냄새에 홀린 숭실이가 메뉴표를 물고 7층 복도에서 행복한 낮잠을 자고 있었답니다! 🐶💤\n\n🎁 [보상 지급 완료]\n• 🌟 250 EXP & 🪙 180 G\n• 🍱 정제된 영양의 정수 x2\n• ✨ 특수 강화 스텐 조각 x1',
       onSolved: () => {
         if (q3.status === 'done') return;
+        if (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi() && typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS['quest_mystery_menu']) {
+          this._completeQuestOnServer('quest_mystery_menu', QUEST_DEFINITIONS['quest_mystery_menu']);
+          return;
+        }
         q3.status = 'done';
         this.addExp(250);
         this.addGold(180);
@@ -4585,15 +4589,24 @@ class MainApp {
 
     const curHp = this.playerData.hp || 0;
     const maxHp = this.playerData.maxHp || 100;
+    const now = Date.now();
+    this.drumHealCooldown = this.drumHealCooldown || 0;
     let healed = 0;
+    let healMsg = '';
     if (curHp < maxHp) {
-      healed = Math.min(maxHp - curHp, 15);
-      this.playerData.hp += healed;
-      this.updateHpBar();
-      this.saveProgress();
+      if (now < this.drumHealCooldown) {
+        const remainingSec = Math.ceil((this.drumHealCooldown - now) / 1000);
+        healMsg = ` (⏳ 드럼 힐링은 ${remainingSec}초 후 다시 가능)`;
+      } else {
+        healed = Math.min(maxHp - curHp, 15);
+        this.playerData.hp += healed;
+        this.drumHealCooldown = now + 90000; // 90초 쿨타임 (정수기와 동일)
+        this.updateHpBar();
+        this.saveProgress();
+        healMsg = ` (🎵 신나는 드럼 비트로 멘탈 회복! HP +${healed} · 재사용 대기 1분 30초)`;
+      }
     }
 
-    const healMsg = healed > 0 ? ` (🎵 신나는 드럼 비트로 멘탈 회복! HP +${healed})` : '';
     this.showToast(`🥁 쿵-치-따-치! 1학년 4반 도덕쌤의 락스피릿이 온몸에 울려 퍼집니다!${healMsg}`, 'success');
   }
 
@@ -8021,7 +8034,7 @@ class MainApp {
       const catalogMeta = (item && item.item && ALL_GAME_ITEMS[item.item] && ALL_GAME_ITEMS[item.item].meta) || {};
       const isQuest = !!(item && (item.type === 'quest' || item.isQuestItem || catalogMeta.type === 'quest' || catalogMeta.isQuestItem || item.item === 'equip_elevator_pass'));
       const isEquip = !isQuest && !!(item && (item.type === 'equipment' || (item.item && item.item.startsWith('equip_'))));
-      const isPotion = !isQuest && !isEquip && !!(item && (item.type === 'consumable' || (item.item && (item.item.includes('potion') || item.item.includes('scroll') || item.item.includes('elixir')))));
+      const isPotion = !isQuest && !isEquip && !!(item && (item.type === 'consumable' || catalogMeta.type === 'consumable' || (item.item && (item.item.includes('potion') || item.item.includes('scroll') || item.item.includes('elixir') || item.item.includes('tea')))));
       const isMaterial = !isQuest && !isEquip && !isPotion;
       return { catalogMeta, isQuest, isEquip, isPotion, isMaterial };
     };
@@ -8074,6 +8087,7 @@ class MainApp {
       else if (currentTab === 'consumable') tabName = '소비 아이템';
       else if (currentTab === 'material') tabName = '재료 아이템';
       else if (currentTab === 'quest') tabName = '퀘스트 아이템';
+      emptyMsg.style.gridColumn = '1 / -1';
       emptyMsg.innerText = `🎒 보유 중인 ${tabName}이 없습니다.`;
       this.invGrid.appendChild(emptyMsg);
     } else {
@@ -8169,22 +8183,31 @@ class MainApp {
           }
         } else if (isPotion) {
           if (isTeleportScroll) {
-            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#c084fc;">🌀 복도 및 운동장 구역으로 공간 이동</span>`;
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#c084fc;">🌀 복도·운동장·체육관·언덕·기념관 이동</span>`;
           } else if (isReturnScroll) {
-            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#38bdf8;">🌀 7층 복도로 즉시 공간 이동</span>`;
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#38bdf8;">🌀 7층 복도로 즉시 이동</span>`;
           } else if (isScroll) {
-            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#c084fc;">💫 쓰러진 친구 50% 체력 부활</span>`;
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#c084fc;">💫 쓰러진 동료 체력 75% 부활</span>`;
+          } else if (isSelfReviveScroll) {
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#fbbf24;">🕊️ 기절 시 체력 50% 자가 부활</span>`;
+          } else if (item.item === 'item_insight_tea') {
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#5eead4;">🍃 전투 전용 · 오답 1회 무효 · 콤보 유지</span>`;
+          } else if (item.item === 'item_wisdom_tea') {
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#6ee7b7;">🍵 전투 전용 · 오답 2개 제거 / 첫 글자 힌트</span>`;
+          } else if (item.item === 'item_burst_scroll') {
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#fbbf24;">⚡ 전투 전용 · 필살기 게이지 풀충전</span>`;
           } else if (isGreenPotion) {
-            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#4ade80;">⚡ 1분간 기본 이동속도 +10%</span>`;
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#4ade80;">⚡ 1분간 이동속도 +10%</span>`;
           } else if (isCouragePotion) {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#c084fc;"><span class="icon-purple-potion">🧪</span> 1분간 공격력(ATK) +5</span>`;
           } else if (isProtectionPotion) {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#38bdf8;"><span class="icon-blue-potion">🧪</span> 1분간 방어력(DEF) +3</span>`;
           } else if (isTinyExpPotion) {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#fbbf24;">✨ 경험치(EXP) +50 즉시 상승</span>`;
+          } else if (heal && Number(heal) > 0) {
+            statBadgeHtml = `<span class="inv-item-stat-badge potion">🧪 체력 +${heal} 즉시 회복</span>`;
           } else {
-            const healAmount = heal || 10;
-            statBadgeHtml = `<span class="inv-item-stat-badge potion">🧪 체력 +${healAmount} 즉시 회복</span>`;
+            statBadgeHtml = `<span class="inv-item-stat-badge potion">${this.escapeHtml(effect || '소비 아이템')}</span>`;
           }
         } else if (item.item === 'item_soongsil_secret_gem') {
           const gemDesc = effect || '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각';
@@ -8482,7 +8505,7 @@ class MainApp {
       container.appendChild(card);
     });
 
-    // ✨ 전설 오라 2종 구분 슬롯 (✨ 캐릭터 오라 / ⭕ 발밑 오라)
+    // ✨ 이펙트 / 오라 2종 구분 슬롯 (✨ 이펙트 / ⭕ 오라)
     if (this.playerData.isTeacher || this.playerData.hasMagicGemAura) {
       const isTeacher = !!this.playerData.isTeacher;
       const bodyOn = isTeacher
@@ -8498,7 +8521,7 @@ class MainApp {
         ? [
             {
               part: 'body',
-              title: '✨ 캐릭터 오라 (교사)',
+              title: '✨ 이펙트 (교사)',
               on: bodyOn,
               style: bodyStyle,
               choices: [
@@ -8508,7 +8531,7 @@ class MainApp {
             },
             {
               part: 'ground',
-              title: '⭕ 발밑 오라 (교사)',
+              title: '⭕ 오라 (교사)',
               on: groundOn,
               style: groundStyle,
               choices: [
@@ -8520,14 +8543,14 @@ class MainApp {
         : [
             {
               part: 'body',
-              title: '✨ 캐릭터 오라',
+              title: '✨ 이펙트',
               icon: '❄️',
               name: '프리즘 크리스탈',
               on: bodyOn
             },
             {
               part: 'ground',
-              title: '⭕ 발밑 오라',
+              title: '⭕ 오라',
               icon: '🌀',
               name: '프리즘 바닥 링',
               on: groundOn
@@ -8641,7 +8664,7 @@ class MainApp {
         container.appendChild(auraCard);
       });
     } else {
-      ['✨ 캐릭터 오라', '⭕ 발밑 오라'].forEach(title => {
+      ['✨ 이펙트', '⭕ 오라'].forEach(title => {
         const lockedAuraCard = document.createElement('div');
         lockedAuraCard.className = 'equip-slot-card locked';
         lockedAuraCard.innerHTML = `
@@ -12147,9 +12170,9 @@ class MainApp {
       const scrollRate = isElite ? 20 : (isAdv ? 15 : 10);
       if (Math.random() * 100 < scrollRate) {
         const scrollPool = [
-          { id: 'item_revive_scroll', name: '부활 주문서', effect: '쓰러진 친구를 50% 체력으로 부활' },
-          { id: 'item_return_scroll', name: '귀환 주문서', effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' },
-          { id: 'item_teleport_scroll', name: '순간이동 주문서', effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' }
+          { id: 'item_revive_scroll', name: '부활 주문서', effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' },
+          { id: 'item_return_scroll', name: '귀환 주문서', effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)' },
+          { id: 'item_teleport_scroll', name: '순간이동 주문서', effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동 (Lv.5+)' }
         ];
         const pick = scrollPool[Math.floor(Math.random() * scrollPool.length)];
         this.addItem(pick.id, pick.name, 1, '📜', {
@@ -14485,7 +14508,7 @@ class MainApp {
         this._costumeCat = nextCat;
         if (nextCat === 'aura' || nextCat === 'pet') {
           if (window.AudioManager && window.AudioManager.playSelect) window.AudioManager.playSelect();
-          const label = nextCat === 'aura' ? '✨ 발밑 오라' : '🐾 미니 펫';
+          const label = nextCat === 'aura' ? '⭕ 오라' : '🐾 미니 펫';
           this.showToast(`🔒 [${label}] 업데이트 예정입니다!`, 'info');
         }
         this.renderCostumeBoutiqueUI();
@@ -14511,7 +14534,7 @@ class MainApp {
     if (isLocked) {
       if (grid) grid.classList.add('hidden');
       if (lockedPane) lockedPane.classList.remove('hidden');
-      const label = activeCat === 'aura' ? '✨ 발밑 오라' : '🐾 따라다니는 미니 펫';
+      const label = activeCat === 'aura' ? '⭕ 오라' : '🐾 따라다니는 미니 펫';
       if (lockedTitle) lockedTitle.innerText = `🔒 [${label}] 업데이트 예정입니다!`;
       if (footerMsg) footerMsg.innerHTML = `<span style="color:#fbbf24; font-weight:800;">🔒 [${label}] 기능은 추후 업데이트 예정입니다! 조금만 기다려 주세요 ✨</span>`;
     } else {
@@ -15509,7 +15532,7 @@ class MainApp {
       : `<button data-action="aura" class="${gemCount >= 1 ? 'btn-primary' : 'btn-secondary'}" style="padding:8px 14px; font-size:13px; white-space:nowrap;" ${gemCount < 1 ? 'disabled' : ''}>💎 1개 교환</button>`;
     auraCard.innerHTML = `
       <div>
-        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">❄️ 프리즘 크리스탈 전설 오라</div>
+        <div style="font-size:15px; font-weight:800; color:#f4f4f5;">❄️ 프리즘 크리스탈 이펙트 · 오라</div>
         <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">영구 해금 · 장비창(E)에서 착용/해제</div>
       </div>
       ${auraBtnHtml}
@@ -15534,11 +15557,11 @@ class MainApp {
           this.showToast(`⭕ ${style === 'prism' ? '프리즘 바닥 링' : '아메시스트 마법진'}을 장착했습니다.`);
         } else if (style === null) {
           this.playerData.teacherGroundAuraEnabled = false;
-          this.showToast('발밑 오라를 해제했습니다.');
+          this.showToast('오라를 해제했습니다.');
         } else {
           const next = !(this.playerData.teacherGroundAuraEnabled !== false);
           this.playerData.teacherGroundAuraEnabled = next;
-          this.showToast(next ? '⭕ 발밑 오라를 장착했습니다.' : '발밑 오라를 해제했습니다.');
+          this.showToast(next ? '⭕ 오라를 장착했습니다.' : '오라를 해제했습니다.');
         }
       } else {
         if (hasExplicitStyle) {
@@ -15547,11 +15570,11 @@ class MainApp {
           this.showToast(`✨ ${style === 'prism' ? '프리즘 크리스탈' : '아메시스트 다이아'}을 장착했습니다.`);
         } else if (style === null) {
           this.playerData.teacherAuraEnabled = false;
-          this.showToast('캐릭터 오라를 해제했습니다.');
+          this.showToast('이펙트를 해제했습니다.');
         } else {
           const next = !(this.playerData.teacherAuraEnabled !== false);
           this.playerData.teacherAuraEnabled = next;
-          this.showToast(next ? '✨ 캐릭터 오라를 장착했습니다.' : '캐릭터 오라를 해제했습니다.');
+          this.showToast(next ? '✨ 이펙트를 장착했습니다.' : '이펙트를 해제했습니다.');
         }
       }
       const bodyOn = this.playerData.teacherAuraEnabled !== false;

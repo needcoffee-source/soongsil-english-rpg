@@ -3506,9 +3506,9 @@ button.modal-seg-tab:hover {
    ENHANCED INVENTORY MODAL & SLIM CARD UX
    ======================================================== */
 .inv-modal-card {
-  max-width: 620px;
-  width: 95%;
-  max-height: 88vh;
+  max-width: 780px;
+  width: 96%;
+  max-height: 86vh;
 }
 
 .inv-stats-banner {
@@ -3517,9 +3517,9 @@ button.modal-seg-tab:hover {
   align-items: center;
   background: #18181b;
   border: 1.5px solid #3f3f46;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 13.5px;
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
 }
 
 .inv-gold-tag {
@@ -3578,26 +3578,34 @@ button.modal-seg-tab:hover {
   box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
 }
 
-/* Items Container */
+/* Items Container — Compact 2-Column Grid matching Equipment Modal */
 .inv-items-container {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 52vh;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+  max-height: 58vh;
   overflow-y: auto;
   padding-right: 4px;
 }
 
-/* Slim Horizontal Item Row Card */
+/* Compact Horizontal Item Card */
 .inv-item-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   background: #27272a;
   border: 1.5px solid #3f3f46;
-  border-radius: 10px;
-  padding: 9px 12px;
+  border-radius: 9px;
+  padding: 7px 9px;
+  min-width: 0;
   transition: all 0.15s ease;
+}
+
+@media (max-width: 600px) {
+  .inv-items-container {
+    grid-template-columns: 1fr;
+  }
 }
 
 .inv-item-row:hover {
@@ -3612,16 +3620,16 @@ button.modal-seg-tab:hover {
 }
 
 .inv-item-icon-box {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
   background: #18181b;
   border: 1px solid #3f3f46;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 20px;
   position: relative;
 }
 
@@ -3646,10 +3654,10 @@ button.modal-seg-tab:hover {
   background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.32) 100%);
   border: 1.5px solid #f59e0b;
   color: #fef08a;
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 900;
-  line-height: 1.15;
-  padding: 2px 9px;
+  line-height: 1.1;
+  padding: 1px 7px;
   border-radius: 9999px;
   letter-spacing: -0.2px;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
@@ -3661,21 +3669,22 @@ button.modal-seg-tab:hover {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
 .inv-item-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
 .inv-item-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   color: #ffffff;
+  line-height: 1.2;
 }
 
 .inv-equipped-pill {
@@ -3693,13 +3702,15 @@ button.modal-seg-tab:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #fde047;
   background: rgba(0, 0, 0, 0.28);
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 5px;
   width: fit-content;
+  max-width: 100%;
+  line-height: 1.25;
 }
 
 .inv-item-stat-badge.potion {
@@ -3774,14 +3785,18 @@ button.modal-seg-tab:hover {
 
 .inv-item-action-area {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
+  max-width: 96px;
 }
 
 .btn-inv-action {
-  padding: 6px 14px;
-  border-radius: 7px;
-  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   border: none;
