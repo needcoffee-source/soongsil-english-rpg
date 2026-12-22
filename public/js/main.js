@@ -1752,7 +1752,11 @@ class MainApp {
   closeTopModal() {
     // 1. RPGDialog if open
     if (window.RPGDialog && window.RPGDialog.isOpen) {
-      if (window.RPGDialog.isConfirmMode) {
+      if (window.RPGDialog.isPromptMode) {
+        window.RPGDialog.resolvePrompt(false);
+      } else if (window.RPGDialog.isChoiceMode) {
+        window.RPGDialog.resolveOptionChoice(null);
+      } else if (window.RPGDialog.isConfirmMode) {
         window.RPGDialog.resolveChoice(false);
       } else {
         window.RPGDialog.close();
@@ -1783,6 +1787,8 @@ class MainApp {
       try { window.TreasureGiftWheel.close(); } catch (e) {}
     } else if (topModal.id === 'modal-revive-offer' && typeof this.declineReviveOffer === 'function') {
       try { this.declineReviveOffer(); } catch (e) {}
+    } else if (topModal.id === 'modal-juncheol-desk' && typeof this.closeJuncheolDeskModal === 'function') {
+      try { this.closeJuncheolDeskModal(); } catch (e) {}
     } else if (closeBtn) {
       closeBtn.click();
     } else {
@@ -20367,12 +20373,6 @@ class MainApp {
 
       modal.addEventListener('click', (e) => {
         if (e.target === modal) this.closeJuncheolDeskModal();
-      });
-
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-          this.closeJuncheolDeskModal();
-        }
       });
 
       // 탭 전환 (둘러보기 vs 방명록 남기기 vs [교사 전용] 학생 쪽지함)

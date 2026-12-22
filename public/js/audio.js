@@ -60,7 +60,9 @@ class AudioManager {
     if (lbl && sw) {
       lbl.textContent = this.muted ? '🔇 배경·효과음' : '🔊 배경·효과음';
       sw.textContent = this.muted ? 'OFF' : 'ON';
-      sw.classList.toggle('is-off', !!this.muted);
+      if (sw.classList && typeof sw.classList.toggle === 'function') {
+        sw.classList.toggle('is-off', !!this.muted);
+      }
       if (btn) btn.title = this.muted ? '소리 켜기 (V)' : '소리 끄기 (V)';
     } else if (btn) {
       btn.innerText = this.muted ? '🔇' : '🔊';

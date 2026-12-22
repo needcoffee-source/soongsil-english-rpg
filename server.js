@@ -3159,12 +3159,8 @@ function clearStudentMute(studentName) {
 const activeAcidRainPlayers = new Map(); // socket.id -> { studentId, name, seatIndex, joinedAt }
 
 function broadcastAcidRainSeats() {
-  const list = Array.from(activeAcidRainPlayers.values());
-  io.emit('acid_rain_seats_update', {
-    activeCount: list.length,
-    maxSeats: 4,
-    players: list.map(p => ({ name: p.name, seatIndex: p.seatIndex }))
-  });
+  // 현재 클라이언트에서 acid_rain_seats_update를 수신하지 않으므로 불필요한 전체 브로드캐스트를 생략한다.
+  // 실시간 좌석 현황 UI를 연동할 때 io.emit('acid_rain_seats_update', ...)을 다시 활성화하면 된다.
 }
 
 // ========================================================

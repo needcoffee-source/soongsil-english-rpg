@@ -4580,9 +4580,13 @@ button.modal-seg-tab:hover {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  min-height: 0;
+  flex: 1 1 auto;
   overflow-y: auto;
-  max-height: calc(100vh - 230px);
+  max-height: calc(100vh - 240px);
   padding-right: 3px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .quest-window-card {
@@ -4636,7 +4640,8 @@ button.modal-seg-tab:hover {
 }
 
 @media (max-width: 640px) {
-  .quest-tracker-hud {
+  .quest-tracker-hud,
+  .quest-tracker-hud.multi-mode {
     width: 220px;
     top: 8px;
     left: 8px;
@@ -4740,9 +4745,13 @@ button.modal-seg-tab:hover {
     justify-content: center;
     gap: 8px;
   }
-  .quest-tracker-hud {
-    max-height: calc(100% - 175px);
+  .quest-tracker-hud,
+  .quest-tracker-hud.multi-mode {
+    max-height: calc(100% - 190px);
     overflow-y: auto;
+  }
+  .quest-tracker-hud.multi-mode .quest-multi-windows {
+    max-height: calc(100% - 42px);
   }
   .modal-card {
     width: 95%;
@@ -4753,6 +4762,16 @@ button.modal-seg-tab:hover {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+}
+
+@media (max-height: 540px) {
+  .quest-tracker-hud,
+  .quest-tracker-hud.multi-mode {
+    max-height: calc(100% - 170px);
+  }
+  .quest-tracker-hud.multi-mode .quest-multi-windows {
+    max-height: calc(100% - 40px);
   }
 }
 
