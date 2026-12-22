@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=434">
+  <link rel="manifest" href="/manifest.json?v=435">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=434">
+  <link rel="stylesheet" href="css/style.css?v=435">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -1502,8 +1502,7 @@
     <div class="modal-card quiz-card boss-raid-card">
       <div class="modal-header boss-raid-header">
         <div class="boss-raid-title-group">
-          <span id="boss-raid-badge" class="quiz-unit-badge" style="background:#dc2626; color:#fff;">⚔️ 1:1 토벌</span>
-          <h3 id="boss-raid-title">🪵 가죽 골렘</h3>
+          <span id="boss-raid-badge" class="quiz-unit-badge combat-slim-badge" style="background:#dc2626; color:#fff;">⚔️ 보스 레이드 · 🪵 가죽 골렘</span>
         </div>
         <div class="boss-raid-header-right">
           <div id="boss-raid-header-timer" class="boss-raid-header-timer" title="레이드 남은 시간">
@@ -1547,12 +1546,28 @@
                 <div id="raid-player-hp-trail" class="hp-trail-fill" style="width:100%;"></div>
                 <div id="raid-player-hp-fill" class="player-hp-fill" style="width:100%;"></div>
               </div>
-              <div class="raid-potion-group raid-potion-grid-5">
-                <button id="btn-raid-use-red-potion" class="btn-potion-use potion-slot potion-red" type="button"></button>
-                <button id="btn-raid-use-orange-potion" class="btn-potion-use potion-slot potion-orange" type="button"></button>
-                <button id="btn-raid-use-clear-potion" class="btn-potion-use potion-slot potion-clear" type="button"></button>
-                <button id="btn-raid-use-elixir" class="btn-potion-use potion-slot potion-elixir" type="button"></button>
-                <button id="btn-raid-use-revive-scroll" class="btn-potion-use potion-slot potion-revive" type="button"></button>
+              <div class="combat-split-wrap" id="raid-item-wrap">
+                <div class="combat-split-row">
+                  <div id="raid-heal-pill" class="combat-split-pill potion-red">
+                    <button id="btn-raid-heal-use" class="combat-split-use" type="button"></button>
+                    <button id="btn-raid-heal-cfg" class="combat-split-cfg" type="button" title="회복 물약 선택">
+                      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                    </button>
+                  </div>
+                  <div id="raid-strat-pill" class="combat-split-pill potion-tea-insight">
+                    <button id="btn-raid-strat-use" class="combat-split-use" type="button"></button>
+                    <button id="btn-raid-strat-cfg" class="combat-split-cfg" type="button" title="전략 아이템 선택">
+                      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div id="raid-item-picker" class="combat-item-picker hidden">
+                  <div class="combat-picker-head">
+                    <span id="raid-picker-title" class="combat-picker-title"></span>
+                    <button id="btn-raid-picker-close" class="combat-picker-close" type="button">✕</button>
+                  </div>
+                  <div id="raid-picker-list" class="combat-picker-list"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -1585,10 +1600,7 @@
   <div id="modal-field-battle" class="modal-overlay hidden">
     <div id="battle-modal-card" class="modal-card quiz-card field-battle-card" style="border: 2.5px solid #f97316;">
       <div id="battle-modal-header" class="modal-header field-battle-header" style="background: linear-gradient(135deg, #7c2d12, #c2410c); border-bottom: 2px solid #ea580c;">
-        <div>
-          <span id="battle-quiz-unit-badge" class="quiz-unit-badge" style="background:#ea580c; color:#fff;">🏀 농구장 1:1 배틀 · 5단원 (L5. Walk into Korea)</span>
-          <h3 id="battle-monster-title" style="margin:4px 0 0; color:#fef08a;">🏀 덩크 고블린</h3>
-        </div>
+        <span id="battle-quiz-unit-badge" class="quiz-unit-badge combat-slim-badge" style="background:#ea580c; color:#fff;">🏀 농구장 1:1 배틀 · 5단원 (L5. Walk into Korea)</span>
         <button class="btn-modal-close" id="btn-close-battle-x">✕</button>
       </div>
       <div class="modal-body battle-split-body">
@@ -1616,11 +1628,28 @@
                 <div id="battle-player-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
                 <div id="battle-player-hp-fill" class="player-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.22s ease;"></div>
               </div>
-              <div class="raid-potion-group raid-potion-grid-4">
-                <button id="btn-battle-use-red-potion" class="btn-potion-use potion-slot potion-red" type="button"></button>
-                <button id="btn-battle-use-orange-potion" class="btn-potion-use potion-slot potion-orange" type="button"></button>
-                <button id="btn-battle-use-clear-potion" class="btn-potion-use potion-slot potion-clear" type="button"></button>
-                <button id="btn-battle-use-elixir" class="btn-potion-use potion-slot potion-elixir" type="button"></button>
+              <div class="combat-split-wrap" id="battle-item-wrap">
+                <div class="combat-split-row">
+                  <div id="battle-heal-pill" class="combat-split-pill potion-red">
+                    <button id="btn-battle-heal-use" class="combat-split-use" type="button"></button>
+                    <button id="btn-battle-heal-cfg" class="combat-split-cfg" type="button" title="회복 물약 선택">
+                      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                    </button>
+                  </div>
+                  <div id="battle-strat-pill" class="combat-split-pill potion-tea-insight">
+                    <button id="btn-battle-strat-use" class="combat-split-use" type="button"></button>
+                    <button id="btn-battle-strat-cfg" class="combat-split-cfg" type="button" title="전략 아이템 선택">
+                      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div id="battle-item-picker" class="combat-item-picker hidden">
+                  <div class="combat-picker-head">
+                    <span id="battle-picker-title" class="combat-picker-title"></span>
+                    <button id="btn-battle-picker-close" class="combat-picker-close" type="button">✕</button>
+                  </div>
+                  <div id="battle-picker-list" class="combat-picker-list"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -2217,13 +2246,17 @@
                     <option value="item_orange_potion">🧪 주홍 물약 (HP +25 회복)</option>
                     <option value="item_clear_potion">🧪 맑은 물약 (HP +40 회복)</option>
                     <option value="item_elixir">⚗️ 엘릭서 (HP +80 회복)</option>
-                    <option value="item_revive_scroll">📜 부활 주문서 (동료 50% 부활)</option>
-                    <option value="item_return_scroll">🌀 귀환 주문서 (소비 · 7층 복도 즉시 귀환)</option>
-                    <option value="item_teleport_scroll">🌀 순간이동 주문서 (층별 복도·운동장·언덕 즉시 이동)</option>
+                    <option value="item_revive_scroll">📜 부활 주문서 (동료 75% 부활 · Lv.5+)</option>
+                    <option value="item_return_scroll">🌀 귀환 주문서 (소비 · 7층 복도 즉시 귀환 · Lv.3+)</option>
+                    <option value="item_teleport_scroll">🌀 순간이동 주문서 (층별 복도·운동장·언덕 즉시 이동 · Lv.5+)</option>
                     <option value="item_green_potion">🧪 초록 물약 (1분간 기본 이속 +10%)</option>
                     <option value="item_courage_potion">🧪 용기의 물약 (보라) (1분간 공격력 +5)</option>
                     <option value="item_protection_potion">🧪 수호의 물약 (1분간 방어력 +3)</option>
                     <option value="item_tiny_exp_potion">🧪 초소형 경험치 물약 (사용 시 EXP +50)</option>
+                    <option value="item_insight_tea">🍃 통찰의 허브 잎차 (오답 1회 방패 · 콤보 유지 · Lv.8+)</option>
+                    <option value="item_wisdom_tea">🍵 지혜의 월계수 차 (오답 2개 제거 / 첫 글자 힌트 · Lv.12+)</option>
+                    <option value="item_burst_scroll">⚡ 필살 충전 주문서 (필살기 게이지 풀충전 · Lv.10+)</option>
+                    <option value="item_self_revive_scroll">🕊️ 자가 부활 주문서 (기절 시 제자리 50% 즉시 부활 · Lv.12+)</option>
                   </optgroup>
                   <optgroup label="🥋 스포츠 가죽 장비 (농구장 & 풋살장)">
                     <option value="item_basketball_leather">🏀 농구공 가죽 조각 (재료)</option>
@@ -3472,30 +3505,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=434"></script>
-  <script src="js/dialog.js?v=434"></script>
+  <script src="js/audio.js?v=435"></script>
+  <script src="js/dialog.js?v=435"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=434"></script>
-  <script src="js/engine.js?v=434"></script>
-  <script src="js/hilltop_renderer.js?v=434"></script>
-  <script src="js/memorial_renderer.js?v=434"></script>
-  <script src="js/sky_panorama.js?v=434"></script>
-  <script src="js/treasure_wheel.js?v=434"></script>
-  <script src="js/irregular_verbs.js?v=434"></script>
-<script src="js/history_subjective.js?v=434"></script>
-  <script src="js/quiz.js?v=434"></script>
-  <script src="js/crafting.js?v=434"></script>
-  <script src="js/network.js?v=434"></script>
-  <script src="js/acid_rain.js?v=434"></script>
-  <script src="js/brawl_ball.js?v=434"></script>
-  <script src="js/uphill_rush.js?v=434"></script>
-  <script src="js/codex_data.js?v=434"></script>
-  <script src="js/quests_data.js?v=434"></script>
-  <script src="js/campus_map.js?v=434"></script>
-  <script src="js/weather.js?v=434"></script>
-  <script src="js/battle_mechanics.js?v=434"></script>
-  <script src="js/main.js?v=434"></script>
+  <script src="js/world.js?v=435"></script>
+  <script src="js/engine.js?v=435"></script>
+  <script src="js/hilltop_renderer.js?v=435"></script>
+  <script src="js/memorial_renderer.js?v=435"></script>
+  <script src="js/sky_panorama.js?v=435"></script>
+  <script src="js/treasure_wheel.js?v=435"></script>
+  <script src="js/irregular_verbs.js?v=435"></script>
+<script src="js/history_subjective.js?v=435"></script>
+  <script src="js/quiz.js?v=435"></script>
+  <script src="js/crafting.js?v=435"></script>
+  <script src="js/network.js?v=435"></script>
+  <script src="js/acid_rain.js?v=435"></script>
+  <script src="js/brawl_ball.js?v=435"></script>
+  <script src="js/uphill_rush.js?v=435"></script>
+  <script src="js/codex_data.js?v=435"></script>
+  <script src="js/quests_data.js?v=435"></script>
+  <script src="js/campus_map.js?v=435"></script>
+  <script src="js/weather.js?v=435"></script>
+  <script src="js/battle_mechanics.js?v=435"></script>
+  <script src="js/main.js?v=435"></script>
 
 </body>
 </html>

@@ -75,9 +75,13 @@ const ALL_GAME_ITEMS = {
   'item_green_potion': { name: '초록 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
   'item_courage_potion': { name: '용기의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력 +5 증가' } },
   'item_protection_potion': { name: '수호의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력 +3 증가' } },
-  'item_revive_scroll': { name: '부활 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' } },
-  'item_return_scroll': { name: '귀환 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' } },
-  'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 레벨 조건을 충족한 복도·운동장·체육관 광장·언덕 구역으로 즉시 이동' } },
+  'item_revive_scroll': { name: '부활 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' } },
+  'item_return_scroll': { name: '귀환 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 3, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)' } },
+  'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '사용 시 레벨 조건을 충족한 복도·운동장·체육관 광장·언덕 구역으로 즉시 이동 (Lv.5+)' } },
+  'item_insight_tea': { name: '통찰의 허브 잎차', icon: '🍃', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 8, effect: '전투·레이드 전용 · 다음 오답 1회 반격 피해 무효 및 콤보 유지 (전투당 1회 · Lv.8+)' } },
+  'item_wisdom_tea': { name: '지혜의 월계수 차', icon: '🍵', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 12, effect: '전투·레이드 전용 · 객관식 오답 2개 제거 / 주관식 첫 글자 힌트 (게이지 미소모 · Lv.12+)' } },
+  'item_burst_scroll': { name: '필살 충전 주문서', icon: '⚡', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 10, effect: '전투·레이드 전용 · 필살기 게이지 즉시 풀충전 (전투당 1회 · Lv.10+)' } },
+  'item_self_revive_scroll': { name: '자가 부활 주문서', icon: '🕊️', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 12, effect: '기절 시 동료 도움 없이 제자리에서 체력 50%로 즉시 부활 (Lv.12+)' } },
 
   // 3. 1st Grade Wooden & Leather Equipment
   'equip_wood_sword': { name: '나무검', icon: '🗡️', count: 9999, meta: { type: 'equipment', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' } },
@@ -177,9 +181,9 @@ const ITEM_SELL_PRICES = {
   // 6. 4티어 헤리티지 장비 및 역사관 재료 (제작비의 20% 환급)
   'item_history_essence': 5,
   'item_unyielding_stone': 10,
-  'equip_heritage_blade': 160, // 제작비 800G -> 20% = 160G
-  'equip_heritage_helmet': 100, // 제작비 500G -> 20% = 100G
-  'equip_heritage_armor': 100, // 제작비 500G -> 20% = 100G
+  'equip_heritage_blade': 110, // 제작비 550G -> 20% = 110G
+  'equip_heritage_helmet': 70, // 제작비 350G -> 20% = 70G
+  'equip_heritage_armor': 70, // 제작비 350G -> 20% = 70G
   'equip_bronze_shoes': 30, // 3티어 청동 신발 매각가
   'equip_heritage_boots': 60, // 4티어 헤리티지 신발 매각가
   'equip_immortal_blade': 300,
@@ -261,30 +265,33 @@ const STORE_BUY_ITEMS = [
     name: '부활 주문서',
     icon: '📜',
     price: 100,
-    desc: '사용 시 쓰러진 동료를 50% 체력으로 즉시 부활',
+    requiredLevel: 5,
+    desc: '사용 시 쓰러진 동료를 75% 체력으로 즉시 부활 (Lv.5+)',
     badge: '성스러운 비전',
     badgeColor: '#7c3aed',
-    meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' }
+    meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' }
   },
   {
     id: 'item_return_scroll',
     name: '귀환 주문서',
     icon: '📜',
-    price: 100,
-    desc: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동',
+    price: 50,
+    requiredLevel: 3,
+    desc: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)',
     badge: '귀환 비전',
     badgeColor: '#0284c7',
-    meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' }
+    meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 3, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)' }
   },
   {
     id: 'item_teleport_scroll',
     name: '순간이동 주문서',
     icon: '📜',
     price: 250,
-    desc: '원하는 주요 구역(각 층 복도·운동장·체육관 광장·언덕·100주년 기념관)으로 즉시 이동',
+    requiredLevel: 5,
+    desc: '원하는 주요 구역(각 층 복도·운동장·체육관 광장·언덕·100주년 기념관)으로 즉시 이동 (Lv.5+)',
     badge: '차원 도약',
     badgeColor: '#c084fc',
-    meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동' }
+    meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동 (Lv.5+)' }
   }
 ];
 window.STORE_BUY_ITEMS = STORE_BUY_ITEMS;
@@ -6981,34 +6988,30 @@ class MainApp {
     if (btnRaidNextTurn) {
       btnRaidNextTurn.addEventListener('click', () => this.loadNextBossQuestion());
     }
-    const combatPotions = [
-      { btnSuffix: 'red-potion', itemId: 'item_red_potion' },
-      { btnSuffix: 'orange-potion', itemId: 'item_orange_potion' },
-      { btnSuffix: 'clear-potion', itemId: 'item_clear_potion' },
-      { btnSuffix: 'elixir', itemId: 'item_elixir' }
-    ];
-    combatPotions.forEach(({ btnSuffix, itemId }) => {
-      const btn = document.getElementById(`btn-raid-use-${btnSuffix}`);
-      if (btn) {
-        btn.addEventListener('click', () => {
-          if (window.BattleMechanics && typeof window.BattleMechanics.isRaidPotionSealed === 'function' && window.BattleMechanics.isRaidPotionSealed()) {
-            this.showToast('🌀 집중 방해로 물약이 봉인되어 있습니다!', 'warning');
-            return;
-          }
-          if (this.usePotion(itemId)) {
-            this.updateBossRaidUI();
-            if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
-              window.BattleMechanics.renderBar('raid');
+    const bindCombatSplitControls = (prefix) => {
+      const btnHealUse = document.getElementById(`btn-${prefix}-heal-use`);
+      const btnHealCfg = document.getElementById(`btn-${prefix}-heal-cfg`);
+      const btnStratUse = document.getElementById(`btn-${prefix}-strat-use`);
+      const btnStratCfg = document.getElementById(`btn-${prefix}-strat-cfg`);
+      const btnPickerClose = document.getElementById(`btn-${prefix}-picker-close`);
+      if (btnHealUse) btnHealUse.addEventListener('click', () => this.useSelectedCombatItem(prefix, 'heal'));
+      if (btnHealCfg) btnHealCfg.addEventListener('click', (e) => { e.stopPropagation(); this.toggleCombatItemPicker(prefix, 'heal'); });
+      if (btnStratUse) btnStratUse.addEventListener('click', () => this.useSelectedCombatItem(prefix, 'strat'));
+      if (btnStratCfg) btnStratCfg.addEventListener('click', (e) => { e.stopPropagation(); this.toggleCombatItemPicker(prefix, 'strat'); });
+      if (btnPickerClose) btnPickerClose.addEventListener('click', (e) => { e.stopPropagation(); this.closeCombatItemPicker(prefix); });
+    };
+    bindCombatSplitControls('raid');
+    if (!this._combatPickerDocClickBound) {
+      this._combatPickerDocClickBound = true;
+      document.addEventListener('click', (e) => {
+        ['raid', 'battle'].forEach((pfx) => {
+          if (this._openCombatPicker && this._openCombatPicker[pfx]) {
+            const wrap = document.getElementById(`${pfx}-item-wrap`);
+            if (wrap && !wrap.contains(e.target)) {
+              this.closeCombatItemPicker(pfx);
             }
           }
         });
-      }
-    });
-
-    const btnReviveScroll = document.getElementById('btn-raid-use-revive-scroll');
-    if (btnReviveScroll) {
-      btnReviveScroll.addEventListener('click', () => {
-        this.attemptUseReviveScroll();
       });
     }
 
@@ -7049,24 +7052,7 @@ class MainApp {
     if (btnBattleNextTurn) {
       btnBattleNextTurn.addEventListener('click', () => this.loadNextFieldBattleQuestion());
     }
-    [
-      { btnSuffix: 'red-potion', itemId: 'item_red_potion' },
-      { btnSuffix: 'orange-potion', itemId: 'item_orange_potion' },
-      { btnSuffix: 'clear-potion', itemId: 'item_clear_potion' },
-      { btnSuffix: 'elixir', itemId: 'item_elixir' }
-    ].forEach(({ btnSuffix, itemId }) => {
-      const btn = document.getElementById(`btn-battle-use-${btnSuffix}`);
-      if (btn) {
-        btn.addEventListener('click', () => {
-          if (this.usePotion(itemId)) {
-            this.updateFieldBattleUI();
-            if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
-              window.BattleMechanics.renderBar('field');
-            }
-          }
-        });
-      }
-    });
+    bindCombatSplitControls('battle');
 
     // Leaderboard Modal Close
     const btnCloseLeaderboard = document.getElementById('btn-close-leaderboard');
@@ -8071,6 +8057,8 @@ class MainApp {
         const isProtectionPotion = (item.item === 'item_protection_potion');
         const isTinyExpPotion = (item.item === 'item_tiny_exp_potion');
         const isClearPotion = (item.item === 'item_clear_potion');
+        const isBattleTea = (item.item === 'item_insight_tea' || item.item === 'item_wisdom_tea' || item.item === 'item_burst_scroll');
+        const isSelfReviveScroll = (item.item === 'item_self_revive_scroll');
         const equippedNow = isEquip && this.isItemEquipped(item.item);
 
         const card = document.createElement('div');
@@ -8243,13 +8231,23 @@ class MainApp {
           } else if (isProtectionPotion) {
             btnClass = 'btn-inv-protection';
             btnText = '마시기';
+          } else if (isBattleTea) {
+            btnClass = 'btn-inv-protection';
+            btnText = '전투 전용';
+          } else if (isSelfReviveScroll) {
+            btnClass = 'btn-inv-return';
+            btnText = '자가 부활';
           }
 
           btn.className = 'btn-inv-action ' + btnClass;
           btn.innerText = btnText;
 
           const handleUse = (qty = 1) => {
-            if (isTeleportScroll) this.useTeleportScroll();
+            if (isBattleTea) {
+              this.showToast(`${item.icon || '🍵'} ${item.name}은(는) 전투·레이드 창에서 사용할 수 있습니다!`, 'info');
+            }
+            else if (isSelfReviveScroll) this.useSelfReviveScroll();
+            else if (isTeleportScroll) this.useTeleportScroll();
             else if (isReturnScroll) this.useReturnScroll();
             else if (isScroll) this.attemptUseReviveScroll();
             else if (isGreenPotion) this.useGreenPotion();
@@ -8740,9 +8738,9 @@ class MainApp {
         this.bossState.correctHits = 0;
 
         const badgeEl = document.getElementById('boss-raid-badge');
-        if (badgeEl) badgeEl.innerText = '⚔️ 1:1 토벌';
-        document.getElementById('boss-raid-title').innerText = '🪵 가죽 골렘';
-        document.getElementById('boss-name-label').innerText = '❤️ 보스 체력';
+        if (badgeEl) badgeEl.innerText = '⚔️ 보스 레이드 · 🪵 가죽 골렘';
+        document.getElementById('boss-name-label').innerText = '🪵 가죽 골렘';
+        this.closeCombatItemPicker('raid');
 
         const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
         if (weaknessBanner) {
@@ -8877,9 +8875,9 @@ class MainApp {
     this.bossState.correctHits = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
-    if (badgeEl) badgeEl.innerText = raidCfg.mode === 'coop' ? '⚔️ 협동 레이드' : '⚔️ 1:1 토벌';
-    document.getElementById('boss-raid-title').innerText = raidCfg.name;
-    document.getElementById('boss-name-label').innerText = '❤️ 보스 체력';
+    if (badgeEl) badgeEl.innerText = `⚔️ 보스 레이드 · ${raidCfg.name}`;
+    document.getElementById('boss-name-label').innerText = raidCfg.name || '❤️ 보스 체력';
+    this.closeCombatItemPicker('raid');
 
     // 전투창 상단 비책 발동 점등 알림
     const weaknessBanner = document.getElementById('raid-weakness-alert-banner');
@@ -9143,15 +9141,16 @@ class MainApp {
     const myStudentId = this.playerData ? this.playerData.studentId : null;
 
     const isTeacherUser = !!(this.playerData && this.playerData.isTeacher);
-    const minHits = Number(data && data.minHitsRequired) || 2;
+    const minHits = Number(data && data.minHitsRequired) || (bName.includes('골렘') || bName.includes('golem') ? 3 : 5);
+    const hasServerHitMap = !!(data && (data.participantHitsByStudentId || data.participantHitsBySocketId));
     const serverHits = Math.max(
       Number(data && data.participantHitsByStudentId && myStudentId ? data.participantHitsByStudentId[myStudentId] : 0) || 0,
       Number(data && data.participantHitsBySocketId && myId ? data.participantHitsBySocketId[myId] : 0) || 0
     );
     const localHits = Number(this.bossState && this.bossState.correctHits) || 0;
-    const myHits = Math.max(serverHits, localHits);
+    const myHits = hasServerHitMap ? serverHits : Math.max(serverHits, localHits);
 
-    // 참가 여부 판정 (솔로/교사 즉시 인정, 협동 레이드는 최소 2회 이상 정답 유효 타격 필요)
+    // 참가 여부 판정 (솔로/교사 즉시 인정, 협동 레이드는 서버 검증 최소 유효 정답 횟수 충족 필수)
     const hasParticipated = isSoloClear || isTeacherUser || (
       (myHits >= minHits) ||
       (data.participantIds && myId && data.participantIds.includes(myId)) ||
@@ -9577,25 +9576,6 @@ class MainApp {
 
     this.updateCombatPotionButtons('raid');
 
-    const scroll = this.playerData.inventory.find(i => i.item === 'item_revive_scroll');
-    const scrollCount = scroll ? (scroll.count || 0) : 0;
-    const btnScroll = document.getElementById('btn-raid-use-revive-scroll');
-    if (btnScroll) {
-      const isSoloMode = !!(raidCfg && raidCfg.mode === 'solo');
-      const potionGroup = btnScroll.closest('.raid-potion-group');
-      btnScroll.classList.toggle('hidden', isSoloMode);
-      if (potionGroup) {
-        potionGroup.classList.toggle('raid-potion-grid-4', isSoloMode);
-        potionGroup.classList.toggle('raid-potion-grid-5', !isSoloMode);
-      }
-      const emptyCls = scrollCount <= 0 ? ' is-empty' : '';
-      btnScroll.innerHTML =
-        `<span class="potion-slot-top"><span class="potion-slot-icon">📜</span><span class="potion-slot-qty${emptyCls}">${scrollCount}개</span></span>` +
-        `<span class="potion-slot-meta">부활 주문서</span>`;
-      btnScroll.title = `부활 주문서 (${scrollCount}개 보유 · 쓰러진 친구 부활)`;
-      btnScroll.disabled = (scrollCount <= 0 || this.playerData.isFallen);
-    }
-
     this.updateBossRaidTimerOnly();
     if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
       window.BattleMechanics.renderBar('raid');
@@ -9603,37 +9583,351 @@ class MainApp {
   }
 
   updateCombatPotionButtons(prefix) {
-    const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
-    const hpFullOrFallen = !this.playerData || this.playerData.hp >= this.playerData.maxHp || this.playerData.isFallen;
-    const isSealed = (prefix === 'raid' && window.BattleMechanics && typeof window.BattleMechanics.isRaidPotionSealed === 'function' && window.BattleMechanics.isRaidPotionSealed());
-    const potionDefs = [
-      { id: 'item_red_potion', suffix: 'red-potion', iconHtml: '<span class="icon-red-potion">🧪</span>', shortName: '빨간', healText: '+10', fullName: '빨간 물약 (+10)' },
-      { id: 'item_orange_potion', suffix: 'orange-potion', iconHtml: '<span class="icon-orange-potion">🧪</span>', shortName: '주홍', healText: '+25', fullName: '주홍 물약 (+25)' },
-      { id: 'item_clear_potion', suffix: 'clear-potion', iconHtml: '<span class="icon-clear-potion">🧪</span>', shortName: '맑은', healText: '+40', fullName: '맑은 물약 (+40)' },
-      {
-        id: 'item_elixir',
-        suffix: 'elixir',
-        iconHtml: (typeof window.renderItemIconHtml === 'function')
-          ? window.renderItemIconHtml('item_elixir', '⚗️')
-          : '<span class="icon-elixir">⚗️</span>',
-        shortName: '엘릭서',
-        healText: '+80',
-        fullName: '엘릭서 (+80)'
-      }
+    this.renderCombatSplitSlots(prefix);
+  }
+
+  updateCombatTeaButtons(prefix) {
+    this.renderCombatSplitSlots(prefix);
+  }
+
+  getCombatItemCatalog(prefix, kind) {
+    if (kind === 'heal') {
+      const elixirIcon = (typeof window.renderItemIconHtml === 'function')
+        ? window.renderItemIconHtml('item_elixir', '⚗️')
+        : '<span class="icon-elixir">⚗️</span>';
+      return [
+        { id: 'item_red_potion', iconHtml: '<span class="icon-red-potion">🧪</span>', shortName: '빨간 +10', name: '빨간 물약', desc: 'HP +10', cls: 'potion-red', reqLv: 1 },
+        { id: 'item_orange_potion', iconHtml: '<span class="icon-orange-potion">🧪</span>', shortName: '주홍 +25', name: '주홍 물약', desc: 'HP +25', cls: 'potion-orange', reqLv: 1 },
+        { id: 'item_clear_potion', iconHtml: '<span class="icon-clear-potion">🧪</span>', shortName: '맑은 +40', name: '맑은 물약', desc: 'HP +40', cls: 'potion-clear', reqLv: 1 },
+        { id: 'item_elixir', iconHtml: elixirIcon, shortName: '엘릭서 +80', name: '엘릭서', desc: 'HP +80', cls: 'potion-elixir', reqLv: 1 }
+      ];
+    }
+    const list = [
+      { id: 'item_insight_tea', iconHtml: '🍃', shortName: '오답방패', name: '통찰의 허브 잎차', desc: '오답 1회 무효', cls: 'potion-tea-insight', reqLv: 8 },
+      { id: 'item_wisdom_tea', iconHtml: '🍵', shortName: '즉시힌트', name: '지혜의 월계수 차', desc: '오답 2개 제거/첫글자', cls: 'potion-tea-wisdom', reqLv: 12 },
+      { id: 'item_burst_scroll', iconHtml: '⚡', shortName: '필살충전', name: '필살 충전 주문서', desc: '게이지 풀충전', cls: 'potion-scroll-burst', reqLv: 10 }
     ];
-    potionDefs.forEach(p => {
-      const btn = document.getElementById(`btn-${prefix}-use-${p.suffix}`);
-      if (!btn) return;
-      const entry = inv.find(i => i && i.item === p.id);
-      const count = entry ? (entry.count || 0) : 0;
-      const emptyCls = count <= 0 ? ' is-empty' : '';
-      const qtyLabel = isSealed ? '🔒 봉인' : `${count}개`;
+    const isSoloRaid = prefix === 'raid' && this.activeRaidConfig && this.activeRaidConfig.mode === 'solo';
+    if (prefix === 'raid' && !isSoloRaid) {
+      list.push({ id: 'item_revive_scroll', iconHtml: '📜', shortName: '동료부활', name: '부활 주문서', desc: '동료 75% 부활', cls: 'potion-revive', reqLv: 5 });
+    }
+    return list;
+  }
+
+  resolveSelectedCombatItem(prefix, kind) {
+    if (!this._combatSelectedItem) {
+      this._combatSelectedItem = { heal: 'item_orange_potion', strat: 'item_insight_tea' };
+    }
+    const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
+    const getCnt = (id) => {
+      const e = inv.find(i => i && i.item === id);
+      return e ? (Number(e.count) || 0) : 0;
+    };
+    const catalog = this.getCombatItemCatalog(prefix, kind);
+    const ctx = prefix === 'raid' ? 'raid' : 'field';
+    const bm = window.BattleMechanics;
+    const bmState = (bm && typeof bm.getState === 'function') ? bm.getState(ctx) : null;
+    if (kind === 'strat' && bmState && bmState.insightShieldActive) {
+      return catalog.find(it => it.id === 'item_insight_tea') || catalog[0] || null;
+    }
+    const curId = this._combatSelectedItem[kind];
+    const curEntry = catalog.find(it => it.id === curId);
+    if (curEntry && getCnt(curEntry.id) > 0) return curEntry;
+    const firstOwned = catalog.find(it => getCnt(it.id) > 0);
+    if (firstOwned) {
+      this._combatSelectedItem[kind] = firstOwned.id;
+      return firstOwned;
+    }
+    return curEntry || catalog[0] || null;
+  }
+
+  renderCombatSplitSlots(prefix) {
+    const ctx = prefix === 'raid' ? 'raid' : 'field';
+    const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
+    const getCnt = (id) => {
+      const e = inv.find(i => i && i.item === id);
+      return e ? (Number(e.count) || 0) : 0;
+    };
+    const isFallen = !this.playerData || this.playerData.isFallen || this.playerData.hp <= 0;
+    const hpFullOrFallen = isFallen || this.playerData.hp >= this.playerData.maxHp;
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const curLv = Math.max(1, Number(this.playerData && this.playerData.level) || 1);
+    const bm = window.BattleMechanics;
+    const bmState = (bm && typeof bm.getState === 'function') ? bm.getState(ctx) : null;
+    const isSealed = (prefix === 'raid' && bm && typeof bm.isRaidPotionSealed === 'function' && bm.isRaidPotionSealed());
+
+    // 1. Heal 3:1 slot
+    const healPill = document.getElementById(`${prefix}-heal-pill`);
+    const btnHealUse = document.getElementById(`btn-${prefix}-heal-use`);
+    const btnHealCfg = document.getElementById(`btn-${prefix}-heal-cfg`);
+    const healItem = this.resolveSelectedCombatItem(prefix, 'heal');
+    if (healPill && btnHealUse && healItem) {
+      const count = getCnt(healItem.id);
+      healPill.className = `combat-split-pill ${count > 0 ? healItem.cls : 'potion-empty'}`;
+      const qtyText = isSealed ? '🔒 봉인' : (count > 0 ? `${count}개` : '0개');
+      const nameText = count > 0 ? healItem.shortName : '회복 없음';
+      btnHealUse.innerHTML =
+        `<span class="combat-split-icon">${healItem.iconHtml}</span>` +
+        `<span class="combat-split-text"><span class="combat-split-name">${nameText}</span><span class="combat-split-qty">${qtyText}</span></span>`;
+      btnHealUse.title = isSealed ? `${healItem.name} · 집중 방해로 봉인됨` : `${healItem.name} (${healItem.desc}) · ${count}개 보유`;
+      btnHealUse.disabled = count <= 0 || hpFullOrFallen || isSealed;
+    }
+    if (btnHealCfg) btnHealCfg.disabled = isFallen;
+
+    // 2. Strategy 3:1 slot
+    const stratPill = document.getElementById(`${prefix}-strat-pill`);
+    const btnStratUse = document.getElementById(`btn-${prefix}-strat-use`);
+    const btnStratCfg = document.getElementById(`btn-${prefix}-strat-cfg`);
+    const stratItem = this.resolveSelectedCombatItem(prefix, 'strat');
+    if (stratPill && btnStratUse && stratItem) {
+      const count = getCnt(stratItem.id);
+      const locked = !isTeacher && stratItem.reqLv > 1 && curLv < stratItem.reqLv;
+      let armed = false;
+      let qtyText = locked ? `🔒 Lv.${stratItem.reqLv}` : `${count}개`;
+      let disabled = isFallen || locked || count <= 0 || !!this._battleTeaBusy;
+
+      if (stratItem.id === 'item_insight_tea') {
+        armed = !!(bmState && bmState.insightShieldActive);
+        const used = !!(bmState && bmState.insightUsedInBattle);
+        const answered = !!(bmState && bmState.answered);
+        if (armed) qtyText = '🛡️ 대기중';
+        else if (used) qtyText = '사용완료';
+        disabled = isFallen || locked || count <= 0 || armed || used || answered || !!this._battleTeaBusy;
+      } else if (stratItem.id === 'item_wisdom_tea') {
+        const canHintNow = !!(bm && typeof bm.canUseWisdomTeaHint === 'function' && bm.canUseWisdomTeaHint(ctx));
+        const hintUsed = !!(bmState && bmState.hintUsedThisTurn);
+        if (hintUsed) qtyText = '힌트완료';
+        disabled = isFallen || locked || count <= 0 || !canHintNow || !!this._battleTeaBusy;
+      } else if (stratItem.id === 'item_burst_scroll') {
+        const used = !!(bmState && bmState.burstScrollUsedInBattle);
+        const gaugeFull = !!(bmState && bmState.gauge >= 5);
+        if (used) qtyText = '사용완료';
+        else if (gaugeFull) qtyText = 'MAX';
+        disabled = isFallen || locked || count <= 0 || used || gaugeFull || !!this._battleTeaBusy;
+      }
+
+      const activeCls = (count > 0 || armed) ? stratItem.cls : 'potion-empty';
+      stratPill.className = `combat-split-pill ${activeCls}${armed ? ' is-armed' : ''}`;
+      const nameText = (count > 0 || armed) ? stratItem.shortName : '전략 없음';
+      btnStratUse.innerHTML =
+        `<span class="combat-split-icon">${stratItem.iconHtml}</span>` +
+        `<span class="combat-split-text"><span class="combat-split-name">${nameText}</span><span class="combat-split-qty">${qtyText}</span></span>`;
+      btnStratUse.title = locked
+        ? `${stratItem.name} · Lv.${stratItem.reqLv} 이상 사용 가능`
+        : `${stratItem.name} (${stratItem.desc}) · ${count}개 보유`;
+      btnStratUse.disabled = disabled;
+    }
+    if (btnStratCfg) btnStratCfg.disabled = isFallen;
+
+    if (this._openCombatPicker && this._openCombatPicker[prefix]) {
+      this.renderCombatItemPickerList(prefix, this._openCombatPicker[prefix]);
+    }
+  }
+
+  closeCombatItemPicker(prefix) {
+    if (!this._openCombatPicker) this._openCombatPicker = { raid: null, battle: null };
+    this._openCombatPicker[prefix] = null;
+    const panel = document.getElementById(`${prefix}-item-picker`);
+    if (panel) panel.classList.add('hidden');
+    const cfgH = document.getElementById(`btn-${prefix}-heal-cfg`);
+    const cfgS = document.getElementById(`btn-${prefix}-strat-cfg`);
+    if (cfgH) cfgH.classList.remove('open');
+    if (cfgS) cfgS.classList.remove('open');
+  }
+
+  toggleCombatItemPicker(prefix, kind) {
+    if (!this._openCombatPicker) this._openCombatPicker = { raid: null, battle: null };
+    if (this._openCombatPicker[prefix] === kind) {
+      this.closeCombatItemPicker(prefix);
+      return;
+    }
+    this._openCombatPicker[prefix] = kind;
+    const cfgH = document.getElementById(`btn-${prefix}-heal-cfg`);
+    const cfgS = document.getElementById(`btn-${prefix}-strat-cfg`);
+    if (cfgH) cfgH.classList.toggle('open', kind === 'heal');
+    if (cfgS) cfgS.classList.toggle('open', kind === 'strat');
+    const titleEl = document.getElementById(`${prefix}-picker-title`);
+    if (titleEl) {
+      titleEl.innerText = kind === 'heal' ? '🧪 회복 물약 선택' : '🍵 전략 차 · 주문서 선택';
+    }
+    this.renderCombatItemPickerList(prefix, kind);
+    const panel = document.getElementById(`${prefix}-item-picker`);
+    if (panel) panel.classList.remove('hidden');
+  }
+
+  renderCombatItemPickerList(prefix, kind) {
+    const listEl = document.getElementById(`${prefix}-picker-list`);
+    if (!listEl) return;
+    const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
+    const getCnt = (id) => {
+      const e = inv.find(i => i && i.item === id);
+      return e ? (Number(e.count) || 0) : 0;
+    };
+    const catalog = this.getCombatItemCatalog(prefix, kind);
+    const ownedItems = catalog.filter(it => getCnt(it.id) > 0);
+    const displayList = ownedItems.length > 0 ? ownedItems : catalog;
+    const selected = this.resolveSelectedCombatItem(prefix, kind);
+    const curId = selected ? selected.id : null;
+
+    listEl.innerHTML = '';
+    if (ownedItems.length === 0) {
+      const emptyNote = document.createElement('div');
+      emptyNote.style.cssText = 'text-align:center; font-size:11px; color:#94a3b8; padding:4px 0 6px;';
+      emptyNote.innerText = kind === 'heal' ? '보유 중인 회복 물약이 없습니다' : '보유 중인 전략 아이템이 없습니다';
+      listEl.appendChild(emptyNote);
+    }
+    displayList.forEach((it) => {
+      const cnt = getCnt(it.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'combat-pick-item' + (it.id === curId ? ' selected' : '');
+      btn.disabled = cnt <= 0;
       btn.innerHTML =
-        `<span class="potion-slot-top"><span class="potion-slot-icon">${p.iconHtml}</span><span class="potion-slot-qty${emptyCls}">${qtyLabel}</span></span>` +
-        `<span class="potion-slot-meta">${p.shortName} <span class="potion-slot-heal">${p.healText}</span></span>`;
-      btn.title = isSealed ? `${p.fullName} · 집중 방해로 봉인됨` : `${p.fullName} · ${count}개 보유`;
-      btn.disabled = (count <= 0 || hpFullOrFallen || isSealed);
+        `<span>${it.iconHtml} ${it.name}<span class="combat-pick-desc">(${it.desc})</span></span>` +
+        `<span class="combat-pick-qty">${cnt}개</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!this._combatSelectedItem) {
+          this._combatSelectedItem = { heal: 'item_orange_potion', strat: 'item_insight_tea' };
+        }
+        this._combatSelectedItem[kind] = it.id;
+        this.closeCombatItemPicker(prefix);
+        this.renderCombatSplitSlots(prefix);
+      });
+      listEl.appendChild(btn);
     });
+  }
+
+  useSelectedCombatItem(prefix, kind) {
+    const item = this.resolveSelectedCombatItem(prefix, kind);
+    if (!item) return;
+    if (kind === 'heal') {
+      if (prefix === 'raid' && window.BattleMechanics && typeof window.BattleMechanics.isRaidPotionSealed === 'function' && window.BattleMechanics.isRaidPotionSealed()) {
+        this.showToast('🌀 집중 방해로 물약이 봉인되어 있습니다!', 'warning');
+        return;
+      }
+      if (this.usePotion(item.id)) {
+        if (prefix === 'raid') {
+          this.updateBossRaidUI();
+          if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
+            window.BattleMechanics.renderBar('raid');
+          }
+        } else {
+          this.updateFieldBattleUI();
+          if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
+            window.BattleMechanics.renderBar('field');
+          }
+        }
+      }
+      return;
+    }
+    if (item.id === 'item_revive_scroll') {
+      this.attemptUseReviveScroll();
+      return;
+    }
+    this.useBattleTea(prefix === 'raid' ? 'raid' : 'field', item.id);
+  }
+
+  async useBattleTea(ctx, itemId) {
+    if (this._battleTeaBusy || !this.playerData || this.playerData.isFallen || this.playerData.hp <= 0) return;
+    const bm = window.BattleMechanics;
+    if (!bm) return;
+    const isTeacher = !!this.playerData.isTeacher;
+    const curLv = Math.max(1, Number(this.playerData.level) || 1);
+    const reqLv = itemId === 'item_wisdom_tea' ? 12 : (itemId === 'item_burst_scroll' ? 10 : 8);
+    const teaName = itemId === 'item_wisdom_tea'
+      ? '지혜의 월계수 차'
+      : (itemId === 'item_burst_scroll' ? '필살 충전 주문서' : '통찰의 허브 잎차');
+    if (!isTeacher && curLv < reqLv) {
+      this.showToast(`🔒 ${teaName}은(는) Lv.${reqLv} 이상부터 사용할 수 있습니다!`, 'warning');
+      return;
+    }
+    const invItem = (this.playerData.inventory || []).find(i => i && i.item === itemId);
+    if (!invItem || (invItem.count || 0) <= 0) {
+      this.showToast(`🎒 보유 중인 ${teaName}이(가) 없습니다.`, 'warning');
+      return;
+    }
+    const s = bm.getState(ctx);
+    if (itemId === 'item_insight_tea') {
+      if (s.insightShieldActive || s.insightUsedInBattle) {
+        this.showToast('🍃 통찰의 허브 잎차는 전투 1회당 1번만 사용할 수 있습니다.', 'info');
+        return;
+      }
+      if (s.answered) return;
+    } else if (itemId === 'item_wisdom_tea') {
+      if (!bm.canUseWisdomTeaHint(ctx)) {
+        this.showToast('🍵 현재 문제에서는 지혜의 월계수 차를 사용할 수 없습니다.', 'info');
+        return;
+      }
+    } else if (itemId === 'item_burst_scroll') {
+      if (s.burstScrollUsedInBattle) {
+        this.showToast('⚡ 필살 충전 주문서는 전투 1회당 1번만 사용할 수 있습니다.', 'info');
+        return;
+      }
+      if (s.gauge >= 5) {
+        this.showToast('⚡ 이미 필살기 게이지가 가득 차 있습니다!', 'info');
+        return;
+      }
+    }
+
+    this._battleTeaBusy = true;
+    const prefix = ctx === 'raid' ? 'raid' : 'battle';
+    this.updateCombatTeaButtons(prefix);
+    try {
+      if (this.canUseAuthoritativeServerApi()) {
+        const res = await fetch('/api/item/use-battle-tea', {
+          method: 'POST',
+          headers: this.getStudentAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ studentId: this.playerData.studentId, itemId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          this.showToast(data.error || `${teaName} 사용에 실패했습니다.`, 'error');
+          return;
+        }
+        if (Array.isArray(data.inventory)) {
+          this.playerData.inventory = data.inventory;
+        }
+      } else {
+        this.removeItem(itemId, 1);
+        this.saveProgress(true);
+      }
+
+      if (itemId === 'item_insight_tea') {
+        bm.activateInsightShield(ctx);
+        if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+          window.AudioManager.playSelect();
+        }
+        this.triggerBattleJuice(ctx, 'player', '🍃 방패 준비!', { shake: false });
+        this.showToast('🍃 [통찰의 허브 잎차] 다음 오답 1회 반격 피해 무효 · 콤보 유지!', 'success');
+      } else if (itemId === 'item_wisdom_tea') {
+        const res = bm.applyWisdomTeaHint(ctx);
+        if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+          window.AudioManager.playSelect();
+        }
+        if (res && res.ok) {
+          const msg = res.mode === 'subjective'
+            ? '🍵 [지혜의 월계수 차] 주관식 첫 글자 힌트를 표시했습니다!'
+            : '🍵 [지혜의 월계수 차] 객관식 오답 보기 2개를 제거했습니다!';
+          this.showToast(msg, 'success');
+        }
+      } else if (itemId === 'item_burst_scroll') {
+        const res = bm.chargeBurstGauge(ctx, 5);
+        if (window.AudioManager) {
+          if (typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
+          else if (typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        }
+        this.triggerBattleJuice(ctx, 'player', '⚡ 필살 풀충전!', { shake: false });
+        this.showToast(`⚡ [필살 충전 주문서] 필살기 게이지 풀충전 완료! (${res ? res.gauge : 5}/5)`, 'success');
+      }
+      this.updateCombatTeaButtons(prefix);
+    } catch (err) {
+      console.error('useBattleTea error:', err);
+      this.showToast('서버 통신 오류로 차를 사용하지 못했습니다.', 'error');
+    } finally {
+      this._battleTeaBusy = false;
+      this.updateCombatTeaButtons(prefix);
+    }
   }
 
   _isSlothTitanRaid(raidCfg) {
@@ -9750,8 +10044,12 @@ class MainApp {
       }
     }
 
-    if (window.AudioManager) window.AudioManager.playWrong();
-    if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+    const raidShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('raid'));
+    if (window.AudioManager) {
+      if (raidShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+      else window.AudioManager.playWrong();
+    }
+    if (!raidShielded && window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
       window.BattleMechanics.onWrong('raid');
     }
 
@@ -9772,6 +10070,7 @@ class MainApp {
       myBaseDmg: 0,
       effDef: this._computeBossBaseDamage().effDef,
       bossAtk,
+      shieldBlocked: raidShielded,
       wrongLeadHtml: `🦥 <b>게으름 피우다 당했다! 시간 초과!</b> (${expectedInfo})`
     });
   }
@@ -10181,22 +10480,35 @@ class MainApp {
 
       const optionsEl = document.getElementById('raid-quiz-options');
       if (optionsEl) {
+        const selfReviveEntry = (this.playerData && Array.isArray(this.playerData.inventory))
+          ? this.playerData.inventory.find(i => i && i.item === 'item_self_revive_scroll')
+          : null;
+        const selfReviveCount = selfReviveEntry ? (selfReviveEntry.count || 0) : 0;
+        const selfReviveBtnHtml = selfReviveCount > 0
+          ? `<button data-self-revive="1" class="btn-respawn-choice" style="background:linear-gradient(135deg,#d97706,#b45309); border:2px solid #fde047; color:#fff;">
+              🕊️ 자가 부활 주문서 사용 (${selfReviveCount}개 보유)
+              <span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(제자리 50% 체력 즉시 복귀)</span>
+            </button>`
+          : '';
         optionsEl.classList.remove('battle-mini-options');
         optionsEl.innerHTML = `
           <div class="respawn-choice-container">
+            ${selfReviveBtnHtml}
             <button id="btn-respawn-hallway" class="btn-respawn-choice btn-respawn-hallway">
               🏛️ 복도(출발지) 부활
               <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(체력 15% 회복 · 로비 귀환)</span>
             </button>
             <button id="btn-wait-revive" class="btn-respawn-choice btn-wait-revive">
               ⏳ 교실에서 대기하기
-              <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(주문서 사용 시 체력 50% 복귀)</span>
+              <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(주문서 사용 시 체력 75% 복귀)</span>
             </button>
           </div>
         `;
       }
       document.getElementById('btn-raid-next-turn').classList.add('hidden');
 
+      const btnSelfRevive = optionsEl ? optionsEl.querySelector('[data-self-revive="1"]') : null;
+      if (btnSelfRevive) btnSelfRevive.addEventListener('click', () => this.useSelfReviveScroll());
       const btnRespawn = document.getElementById('btn-respawn-hallway');
       if (btnRespawn) btnRespawn.addEventListener('click', () => this.respawnAtHallway());
       const btnWait = document.getElementById('btn-wait-revive');
@@ -10258,7 +10570,7 @@ class MainApp {
     return '🧪 회복 영창 (보스 체력 최대/상한)';
   }
 
-  _resolveBossIntentOutcome({ isCorrect, pattern, myBaseDmg, effDef, bossAtk, wAtkNote, wDefNote, comboTag, burstTag, attackVerbHtml, wrongLeadHtml }) {
+  _resolveBossIntentOutcome({ isCorrect, pattern, myBaseDmg, effDef, bossAtk, wAtkNote, wDefNote, comboTag, burstTag, attackVerbHtml, wrongLeadHtml, shieldBlocked = false }) {
     const logEl = document.getElementById('raid-battle-log');
     const bm = window.BattleMechanics;
     const turnCtx = (bm && typeof bm.getBossTurnContext === 'function') ? bm.getBossTurnContext() : { tier: 0, intent: null, stance: 'attack' };
@@ -10395,6 +10707,13 @@ class MainApp {
           : `/ 🛡️ 피해 0 (${effDef > 0 ? `방어${wDefNote}` : '회피'})!`;
         logEl.innerHTML = `${attackVerbHtml} <b>-${finalDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterText}${noteLine}`;
       }
+    } else if (shieldBlocked) {
+      this.updateBossRaidUI();
+      this.triggerBattleJuice('raid', 'player', '🍃 방패 발동!', { shake: false });
+      if (logEl) {
+        if (logEl.style) logEl.style.display = 'block';
+        logEl.innerHTML = `${wrongLeadHtml} / <span style="color:#5eead4; font-weight:900;">🍃 통찰의 허브 잎차 발동! 보스 반격 피해 무효 · 콤보 유지!</span>`;
+      }
     } else {
       let mult = 1;
       const failNotes = [];
@@ -10463,18 +10782,32 @@ class MainApp {
           logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + 보스 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
         }
       } else {
-        if (window.AudioManager) window.AudioManager.playWrong();
-        if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
-          window.BattleMechanics.onWrong('raid');
+        const raidShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('raid'));
+        if (window.AudioManager) {
+          if (raidShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+          else window.AudioManager.playWrong();
         }
-        const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
-        if (incomingDmg > 0) {
-          this.triggerBattleJuice('raid', 'player', `-${incomingDmg} HP`);
-        }
-        if (logEl) {
-          if (logEl.style) logEl.style.display = 'block';
-          const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
-          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '🛡️ 방어력 경감 · 🩺 메딕 -10%' : '🛡️ 방어력 경감'}${wTag})`;
+        if (raidShielded) {
+          this.updateBossRaidUI();
+          this.triggerBattleJuice('raid', 'player', '🍃 방패 발동!', { shake: false });
+          if (logEl) {
+            if (logEl.style) logEl.style.display = 'block';
+            const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
+            logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / <span style="color:#5eead4; font-weight:900;">🍃 통찰의 허브 잎차 발동! 보스 강타 피해 무효 · 콤보 유지!</span>`;
+          }
+        } else {
+          if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+            window.BattleMechanics.onWrong('raid');
+          }
+          const { incomingDmg, isMedic, wTag } = this._applyBossWrongPenalty();
+          if (incomingDmg > 0) {
+            this.triggerBattleJuice('raid', 'player', `-${incomingDmg} HP`);
+          }
+          if (logEl) {
+            if (logEl.style) logEl.style.display = 'block';
+            const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
+            logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''}) / 🚨 <b>보스 강타 -${incomingDmg} HP</b> (${isMedic ? '🛡️ 방어력 경감 · 🩺 메딕 -10%' : '🛡️ 방어력 경감'}${wTag})`;
+          }
         }
       }
       this._finalizeBossTurnResult(res.isCorrect);
@@ -10506,8 +10839,12 @@ class MainApp {
         attackVerbHtml: '🧩 <b>어순 완성 (+10%)!</b> 보스에게'
       });
     } else {
-      if (window.AudioManager) window.AudioManager.playWrong();
-      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+      const raidShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('raid'));
+      if (window.AudioManager) {
+        if (raidShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        else window.AudioManager.playWrong();
+      }
+      if (!raidShielded && window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
         window.BattleMechanics.onWrong('raid');
       }
       this._resolveBossIntentOutcome({
@@ -10516,6 +10853,7 @@ class MainApp {
         myBaseDmg: 0,
         effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
+        shieldBlocked: raidShielded,
         wrongLeadHtml: `😢 어순 오답 (정답: <b>${res.expectedText}</b>)`
       });
     }
@@ -10572,8 +10910,12 @@ class MainApp {
       allBtns.forEach(b => {
         if ((b.dataset.optionValue || b.innerText) === q.answer) b.classList.add('correct');
       });
-      if (window.AudioManager) window.AudioManager.playWrong();
-      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+      const raidShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('raid'));
+      if (window.AudioManager) {
+        if (raidShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        else window.AudioManager.playWrong();
+      }
+      if (!raidShielded && window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
         window.BattleMechanics.onWrong('raid');
       }
       this._resolveBossIntentOutcome({
@@ -10582,6 +10924,7 @@ class MainApp {
         myBaseDmg: 0,
         effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
+        shieldBlocked: raidShielded,
         wrongLeadHtml: `😢 오답 (정답: ${this.escapeHtml(q.answer)})${verbNote}`
       });
     }
@@ -10619,8 +10962,12 @@ class MainApp {
         attackVerbHtml: `✍️ 정답!${verbNote} 보스에게`
       });
     } else {
-      if (window.AudioManager) window.AudioManager.playWrong();
-      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+      const raidShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('raid'));
+      if (window.AudioManager) {
+        if (raidShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        else window.AudioManager.playWrong();
+      }
+      if (!raidShielded && window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
         window.BattleMechanics.onWrong('raid');
       }
       this._resolveBossIntentOutcome({
@@ -10629,6 +10976,7 @@ class MainApp {
         myBaseDmg: 0,
         effDef: this._computeBossBaseDamage().effDef,
         bossAtk,
+        shieldBlocked: raidShielded,
         wrongLeadHtml: `😢 오답!${verbNote}`
       });
     }
@@ -10698,8 +11046,6 @@ class MainApp {
 
     const mob = this.currentFieldMob;
     const mobPct = Math.max(0, Math.min(100, Math.floor((mob.hp / mob.maxHp) * 100)));
-    const titleEl = document.getElementById('battle-monster-title');
-    if (titleEl) titleEl.innerText = `${mob.icon} ${mob.name} [1:1 배틀]`;
 
     const mobLabel = document.getElementById('battle-mob-name-label');
     if (mobLabel) mobLabel.innerText = `${mob.icon} ${mob.name}`;
@@ -11271,21 +11617,37 @@ class MainApp {
         btnNext.classList.remove('hidden');
       }
     } else {
-      if (window.AudioManager) window.AudioManager.playWrong();
-      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
-        window.BattleMechanics.onWrong('field');
+      const fieldShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('field'));
+      if (window.AudioManager) {
+        if (fieldShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        else window.AudioManager.playWrong();
       }
-      const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
-      if (counterDmg > 0) {
-        this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
-      }
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        if (pattern === 'ox_parry') {
-          const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
-          logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''})<br>🚨 <b>${mob.name}</b>의 일격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
-        } else {
-          logEl.innerHTML = `💥 <b>어순 오답!</b> 정답은 [<b>${res.expectedText}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+      if (fieldShielded) {
+        this.updateFieldBattleUI();
+        this.triggerBattleJuice('field', 'player', '🍃 방패 발동!', { shake: false });
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          const lead = (pattern === 'ox_parry')
+            ? `${res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!'} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''})`
+            : `💥 <b>어순 오답!</b> 정답은 [<b>${res.expectedText}</b>]입니다.`;
+          logEl.innerHTML = `${lead}<br><span style="color:#5eead4; font-weight:900;">🍃 통찰의 허브 잎차 발동! ${mob.name}의 반격 피해 무효 · 콤보 유지!</span>`;
+        }
+      } else {
+        if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+          window.BattleMechanics.onWrong('field');
+        }
+        const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+        if (counterDmg > 0) {
+          this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+        }
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          if (pattern === 'ox_parry') {
+            const reasonLabel = res.timedOut ? '⏰ 시간 초과! 패링 실패!' : '💥 패링 실패!';
+            logEl.innerHTML = `${reasonLabel} (정답: <b>${res.expectedAnswer}</b> · ${res.explanation || ''})<br>🚨 <b>${mob.name}</b>의 일격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+          } else {
+            logEl.innerHTML = `💥 <b>어순 오답!</b> 정답은 [<b>${res.expectedText}</b>]입니다.<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+          }
         }
       }
       this._finalizeFieldWrongEnd(mob);
@@ -11375,20 +11737,34 @@ class MainApp {
       allBtns.forEach(b => {
         if ((b.dataset.optionValue || b.innerText) === q.answer) b.classList.add('correct');
       });
-      if (window.AudioManager) window.AudioManager.playWrong();
-      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
-        window.BattleMechanics.onWrong('field');
+      const fieldShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('field'));
+      if (window.AudioManager) {
+        if (fieldShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        else window.AudioManager.playWrong();
       }
+      if (fieldShielded) {
+        this.updateFieldBattleUI();
+        this.triggerBattleJuice('field', 'player', '🍃 방패 발동!', { shake: false });
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          const verbWrongTag = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
+          logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${this.escapeHtml(q.answer)}</b>]입니다.${verbWrongTag}<br><span style="color:#5eead4; font-weight:900;">🍃 통찰의 허브 잎차 발동! ${mob.name}의 반격 피해 무효 · 콤보 유지!</span>`;
+        }
+      } else {
+        if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+          window.BattleMechanics.onWrong('field');
+        }
 
-      const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
-      if (counterDmg > 0) {
-        this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
-      }
+        const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+        if (counterDmg > 0) {
+          this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+        }
 
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        const verbWrongTag = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
-        logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${this.escapeHtml(q.answer)}</b>]입니다.${verbWrongTag}<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          const verbWrongTag = q.verbSummary ? `<br><span style="color:#fde047; font-weight:800;">📖 ${this.escapeHtml(q.verbSummary)}</span>` : '';
+          logEl.innerHTML = `💥 <b>오답!</b> 정답은 [<b>${this.escapeHtml(q.answer)}</b>]입니다.${verbWrongTag}<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+        }
       }
 
       this._finalizeFieldWrongEnd(mob);
@@ -11451,17 +11827,30 @@ class MainApp {
         btnNext.classList.remove('hidden');
       }
     } else {
-      if (window.AudioManager) window.AudioManager.playWrong();
-      if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
-        window.BattleMechanics.onWrong('field');
+      const fieldShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('field'));
+      if (window.AudioManager) {
+        if (fieldShielded && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+        else window.AudioManager.playWrong();
       }
-      const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
-      if (counterDmg > 0) {
-        this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
-      }
-      if (logEl) {
-        if (logEl.style) logEl.style.display = 'block';
-        logEl.innerHTML = `💥 <b>오답!</b>${verbNote}<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+      if (fieldShielded) {
+        this.updateFieldBattleUI();
+        this.triggerBattleJuice('field', 'player', '🍃 방패 발동!', { shake: false });
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          logEl.innerHTML = `💥 <b>오답!</b>${verbNote}<br><span style="color:#5eead4; font-weight:900;">🍃 통찰의 허브 잎차 발동! ${mob.name}의 반격 피해 무효 · 콤보 유지!</span>`;
+        }
+      } else {
+        if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+          window.BattleMechanics.onWrong('field');
+        }
+        const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+        if (counterDmg > 0) {
+          this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+        }
+        if (logEl) {
+          if (logEl.style) logEl.style.display = 'block';
+          logEl.innerHTML = `💥 <b>오답!</b>${verbNote}<br>🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10% 경감)' : ''}${wCounterTag}</b> 피해를 입었습니다!`;
+        }
       }
       this._finalizeFieldWrongEnd(mob);
     }
@@ -11910,6 +12299,19 @@ class MainApp {
         });
         dropsList.push('🥋 가죽갑옷 (희귀 장비 획득!)');
       }
+    }
+
+    // 고레벨 사냥터(역사관·급식실·체육관 실내·100주년 언덕) 숨은 저레벨 기초 재료 15% 보너스 드랍 (백과사전 미기재)
+    if (!mob.isStudent && ['history', 'cafeteria', 'gym', 'memorial'].includes(mob.court) && Math.random() * 100 < 15) {
+      const lowTierPool = [
+        { id: 'item_wood', name: '단단한 목재', icon: '🪵', min: 1, max: 2, effect: '장비 제작 기본 재료' },
+        { id: 'item_herb', name: '향긋한 허브', icon: '🌿', min: 1, max: 2, effect: '물약 및 주문서 제작 재료' },
+        { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', min: 1, max: 1, effect: '개나리 반지 및 주홍 물약 재료' }
+      ];
+      const picked = lowTierPool[Math.floor(Math.random() * lowTierPool.length)];
+      const qty = Math.floor(Math.random() * (picked.max - picked.min + 1)) + picked.min;
+      this.addItem(picked.id, picked.name, qty, picked.icon, { type: 'material', effect: picked.effect });
+      dropsList.push(`${picked.icon} ${picked.name} x${qty}개 (보너스 전리품!)`);
     }
 
     if (!mob.isStudent && cw) {
@@ -12666,6 +13068,78 @@ class MainApp {
     this.onPlayerReviveOffered(data);
   }
 
+  async useSelfReviveScroll() {
+    if (this._selfReviveBusy || !this.playerData) return;
+    const isTeacher = !!this.playerData.isTeacher;
+    const curLv = Math.max(1, Number(this.playerData.level) || 1);
+    if (!isTeacher && curLv < 12) {
+      this.showToast('🔒 자가 부활 주문서는 Lv.12 이상부터 사용할 수 있습니다!', 'warning');
+      return;
+    }
+    if (!this.playerData.isFallen && this.playerData.hp > 0) {
+      this.showToast('🕊️ 자가 부활 주문서는 쓰러졌을 때(기절 상태)만 사용할 수 있습니다!', 'info');
+      return;
+    }
+    const entry = (this.playerData.inventory || []).find(i => i && i.item === 'item_self_revive_scroll');
+    if (!entry || (entry.count || 0) <= 0) {
+      this.showToast('🎒 보유 중인 자가 부활 주문서가 없습니다.', 'warning');
+      return;
+    }
+
+    this._selfReviveBusy = true;
+    try {
+      if (this.canUseAuthoritativeServerApi()) {
+        const res = await fetch('/api/item/use-battle-tea', {
+          method: 'POST',
+          headers: this.getStudentAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ studentId: this.playerData.studentId, itemId: 'item_self_revive_scroll' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          this.showToast(data.error || '자가 부활 주문서 사용에 실패했습니다.', 'error');
+          return;
+        }
+        if (Array.isArray(data.inventory)) {
+          this.playerData.inventory = data.inventory;
+        }
+      } else {
+        this.removeItem('item_self_revive_scroll', 1);
+      }
+
+      const reviveOfferModal = document.getElementById('modal-revive-offer');
+      if (reviveOfferModal) reviveOfferModal.classList.add('hidden');
+
+      this.playerData.isFallen = false;
+      if (this.engine && this.engine.player) this.engine.player.isFallen = false;
+      this.clearFallenAftereffect(false);
+      this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.5));
+      this.updateHpBar();
+      this.updateBossRaidUI();
+      this.saveProgress(true);
+      if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) {
+        this.renderInventory();
+      }
+      if (this.networkManager && this.networkManager.socket) {
+        this.networkManager.socket.emit('player_revive_accepted', { name: this.playerData.name });
+      }
+      if (window.AudioManager && typeof window.AudioManager.playRevive === 'function') {
+        window.AudioManager.playRevive();
+      }
+
+      const isRaidModalOpen = this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden');
+      this.showToast('🕊️ [자가 부활 주문서] 제자리에서 체력 50%로 즉시 부활했습니다!', 'success');
+      if (isRaidModalOpen) {
+        this.startBossTimerLoop();
+        this.loadNextBossQuestion();
+      }
+    } catch (err) {
+      console.error('useSelfReviveScroll error:', err);
+      this.showToast('서버 통신 오류로 자가 부활 주문서를 사용하지 못했습니다.', 'error');
+    } finally {
+      this._selfReviveBusy = false;
+    }
+  }
+
   acceptReviveOffer() {
     const modal = document.getElementById('modal-revive-offer');
     if (modal) {
@@ -12675,7 +13149,7 @@ class MainApp {
     this.playerData.isFallen = false;
     this.engine.player.isFallen = false;
     this.clearFallenAftereffect(false);
-    this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.5));
+    this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.75));
     this.updateHpBar();
     this.updateBossRaidUI();
     this.saveProgress(true);
@@ -12720,7 +13194,7 @@ class MainApp {
     if (window.RPGDialog) {
       window.RPGDialog.show(
         '✨ 부활 수락 완료!',
-        '동료의 부활 주문서를 수락하여 체력 50%로 전투에 복귀했습니다!\n힘을 합쳐 보스를 공략해보세요!',
+        '동료의 부활 주문서를 수락하여 체력 75%로 전투에 복귀했습니다!\n힘을 합쳐 보스를 공략해보세요!',
         '💫',
         resumeBossRaidIfApplicable
       );
@@ -15118,10 +15592,12 @@ class MainApp {
     const inv = Array.isArray(pd.inventory) ? pd.inventory : [];
     const marbleSlot = inv.find(i => i && i.item === 'item_centennial_marble');
     const marbleCount = marbleSlot ? (Number(marbleSlot.count) || 0) : 0;
+    const curGold = Math.max(0, Number(pd.gold) || 0);
     const isTeacher = !!pd.isTeacher;
-    if (balEl) balEl.innerText = isTeacher ? '무제한 (교사)' : `${marbleCount}개`;
+    if (balEl) balEl.innerText = isTeacher ? '무제한 (교사)' : `${marbleCount}개 · 🪙 ${curGold.toLocaleString()}G`;
 
     const rates = [100, 90, 80, 70, 60, 50, 35, 20, 10];
+    const goldCosts = [100, 200, 300, 450, 600, 800, 1000, 1300, 1600];
     const weapons = [
       { id: 'equip_immortal_blade', name: '불멸의 열정 대검', icon: '⚔️', baseAtk: 60 },
       { id: 'equip_omr_wand', name: '컴싸 마법봉', icon: '🖊️', baseAtk: 60 }
@@ -15142,17 +15618,20 @@ class MainApp {
       const curLv = this.getWeaponEnhanceLevel(w.id);
       const isMax = curLv >= 9;
       const needMarble = curLv + 1;
+      const needGold = goldCosts[curLv] || ((curLv + 1) * 200);
       const rate = rates[curLv] || 0;
-      const canTry = owned && !isMax && (isTeacher || marbleCount >= needMarble);
+      const hasEnoughRes = isTeacher || (marbleCount >= needMarble && curGold >= needGold);
+      const canTry = owned && !isMax && hasEnoughRes;
 
       const card = document.createElement('div');
       card.style.cssText = 'background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;';
       const lvBadge = curLv > 0 ? `<span style="color:#fbbf24;">+${curLv}</span> ` : '';
+      const goldColor = (!isTeacher && curGold < needGold) ? '#f87171' : '#fde047';
       const subText = !owned
         ? '<span style="color:#a1a1aa;">미보유 무기</span>'
         : isMax
           ? `<span style="color:#4ade80;">최고 강화 달성! (ATK ${w.baseAtk + 9})</span>`
-          : `+${curLv} → <b style="color:#fef08a;">+${curLv + 1}</b> · ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개`;
+          : `+${curLv} → <b style="color:#fef08a;">+${curLv + 1}</b> · ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개 · <span style="color:${goldColor}; font-weight:800;">🪙 ${needGold.toLocaleString()}G</span>`;
 
       card.innerHTML = `
         <div>
@@ -22609,11 +23088,10 @@ class MainApp {
     this.bossState.correctHits = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
-    if (badgeEl) badgeEl.innerText = '🏛️ 중간 보스';
-    const titleEl = document.getElementById('boss-raid-title');
-    if (titleEl) titleEl.innerText = '🗿 백년의 대리석 수호거상';
+    if (badgeEl) badgeEl.innerText = '🏛️ 중간 보스 · 🗿 백년의 대리석 수호거상';
     const nameEl = document.getElementById('boss-name-label');
-    if (nameEl) nameEl.innerText = '❤️ 보스 체력';
+    if (nameEl) nameEl.innerText = '🗿 백년의 대리석 수호거상';
+    this.closeCombatItemPicker('raid');
 
     const logEl = document.getElementById('raid-battle-log');
     if (logEl) {

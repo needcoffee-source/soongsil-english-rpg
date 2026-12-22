@@ -424,7 +424,7 @@
     "description": "[4티어 무기] 숭실 130년의 역사와 불멸의 사명이 깃든 최강의 성검입니다.",
     "icon": "⚔️",
     "gradeLevel": 1,
-    "requiredGold": 800,
+    "requiredGold": 550,
     "requiredItems": [
       {
         "item": "item_history_essence",
@@ -483,7 +483,7 @@
     "description": "[4티어 투구] 숭실 130년의 유구한 민족정신과 신앙의 가호가 깃든 성스러운 투구입니다.",
     "icon": "👑",
     "gradeLevel": 1,
-    "requiredGold": 500,
+    "requiredGold": 350,
     "requiredItems": [
       {
         "item": "item_history_essence",
@@ -542,7 +542,7 @@
     "description": "[4티어 갑옷] 어떠한 탄압과 시련에도 굴하지 않는 불굴의 숭실 혼이 깃든 전설의 갑옷입니다.",
     "icon": "🛡️",
     "gradeLevel": 1,
-    "requiredGold": 500,
+    "requiredGold": 350,
     "requiredItems": [
       {
         "item": "item_history_essence",
@@ -1205,9 +1205,10 @@
     "id": "recipe_revive_scroll",
     "name": "부활 주문서",
     "category": "potion",
-    "description": "[주문서] 향긋한 허브와 황금 은행잎으로 제작한 신비한 주문서입니다. 보스전에서 쓰러진 친구를 50% 체력으로 부활시킵니다.",
+    "description": "[주문서] 향긋한 허브와 단단한 목재로 제작한 신비한 주문서입니다. 보스전에서 쓰러진 친구를 75% 체력으로 부활시킵니다. (Lv.5 이상)",
     "icon": "📜",
     "gradeLevel": 1,
+    "requiredLevel": 5,
     "requiredGold": 10,
     "requiredItems": [
       {
@@ -1216,8 +1217,8 @@
         "count": 3
       },
       {
-        "item": "item_ginkgo",
-        "name": "황금 은행잎",
+        "item": "item_wood",
+        "name": "단단한 목재",
         "count": 1
       }
     ],
@@ -1239,27 +1240,29 @@
       "type": "consumable",
       "slot": "consumable",
       "heal": 0,
-      "effect": "쓰러진 친구를 50% 체력으로 부활"
+      "requiredLevel": 5,
+      "effect": "쓰러진 친구를 75% 체력으로 부활 (Lv.5+)"
     }
   },
   {
     "id": "recipe_return_scroll",
     "name": "귀환 주문서",
     "category": "potion",
-    "description": "[주문서] 숭실의 마력이 깃든 비전 주문서입니다. 사용 시 현재 위치가 어디든 상관없이 안전한 7층 복도로 즉시 공간 이동합니다.",
+    "description": "[주문서] 숭실의 마력이 깃든 비전 주문서입니다. 사용 시 현재 위치가 어디든 상관없이 안전한 7층 복도로 즉시 공간 이동합니다. (Lv.3 이상)",
     "icon": "📜",
     "gradeLevel": 1,
+    "requiredLevel": 3,
     "requiredGold": 15,
     "requiredItems": [
+      {
+        "item": "item_herb",
+        "name": "향긋한 허브",
+        "count": 1
+      },
       {
         "item": "item_wood",
         "name": "단단한 목재",
         "count": 1
-      },
-      {
-        "item": "item_herb",
-        "name": "향긋한 허브",
-        "count": 2
       }
     ],
     "unscramble": {
@@ -1281,7 +1284,8 @@
       "type": "consumable",
       "slot": "consumable",
       "heal": 0,
-      "effect": "사용 시 모든 장소에서 7층 복도로 즉시 공간 이동"
+      "requiredLevel": 3,
+      "effect": "사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)"
     }
   },
   {
@@ -1289,19 +1293,20 @@
     "name": "순간이동 주문서",
     "category": "potion",
     "requiresElevatorPass": true,
-    "description": "[주문서] 원하는 주요 구역으로 즉시 이동하는 순간이동 주문서입니다.",
+    "description": "[주문서] 원하는 주요 구역으로 즉시 이동하는 순간이동 주문서입니다. (Lv.5 이상)",
     "icon": "📜",
     "gradeLevel": 1,
+    "requiredLevel": 5,
     "requiredGold": 50,
     "requiredItems": [
       {
-        "item": "item_wood",
-        "name": "단단한 목재",
-        "count": 2
-      },
-      {
         "item": "item_herb",
         "name": "향긋한 허브",
+        "count": 3
+      },
+      {
+        "item": "item_wood",
+        "name": "단단한 목재",
         "count": 3
       }
     ],
@@ -1322,7 +1327,189 @@
       "type": "consumable",
       "slot": "consumable",
       "heal": 0,
-      "effect": "각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동"
+      "requiredLevel": 5,
+      "effect": "각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동 (Lv.5+)"
+    }
+  },
+  {
+    "id": "recipe_insight_tea",
+    "name": "통찰의 허브 잎차",
+    "category": "potion",
+    "description": "[전투 차] 다음 오답 1회 반격 피해를 무효화하고 콤보를 유지합니다. (전투·레이드당 1회 · Lv.8 이상)",
+    "icon": "🍃",
+    "gradeLevel": 1,
+    "requiredLevel": 8,
+    "requiredGold": 50,
+    "requiredItems": [
+      {
+        "item": "item_herb",
+        "name": "향긋한 허브",
+        "count": 4
+      },
+      {
+        "item": "item_forsythia",
+        "name": "노란 개나리 꽃잎",
+        "count": 2
+      }
+    ],
+    "unscramble": {
+      "korean": "따뜻한 허브차 한 잔은 마음을 차분하게 해줍니다.",
+      "words": [
+        "A warm",
+        "cup",
+        "of",
+        "herb tea",
+        "calms",
+        "your",
+        "mind"
+      ],
+      "correct": "A warm cup of herb tea calms your mind"
+    },
+    "result": {
+      "item": "item_insight_tea",
+      "name": "통찰의 허브 잎차",
+      "icon": "🍃",
+      "type": "consumable",
+      "slot": "consumable",
+      "heal": 0,
+      "requiredLevel": 8,
+      "effect": "전투·레이드 전용 · 다음 오답 1회 반격 피해 무효 및 콤보 유지 (전투당 1회 · Lv.8+)"
+    }
+  },
+  {
+    "id": "recipe_wisdom_tea",
+    "name": "지혜의 월계수 차",
+    "category": "potion",
+    "description": "[전투 차] 객관식 오답 2개를 제거하거나 주관식 첫 글자 힌트를 제공합니다. (게이지 미소모 · Lv.12 이상)",
+    "icon": "🍵",
+    "gradeLevel": 1,
+    "requiredLevel": 12,
+    "requiredGold": 50,
+    "requiredItems": [
+      {
+        "item": "item_golden_laurel",
+        "name": "황금 월계수 잎",
+        "count": 1
+      },
+      {
+        "item": "item_herb",
+        "name": "향긋한 허브",
+        "count": 2
+      }
+    ],
+    "unscramble": {
+      "korean": "지혜는 우리가 올바른 답을 찾도록 도와줍니다.",
+      "words": [
+        "Wisdom",
+        "helps",
+        "us",
+        "find",
+        "the right",
+        "answer"
+      ],
+      "correct": "Wisdom helps us find the right answer"
+    },
+    "result": {
+      "item": "item_wisdom_tea",
+      "name": "지혜의 월계수 차",
+      "icon": "🍵",
+      "type": "consumable",
+      "slot": "consumable",
+      "heal": 0,
+      "requiredLevel": 12,
+      "effect": "전투·레이드 전용 · 객관식 오답 2개 제거 / 주관식 첫 글자 힌트 (게이지 미소모 · Lv.12+)"
+    }
+  },
+  {
+    "id": "recipe_burst_scroll",
+    "name": "필살 충전 주문서",
+    "category": "potion",
+    "description": "[전투 주문서] 전투·레이드 중 필살기 게이지를 즉시 풀충전합니다. (전투당 1회 · Lv.10 이상)",
+    "icon": "⚡",
+    "gradeLevel": 1,
+    "requiredLevel": 10,
+    "requiredGold": 150,
+    "requiredItems": [
+      {
+        "item": "item_herb",
+        "name": "향긋한 허브",
+        "count": 4
+      },
+      {
+        "item": "item_wood",
+        "name": "단단한 목재",
+        "count": 4
+      }
+    ],
+    "unscramble": {
+      "korean": "우리는 힘을 함께 모을 수 있다.",
+      "words": [
+        "We",
+        "can",
+        "gather",
+        "our",
+        "power",
+        "together"
+      ],
+      "correct": "We can gather our power together"
+    },
+    "result": {
+      "item": "item_burst_scroll",
+      "name": "필살 충전 주문서",
+      "icon": "⚡",
+      "type": "consumable",
+      "slot": "consumable",
+      "heal": 0,
+      "requiredLevel": 10,
+      "effect": "전투·레이드 전용 · 필살기 게이지 즉시 풀충전 (전투당 1회 · Lv.10+)"
+    }
+  },
+  {
+    "id": "recipe_self_revive_scroll",
+    "name": "자가 부활 주문서",
+    "category": "potion",
+    "description": "[고급 주문서] 쓰러졌을 때 동료 없이 제자리에서 체력 50%로 즉시 부활합니다. (Lv.12 이상)",
+    "icon": "🕊️",
+    "gradeLevel": 1,
+    "requiredLevel": 12,
+    "requiredGold": 300,
+    "requiredItems": [
+      {
+        "item": "item_herb",
+        "name": "향긋한 허브",
+        "count": 2
+      },
+      {
+        "item": "item_wood",
+        "name": "단단한 목재",
+        "count": 2
+      },
+      {
+        "item": "item_golden_laurel",
+        "name": "황금 월계수 잎",
+        "count": 1
+      }
+    ],
+    "unscramble": {
+      "korean": "진정한 영웅은 언제나 다시 일어선다.",
+      "words": [
+        "True",
+        "heroes",
+        "always",
+        "rise",
+        "again"
+      ],
+      "correct": "True heroes always rise again"
+    },
+    "result": {
+      "item": "item_self_revive_scroll",
+      "name": "자가 부활 주문서",
+      "icon": "🕊️",
+      "type": "consumable",
+      "slot": "consumable",
+      "heal": 0,
+      "requiredLevel": 12,
+      "effect": "기절 시 동료 도움 없이 제자리에서 체력 50%로 즉시 부활 (Lv.12+)"
     }
   }
 ]

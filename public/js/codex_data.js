@@ -543,9 +543,9 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'consumable',
     tierBadge: '주문서',
     tierColor: '#7c3aed',
-    effect: '쓰러진 동료 체력 50%로 부활',
-    source: '소비품 제작대 · 매점(100G)',
-    recipe: '허브 · 황금 은행잎'
+    effect: '쓰러진 동료 체력 75%로 부활',
+    source: '소비품 제작대 (Lv.5+) · 매점(100G)',
+    recipe: '허브 · 목재'
   },
   {
     id: 'item_return_scroll',
@@ -555,8 +555,8 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '주문서',
     tierColor: '#0284c7',
     effect: '7층 복도로 즉시 이동',
-    source: '소비품 제작대 · 매점(100G)',
-    recipe: '목재 · 허브'
+    source: '소비품 제작대 (Lv.3+) · 매점(50G)',
+    recipe: '허브 · 목재'
   },
   {
     id: 'item_teleport_scroll',
@@ -566,8 +566,52 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '주문서',
     tierColor: '#9333ea',
     effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동',
-    source: '소비품 제작대 · 매점(250G)',
-    recipe: '목재 · 허브'
+    source: '소비품 제작대 (Lv.5+) · 매점(250G)',
+    recipe: '허브 · 목재'
+  },
+  {
+    id: 'item_insight_tea',
+    name: '통찰의 허브 잎차',
+    icon: '🍃',
+    category: 'consumable',
+    tierBadge: '전투 차',
+    tierColor: '#0d9488',
+    effect: '다음 오답 1회 반격 피해 무효 · 콤보 유지 (전투당 1회)',
+    source: '소비품 제작대 (Lv.8+)',
+    recipe: '허브 · 개나리 꽃잎'
+  },
+  {
+    id: 'item_wisdom_tea',
+    name: '지혜의 월계수 차',
+    icon: '🍵',
+    category: 'consumable',
+    tierBadge: '전투 차',
+    tierColor: '#059669',
+    effect: '객관식 오답 2개 제거 / 주관식 첫 글자 힌트 (게이지 미소모)',
+    source: '소비품 제작대 (Lv.12+)',
+    recipe: '황금 월계수 잎 · 허브'
+  },
+  {
+    id: 'item_burst_scroll',
+    name: '필살 충전 주문서',
+    icon: '⚡',
+    category: 'consumable',
+    tierBadge: '전투 주문서',
+    tierColor: '#d97706',
+    effect: '전투·레이드 필살기 게이지 즉시 풀충전 (전투당 1회)',
+    source: '소비품 제작대 (Lv.10+)',
+    recipe: '허브 · 목재'
+  },
+  {
+    id: 'item_self_revive_scroll',
+    name: '자가 부활 주문서',
+    icon: '🕊️',
+    category: 'consumable',
+    tierBadge: '고급 주문서',
+    tierColor: '#b45309',
+    effect: '기절 시 제자리에서 체력 50%로 즉시 자가 부활',
+    source: '소비품 제작대 (Lv.12+)',
+    recipe: '허브 · 목재 · 황금 월계수 잎'
   },
 
   // 6. Special Quest Items & Keys (퀘스트 · 열쇠 3종)

@@ -173,6 +173,9 @@
       currentPattern: 'mc4',
       answered: false,
       hintUsedThisTurn: false,
+      insightShieldActive: false,
+      insightUsedInBattle: false,
+      burstScrollUsedInBattle: false,
       parryTimer: null,
       usedScrambleIds: new Set(),
       usedOxIds: new Set(),
@@ -261,6 +264,9 @@
     s.currentPattern = 'mc4';
     s.answered = false;
     s.hintUsedThisTurn = false;
+    s.insightShieldActive = false;
+    s.insightUsedInBattle = false;
+    s.burstScrollUsedInBattle = false;
     s.usedScrambleIds.clear();
     s.usedOxIds.clear();
     if (ctx === 'raid') {
@@ -504,6 +510,86 @@
     };
   }
 
+  function activateInsightShield(ctx) {
+    const s = getCtx(ctx);
+    if (s.insightShieldActive || s.insightUsedInBattle) return false;
+    s.insightShieldActive = true;
+    s.insightUsedInBattle = true;
+    renderBar(ctx);
+    return true;
+  }
+
+  function consumeInsightShield(ctx) {
+    const s = getCtx(ctx);
+    if (!s.insightShieldActive) return false;
+    clearParryTimer(ctx);
+    s.insightShieldActive = false;
+    s.answered = true;
+    s.burstArmed = null;
+    const { questionEl } = getDomRefs(ctx);
+    if (questionEl) questionEl.classList.remove('burst-strike-armed');
+    renderBar(ctx);
+    if (ctx === 'raid') renderBossIntentBar();
+    return true;
+  }
+
+  function canUseWisdomTeaHint(ctx) {
+    const s = getCtx(ctx);
+    return !s.answered && !s.hintUsedThisTurn && (s.currentPattern === 'mc4' || s.currentPattern === 'irreg_subjective');
+  }
+
+  function applyWisdomTeaHint(ctx) {
+    const s = getCtx(ctx);
+    const app = window.MainApp;
+    const { optionsEl } = getDomRefs(ctx);
+    if (s.answered || s.hintUsedThisTurn || !optionsEl || !app) {
+      return { ok: false, reason: '이미 힌트를 사용했거나 답안을 제출했습니다.' };
+    }
+    if (s.currentPattern !== 'mc4' && s.currentPattern !== 'irreg_subjective') {
+      return { ok: false, reason: '객관식 또는 주관식 문제에서만 사용할 수 있습니다.' };
+    }
+    const curQ = (ctx === 'raid') ? (app.bossState && app.bossState.currentQuestion) : app.fieldBattleQuestion;
+    if (s.currentPattern === 'irreg_subjective') {
+      if (!curQ || typeof curQ._revealHint !== 'function') {
+        return { ok: false, reason: '현재 문제에는 첫 글자 힌트를 적용할 수 없습니다.' };
+      }
+      curQ._revealHint();
+      s.hintUsedThisTurn = true;
+      renderBar(ctx);
+      return { ok: true, mode: 'subjective' };
+    }
+    if (!curQ || !curQ.answer) {
+      return { ok: false, reason: '현재 문제 정보를 찾을 수 없습니다.' };
+    }
+    const btns = Array.from(optionsEl.querySelectorAll('.quiz-opt-btn'));
+    const expectedAns = String(curQ.answer || '').trim();
+    const wrongBtns = btns.filter(b => !b.disabled && (b.dataset.optionValue || b.innerText || '').trim() !== expectedAns);
+    if (wrongBtns.length === 0) {
+      return { ok: false, reason: '제거할 수 있는 오답 보기가 없습니다.' };
+    }
+    for (let i = wrongBtns.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongBtns[i], wrongBtns[j]] = [wrongBtns[j], wrongBtns[i]];
+    }
+    wrongBtns.slice(0, 2).forEach(b => {
+      b.disabled = true;
+      b.classList.add('quiz-opt-eliminated');
+    });
+    s.hintUsedThisTurn = true;
+    renderBar(ctx);
+    return { ok: true, mode: 'mc4' };
+  }
+
+  function chargeBurstGauge(ctx, amount = 3) {
+    const s = getCtx(ctx);
+    if (s.burstScrollUsedInBattle || s.gauge >= 5) return { ok: false, gained: 0, gauge: s.gauge };
+    const before = s.gauge;
+    s.gauge = Math.min(5, s.gauge + Math.max(1, Number(amount) || 3));
+    s.burstScrollUsedInBattle = true;
+    renderBar(ctx);
+    return { ok: true, gained: s.gauge - before, gauge: s.gauge };
+  }
+
   function onWrong(ctx) {
     const s = getCtx(ctx);
     clearParryTimer(ctx);
@@ -652,9 +738,14 @@
         ? '<span class="gauge-status-max">MAX! 필살기 사용 가능</span>'
         : `<span class="gauge-status-num">${s.gauge}/5</span>`);
 
+    const shieldBadgeHtml = s.insightShieldActive
+      ? '<span class="insight-shield-pill">🍃 오답 방패 대기</span>'
+      : '';
+
     barEl.innerHTML = `
       <div class="combo-bar-top">
         <span class="combo-pill combo-tier-${comboInfo.tier}">${comboBadgeText}</span>
+        ${shieldBadgeHtml}
         <div class="gauge-wrap">
           <span class="gauge-label">⚡ 필살기</span>
           <div class="gauge-pips">${pipsHtml}</div>
@@ -674,6 +765,10 @@
         if (skill) useBurstSkill(ctx, skill);
       });
     });
+
+    if (app && typeof app.updateCombatTeaButtons === 'function') {
+      app.updateCombatTeaButtons(ctx === 'raid' ? 'raid' : 'battle');
+    }
   }
 
   function matchUnitPool(pool, unitFilter, usedSet) {
@@ -950,6 +1045,11 @@
     startTurn,
     onCorrect,
     onWrong,
+    activateInsightShield,
+    consumeInsightShield,
+    canUseWisdomTeaHint,
+    applyWisdomTeaHint,
+    chargeBurstGauge,
     useBurstSkill,
     renderBar,
     pickTurnPattern,

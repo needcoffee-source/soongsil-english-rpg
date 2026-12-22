@@ -3445,9 +3445,13 @@ const ALL_GAME_ITEMS = {
   'item_green_potion': { name: '초록 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
   'item_courage_potion': { name: '용기의 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' } },
   'item_protection_potion': { name: '수호의 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력(DEF) +3 증가' } },
-  'item_revive_scroll': { name: '부활 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' } },
-  'item_return_scroll': { name: '귀환 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' } },
-  'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동' } },
+  'item_revive_scroll': { name: '부활 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' } },
+  'item_return_scroll': { name: '귀환 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 3, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)' } },
+  'item_teleport_scroll': { name: '순간이동 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동 (Lv.5+)' } },
+  'item_insight_tea': { name: '통찰의 허브 잎차', icon: '🍃', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 8, effect: '전투·레이드 전용 · 다음 오답 1회 반격 피해 무효 및 콤보 유지 (전투당 1회 · Lv.8+)' } },
+  'item_wisdom_tea': { name: '지혜의 월계수 차', icon: '🍵', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 12, effect: '전투·레이드 전용 · 객관식 오답 2개 제거 / 주관식 첫 글자 힌트 (게이지 미소모 · Lv.12+)' } },
+  'item_burst_scroll': { name: '필살 충전 주문서', icon: '⚡', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 10, effect: '전투·레이드 전용 · 필살기 게이지 즉시 풀충전 (전투당 1회 · Lv.10+)' } },
+  'item_self_revive_scroll': { name: '자가 부활 주문서', icon: '🕊️', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 12, effect: '기절 시 동료 도움 없이 제자리에서 체력 50%로 즉시 부활 (Lv.12+)' } },
 
   // 3. Equipment
   'equip_wood_sword': { name: '나무검', icon: '🗡️', meta: { type: 'equipment', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' } },
@@ -4381,9 +4385,9 @@ const SERVER_STORE_BUY_ITEMS = {
   'item_orange_potion': { id: 'item_orange_potion', name: '주홍 물약', icon: '🧪', price: 80, requiredLevel: 5, meta: { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' } },
   'item_clear_potion': { id: 'item_clear_potion', name: '맑은 물약', icon: '🧪', price: 150, requiredLevel: 10, meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' } },
   'item_green_potion': { id: 'item_green_potion', name: '초록 물약', icon: '🧪', price: 80, requiredLevel: 5, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
-  'item_revive_scroll': { id: 'item_revive_scroll', name: '부활 주문서', icon: '📜', price: 100, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '쓰러진 친구를 50% 체력으로 부활' } },
-  'item_return_scroll': { id: 'item_return_scroll', name: '귀환 주문서', icon: '📜', price: 100, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동' } },
-  'item_teleport_scroll': { id: 'item_teleport_scroll', name: '순간이동 주문서', icon: '📜', price: 250, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동' } }
+  'item_revive_scroll': { id: 'item_revive_scroll', name: '부활 주문서', icon: '📜', price: 100, requiredLevel: 5, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' } },
+  'item_return_scroll': { id: 'item_return_scroll', name: '귀환 주문서', icon: '📜', price: 50, requiredLevel: 3, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 3, effect: '사용 시 모든 장소에서 7층 복도로 즉시 공간 이동 (Lv.3+)' } },
+  'item_teleport_scroll': { id: 'item_teleport_scroll', name: '순간이동 주문서', icon: '📜', price: 250, requiredLevel: 5, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동 (Lv.5+)' } }
 };
 
 const ENHANCEABLE_WEAPONS = ['equip_immortal_blade', 'equip_omr_wand'];
@@ -4443,7 +4447,7 @@ const SERVER_ITEM_SELL_PRICES = {
   'equip_leather_sword': 10, 'equip_leather_helmet': 10, 'equip_leather_armor': 10, 'equip_leather_shoes': 10, 'equip_forsythia_ring': 20,
   'equip_bronze_sword': 100, 'equip_bronze_helmet': 60, 'equip_bronze_armor': 60, 'equip_ginkgo_talisman': 100,
   'item_history_essence': 5, 'item_unyielding_stone': 10,
-  'equip_heritage_blade': 160, 'equip_heritage_helmet': 100, 'equip_heritage_armor': 100, 'equip_bronze_shoes': 30, 'equip_heritage_boots': 60,
+  'equip_heritage_blade': 110, 'equip_heritage_helmet': 70, 'equip_heritage_armor': 70, 'equip_bronze_shoes': 30, 'equip_heritage_boots': 60,
   'item_nutrition_essence': 5, 'item_stainless_shard': 10,
   'equip_immortal_blade': 300, 'equip_immortal_helmet': 200, 'equip_immortal_armor': 240,
   'equip_immortal_shoes': 100, 'equip_victory_medal': 200, 'item_golden_laurel': 10,
@@ -5022,21 +5026,29 @@ app.post('/api/weapon/enhance', (req, res) => {
 
   const nextLv = curLv + 1;
   const needMarble = nextLv;
+  const WEAPON_ENHANCE_GOLD = [100, 200, 300, 450, 600, 800, 1000, 1300, 1600];
+  const needGold = WEAPON_ENHANCE_GOLD[curLv] || (nextLv * 200);
   const rate = WEAPON_ENHANCE_RATES[curLv];
   const marbleSlot = rec.inventory.find(i => i && i.item === 'item_centennial_marble');
   const marbleCount = marbleSlot ? (Number(marbleSlot.count) || 0) : 0;
   if (marbleCount < needMarble) {
     return res.status(400).json({ error: `🪨 백년 대리석 조각이 ${needMarble}개 필요합니다. (보유: ${marbleCount}개)` });
   }
+  const curGold = Math.max(0, Number(rec.gold) || 0);
+  if (curGold < needGold) {
+    return res.status(400).json({ error: `🪙 강화 비용 ${needGold.toLocaleString()}G가 필요합니다. (보유: ${curGold.toLocaleString()}G)` });
+  }
 
   marbleSlot.count = marbleCount - needMarble;
   if (marbleSlot.count <= 0) {
     rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_centennial_marble');
   }
+  rec.gold = Math.max(0, curGold - needGold);
 
   if (!quizPassed) {
     rec.updatedAt = Date.now();
     saveStudentsProgress(all, true);
+    syncActivePlayerAfterMutation(sid, rec);
     return res.json({
       success: true,
       outcome: 'quiz_failed',
@@ -5044,9 +5056,11 @@ app.post('/api/weapon/enhance', (req, res) => {
       curLv,
       newLv: curLv,
       needMarble,
+      needGold,
+      gold: rec.gold,
       inventory: rec.inventory,
       weaponEnhancements: rec.weaponEnhancements,
-      message: `❌ 불규칙동사 오답! 백년 대리석 조각 ${needMarble}개가 부서졌습니다.`
+      message: `❌ 불규칙동사 오답! 대리석 ${needMarble}개와 ${needGold.toLocaleString()}G가 소모되었습니다.`
     });
   }
 
@@ -5062,6 +5076,7 @@ app.post('/api/weapon/enhance', (req, res) => {
   }
   rec.updatedAt = Date.now();
   saveStudentsProgress(all, true);
+  syncActivePlayerAfterMutation(sid, rec);
   return res.json({
     success: true,
     outcome: ok ? 'enhanced' : 'failed',
@@ -5069,12 +5084,14 @@ app.post('/api/weapon/enhance', (req, res) => {
     curLv,
     newLv: rec.weaponEnhancements[weaponId],
     needMarble,
+    needGold,
+    gold: rec.gold,
     rate,
     inventory: rec.inventory,
     weaponEnhancements: rec.weaponEnhancements,
     message: ok
       ? `🔥 강화 성공! +${nextLv} 달성! (공격력 +1)`
-      : `💨 강화 실패... 백년 대리석 조각 ${needMarble}개가 소모되었습니다.`
+      : `💨 강화 실패... 대리석 ${needMarble}개와 ${needGold.toLocaleString()}G가 소모되었습니다.`
   });
 });
 
@@ -5531,6 +5548,56 @@ app.post('/api/item/use-exp-potion', (req, res) => {
     expGained: totalExpGained,
     usedCount,
     gold: record.gold,
+    inventory: record.inventory
+  });
+});
+
+app.post('/api/item/use-battle-tea', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  const itemId = String(body.itemId || '').trim();
+  const BATTLE_TEA_RULES = {
+    'item_insight_tea': { requiredLevel: 8, name: '통찰의 허브 잎차' },
+    'item_wisdom_tea': { requiredLevel: 12, name: '지혜의 월계수 차' },
+    'item_burst_scroll': { requiredLevel: 10, name: '필살 충전 주문서' },
+    'item_self_revive_scroll': { requiredLevel: 12, name: '자가 부활 주문서' }
+  };
+  const rule = BATTLE_TEA_RULES[itemId];
+  if (!rule) {
+    return res.status(400).json({ success: false, error: '유효하지 않은 전투 보조 차입니다.' });
+  }
+
+  const all = getStudentsProgress() || {};
+  const record = all[auth.studentId];
+  if (!record) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const curLv = Math.max(1, Number(record.level) || 1);
+  if (!auth.isTeacher && curLv < rule.requiredLevel) {
+    return res.status(403).json({ success: false, error: `Lv.${rule.requiredLevel} 이상부터 사용할 수 있습니다! (현재 Lv.${curLv})` });
+  }
+
+  record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
+  record.equipment = (record.equipment && typeof record.equipment === 'object') ? { ...record.equipment } : {};
+
+  const owned = getServerInventoryCount(record.inventory, itemId);
+  if (owned < 1) {
+    return res.status(400).json({ success: false, error: `인벤토리에 ${rule.name}이(가) 없습니다.` });
+  }
+
+  record.inventory = removeServerInventoryItem(record.inventory, record.equipment, itemId, 1);
+  record.updatedAt = Date.now();
+  all[auth.studentId] = record;
+  saveStudentsProgress(all, true);
+  syncActivePlayerAfterMutation(auth.studentId, record);
+
+  return res.json({
+    success: true,
+    itemId,
+    remainingCount: getServerInventoryCount(record.inventory, itemId),
     inventory: record.inventory
   });
 });
@@ -6493,10 +6560,15 @@ io.on('connection', (socket) => {
     if (bossRaidEvent.currentHp <= 0) {
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
-      const MIN_COOP_HITS = 2;
+      const isGolemClear = bossRaidEvent.name.includes('골렘') || bossRaidEvent.name.includes('golem');
       const allParts = Object.values(bossRaidEvent.participants);
       const list = allParts.slice().sort((a, b) => b.damage - a.damage);
       const mvp = list.length > 0 ? list[0] : { name: pName, damage: dmg };
+      const maxStudentHits = allParts
+        .filter(part => !part.isTeacher)
+        .reduce((acc, part) => Math.max(acc, Number(part.hits) || 0), 0);
+      const baseMinHits = isGolemClear ? 3 : 5;
+      const MIN_COOP_HITS = maxStudentHits > 0 ? Math.min(baseMinHits, Math.max(2, maxStudentHits)) : baseMinHits;
 
       const participantHitsByStudentId = {};
       const participantHitsBySocketId = {};
@@ -6507,8 +6579,7 @@ io.on('connection', (socket) => {
       });
       const eligibleParticipants = allParts.filter(part => (Number(part.hits) || 0) >= MIN_COOP_HITS || part.isTeacher);
 
-      // 가죽 골렘 / 케르베로스 / 기말고사 파멸신 토벌 시: 최소 2회 이상 유효 타격한 학생들의 영구 세이브에 클리어 플래그 자동 저장
-      const isGolemClear = bossRaidEvent.name.includes('골렘') || bossRaidEvent.name.includes('golem');
+      // 가죽 골렘 / 케르베로스 / 기말고사 파멸신 토벌 시: 최소 유효 타격 충족 학생들의 영구 세이브에 클리어 플래그 자동 저장
       const isCerbClear = bossRaidEvent.name.includes('케르베로스') || bossRaidEvent.name.includes('cerberus') || bossRaidEvent.name.includes('3두마수') || bossRaidEvent.name.includes('삼두마수');
       const isFinalGodClear = bossRaidEvent.name.includes('파멸신') || bossRaidEvent.name.includes('기말고사');
       if (isGolemClear || isCerbClear || isFinalGodClear) {
