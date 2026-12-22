@@ -285,8 +285,31 @@ class CraftingManager {
         this.craftIcon.classList.add(potionClass);
       }
     }
-    this.craftName.innerText = recipe.name;
-    this.craftDesc.innerText = `${recipe.description} (효과: ${recipe.result.effect})`;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const rawDesc = String(recipe.description || '').trim();
+    const rawEffect = String((recipe.result && recipe.result.effect) || '').trim();
+    let tagLabel = '';
+    let flavorText = rawDesc;
+    const tagMatch = rawDesc.match(/^\[([^\]]+)\]\s*/);
+    if (tagMatch) {
+      tagLabel = tagMatch[1].trim();
+      flavorText = rawDesc.slice(tagMatch[0].length).trim();
+    }
+    flavorText = flavorText.replace(/\s*\(Lv\.\d+\s*(?:이상|\+)\)\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    const lvBadgeHtml = (recipe.requiredLevel && recipe.requiredLevel > 0)
+      ? `<span class="craft-lv-badge">Lv.${recipe.requiredLevel}+</span>`
+      : '';
+    const tagBadgeHtml = tagLabel
+      ? `<span class="craft-tag-badge">${esc(tagLabel)}</span>`
+      : '';
+    this.craftName.innerHTML = `<span>${esc(recipe.name)}</span>${tagBadgeHtml}${lvBadgeHtml}`;
+    const effectHtml = rawEffect
+      ? `<div class="craft-effect-box"><span class="craft-effect-label">⚡ 효과</span><span class="craft-effect-text">${esc(rawEffect).replace(/([+\-]\d+%?|\d+%)/g, '<span class="craft-effect-num">$1</span>')}</span></div>`
+      : '';
+    const flavorHtml = flavorText
+      ? `<div class="craft-desc-flavor">${esc(flavorText)}</div>`
+      : '';
+    this.craftDesc.innerHTML = `${flavorHtml}${effectHtml}`;
 
     // Check player inventory for materials
     const inv = window.MainApp ? window.MainApp.getInventory() : [];

@@ -74,9 +74,9 @@
       "stats": {
         "atk": 0,
         "def": 8,
-        "hp": 25
+        "hp": 12
       },
-      "effect": "방어력(DEF) +8, 최대체력(HP) +25"
+      "effect": "방어력(DEF) +8, 최대체력(HP) +12"
     }
   },
   {
@@ -116,9 +116,9 @@
       "stats": {
         "atk": 0,
         "def": 12,
-        "hp": 15
+        "hp": 10
       },
-      "effect": "방어력(DEF) +12, 최대체력(HP) +15"
+      "effect": "방어력(DEF) +12, 최대체력(HP) +10"
     }
   },
   {
@@ -216,9 +216,9 @@
       "stats": {
         "atk": 0,
         "def": 12,
-        "hp": 28
+        "hp": 16
       },
-      "effect": "방어력(DEF) +12, 최대체력(HP) +28"
+      "effect": "방어력(DEF) +12, 최대체력(HP) +16"
     },
     "requiredLevel": 3
   },
@@ -267,9 +267,9 @@
       "stats": {
         "atk": 0,
         "def": 15,
-        "hp": 20
+        "hp": 14
       },
-      "effect": "방어력(DEF) +15, 최대체력(HP) +20"
+      "effect": "방어력(DEF) +15, 최대체력(HP) +14"
     },
     "requiredLevel": 3
   },
@@ -363,9 +363,9 @@
       "stats": {
         "atk": 0,
         "def": 14,
-        "hp": 35
+        "hp": 20
       },
-      "effect": "방어력(DEF) +14, 최대체력(HP) +35"
+      "effect": "방어력(DEF) +14, 최대체력(HP) +20"
     },
     "requiredLevel": 5
   },
@@ -411,9 +411,9 @@
       "stats": {
         "atk": 0,
         "def": 20,
-        "hp": 25
+        "hp": 18
       },
-      "effect": "방어력(DEF) +20, 최대체력(HP) +25"
+      "effect": "방어력(DEF) +20, 최대체력(HP) +18"
     },
     "requiredLevel": 5
   },
@@ -529,9 +529,9 @@
       "stats": {
         "atk": 0,
         "def": 20,
-        "hp": 35
+        "hp": 25
       },
-      "effect": "4티어 투구 · 방어력 +20, 체력 +35"
+      "effect": "4티어 투구 · 방어력 +20, 체력 +25"
     },
     "requiredLevel": 10
   },
@@ -589,9 +589,9 @@
       "stats": {
         "atk": 0,
         "def": 25,
-        "hp": 35
+        "hp": 23
       },
-      "effect": "4티어 갑옷 · 방어력 +25, 체력 +35"
+      "effect": "4티어 갑옷 · 방어력 +25, 체력 +23"
     },
     "requiredLevel": 10
   },
@@ -707,9 +707,9 @@
       "stats": {
         "atk": 0,
         "def": 25,
-        "hp": 45
+        "hp": 30
       },
-      "effect": "5티어 투구 · 방어력 +25, 체력 +45 (Lv.12 이상)"
+      "effect": "5티어 투구 · 방어력 +25, 체력 +30 (Lv.12 이상)"
     },
     "requiredLevel": 12
   },
@@ -766,9 +766,9 @@
       "stats": {
         "atk": 0,
         "def": 30,
-        "hp": 45
+        "hp": 30
       },
-      "effect": "5티어 갑옷 · 방어력 +30, 체력 +45 (Lv.12 이상)"
+      "effect": "5티어 갑옷 · 방어력 +30, 체력 +30 (Lv.12 이상)"
     },
     "requiredLevel": 12
   },
