@@ -3,7 +3,7 @@
 // =========================================================================
 (function () {
   const ZONES = {
-    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 하늘쉼터 · 전망 망원경 · 수호거상(:30~:50)', route: '언덕 위 서쪽 진입로 직진 (Lv.15 이상)' },
+    memorial:  { id: 'memorial',  kind: 'memorial', minLv: 15, x: 14,  y: 18,  w: 148, h: 48,  rx: 8,  label: '🏛️ 100주년 기념관', shortName: '🏛️ 100주년 기념관', sub: 'Lv.15 ⛰️', accent: '#facc15', tint: 'rgba(250, 204, 21, 0.16)', info: '100주년 기념관 언덕길 · 하늘쉼터 · 전망 망원경', route: '언덕 위 서쪽 진입로 직진 (Lv.15+ · 케르베로스·파멸신 토벌)' },
     hilltop:   { id: 'hilltop',   kind: 'hilltop',  minLv: 10, x: 170, y: 18,  w: 218, h: 48,  rx: 8,  label: '🏔️ 언덕 위 · 숭실고 · 전망대', shortName: '🏔️ 언덕 위', sub: 'Lv.10 🔭', accent: '#38bdf8', tint: 'rgba(56, 189, 248, 0.16)', info: '언덕 위 (숭실고 · 별관 · 전망대 망원경 · LED 안내판)', route: '체육관 광장 서쪽 언덕길 직진' },
     gym:       { id: 'gym',       kind: 'building', minLv: 12, x: 14,  y: 86,  w: 82,  h: 108, rx: 8,  label: '체육관 실내', shortName: '🏀 체육관 실내', icon: '🏀', sub: 'Lv.12 🔑', accent: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.18)', info: '숭실 체육관 실내 (농구장 · 강연 무대 · 방송실 소비품 제작대)', route: '체육관 광장 → 정문 (열쇠 필요)' },
     gym_plaza: { id: 'gym_plaza', kind: 'plaza',    minLv: 10, x: 14,  y: 202, w: 82,  h: 108, rx: 8,  label: '체육관 광장', shortName: '🚗 체육관 광장', icon: '🚗', sub: 'Lv.10 🏃', accent: '#0284c7', tint: 'rgba(2, 132, 199, 0.16)',  info: '체육관 광장 & 교직원 주차장',          route: '운동장 서남쪽 게이트' },
@@ -136,7 +136,7 @@
       objectives: {
         cabinet_check: { zone: 'f3', label: '보건실 약초 캐비닛 조사' },
         lib_recipe: { zone: 'f2', label: '도서관 자연과학 서가 해독' },
-        collect_herbs: { zone: 'f7', label: '향긋한 허브 5개 (1-1반)' }
+        collect_herbs: { zone: 'f7', label: '향긋한 허브 10개 (1학년 1반)' }
       }
     },
     quest_wee_heart_signal: {
@@ -296,10 +296,18 @@
     return { targetsByZone, primaryZone, activeTitle };
   }
 
+  function isMemorialRaidLocked(app) {
+    const pd = app && app.playerData;
+    if (!pd || pd.isTeacher || pd.studentId === '교사') return false;
+    return !(pd.hasClearedCerberusRaid && pd.hasClearedFinalGodRaid);
+  }
+
   function isZoneLocked(z, app) {
-    if (app && app.playerData && app.playerData.isTeacher) return false;
+    if (app && app.playerData && (app.playerData.isTeacher || app.playerData.studentId === '교사')) return false;
     const lv = (app && app.playerData && Number(app.playerData.level)) || 1;
-    return lv < z.minLv;
+    if (lv < z.minLv) return true;
+    if (z.id === 'memorial' && isMemorialRaidLocked(app)) return true;
+    return false;
   }
 
   function getTeleportMinLevel(zoneId) {
@@ -311,9 +319,11 @@
   function isTeleportLocked(zoneId, app) {
     const reqLv = getTeleportMinLevel(zoneId);
     if (reqLv === null) return true;
-    if (app && app.playerData && app.playerData.isTeacher) return false;
+    if (app && app.playerData && (app.playerData.isTeacher || app.playerData.studentId === '교사')) return false;
     const lv = (app && app.playerData && Number(app.playerData.level)) || 1;
-    return lv < reqLv;
+    if (lv < reqLv) return true;
+    if (zoneId === 'memorial' && isMemorialRaidLocked(app)) return true;
+    return false;
   }
 
   function getCenter(z) {
@@ -558,14 +568,9 @@
         const cy = z.y + z.h / 2;
 
         if (z.id === 'hilltop' || z.id === 'memorial') {
-          const midBossActive = (z.id === 'memorial' && app && typeof app.getMemorialMidBossClientState === 'function' && app.getMemorialMidBossClientState().active);
-          const bossBadgeHtml = midBossActive
-            ? `<g><rect x="${z.x + z.w - 64}" y="${z.y - 9}" width="62" height="17" rx="8.5" fill="#991b1b" stroke="#fbbf24" stroke-width="1.3"/><text x="${z.x + z.w - 33}" y="${z.y + 3}" text-anchor="middle" fill="#fef08a" font-size="9.5" font-weight="800">🔥 수호거상</text></g>`
-            : '';
           return `
             <g class="campus-zone-hit" data-zone="${z.id}" opacity="${groupOpacity}">
               ${shell}
-              ${bossBadgeHtml}
               <text x="${cx}" y="${z.y + 22}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="800">${z.label}</text>
               <text x="${cx}" y="${z.y + 38}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${locked ? `🔒 Lv.${z.minLv}` : z.sub}</text>
             </g>
@@ -689,7 +694,10 @@
         } else if (!teleKey) {
           footerRightHtml = `<span class="campus-teleport-blocked-hint">🚫 순간이동 불가 구역 (직접 이동 전용)</span>`;
         } else if (teleLocked) {
-          footerRightHtml = `<span class="campus-teleport-blocked-hint">🔒 순간이동 불가 · Lv.${teleMinLv} 이상 필요 (현재 Lv.${curPlayerLv})</span>`;
+          const needMemorialRaids = (sel.id === 'memorial' && curPlayerLv >= teleMinLv && isMemorialRaidLocked(app));
+          footerRightHtml = needMemorialRaids
+            ? `<span class="campus-teleport-blocked-hint">🔒 순간이동 불가 · 케르베로스 &amp; 기말고사 파멸신 토벌 필요</span>`
+            : `<span class="campus-teleport-blocked-hint">🔒 순간이동 불가 · Lv.${teleMinLv} 이상 필요 (현재 Lv.${curPlayerLv})</span>`;
         } else {
           footerRightHtml = `
             <button type="button" id="btn-campus-teleport-execute" class="btn-campus-teleport-go" data-teleport-target="${teleKey}">
@@ -702,7 +710,7 @@
       }
 
       containerEl.innerHTML = `
-        <svg viewBox="0 0 760 338" class="campus-map-svg" role="img" aria-label="숭실 캠퍼스 미니맵">
+        <svg viewBox="0 0 760 338" class="campus-map-svg" role="img" aria-label="숭실중학교 캠퍼스">
           <defs>
             <marker id="${questMarkerId}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
@@ -742,7 +750,7 @@
           <div class="campus-map-footer-left">
             <span class="campus-zone-info">${escapeHtml(sel.info)}</span>
             ${playerZone === sel.id ? '<span class="campus-badge-here">📍 현재 위치</span>' : ''}
-            ${mode === 'teleport' && teleLocked ? `<span class="campus-badge-lock">🔒 순간이동 Lv.${teleMinLv} 필요</span>` : (locked ? `<span class="campus-badge-lock">🔒 Lv.${sel.minLv} 필요</span>` : '')}
+            ${mode === 'teleport' && teleLocked ? `<span class="campus-badge-lock">🔒 ${sel.id === 'memorial' && curPlayerLv >= teleMinLv && isMemorialRaidLocked(app) ? '케르베로스·파멸신 토벌 필요' : `순간이동 Lv.${teleMinLv} 필요`}</span>` : (locked ? `<span class="campus-badge-lock">🔒 ${sel.id === 'memorial' && curPlayerLv >= sel.minLv && isMemorialRaidLocked(app) ? '케르베로스·파멸신 토벌 필요' : `Lv.${sel.minLv} 필요`}</span>` : '')}
             ${taskList.map((t) => `<span class="campus-badge-quest">❗ ${escapeHtml(t)}</span>`).join('')}
           </div>
           <div class="campus-map-footer-right">

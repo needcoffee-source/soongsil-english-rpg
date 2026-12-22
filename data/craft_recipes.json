@@ -1079,6 +1079,7 @@
     "description": "[특수 물약] 싱그러운 약초 진액으로 조제한 비전 물약입니다. 마시면 1분 동안 기본 이동속도가 10% 증가합니다.",
     "icon": "🧪",
     "gradeLevel": 1,
+    "requiredLevel": 5,
     "requiredGold": 15,
     "requiredItems": [
       {
@@ -1321,7 +1322,7 @@
       "type": "consumable",
       "slot": "consumable",
       "heal": 0,
-      "effect": "각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동"
+      "effect": "각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동"
     }
   }
 ]

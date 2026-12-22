@@ -1,282 +1,8 @@
 // =========================================================================
-// 📖 ITEM CODEX MASTER DATABASE (도감 및 획득처 사전)
+// 📖 숭실백과사전 MASTER DATABASE (아이템 능력치 및 획득처 사전)
 // =========================================================================
 var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
-  // 1. Materials (재료 14종)
-  {
-    id: 'item_wood',
-    name: '단단한 목재',
-    icon: '🪵',
-    category: 'material',
-    tierBadge: '기본 재료',
-    tierColor: '#78350f',
-    effect: '1티어 나무 장비 제작 재료',
-    source: '1학년 1반 채집 · 1학년 5반 연금술 상점'
-  },
-  {
-    id: 'item_herb',
-    name: '향긋한 허브',
-    icon: '🌿',
-    category: 'material',
-    tierBadge: '약초 재료',
-    tierColor: '#166534',
-    effect: '물약·부활 주문서 제작 재료',
-    source: '1학년 1반 화분 채집 · 1학년 5반 연금술 상점'
-  },
-  {
-    id: 'item_forsythia',
-    name: '노란 개나리 꽃잎',
-    icon: '🌼',
-    category: 'material',
-    tierBadge: '교화 재료',
-    tierColor: '#ca8a04',
-    effect: '주홍 물약·청동 장비·개나리 반지 제작 재료',
-    source: '1학년 1반 개나리 채집 · 1학년 5반 연금술 상점 (Lv.5+)'
-  },
-  {
-    id: 'item_ginkgo',
-    name: '황금 은행잎',
-    icon: '🍂',
-    category: 'material',
-    tierBadge: '교목 재료',
-    tierColor: '#d97706',
-    effect: '부활 주문서·황금 은행잎 부적 제작 재료',
-    source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 대마왕/케르베로스/파멸신 레이드'
-  },
-  {
-    id: 'item_boss_leather',
-    name: '질긴 보스의 가죽',
-    icon: '🥋',
-    category: 'material',
-    tierBadge: '보스 전리품',
-    tierColor: '#b45309',
-    effect: '2티어 가죽 장비 제작 재료',
-    source: '1학년 2반 가죽 골렘 토벌'
-  },
-  {
-    id: 'item_basketball_leather',
-    name: '농구공 가죽 조각',
-    icon: '🏀',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#c2410c',
-    effect: '2티어 가죽 장비 제작 재료',
-    source: '야외 농구장 몬스터 사냥'
-  },
-  {
-    id: 'item_futsal_leather',
-    name: '탄력있는 풋살공 가죽',
-    icon: '⚽',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#15803d',
-    effect: '2티어 가죽 장비 제작 재료',
-    source: '야외 풋살장 몬스터 사냥'
-  },
-  {
-    id: 'item_bronze_heart',
-    name: '청동 드래곤의 심장',
-    icon: '❤️‍🔥',
-    category: 'material',
-    tierBadge: '보스 전리품',
-    tierColor: '#dc2626',
-    effect: '3티어 청동 장비 제작 필수 재료',
-    source: '운동장 청동 드래곤 레이드 · 6층 교무실 퀘스트'
-  },
-  {
-    id: 'item_perfect_exam',
-    name: '백점만점 시험지',
-    icon: '💯',
-    category: 'material',
-    tierBadge: '명예 증표',
-    tierColor: '#4338ca',
-    effect: '[📚 시험의 제왕] 호칭·[👟 삼디다스 실내화] 교환권',
-    source: '운동장 중간고사 대마왕 레이드'
-  },
-  {
-    id: 'item_eval_paper',
-    name: 'A+ 만점 수행평가지',
-    icon: '📜',
-    category: 'material',
-    tierBadge: '보스 전리품',
-    tierColor: '#0d9488',
-    effect: '[👟 삼디다스 실내화] 교환권',
-    source: '운동장 케르베로스 레이드'
-  },
-  {
-    id: 'item_history_essence',
-    name: '숭실 역사의 정수',
-    icon: '🏛️',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#4f46e5',
-    effect: '4티어 헤리티지 장비 제작 재료',
-    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
-  },
-  {
-    id: 'item_unyielding_stone',
-    name: '꺾이지 않는 사명석',
-    icon: '💎',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#0284c7',
-    effect: '4티어 헤리티지 장비 제작 재료',
-    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
-  },
-  {
-    id: 'item_nutrition_essence',
-    name: '정제된 영양의 정수',
-    icon: '🍱',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#059669',
-    effect: '5티어 불멸 장비 제작 재료',
-    source: '급식실 몬스터 사냥 · 파멸신 레이드'
-  },
-  {
-    id: 'item_stainless_shard',
-    name: '특수 강화 스텐 조각',
-    icon: '✨',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#0284c7',
-    effect: '5티어 불멸 장비 제작 재료',
-    source: '급식실 몬스터 사냥 · 파멸신 레이드'
-  },
-  {
-    id: 'item_golden_laurel',
-    name: '황금 월계수 잎',
-    icon: '🏵️',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#eab308',
-    effect: '[승리의 월계관 메달] 제작 재료',
-    source: '체육관 실내 농구장 몬스터 사냥'
-  },
-
-  // 2. Consumables (소비품 11종 - craft_recipes.json 공식 레시피)
-  {
-    id: 'item_red_potion',
-    name: '빨간 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '회복 물약',
-    tierColor: '#e11d48',
-    effect: '체력 +10 회복',
-    source: '소비품 제작대 · 매점(30G)',
-    recipe: '향긋한 허브'
-  },
-  {
-    id: 'item_orange_potion',
-    name: '주홍 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '중급 회복 물약',
-    tierColor: '#ea580c',
-    effect: '체력 +25 회복',
-    source: '소비품 제작대 · 매점(80G) (Lv.5+)',
-    recipe: '허브 · 개나리 꽃잎'
-  },
-  {
-    id: 'item_clear_potion',
-    name: '맑은 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '고급 회복 물약',
-    tierColor: '#06b6d4',
-    effect: '체력 +40 회복',
-    source: '소비품 제작대 · 매점(150G) (Lv.10+)',
-    recipe: '허브 · 개나리 꽃잎'
-  },
-  {
-    id: 'item_elixir',
-    name: '엘릭서',
-    icon: '⚗️',
-    category: 'consumable',
-    tierBadge: '최고급 회복 물약',
-    tierColor: '#8b5cf6',
-    effect: '체력 +80 회복',
-    source: '소비품 제작대 (Lv.15+)',
-    recipe: '영양의 정수 · 허브 · 개나리'
-  },
-  {
-    id: 'item_green_potion',
-    name: '초록 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '특수 물약',
-    tierColor: '#16a34a',
-    effect: '1분간 이동속도 +10%',
-    source: '소비품 제작대 · 매점(80G) (Lv.5+)',
-    recipe: '허브 · 목재'
-  },
-  {
-    id: 'item_courage_potion',
-    name: '용기의 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '특수 물약',
-    tierColor: '#9333ea',
-    effect: '1분간 공격력 +5',
-    source: '소비품 제작대',
-    recipe: '허브 · 목재'
-  },
-  {
-    id: 'item_protection_potion',
-    name: '수호의 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '특수 물약',
-    tierColor: '#0284c7',
-    effect: '1분간 방어력 +3',
-    source: '소비품 제작대',
-    recipe: '허브 · 목재'
-  },
-  {
-    id: 'item_tiny_exp_potion',
-    name: '초소형 경험치 물약',
-    icon: '🧪',
-    category: 'consumable',
-    tierBadge: '경험치 물약',
-    tierColor: '#f59e0b',
-    effect: '경험치 +50 획득',
-    source: '확인 불가'
-  },
-  {
-    id: 'item_revive_scroll',
-    name: '부활 주문서',
-    icon: '📜',
-    category: 'consumable',
-    tierBadge: '주문서',
-    tierColor: '#7c3aed',
-    effect: '쓰러진 동료 체력 50%로 부활',
-    source: '소비품 제작대',
-    recipe: '허브 · 황금 은행잎'
-  },
-  {
-    id: 'item_return_scroll',
-    name: '귀환 주문서',
-    icon: '📜',
-    category: 'consumable',
-    tierBadge: '주문서',
-    tierColor: '#0284c7',
-    effect: '7층 복도로 즉시 이동',
-    source: '소비품 제작대',
-    recipe: '목재 · 허브'
-  },
-  {
-    id: 'item_teleport_scroll',
-    name: '순간이동 주문서',
-    icon: '📜',
-    category: 'consumable',
-    tierBadge: '주문서',
-    tierColor: '#9333ea',
-    effect: '각 층 복도·운동장·체육관·언덕·100주년 기념관 즉시 이동',
-    source: '소비품 제작대 · 매점(250G)',
-    recipe: '목재 · 허브'
-  },
-
-  // 3. Tier 1~5 Weapons & Armor (무기·갑옷 - 티어 및 부위 순 정렬)
+  // 1. Weapons & Armor (무기·방어구 16종 - 1~5티어 순 정렬)
   {
     id: 'equip_wood_sword',
     name: '나무검',
@@ -319,7 +45,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#b45309',
     effect: '공격력 +22',
     source: '7층 장비 제작대 (Lv.3+)',
-    recipe: '보스 가죽 · 운동장 가죽'
+    recipe: '보스 가죽 · 농구공·풋살공 가죽'
   },
   {
     id: 'equip_leather_helmet',
@@ -409,15 +135,13 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     source: '숭실역사관 신비한 제단 (Lv.10+)',
     recipe: '역사관 재료 · 목재 · 허브'
   },
-
-  // 5티어 불멸세트 (12레벨 락 · 급식실 핵심 재료 + 목재·허브)
   {
     id: 'equip_immortal_blade',
     name: '불멸의 열정 대검',
     icon: '⚔️',
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 무기',
-    tierColor: '#ef4444',
+    tierColor: '#dc2626',
     effect: '공격력 +60, 체력 +45',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
@@ -428,7 +152,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     icon: '👑',
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 투구',
-    tierColor: '#ef4444',
+    tierColor: '#dc2626',
     effect: '방어력 +25, 체력 +45',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
@@ -439,7 +163,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     icon: '🛡️',
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 갑옷',
-    tierColor: '#ef4444',
+    tierColor: '#dc2626',
     effect: '방어력 +30, 체력 +45',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
@@ -452,76 +176,71 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 무기',
     tierColor: '#7e22ce',
     effect: '공격력 +60, 방어력 +5, 체력 +30',
-    source: '2층 도서관 💎 마력 교환소 (신비한 마력 조각 ×1)'
+    source: '신비한 마력 조각 (Lv.12+)'
   },
 
-  // 4. Shoes (신발 1~5티어 순 정렬)
+  // 2. Shoes (신발 5종 - 1~5티어 순 정렬)
   {
     id: 'equip_shoes_samdidas',
     name: '삼디다스 실내화',
     icon: '👟',
-    category: 'shoes',
-    subCategory: 'shoes',
+    category: 'shoes', subCategory: 'shoes',
     tierBadge: '1티어 신발',
     tierColor: '#059669',
     effect: '공격력 +2, 방어력 +2, 체력 +10',
-    source: '호칭 교환소 특별 교환 · 보스 레이드'
+    source: '호칭 교환소 특별 교환'
   },
   {
     id: 'equip_leather_shoes',
     name: '날렵한 가죽 운동화',
     icon: '👟',
-    category: 'shoes',
-    subCategory: 'shoes',
+    category: 'shoes', subCategory: 'shoes',
     tierBadge: '2티어 신발',
     tierColor: '#b45309',
-    effect: '공격력 +3, 방어력 +3, 체력 +10 (Lv.3+)',
-    source: '농구장 · 풋살장 몬스터 사냥'
+    effect: '공격력 +3, 방어력 +3, 체력 +10',
+    source: '농구장 · 풋살장 몬스터 사냥 (Lv.3+)'
   },
   {
     id: 'equip_bronze_shoes',
     name: '청동 스파이크',
     icon: '👟',
-    category: 'shoes',
-    subCategory: 'shoes',
+    category: 'shoes', subCategory: 'shoes',
     tierBadge: '3티어 신발',
     tierColor: '#047857',
-    effect: '공격력 +5, 방어력 +5, 체력 +10 (Lv.5+)',
-    source: '숭실역사관 비밀 보상'
+    effect: '공격력 +5, 방어력 +5, 체력 +10',
+    source: '숭실역사관 비밀 보상 (Lv.5+)'
   },
   {
     id: 'equip_heritage_boots',
     name: '1897 숭실 헤리티지 부츠',
     icon: '👟',
-    category: 'shoes',
-    subCategory: 'shoes',
+    category: 'shoes', subCategory: 'shoes',
     tierBadge: '4티어 신발',
     tierColor: '#6366f1',
-    effect: '공격력 +6, 방어력 +6, 체력 +15 (Lv.10+)',
-    source: '숭실역사관 몬스터 · 기말고사 파멸신 레이드'
+    effect: '공격력 +6, 방어력 +6, 체력 +15',
+    source: '숭실역사관 몬스터 · 기말고사 파멸신 레이드 (Lv.10+)'
   },
   {
     id: 'equip_immortal_shoes',
     name: '불멸의 에어 농구화',
     icon: '👟',
-    category: 'shoes',
-    subCategory: 'shoes',
+    category: 'shoes', subCategory: 'shoes',
     tierBadge: '5티어 신발',
-    tierColor: '#ef4444',
+    tierColor: '#dc2626',
     effect: '공격력 +8, 방어력 +8, 체력 +20',
     source: '체육관 실내 몬스터 사냥 (Lv.15+)'
   },
 
-  // 5. Special School Accessories (장신구)
+  // 3. Accessories (장신구 4종)
   {
     id: 'equip_forsythia_ring',
     name: '성실의 개나리 반지',
     icon: '🌼',
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '교화 장신구',
-    tierColor: '#ca8a04',
+    tierColor: '#a16207',
     effect: '공격력 +10, 방어력 +5, 체력 +20',
-    source: '7층 장신구 세공대 (Lv.5+) · 보스 레이드',
+    source: '7층 장신구 세공대 (Lv.5+)',
     recipe: '노란 개나리 꽃잎'
   },
   {
@@ -530,11 +249,10 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     icon: '🍂',
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '교목 장신구',
-    tierColor: '#d97706',
+    tierColor: '#b45309',
     effect: '공격력 +15, 방어력 +5, 체력 +30',
     source: '7층 장신구 세공대 (Lv.10+)',
-    recipe: '황금 은행잎',
-    stats: { atk: 15, def: 5, hp: 30 }
+    recipe: '황금 은행잎'
   },
   {
     id: 'equip_victory_medal',
@@ -542,11 +260,10 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     icon: '🏅',
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '영광 장신구',
-    tierColor: '#eab308',
+    tierColor: '#b45309',
     effect: '공격력 +22, 방어력 +8, 체력 +40',
     source: '7층 장신구 세공대 (Lv.15+)',
-    recipe: '황금 월계수 잎',
-    stats: { atk: 22, def: 8, hp: 40 }
+    recipe: '황금 월계수 잎'
   },
   {
     id: 'equip_vintage_armband',
@@ -554,11 +271,306 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     icon: '🎗️',
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '유물 장신구',
-    tierColor: '#f59e0b',
+    tierColor: '#b45309',
     effect: '공격력 +3, 방어력 +3 · 획득 EXP +10% (매각 불가)',
-    source: '타임캡슐 특별 의뢰',
-    stats: { atk: 3, def: 3 }
+    source: '타임캡슐 특별 의뢰'
   },
+
+  // 4. Materials (재료 17종)
+  {
+    id: 'item_wood',
+    name: '단단한 목재',
+    icon: '🪵',
+    category: 'material',
+    tierBadge: '기본 재료',
+    tierColor: '#78350f',
+    effect: '1티어 나무 장비 제작 재료',
+    source: '1학년 1반 채집 · 1학년 5반 연금술 연구실'
+  },
+  {
+    id: 'item_herb',
+    name: '향긋한 허브',
+    icon: '🌿',
+    category: 'material',
+    tierBadge: '약초 재료',
+    tierColor: '#166534',
+    effect: '물약·부활 주문서 제작 재료',
+    source: '1학년 1반 화분 채집 · 1학년 5반 연금술 연구실'
+  },
+  {
+    id: 'item_forsythia',
+    name: '노란 개나리 꽃잎',
+    icon: '🌼',
+    category: 'material',
+    tierBadge: '교화 재료',
+    tierColor: '#a16207',
+    effect: '주홍 물약·청동 장비·개나리 반지 제작 재료',
+    source: '1학년 1반 개나리 채집 · 1학년 5반 연금술 연구실 (Lv.5+)'
+  },
+  {
+    id: 'item_ginkgo',
+    name: '황금 은행잎',
+    icon: '🍂',
+    category: 'material',
+    tierBadge: '교목 재료',
+    tierColor: '#b45309',
+    effect: '부활 주문서·황금 은행잎 부적 제작 재료',
+    source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 대마왕 · 케르베로스 · 파멸신 레이드'
+  },
+  {
+    id: 'item_boss_leather',
+    name: '질긴 보스의 가죽',
+    icon: '🥋',
+    category: 'material',
+    tierBadge: '보스 전리품',
+    tierColor: '#b45309',
+    effect: '2티어 가죽 장비 제작 재료',
+    source: '1학년 2반 가죽 골렘 토벌'
+  },
+  {
+    id: 'item_basketball_leather',
+    name: '농구공 가죽 조각',
+    icon: '🏀',
+    category: 'material',
+    tierBadge: '야외 전리품',
+    tierColor: '#c2410c',
+    effect: '2티어 가죽 장비 제작 재료',
+    source: '야외 농구장 몬스터 사냥'
+  },
+  {
+    id: 'item_futsal_leather',
+    name: '탄력있는 풋살공 가죽',
+    icon: '⚽',
+    category: 'material',
+    tierBadge: '야외 전리품',
+    tierColor: '#15803d',
+    effect: '2티어 가죽 장비 제작 재료',
+    source: '야외 풋살장 몬스터 사냥'
+  },
+  {
+    id: 'item_bronze_heart',
+    name: '청동 드래곤의 심장',
+    icon: '❤️‍🔥',
+    category: 'material',
+    tierBadge: '보스 전리품',
+    tierColor: '#dc2626',
+    effect: '3티어 청동 장비 제작 필수 재료',
+    source: '운동장 청동 드래곤 레이드 · 6층 교무실 퀘스트'
+  },
+  {
+    id: 'item_perfect_exam',
+    name: '백점만점 시험지',
+    icon: '💯',
+    category: 'material',
+    tierBadge: '명예 증표',
+    tierColor: '#4338ca',
+    effect: '[📚 시험의 제왕] 호칭·[👟 삼디다스 실내화] 교환권',
+    source: '운동장 중간고사 대마왕 레이드'
+  },
+  {
+    id: 'item_eval_paper',
+    name: 'A+ 만점 수행평가지',
+    icon: '📜',
+    category: 'material',
+    tierBadge: '보스 전리품',
+    tierColor: '#0d9488',
+    effect: '[👟 삼디다스 실내화] 교환권',
+    source: '운동장 케르베로스 레이드'
+  },
+  {
+    id: 'item_history_essence',
+    name: '숭실 역사의 정수',
+    icon: '🏛️',
+    category: 'material',
+    tierBadge: '역사관 전리품',
+    tierColor: '#4f46e5',
+    effect: '4티어 헤리티지 장비 제작 재료',
+    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
+  },
+  {
+    id: 'item_unyielding_stone',
+    name: '꺾이지 않는 사명석',
+    icon: '💎',
+    category: 'material',
+    tierBadge: '역사관 전리품',
+    tierColor: '#0284c7',
+    effect: '4티어 헤리티지 장비 제작 재료',
+    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
+  },
+  {
+    id: 'item_nutrition_essence',
+    name: '정제된 영양의 정수',
+    icon: '🍱',
+    category: 'material',
+    tierBadge: '급식실 전리품',
+    tierColor: '#059669',
+    effect: '5티어 불멸 장비 제작 재료',
+    source: '급식실 몬스터 사냥 · 파멸신 레이드'
+  },
+  {
+    id: 'item_stainless_shard',
+    name: '특수 강화 스텐 조각',
+    icon: '✨',
+    category: 'material',
+    tierBadge: '급식실 전리품',
+    tierColor: '#0284c7',
+    effect: '5티어 불멸 장비 제작 재료',
+    source: '급식실 몬스터 사냥 · 파멸신 레이드'
+  },
+  {
+    id: 'item_golden_laurel',
+    name: '황금 월계수 잎',
+    icon: '🏵️',
+    category: 'material',
+    tierBadge: '체육관 전리품',
+    tierColor: '#b45309',
+    effect: '[승리의 월계관 메달] 제작 재료',
+    source: '체육관 실내 농구장 몬스터 사냥'
+  },
+  {
+    id: 'item_centennial_marble',
+    name: '백년 대리석 조각',
+    icon: '🏛️',
+    category: 'material',
+    tierBadge: '야외 전리품',
+    tierColor: '#475569',
+    effect: '100주년 기념관 언덕길 몬스터 전리품',
+    source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
+  },
+  {
+    id: 'item_centennial_coin',
+    name: '백년 기념 주화',
+    icon: '💰',
+    category: 'material',
+    tierBadge: '희귀 전리품',
+    tierColor: '#b45309',
+    effect: '매점 매각용 희귀 환금 전리품',
+    source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
+  },
+
+  // 5. Consumables (소비품 11종 - craft_recipes.json 공식 레시피)
+  {
+    id: 'item_red_potion',
+    name: '빨간 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '회복 물약',
+    tierColor: '#e11d48',
+    effect: '체력 +10 회복',
+    source: '소비품 제작대 · 매점(30G)',
+    recipe: '향긋한 허브'
+  },
+  {
+    id: 'item_orange_potion',
+    name: '주홍 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '중급 회복 물약',
+    tierColor: '#ea580c',
+    effect: '체력 +25 회복',
+    source: '소비품 제작대 · 매점(80G) (Lv.5+)',
+    recipe: '허브 · 개나리 꽃잎'
+  },
+  {
+    id: 'item_clear_potion',
+    name: '맑은 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '고급 회복 물약',
+    tierColor: '#0891b2',
+    effect: '체력 +40 회복',
+    source: '소비품 제작대 · 매점(150G) (Lv.10+)',
+    recipe: '허브 · 개나리 꽃잎'
+  },
+  {
+    id: 'item_elixir',
+    name: '엘릭서',
+    icon: '⚗️',
+    category: 'consumable',
+    tierBadge: '최고급 회복 물약',
+    tierColor: '#7c3aed',
+    effect: '체력 +80 회복',
+    source: '소비품 제작대 (Lv.15+)',
+    recipe: '영양의 정수 · 허브 · 개나리'
+  },
+  {
+    id: 'item_green_potion',
+    name: '초록 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '특수 물약',
+    tierColor: '#16a34a',
+    effect: '1분간 이동속도 +10%',
+    source: '소비품 제작대 · 매점(80G) (Lv.5+)',
+    recipe: '허브 · 목재'
+  },
+  {
+    id: 'item_courage_potion',
+    name: '용기의 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '특수 물약',
+    tierColor: '#9333ea',
+    effect: '1분간 공격력 +5',
+    source: '소비품 제작대',
+    recipe: '허브 · 목재'
+  },
+  {
+    id: 'item_protection_potion',
+    name: '수호의 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '특수 물약',
+    tierColor: '#0284c7',
+    effect: '1분간 방어력 +3',
+    source: '소비품 제작대',
+    recipe: '허브 · 목재'
+  },
+  {
+    id: 'item_tiny_exp_potion',
+    name: '초소형 경험치 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '경험치 물약',
+    tierColor: '#b45309',
+    effect: '경험치 +50 획득',
+    source: '확인 불가'
+  },
+  {
+    id: 'item_revive_scroll',
+    name: '부활 주문서',
+    icon: '📜',
+    category: 'consumable',
+    tierBadge: '주문서',
+    tierColor: '#7c3aed',
+    effect: '쓰러진 동료 체력 50%로 부활',
+    source: '소비품 제작대 · 매점(100G)',
+    recipe: '허브 · 황금 은행잎'
+  },
+  {
+    id: 'item_return_scroll',
+    name: '귀환 주문서',
+    icon: '📜',
+    category: 'consumable',
+    tierBadge: '주문서',
+    tierColor: '#0284c7',
+    effect: '7층 복도로 즉시 이동',
+    source: '소비품 제작대 · 매점(100G)',
+    recipe: '목재 · 허브'
+  },
+  {
+    id: 'item_teleport_scroll',
+    name: '순간이동 주문서',
+    icon: '📜',
+    category: 'consumable',
+    tierBadge: '주문서',
+    tierColor: '#9333ea',
+    effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동',
+    source: '소비품 제작대 · 매점(250G)',
+    recipe: '목재 · 허브'
+  },
+
+  // 6. Special Quest Items & Keys (퀘스트 · 열쇠 3종)
   {
     id: 'equip_elevator_pass',
     name: '엘리베이터 작동권',
@@ -569,17 +581,15 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     effect: '중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)',
     source: '1학년 2반 가죽 골렘 토벌'
   },
-
-  // 6. Special Quest Key
   {
     id: 'item_cafeteria_key',
     name: '급식실 열쇠',
     icon: '🔑',
     category: 'quest',
     tierBadge: '입장 열쇠',
-    tierColor: '#f59e0b',
+    tierColor: '#b45309',
     effect: '급식실 출입용 열쇠',
-    source: '6층 교무실'
+    source: '6층 교무실 (Lv.10+)'
   },
   {
     id: 'item_gym_key',
@@ -587,31 +597,9 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     icon: '🔑',
     category: 'quest',
     tierBadge: '입장 열쇠',
-    tierColor: '#f59e0b',
+    tierColor: '#b45309',
     effect: '체육관 출입용 열쇠',
     source: '6층 교무실 (Lv.12+)'
-  },
-
-  // 7. 100주년 기념관 언덕길 (Lv.15~20) 전리품
-  {
-    id: 'item_centennial_marble',
-    name: '백년 대리석 조각',
-    icon: '🏛️',
-    category: 'material',
-    tierBadge: '야외 전리품',
-    tierColor: '#cbd5e1',
-    effect: '100주년 기념관 언덕길 몬스터 전리품',
-    source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
-  },
-  {
-    id: 'item_centennial_coin',
-    name: '백년 기념 주화',
-    icon: '💰',
-    category: 'material',
-    tierBadge: '희귀 전리품',
-    tierColor: '#eab308',
-    effect: '100주년 기념관 언덕길 몬스터 전리품',
-    source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
   }
 ];
 

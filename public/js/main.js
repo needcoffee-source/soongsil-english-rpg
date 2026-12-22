@@ -281,10 +281,10 @@ const STORE_BUY_ITEMS = [
     name: '순간이동 주문서',
     icon: '📜',
     price: 250,
-    desc: '원하는 주요 구역(각 층 복도·운동장·체육관·언덕·100주년 기념관)으로 즉시 이동',
+    desc: '원하는 주요 구역(각 층 복도·운동장·체육관 광장·언덕·100주년 기념관)으로 즉시 이동',
     badge: '차원 도약',
     badgeColor: '#c084fc',
-    meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '사용 시 각 층 복도 및 운동장으로 즉시 공간 이동' }
+    meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '각 층 복도·운동장·체육관 광장·언덕·100주년 기념관 즉시 이동' }
   }
 ];
 window.STORE_BUY_ITEMS = STORE_BUY_ITEMS;
@@ -2007,15 +2007,13 @@ class MainApp {
         return;
       }
       this.quizManager.triggerQuiz(target.name, target.type, target.data);
-    } else if (target.type === 'board' || target.type === 'career_board' || target.type === 'health_board' || target.type === 'wee_board' || target.type === 'alchemy_board') {
+    } else if (target.type === 'board' || target.type === 'career_board' || target.type === 'wee_board' || target.type === 'alchemy_board') {
       if (target.type === 'career_board') {
-        this.showGameDialog('진로실 안내판', '"5층 진로진학상담실입니다. 적성 탐색과 1:1 진로 상담을 통해 나만의 목표를 세워보세요!"', '🧭');
-      } else if (target.type === 'health_board') {
-        this.showGameDialog('보건실 안내판', '"3층 보건실입니다. 전투 후 지친 체력을 회복하거나 보건 선생님과 건강한 습관을 확인해보세요."', '🩺');
+        this.showGameDialog('진로상담실 안내판', '"5층 진로상담실입니다. 적성 탐색과 1:1 진로 상담을 통해 나만의 목표를 세워보세요!"', '🧭');
       } else if (target.type === 'wee_board') {
-        this.showGameDialog('위클래스 안내판', '"3층 위클래스(상담실)입니다. 고민이 있을 땐 언제든 편안하게 이야기를 나눌 수 있어요."', '💬');
+        this.showGameDialog('Wee클래스 안내판', '"3층 Wee클래스입니다. 고민이 있을 땐 언제든 편안하게 이야기를 나눌 수 있어요."', '💬');
       } else if (target.type === 'alchemy_board') {
-        this.showGameDialog('연금술 · 특수 제작실 안내', '"희귀 재료와 조각을 조합해 더 강력한 아이템으로 연성할 수 있는 공간입니다."', '⚗️');
+        this.showGameDialog('1학년 5반 연금술 연구실 안내', '"골드로 기초 재료(목재·허브·개나리 꽃잎)를 연성할 수 있는 공간입니다. 품목별 1일 최대 5개까지 연성 가능합니다."', '⚗️');
       } else {
         this.showGameDialog('복도 게시판', '"숭실중학교 학생 공지사항이 게시되어 있습니다."', '📋');
       }
@@ -5126,7 +5124,7 @@ class MainApp {
 
         this.saveProgress(true);
 
-        this.showToast('🧪 숭실고 체육선생님께 빨간회복물약 10개를 받았습니다! (최초 1회 보상)', 'success');
+        this.showToast('🧪 숭실고 체육선생님께 빨간 물약 10개를 받았습니다! (최초 1회 보상)', 'success');
       };
     }
 
@@ -5841,7 +5839,7 @@ class MainApp {
       this.openSoongsilGiftModal();
     } else {
       const page1 = `"멍멍! 안녕! 기본 이동과 상호작용 방법을 알려줄게! 🐾\n\n🎮 [이동 & 질주]\n• 키보드: WASD 또는 방향키 (Shift/B 1회 터치 시 3초 자동 질주)\n• 태블릿: 화면 왼쪽 아래 조이스틱 패드\n\n🟢 [상호작용 / 대화 / 입장]\n• 화면 우측 초록색 [SPACE] 버튼 터치 또는 Space 키\n• 문·책상·게시판·선생님·제단 앞에서 눌러봐!"`;
-      const page2 = `⌨️ [키보드 단축키 안내]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 전환 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴\n\n💡 제작은 각 제작대와 역사관 제단에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
+      const page2 = `⌨️ [키보드 단축키 안내]\n\n• [Enter] 채팅창 입력 · 전송  ·  [I] 가방  ·  [E] 장비창\n• [M] 캠퍼스 지도  ·  [G] 진행 매뉴얼  ·  [K] 백과사전\n• [V] 음소거  ·  [F] 전체화면 전환 (종료도 [F] 또는 버튼!)\n• [ESC] 창 닫기/취소  ·  퀴즈/전투: [1~4] 선택, [Enter] 다음 턴  ·  [Q] 브롤볼 스킬\n\n💡 제작은 7층 제작대·체육관 방송실·역사관 제단·100주년 언덕에서 직접 열 수 있어 멍!\n언제든 [G] 매뉴얼 → [⌨️ 조작법 & 단축키] 탭에서 다시 볼 수 있어!"`;
       if (window.RPGDialog && typeof window.RPGDialog.show === 'function') {
         window.RPGDialog.show('🐶 마스코트 숭실이 (1/2)', page1, '🐶');
         window.RPGDialog.show('🐶 마스코트 숭실이 (2/2)', page2, '⌨️');
@@ -5896,7 +5894,7 @@ class MainApp {
     if (window.AudioManager) window.AudioManager.playFanfare();
 
     this.showAlertDialog(
-      `🎉 [숭실이의 입학 축하 선물 지급 완료!]\n\n숭실이가 준 [${chosenItem.icon} ${chosenItem.name}]을(를) 받았습니다!\n\n🎒 가방([I])을 열어 터치하면 즉시 장착해 공격력/방어력을 올릴 수 있어 멍!\n💡 단축키 팁: 가방[I] · 장비창[E] · 지도[M] · 매뉴얼[G] (궁금하면 나한테 다시 말 걸어 멍!)`
+      `🎉 [숭실이의 입학 축하 선물 지급 완료!]\n\n숭실이가 준 [${chosenItem.icon} ${chosenItem.name}]을(를) 받았습니다!\n\n🎒 가방([I])을 열어 터치하면 즉시 장착해 공격력/방어력을 올릴 수 있어 멍!\n💡 단축키 팁: 가방[I] · 장비창[E] · 지도[M] · 매뉴얼[G] · 백과사전[K] · 전체화면[F] (궁금하면 나한테 다시 말 걸어 멍!)`
     );
   }
 
@@ -6846,8 +6844,10 @@ class MainApp {
         this.unlockFullscreenEscapeKey();
       }
       if (btnToggleFs) {
-        btnToggleFs.innerHTML = isFs ? '🗗' : '⛶';
-        btnToggleFs.title = isFs ? '전체화면 종료 (F)' : '전체화면 (F)';
+        btnToggleFs.innerHTML = isFs
+          ? '🗗 창모드 <kbd class="kbd-hint">F</kbd>'
+          : '⛶ 전체화면 <kbd class="kbd-hint">F</kbd>';
+        btnToggleFs.title = isFs ? '전체화면 종료 (F)' : '전체화면 전환 (F)';
       }
     };
 
@@ -9391,7 +9391,6 @@ class MainApp {
       // • 정제된 영양의 정수 4~8개 (100% 가중치) & 특수 강화 스텐 조각 3~6개 (100% 가중치)
       // • 4티어 헤리티지 부츠 (15% 확률)
       // • 합심의 황금 은행잎 부적 (10% 확률)
-      // • 컴싸 마법봉 (2% 확률 · 5티어급)
       if (bName.includes('파멸신') || bName.includes('기말고사')) {
         this.playerData.hasClearedFinalGodRaid = true;
         const studentId = this.playerData.studentId || '';
@@ -20260,6 +20259,9 @@ class MainApp {
       if (btnCloseX) btnCloseX.addEventListener('click', () => modal.classList.add('hidden'));
       const btnClose = document.getElementById('btn-close-codex');
       if (btnClose) btnClose.addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
 
       const tabContainer = document.getElementById('codex-tab-container');
       if (tabContainer) {
@@ -20295,13 +20297,17 @@ class MainApp {
     const checkIsEquipped = (itemId) => {
       return Object.values(equip).some(eq => eq && (eq.item === itemId || eq.id === itemId));
     };
+    const isGymKeyQuestDone = !!(this.playerData && this.playerData.quests && this.playerData.quests['quest_pe_errand'] && (this.playerData.quests['quest_pe_errand'].status === 'done' || this.playerData.quests['quest_pe_errand'].status === 'completed'));
+    const checkOwned = (itemId) => {
+      if (checkInInv(itemId) || checkIsEquipped(itemId)) return true;
+      if (itemId === 'item_gym_key' && isGymKeyQuestDone) return true;
+      return false;
+    };
 
     // Count collected items
     let collectedCount = 0;
     db.forEach(item => {
-      const inInv = checkInInv(item.id);
-      const isEquipped = checkIsEquipped(item.id);
-      if (inInv || isEquipped) collectedCount++;
+      if (checkOwned(item.id)) collectedCount++;
     });
 
     const pct = db.length > 0 ? Math.round((collectedCount / db.length) * 100) : 0;
@@ -20340,21 +20346,19 @@ class MainApp {
     }
 
     filtered.forEach(item => {
-      const inInv = checkInInv(item.id);
-      const isEquipped = checkIsEquipped(item.id);
-      const isOwned = inInv || isEquipped;
+      const isOwned = checkOwned(item.id);
 
       const card = document.createElement('div');
       card.style.cssText = `
-        background: ${isOwned ? '#ffffff' : '#f1f5f9'};
-        border: 2px solid ${isOwned ? '#22c55e' : '#cbd5e1'};
+        background: ${isOwned ? 'linear-gradient(180deg, #132038, #0f1a2e)' : '#0f172a'};
+        border: 1.5px solid ${isOwned ? 'rgba(52, 211, 153, 0.65)' : '#263554'};
         border-radius: 10px;
         padding: 10px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        box-shadow: ${isOwned ? '0 4px 6px -1px rgba(16, 185, 129, 0.1)' : 'none'};
-        opacity: ${isOwned ? '1.0' : '0.82'};
+        box-shadow: ${isOwned ? '0 4px 12px rgba(16, 185, 129, 0.14)' : 'none'};
+        opacity: ${isOwned ? '1.0' : '0.8'};
         position: relative;
       `;
 
@@ -20376,32 +20380,32 @@ class MainApp {
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
             <div style="font-size: 28px; line-height: 1;">${iconDisplay}</div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
-              <span style="font-size: 10px; font-weight: 800; background: ${item.tierColor}15; color: ${item.tierColor}; border: 1px solid ${item.tierColor}40; border-radius: 4px; padding: 1px 5px;">
+              <span style="font-size: 10px; font-weight: 800; background: ${item.tierColor}; color: #ffffff; border: 1px solid rgba(255,255,255,0.22); border-radius: 4px; padding: 1px 6px; text-shadow: 0 1px 1px rgba(0,0,0,0.35);">
                 ${item.tierBadge}
               </span>
-              <span style="font-size: 10px; font-weight: 800; color: ${isOwned ? '#16a34a' : '#64748b'};">
+              <span style="font-size: 10px; font-weight: 800; color: ${isOwned ? '#4ade80' : '#64748b'};">
                 ${isOwned ? '✅ 보유 중' : '🔒 미보유'}
               </span>
             </div>
           </div>
 
-          <div style="font-size: 13.5px; font-weight: 900; color: ${isOwned ? '#0f172a' : '#475569'}; margin-bottom: 4px;">
+          <div style="font-size: 13.5px; font-weight: 900; color: ${isOwned ? '#f8fafc' : '#cbd5e1'}; margin-bottom: 5px;">
             ${item.name}
           </div>
 
-          <div style="font-size: 11px; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 4px 6px; border-radius: 5px; margin-bottom: 6px;">
+          <div style="font-size: 11px; font-weight: 800; color: #7dd3fc; background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.28); padding: 4px 6px; border-radius: 6px; margin-bottom: 6px;">
             ⚡ ${item.effect}
           </div>
 
-          <div style="font-size: 11px; color: #334155; line-height: 1.4; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; margin-bottom: 4px;">
-            <div style="font-weight: 800; color: #475569; margin-bottom: 2px;">📍 획득 경로:</div>
+          <div style="font-size: 11px; color: #cbd5e1; line-height: 1.4; background: rgba(15, 23, 42, 0.72); border: 1px solid #263554; border-radius: 6px; padding: 6px; margin-bottom: 4px;">
+            <div style="font-weight: 800; color: #94a3b8; margin-bottom: 2px;">📍 획득 경로:</div>
             <div>${item.source}</div>
           </div>
         </div>
 
         ${item.recipe ? `
-        <div style="font-size: 10.5px; color: #64748b; text-align: right; margin-top: 4px;">
-          재료: <span style="font-weight: 700; color: #0f172a;">${item.recipe}</span>
+        <div style="font-size: 10.5px; color: #94a3b8; text-align: right; margin-top: 4px;">
+          재료: <span style="font-weight: 800; color: #fde68a;">${item.recipe}</span>
         </div>` : ''}
       `;
 

@@ -185,7 +185,7 @@ function buildItemDropWorkbook() {
     {
       path: ['playground_memorial', 'memorialMonsters'],
       zone: '100주년 기념관 언덕 (Lv.15~20)',
-      unit: '5~8단원 종합',
+      unit: '불규칙동사 (객/주 1:1)',
       matDrop: (m) => `🏛️ 백년 대리석 조각 ${m.type === 'elite' ? '1~2개' : '1개'} (25%)\n🧪 초소형 EXP 물약 (25%)\n🧪 빨/주/맑은 물약 (20%)`,
       rareDrop: (m) => {
         const coin = m.type === 'elite' ? '15%' : (m.type === 'advanced' ? '10%' : '5%');
