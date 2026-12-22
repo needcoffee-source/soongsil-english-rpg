@@ -45,7 +45,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         id: 'memo',
         text: '6층 교무실 탕비실 안쪽에서 [Joshua의 단어 메모] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.memoCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.memoCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_joshua_memo')) ? 1 : 0)
       }
     ],
     rewards: [
@@ -93,13 +93,13 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         text: '1학년 3반 컴퓨터실에서 산성비 타자 게임 1,000점 이상 달성하기',
         targetCount: 1000,
         unit: '점',
-        getCount: (quest) => (quest ? (quest.acidRainScore || 0) : 0)
+        getCount: (quest) => Math.max(quest ? (quest.acidRainScore || 0) : 0, (typeof window !== 'undefined' && window.MainApp && window.MainApp.playerData && Number(window.MainApp.playerData.acidRainBestScore)) || 0)
       },
       {
         id: 'textbook',
         text: '6층 교무실 인쇄실 근처에서 [옥촣한의 사회 탐구 교재] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.textbookCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.textbookCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_okchohan_textbook')) ? 1 : 0)
       }
     ],
     rewards: [
@@ -158,7 +158,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         id: 'sketchbook',
         text: '운동장 스탠드 파란색 벤치에서 [김진믜의 풍경화 스케치북] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.sketchbookCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.sketchbookCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_kimmijin_sketchbook')) ? 1 : 0)
       }
     ],
     rewards: [
@@ -189,7 +189,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
 
 둘째, 1-2교실(1학년 2반) 가장 구석에 내 [요션유의 알고리즘 USB]를 깜빡 두고 왔지 뭐니! (전교생 정보 수업 코딩 예제와 실습 슬라이드가 모두 담겨있단다!)
 
-컴퓨터실 메인 서버를 점검하고 1-2교실 구석에서 내 알고리즘 USB를 찾아와 주면, 고마운 마음을 담아 귀중한 [보스의 가죽] 1장과 200 경험치를 선물로 줄게!`,
+컴퓨터실 메인 서버를 점검하고 1-2교실 구석에서 내 알고리즘 USB를 찾아와 주면, 고마운 마음을 담아 귀중한 [질긴 보스의 가죽] 1장과 200 경험치를 선물로 줄게!`,
     inProgressStory: `어서 오렴! 아직 정보 프로젝트 준비물이 모두 모이지 않았더구나!
 
 1학년 3반 컴퓨터실의 [선생님 메인 서버 점검]과 1-2교실 가장 구석에 놓인 [요션유의 알고리즘 USB]를 찾아와 주렴! 💻`,
@@ -197,7 +197,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
 
 컴퓨터실 메인 서버도 이상 없이 잘 가동 중이고, 중요한 코딩 강의 자료가 담긴 알고리즘 USB도 무사히 되찾았단다!
 
-약속했던 보상으로 [보스의 가죽 1장]과 200 경험치를 선물로 줄게! 너의 뛰어난 디지털 정보 감각과 논리적 사고력을 응원한다!`,
+약속했던 보상으로 [질긴 보스의 가죽 1장]과 200 경험치를 선물로 줄게! 너의 뛰어난 디지털 정보 감각과 논리적 사고력을 응원한다!`,
     doneStory: `너 덕분에 이번 숭실 정보 알고리즘 실습이 완벽하게 진행될 수 있겠구나!
 
 언제든 코딩이나 컴퓨터, 알고리즘에 대해 궁금한 점이 있다면 언제든 편하게 찾아오렴! 💻✨`,
@@ -213,11 +213,11 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         id: 'usb',
         text: '1학년 2반(1-2교실) 가장 구석에서 [요션유의 알고리즘 USB] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.usbCollected ? 1 : 0)
+        getCount: (quest) => ((quest && quest.usbCollected) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_yosunyu_usb')) ? 1 : 0)
       }
     ],
     rewards: [
-      { type: 'item', itemKey: 'item_boss_leather', itemName: '보스의 가죽', count: 1, icon: '🥋', meta: { type: 'material', effect: '가죽 골렘 전리품 및 2티어 가죽 장비 필수 재료' }, label: '🥋 보스의 가죽 x1장' },
+      { type: 'item', itemKey: 'item_boss_leather', itemName: '질긴 보스의 가죽', count: 1, icon: '🥋', meta: { type: 'material', effect: '가죽 골렘 전리품 및 2티어 가죽 장비 필수 재료' }, label: '🥋 질긴 보스의 가죽 x1장' },
       { type: 'exp', amount: 200, label: '🌟 200 EXP (경험치)' }
     ]
   },
@@ -254,7 +254,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         text: '5층 진로상담실 우측 [1:1 상담실 1] 구석의 [진로 적성 검사 안내서] 1부 회수',
         targetCount: 1,
         unit: '부',
-        getCount: (quest) => (quest && quest.guidebookCollected ? 1 : 0)
+        getCount: (quest) => ((quest && (quest.guidebookCollected || quest.studentComforted)) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_career_guidebook')) ? 1 : 0)
       },
       {
         id: 'deliver',
@@ -800,13 +800,13 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
         id: 'jawsdong_ball',
         text: '체육관 야외 광장(축구부 버스 오른쪽) 🏀 [분실된 수업용 농구공] 주워오기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.ballRecovered ? 1 : 0)
+        getCount: (quest) => ((quest && quest.ballRecovered) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_lost_pe_ball')) ? 1 : 0)
       },
       {
         id: 'jawsdong_vests',
         text: '체육관 실내 관람석 앞 🦺 [땀에 젖은 팀 조끼 다발] 회수하기',
         targetCount: 1,
-        getCount: (quest) => (quest && quest.vestsRecovered ? 1 : 0)
+        getCount: (quest) => ((quest && quest.vestsRecovered) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_wet_team_vests')) ? 1 : 0)
       },
       {
         id: 'jawsdong_sort',

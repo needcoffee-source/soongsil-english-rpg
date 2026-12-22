@@ -25,12 +25,16 @@ const io = new Server(server, {
 
 const PORT = process.env.PORT || 3000;
 const TEACHER_PASSWORD = process.env.TEACHER_PASSWORD || '03220322';
+if ((process.env.RENDER || process.env.NODE_ENV === 'production') && !process.env.TEACHER_PASSWORD) {
+  console.warn('[Security Warning] TEACHER_PASSWORD environment variable is not set in production; using fallback.');
+}
 const ALLOWED_EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN || 'senedu.kr').trim().toLowerCase();
 const activeTeacherTokens = new Set();
 const activeStudentSessions = new Map(); // token -> { studentId, email, name, expiresAt }
 const revokedStudentBefore = new Map(); // studentId -> timestamp
 const authRateLimits = new Map(); // key -> { count, resetAt }
-const pendingReviveOffers = new Map(); // targetSocketId -> { fromId, at }
+const pendingReviveOffers = new Map(); // targetSocketId -> { fromId, fromStudentId, isTeacher, at }
+const lastBattleTeaUseByStudent = new Map(); // studentId -> timestamp
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 const SESSION_HMAC_SECRET = crypto.createHash('sha256')
   .update(String(process.env.AUTH_SECRET || EPHEMERAL_FALLBACK_SECRET) + ':soongsil-session-v1')
@@ -117,7 +121,13 @@ const sessionPruneTimer = setInterval(() => {
     if (!rec || now > rec.resetAt) authRateLimits.delete(k);
   }
   for (const [tid, offer] of pendingReviveOffers.entries()) {
-    if (!offer || now - offer.at > 5 * 60 * 1000) pendingReviveOffers.delete(tid);
+    if (!offer || now - offer.at > 5 * 60 * 1000) {
+      if (offer) refundPendingReviveOffer(tid);
+      else pendingReviveOffers.delete(tid);
+    }
+  }
+  for (const [sidKey, ts] of lastBattleTeaUseByStudent.entries()) {
+    if (!ts || now - ts > 60 * 1000) lastBattleTeaUseByStudent.delete(sidKey);
   }
   if (typeof lastBossAttackByStudent !== 'undefined' && lastBossAttackByStudent instanceof Map) {
     for (const [rk, ts] of lastBossAttackByStudent.entries()) {
@@ -2103,7 +2113,7 @@ app.post('/api/save-progress', (req, res) => {
     ...cleanProgress
   } = progress;
 
-  let nextLevel = Math.max(1, Math.min(99, Math.floor(Number(cleanProgress.level !== undefined ? cleanProgress.level : existingRecord.level) || 1)));
+  let nextLevel = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(cleanProgress.level !== undefined ? cleanProgress.level : existingRecord.level) || 1)));
   let nextGold = Math.max(0, Math.min(9999999, Math.floor(Number(cleanProgress.gold !== undefined ? cleanProgress.gold : existingRecord.gold) || 0)));
   let nextExp = Math.max(0, Math.min(99999999, Math.floor(Number(cleanProgress.exp !== undefined ? cleanProgress.exp : existingRecord.exp) || 0)));
 
@@ -2238,14 +2248,16 @@ app.post('/api/save-progress', (req, res) => {
     acidRainBestScore: nextAcidRainBestScore,
     baseAtk: isTeacherRecord ? 9999 : 10,
     baseDef: isTeacherRecord ? 9999 : 2,
-    ...(existingRecord.hasClearedFirstBoss && !isTeacherHttp ? { hasClearedFirstBoss: true } : {}),
+    ...(!isTeacherHttp ? {
+      hasClearedFirstBoss: !!existingRecord.hasClearedFirstBoss,
+      hasClearedCerberusRaid: !!existingRecord.hasClearedCerberusRaid,
+      hasClearedFinalGodRaid: !!existingRecord.hasClearedFinalGodRaid,
+      hasClearedMemorialMidBoss: !!existingRecord.hasClearedMemorialMidBoss,
+      retroGrantedCareerBronzeHeart: !!existingRecord.retroGrantedCareerBronzeHeart
+    } : {}),
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
-    ...(existingRecord.hasClearedCerberusRaid && !isTeacherHttp ? { hasClearedCerberusRaid: true } : {}),
-    ...(existingRecord.hasClearedFinalGodRaid && !isTeacherHttp ? { hasClearedFinalGodRaid: true } : {}),
-    ...(existingRecord.hasClearedMemorialMidBoss && !isTeacherHttp ? { hasClearedMemorialMidBoss: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
     ...(existingRecord.hasHistoryHallUnlocked && !isTeacherHttp ? { hasHistoryHallUnlocked: true } : {}),
-    ...(existingRecord.retroGrantedCareerBronzeHeart && !isTeacherHttp ? { retroGrantedCareerBronzeHeart: true } : {}),
     ...(mergedQuests ? { quests: mergedQuests } : {}),
     ...(Array.isArray(sanitizedInventory) ? { inventory: sanitizedInventory } : {}),
     ownedCostumes: nextOwnedCostumes,
@@ -2292,6 +2304,7 @@ app.post('/api/save-progress', (req, res) => {
       activeStudent.equipment = sanitizedEquipment;
     }
     activeStudent.isAccessory2Unlocked = !!all[sid].isAccessory2Unlocked;
+    activeStudent.weaponEnhancements = sanitizeWeaponEnhancements(all[sid].weaponEnhancements);
     const syncedCombat = computeStudentCombatStats({
       ...activeStudent
     });
@@ -3417,7 +3430,7 @@ const ALL_GAME_ITEMS = {
   'item_wood': { name: '단단한 목재', icon: '🪵', meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   'item_herb': { name: '향긋한 허브', icon: '🌿', meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
   'item_forsythia': { name: '노란 개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
-  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' } },
+  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
     'item_history_essence': { name: '숭실 역사의 정수', icon: '🏛️', meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' } },
   'item_unyielding_stone': { name: '꺾이지 않는 사명석', icon: '💎', meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료' } },
@@ -4478,7 +4491,7 @@ function getServerInventoryCount(inv, itemId) {
 const SERVER_QUEST_DEFINITIONS = {
   'quest_joshua_intro': {
     minLevel: 1,
-    isComplete: (q) => ((q.quizCount || 0) >= 2 && !!q.memoCollected),
+    isComplete: (q, inv) => ((q.quizCount || 0) >= 2 && (!!q.memoCollected || getServerInventoryCount(inv, 'item_joshua_memo') > 0)),
     cleanupItems: ['item_joshua_memo'],
     rewards: [
       { type: 'gold', amount: 100 },
@@ -4488,7 +4501,7 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_okchohan_social': {
     minLevel: 5,
-    isComplete: (q) => ((q.acidRainScore || 0) >= 1000 && !!q.textbookCollected),
+    isComplete: (q, inv, rec) => (Math.max(Number(q.acidRainScore) || 0, Number(rec && rec.acidRainBestScore) || 0) >= 1000 && (!!q.textbookCollected || getServerInventoryCount(inv, 'item_okchohan_textbook') > 0)),
     cleanupItems: ['item_okchohan_textbook'],
     rewards: [
       { type: 'item', itemKey: 'item_bronze_heart', itemName: '청동 드래곤의 심장', count: 1, icon: '❤️‍🔥' },
@@ -4498,7 +4511,7 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_kimmijin_art': {
     minLevel: 5,
-    isComplete: (q, inv) => (Math.max(getServerInventoryCount(inv, 'item_forsythia'), q.forsythiaCount || 0) >= 3 && !!q.sketchbookCollected),
+    isComplete: (q, inv) => (Math.max(getServerInventoryCount(inv, 'item_forsythia'), q.forsythiaCount || 0) >= 3 && (!!q.sketchbookCollected || getServerInventoryCount(inv, 'item_kimmijin_sketchbook') > 0)),
     cleanupItems: ['item_kimmijin_sketchbook'],
     rewards: [
       { type: 'item', itemKey: 'item_forsythia', itemName: '노란 개나리 꽃잎', count: 3, icon: '🌼' },
@@ -4507,16 +4520,16 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_yosunyu_info': {
     minLevel: 3,
-    isComplete: (q) => (!!q.serverInspected && !!q.usbCollected),
+    isComplete: (q, inv) => (!!q.serverInspected && (!!q.usbCollected || getServerInventoryCount(inv, 'item_yosunyu_usb') > 0)),
     cleanupItems: ['item_yosunyu_usb'],
     rewards: [
-      { type: 'item', itemKey: 'item_boss_leather', itemName: '보스의 가죽', count: 1, icon: '🥋' },
+      { type: 'item', itemKey: 'item_boss_leather', itemName: '질긴 보스의 가죽', count: 1, icon: '🥋' },
       { type: 'exp', amount: 200 }
     ]
   },
   'quest_kwimjinsyong_career': {
     minLevel: 7,
-    isComplete: (q) => (!!q.guidebookCollected && !!q.studentComforted),
+    isComplete: (q, inv) => ((!!q.guidebookCollected || !!q.studentComforted || getServerInventoryCount(inv, 'item_career_guidebook') > 0) && !!q.studentComforted),
     cleanupItems: ['item_career_guidebook'],
     rewards: [
       { type: 'item', itemKey: 'item_bronze_heart', itemName: '청동 드래곤의 심장', count: 1, icon: '❤️‍🔥' },
@@ -4638,7 +4651,7 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_jawsdong_cleanup': {
     minLevel: 14,
-    isComplete: (q) => (!!q.ballRecovered && !!q.vestsRecovered && !!q.storageSorted),
+    isComplete: (q, inv) => ((!!q.ballRecovered || getServerInventoryCount(inv, 'item_lost_pe_ball') > 0) && (!!q.vestsRecovered || getServerInventoryCount(inv, 'item_wet_team_vests') > 0) && !!q.storageSorted),
     cleanupItems: ['item_lost_pe_ball', 'item_wet_team_vests'],
     rewards: [
       { type: 'exp', amount: 350 },
@@ -4750,6 +4763,7 @@ function syncActivePlayerAfterMutation(studentId, record, opts = {}) {
       activeStudent.equipment = record.equipment;
     }
     activeStudent.isAccessory2Unlocked = !!record.isAccessory2Unlocked;
+    activeStudent.weaponEnhancements = sanitizeWeaponEnhancements(record.weaponEnhancements);
     const computed = computeStudentCombatStats({
       ...activeStudent
     });
@@ -4826,6 +4840,7 @@ app.post('/api/costume/buy', (req, res) => {
   record.updatedAt = Date.now();
   saveStudentsProgress(all, true);
   scheduleSheetStudentSync(auth.studentId);
+  scheduleSheetStudentSync(auth.studentId);
 
   const activeSockets = Object.values(players).filter(p => p.studentId === auth.studentId);
   for (const activeStudent of activeSockets) {
@@ -4865,6 +4880,7 @@ app.post('/api/costume/equip', (req, res) => {
   record.equippedCostume = nextEquipped;
   record.updatedAt = Date.now();
   saveStudentsProgress(all, true);
+  scheduleSheetStudentSync(auth.studentId);
 
   const activeSockets = Object.values(players).filter(p => p.studentId === auth.studentId);
   for (const activeStudent of activeSockets) {
@@ -4904,15 +4920,10 @@ app.post('/api/magic-gem/exchange', (req, res) => {
       rec.inventory = rec.inventory.filter(i => i && i.item !== 'item_soongsil_secret_gem');
     }
     const wandMeta = ALL_GAME_ITEMS['equip_omr_wand'];
-    rec.inventory.push({
-      item: 'equip_omr_wand',
-      name: wandMeta.name,
-      count: 1,
-      icon: wandMeta.icon,
-      meta: JSON.parse(JSON.stringify(wandMeta.meta))
-    });
+    addServerInventoryItem(rec.inventory, 'equip_omr_wand', wandMeta.name, 1, wandMeta.icon, wandMeta.meta);
     rec.updatedAt = Date.now();
     saveStudentsProgress(all, true);
+    scheduleSheetStudentSync(sid);
     return res.json({
       success: true,
       action: 'wand',
@@ -4939,6 +4950,7 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     rec.magicGemGroundAuraEnabled = true;
     rec.updatedAt = Date.now();
     saveStudentsProgress(all, true);
+    scheduleSheetStudentSync(sid);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = true;
@@ -4973,6 +4985,7 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     const groundOn = rec.magicGemGroundAuraEnabled !== false;
     rec.updatedAt = Date.now();
     saveStudentsProgress(all, true);
+    scheduleSheetStudentSync(sid);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = bodyOn;
@@ -5363,8 +5376,8 @@ app.post('/api/store/sell', (req, res) => {
   ) {
     return res.status(400).json({ success: false, error: '이 유물/특수 아이템은 매점에서 매각할 수 없습니다!' });
   }
-  if (type === 'consumable' || itemId.includes('potion') || itemId.includes('scroll') || itemId.includes('elixir')) {
-    return res.status(400).json({ success: false, error: '소비품(물약 및 주문서)은 매점에서 매각할 수 없습니다!' });
+  if (type === 'consumable' || itemId.includes('potion') || itemId.includes('scroll') || itemId.includes('elixir') || itemId.includes('tea')) {
+    return res.status(400).json({ success: false, error: '소비품(물약·차·주문서)은 매점에서 매각할 수 없습니다!' });
   }
 
   const all = getStudentsProgress() || {};
@@ -5421,7 +5434,30 @@ app.post('/api/quest/complete', (req, res) => {
   }
 
   record.quests = (record.quests && typeof record.quests === 'object') ? { ...record.quests } : {};
-  const quest = record.quests[questId];
+  const prevQuest = record.quests[questId];
+  if (prevQuest && prevQuest.status === 'done') {
+    return res.status(400).json({ success: false, error: '이미 완료하여 보상을 수령한 의뢰입니다.' });
+  }
+  const incomingQuestState = (body.questState && typeof body.questState === 'object' && !Array.isArray(body.questState))
+    ? body.questState
+    : null;
+  let quest = prevQuest ? { ...prevQuest } : null;
+  if (incomingQuestState) {
+    const merged = quest ? { ...quest } : { status: 'in_progress' };
+    for (const [k, v] of Object.entries(incomingQuestState)) {
+      if (k === 'status' || k === 'completedAt' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      if (typeof v === 'boolean') {
+        merged[k] = Boolean(merged[k] || v);
+      } else if (typeof v === 'number' && Number.isFinite(v)) {
+        merged[k] = Math.max(Number(merged[k]) || 0, Math.floor(v));
+      }
+    }
+    if (merged.status !== 'in_progress' && merged.status !== 'completed') {
+      merged.status = 'in_progress';
+    }
+    quest = merged;
+    record.quests[questId] = quest;
+  }
   if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
     return res.status(400).json({ success: false, error: '수락하여 진행 중인 퀘스트만 완료할 수 있습니다.' });
   }
@@ -5440,7 +5476,7 @@ app.post('/api/quest/complete', (req, res) => {
   record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
   record.equipment = (record.equipment && typeof record.equipment === 'object') ? { ...record.equipment } : {};
 
-  if (!qDef.isComplete(quest, record.inventory)) {
+  if (!qDef.isComplete(quest, record.inventory, record)) {
     return res.status(400).json({ success: false, error: '아직 의뢰 목표를 모두 달성하지 못했습니다!' });
   }
 
@@ -5566,7 +5602,13 @@ app.post('/api/item/use-battle-tea', (req, res) => {
   };
   const rule = BATTLE_TEA_RULES[itemId];
   if (!rule) {
-    return res.status(400).json({ success: false, error: '유효하지 않은 전투 보조 차입니다.' });
+    return res.status(400).json({ success: false, error: '유효하지 않은 전투 보조 아이템입니다.' });
+  }
+
+  const nowTs = Date.now();
+  const lastUseTs = lastBattleTeaUseByStudent.get(auth.studentId) || 0;
+  if (nowTs - lastUseTs < 450) {
+    return res.status(429).json({ success: false, error: '잠시 후 다시 시도해 주세요.' });
   }
 
   const all = getStudentsProgress() || {};
@@ -5580,6 +5622,15 @@ app.post('/api/item/use-battle-tea', (req, res) => {
     return res.status(403).json({ success: false, error: `Lv.${rule.requiredLevel} 이상부터 사용할 수 있습니다! (현재 Lv.${curLv})` });
   }
 
+  const activeSocketsForTea = Object.values(players).filter(p => p && p.studentId === auth.studentId);
+  if (itemId === 'item_self_revive_scroll') {
+    const anySocketFallen = activeSocketsForTea.some(p => p.isFallen);
+    const recordFallen = !!record.isFallen || (Number(record.hp) || 0) <= 0;
+    if (activeSocketsForTea.length > 0 && !anySocketFallen && !recordFallen) {
+      return res.status(400).json({ success: false, error: '기절 상태일 때만 자가 부활 주문서를 사용할 수 있습니다!' });
+    }
+  }
+
   record.inventory = Array.isArray(record.inventory) ? [...record.inventory] : [];
   record.equipment = (record.equipment && typeof record.equipment === 'object') ? { ...record.equipment } : {};
 
@@ -5588,8 +5639,28 @@ app.post('/api/item/use-battle-tea', (req, res) => {
     return res.status(400).json({ success: false, error: `인벤토리에 ${rule.name}이(가) 없습니다.` });
   }
 
+  lastBattleTeaUseByStudent.set(auth.studentId, nowTs);
   record.inventory = removeServerInventoryItem(record.inventory, record.equipment, itemId, 1);
-  record.updatedAt = Date.now();
+  if (itemId === 'item_self_revive_scroll') {
+    const maxHp = Math.max(50, Number(record.maxHp) || 100);
+    record.isFallen = false;
+    record.hp = Math.max(1, Math.floor(maxHp * 0.5));
+    for (const sockPlayer of activeSocketsForTea) {
+      refundPendingReviveOffer(sockPlayer.id);
+      sockPlayer.isFallen = false;
+      sockPlayer.hp = Math.max(1, Math.floor((Number(sockPlayer.maxHp) || maxHp) * 0.5));
+      const currentRoom = `server_${sockPlayer.grade}_f${sockPlayer.floor}_${sockPlayer.room}`;
+      io.to(currentRoom).emit('player_status_updated', {
+        id: sockPlayer.id,
+        isFallen: false,
+        name: sockPlayer.name || record.name || '학생'
+      });
+      io.to(currentRoom).emit('teacher_action_alert', {
+        message: `🕊️ [자가 부활] ${sockPlayer.name || record.name || '학생'} 학생이 자가 부활 주문서로 전장에 복귀했습니다!`
+      });
+    }
+  }
+  record.updatedAt = nowTs;
   all[auth.studentId] = record;
   saveStudentsProgress(all, true);
   syncActivePlayerAfterMutation(auth.studentId, record);
@@ -5761,7 +5832,28 @@ function cleanupMiniGameStateForLeave(socketId, opts = {}) {
     activeAcidRainPlayers.delete(socketId);
     broadcastAcidRainSeats();
   }
-  pendingReviveOffers.delete(socketId);
+  refundPendingReviveOffer(socketId);
+}
+
+function refundPendingReviveOffer(targetSocketId) {
+  const offer = pendingReviveOffers.get(targetSocketId);
+  if (!offer) return;
+  pendingReviveOffers.delete(targetSocketId);
+  if (!offer.isTeacher && offer.fromStudentId) {
+    const all = getStudentsProgress() || {};
+    const rec = (hasOwn(all, offer.fromStudentId) && all[offer.fromStudentId]) ? all[offer.fromStudentId] : null;
+    if (rec) {
+      rec.inventory = Array.isArray(rec.inventory) ? [...rec.inventory] : [];
+      addServerInventoryItem(rec.inventory, 'item_revive_scroll', '부활 주문서', 1, '📜', ALL_GAME_ITEMS.item_revive_scroll.meta);
+      rec.updatedAt = Date.now();
+      all[offer.fromStudentId] = rec;
+      saveStudentsProgress(all, true);
+      scheduleSheetStudentSync(offer.fromStudentId);
+      if (offer.fromId && io.sockets.sockets.get(offer.fromId)) {
+        io.to(offer.fromId).emit('revive_scroll_inventory_sync', { inventory: rec.inventory });
+      }
+    }
+  }
 }
 
 function isBrawlParticipant(socketId) {
@@ -5878,17 +5970,22 @@ io.on('connection', (socket) => {
     const initFloor = normalizeSingletonRoomFloor(initRoom, (data.floor !== undefined) ? parseInt(data.floor, 10) : 7);
     const effectiveLevel = isVerifiedTeacher
       ? 99
-      : Math.max(1, Math.min(99, Number((savedRec && savedRec.level) || data.level || 1) || 1));
+      : Math.max(1, Math.min(SERVER_MAX_LEVEL, Number((savedRec && savedRec.level) || data.level || 1) || 1));
     const effectiveEquipment = (savedRec && savedRec.equipment && typeof savedRec.equipment === 'object')
       ? savedRec.equipment
       : data.equipment;
+    const effectiveEnhancements = sanitizeWeaponEnhancements(savedRec && savedRec.weaponEnhancements);
     const joinedStats = isVerifiedTeacher
       ? { atk: 9999, def: 9999 }
       : computeStudentCombatStats({
           level: effectiveLevel,
           equipment: effectiveEquipment,
-          isAccessory2Unlocked: !!(savedRec && savedRec.isAccessory2Unlocked)
+          isAccessory2Unlocked: !!(savedRec && savedRec.isAccessory2Unlocked),
+          weaponEnhancements: effectiveEnhancements
         });
+    if (!isVerifiedTeacher && verifiedStudentId && bossRaidEvent && bossRaidEvent.active && bossRaidEvent.participants && bossRaidEvent.participants[verifiedStudentId]) {
+      bossRaidEvent.participants[verifiedStudentId].socketId = socket.id;
+    }
     const initX = Number.isFinite(Number(data.x)) ? Math.max(-200, Math.min(6000, parseInt(data.x, 10))) : 14 * 32;
     const initY = Number.isFinite(Number(data.y)) ? Math.max(-200, Math.min(6000, parseInt(data.y, 10))) : 11 * 32;
 
@@ -6458,8 +6555,8 @@ io.on('connection', (socket) => {
       if (savedRec) {
         p.isAccessory2Unlocked = !!savedRec.isAccessory2Unlocked;
         if (stats.level !== undefined) {
-          const reqLv = Math.max(1, Math.min(99, Math.floor(Number(stats.level) || 1)));
-          const maxAllowedLv = Math.min(99, Math.max(p.level || 1, (Number(savedRec.level) || 1) + 2));
+          const reqLv = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(stats.level) || 1)));
+          const maxAllowedLv = Math.min(SERVER_MAX_LEVEL, Math.max(p.level || 1, (Number(savedRec.level) || 1) + 2));
           p.level = Math.min(reqLv, maxAllowedLv);
         }
         if (stats.exp !== undefined) {
@@ -6560,7 +6657,8 @@ io.on('connection', (socket) => {
     if (bossRaidEvent.currentHp <= 0) {
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
-      const isGolemClear = bossRaidEvent.name.includes('골렘') || bossRaidEvent.name.includes('golem');
+      const bossNameLower = String(bossRaidEvent.name || '').toLowerCase();
+      const isGolemClear = bossRaidEvent.name.includes('골렘') || bossNameLower.includes('golem');
       const allParts = Object.values(bossRaidEvent.participants);
       const list = allParts.slice().sort((a, b) => b.damage - a.damage);
       const mvp = list.length > 0 ? list[0] : { name: pName, damage: dmg };
@@ -6580,8 +6678,8 @@ io.on('connection', (socket) => {
       const eligibleParticipants = allParts.filter(part => (Number(part.hits) || 0) >= MIN_COOP_HITS || part.isTeacher);
 
       // 가죽 골렘 / 케르베로스 / 기말고사 파멸신 토벌 시: 최소 유효 타격 충족 학생들의 영구 세이브에 클리어 플래그 자동 저장
-      const isCerbClear = bossRaidEvent.name.includes('케르베로스') || bossRaidEvent.name.includes('cerberus') || bossRaidEvent.name.includes('3두마수') || bossRaidEvent.name.includes('삼두마수');
-      const isFinalGodClear = bossRaidEvent.name.includes('파멸신') || bossRaidEvent.name.includes('기말고사');
+      const isCerbClear = bossRaidEvent.name.includes('케르베로스') || bossNameLower.includes('cerberus') || bossRaidEvent.name.includes('3두마수') || bossRaidEvent.name.includes('삼두마수');
+      const isFinalGodClear = bossRaidEvent.name.includes('파멸신') || bossRaidEvent.name.includes('기말고사') || bossNameLower.includes('final');
       if (isGolemClear || isCerbClear || isFinalGodClear) {
         const all = getStudentsProgress();
         eligibleParticipants.forEach(part => {
@@ -6592,7 +6690,7 @@ io.on('connection', (socket) => {
             scheduleSheetStudentSync(part.studentId);
           }
         });
-        saveStudentsProgress(all);
+        saveStudentsProgress(all, true);
       }
 
       const clearedPayload = {
@@ -6671,6 +6769,11 @@ io.on('connection', (socket) => {
     if (!sender.isTeacher) {
       const all = getStudentsProgress() || {};
       const rec = (hasOwn(all, sender.studentId) && all[sender.studentId]) ? all[sender.studentId] : null;
+      const senderLv = Math.max(1, Number((rec && rec.level) || sender.level || 1));
+      if (senderLv < 5) {
+        socket.emit('teacher_action_alert', { message: `🔒 부활 주문서는 Lv.5 이상부터 사용할 수 있습니다! (현재 Lv.${senderLv})` });
+        return;
+      }
       if (!rec || !Array.isArray(rec.inventory) || getServerInventoryCount(rec.inventory, 'item_revive_scroll') < 1) {
         socket.emit('teacher_action_alert', { message: '⚠️ 보유 중인 부활 주문서가 없습니다.' });
         return;
@@ -6693,24 +6796,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('player_revive_declined', () => {
-    const offer = pendingReviveOffers.get(socket.id);
-    if (!offer) return;
-    pendingReviveOffers.delete(socket.id);
-    if (!offer.isTeacher && offer.fromStudentId) {
-      const all = getStudentsProgress() || {};
-      const rec = (hasOwn(all, offer.fromStudentId) && all[offer.fromStudentId]) ? all[offer.fromStudentId] : null;
-      if (rec) {
-        rec.inventory = Array.isArray(rec.inventory) ? [...rec.inventory] : [];
-        addServerInventoryItem(rec.inventory, 'item_revive_scroll', '부활의 주문서', 1, '📜', ALL_GAME_ITEMS.item_revive_scroll.meta);
-        rec.updatedAt = Date.now();
-        all[offer.fromStudentId] = rec;
-        saveStudentsProgress(all, true);
-        scheduleSheetStudentSync(offer.fromStudentId);
-        if (offer.fromId && io.sockets.sockets.get(offer.fromId)) {
-          io.to(offer.fromId).emit('revive_scroll_inventory_sync', { inventory: rec.inventory });
-        }
-      }
-    }
+    refundPendingReviveOffer(socket.id);
   });
 
   socket.on('player_revive_accepted', () => {
@@ -7134,8 +7220,9 @@ const bossRaidMonitorTimer = setInterval(() => {
     const targetRoom = isSoccerBoss ? 'playground' : 'room_702';
     const participantEntries = Object.values(bossRaidEvent.participants || {});
     const participantSocketIds = new Set(participantEntries.map(pt => pt && pt.socketId).filter(Boolean));
+    const participantStudentIds = new Set(participantEntries.map(pt => pt && pt.studentId).filter(Boolean));
     const activeParticipantsInRoom = Object.values(players).filter(p =>
-      p.room === targetRoom && participantSocketIds.has(p.id)
+      p.room === targetRoom && (participantSocketIds.has(p.id) || (p.studentId && participantStudentIds.has(p.studentId)))
     );
     const studentParticipants = activeParticipantsInRoom.filter(p => !p.isTeacher);
     const aliveStudents = studentParticipants.filter(p => !p.isFallen);

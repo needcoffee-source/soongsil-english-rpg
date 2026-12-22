@@ -526,7 +526,7 @@
 
     q._revealHint = () => {
       const hints = q.fields.map(f => {
-        const primary = normalizeAns(f.accepted[0] || f.expectedDisplay).split(',')[0].trim();
+        const primary = normalizeAns((Array.isArray(f.accepted) && f.accepted[0]) || f.expectedDisplay).split(',')[0].trim();
         const words = primary.split(/\s+/).filter(Boolean);
         const showTwo = Boolean(q.isHistorySubjective && q.clue && q.clue.includes('로 시작'));
         const maskedWords = words.map(w => {

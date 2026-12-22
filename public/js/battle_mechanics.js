@@ -1019,7 +1019,7 @@
         return;
       }
       const now = Date.now();
-      const dt = Math.max(0, now - lastTick);
+      const dt = Math.min(250, Math.max(0, now - lastTick));
       lastTick = now;
       if (window.RPGDialog && window.RPGDialog.isOpen) {
         return;

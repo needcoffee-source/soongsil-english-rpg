@@ -324,7 +324,7 @@
   }
 
   function toQuestionObj(raw) {
-    const completed = raw.sentence.replace('_______', raw.answer);
+    const completed = raw.sentence.replace(/_{3,}/g, raw.answer);
     return {
       isHistorySubjective: true,
       isSubjective: true,
@@ -367,7 +367,7 @@
     if (!q) return '';
     const revengeBadge = q.isRevenge ? '<span class="iv-revenge-badge">🔁 오답 복수전</span>' : '';
     const sentenceHtml = esc(q.sentence).replace(
-      '_______',
+      /_{3,}/g,
       '<span class="hs-blank-pill">?</span>'
     );
     return `

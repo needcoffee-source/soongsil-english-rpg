@@ -261,6 +261,11 @@ class BrawlBallManager {
     this.hasShield = false;
     this.speedBuffUntil = 0;
     this.stunnedUntil = 0;
+    this._goalPendingUntil = 0;
+    this.kickoffUntil = 0;
+    this.powerups = [];
+    this.particles = [];
+    this.floatingTexts = [];
     this.closeQueueModal();
   }
 

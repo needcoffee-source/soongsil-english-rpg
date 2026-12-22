@@ -1623,7 +1623,9 @@ class GameEngine {
         // NPCs
         if (floorData.npcs) {
           for (const npc of floorData.npcs) {
-            const dist = Math.hypot(npc.x * 32 - this.player.x, npc.y * 32 - this.player.y);
+            const npcAnchorX = (npc.id === 'npc_librarian') ? (npc.x + 0.5) * 32 : npc.x * 32;
+            const npcAnchorY = (npc.id === 'npc_librarian') ? (npc.y + 1.0) * 32 : npc.y * 32;
+            const dist = Math.hypot(npcAnchorX - this.player.x, npcAnchorY - this.player.y);
             const qLookupId = multiQuestNpcIds.includes(npc.id) ? npc.id : (npc.questId || npc.id);
             const qStatus = (npc.questId && window.MainApp && typeof window.MainApp.getTeacherQuestStatus === 'function')
               ? window.MainApp.getTeacherQuestStatus(qLookupId)
@@ -1638,7 +1640,7 @@ class GameEngine {
             } else if (qStatus === 'completed') {
               prompt = `🎉 퀘스트 완료 & 보상 수령 [ ? ]`;
             }
-            const interactRadius = (npc.id === 'npc_librarian' ? 96 : (npc.questId ? 75 : 64));
+            const interactRadius = (npc.id === 'npc_librarian' ? 108 : (npc.questId ? 75 : 64));
             if (dist < interactRadius && dist < minDist) {
               closest = { type: 'npc', data: npc, name: npc.name, prompt: prompt };
               minDist = dist;
@@ -2108,19 +2110,21 @@ class GameEngine {
           }
         }
         // 3. Playground Boss (축구장 서쪽 골대 앞 신규 보스 레이드)
-        const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
-        const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !window.BOSS_CONFIG.name.includes('골렘'));
-        const soccerBossObj = isStoppedByTeacher ? null : (isSoccerRaid ? {
+        const rawSoccerBossName = String((window.BOSS_CONFIG && window.BOSS_CONFIG.name) || '');
+        const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !rawSoccerBossName.includes('골렘'));
+        const cleanSoccerBossName = rawSoccerBossName.replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '').trim();
+        const soccerBossObj = isSoccerRaid ? {
           id: 'boss_soccer_raid',
           type: 'boss_raid',
           x: 18,
           y: 35,
-          name: window.BOSS_CONFIG.name,
-          prompt: '보스 레이드'
-        } : pg.boss);
+          name: rawSoccerBossName || '보스',
+          prompt: cleanSoccerBossName ? `${cleanSoccerBossName} 레이드` : '보스 레이드'
+        } : null;
         if (soccerBossObj) {
-          const bDist = Math.hypot(soccerBossObj.x * 32 - this.player.x, (soccerBossObj.y + 0.5) * 32 - this.player.y);
-          if (bDist < 96 && bDist < minDist) {
+          const bossHitRadius = (rawSoccerBossName.includes('나태') || rawSoccerBossName.includes('거인') || rawSoccerBossName.toLowerCase().includes('sloth')) ? 132 : 114;
+          const bDist = Math.hypot((soccerBossObj.x + 0.5) * 32 - this.player.x, (soccerBossObj.y + 0.5) * 32 - this.player.y);
+          if (bDist < bossHitRadius && bDist < minDist) {
             closest = {
               type: 'boss_raid',
               data: soccerBossObj,
@@ -2535,7 +2539,12 @@ class GameEngine {
       const floorData = WORLD_DATA.floors[this.player.floor];
       if (floorData) {
         for (const npc of (floorData.npcs || [])) {
-          if (Math.hypot(npc.x * 32 - x, npc.y * 32 - y) < 32) return { type: 'npc', data: npc };
+          if (npc.id === 'npc_librarian') {
+            if (x >= 11.8 * 32 && x <= 15.2 * 32 && y >= 3.5 * 32 && y <= 6.2 * 32) {
+              return { type: 'npc', data: npc };
+            }
+          }
+          if (Math.hypot((npc.x + 0.5) * 32 - x, (npc.y + 0.5) * 32 - y) < 36) return { type: 'npc', data: npc };
         }
         for (const obj of (floorData.interactive || [])) {
           if (obj.noInteract || !obj.prompt) continue;
@@ -2728,17 +2737,19 @@ class GameEngine {
             }
           }
         }
-        const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
-        const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !window.BOSS_CONFIG.name.includes('골렘'));
-        const soccerBossObj = isStoppedByTeacher ? null : (isSoccerRaid ? {
+        const rawSoccerBossName = String((window.BOSS_CONFIG && window.BOSS_CONFIG.name) || '');
+        const isSoccerRaid = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !rawSoccerBossName.includes('골렘'));
+        const cleanSoccerBossName = rawSoccerBossName.replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '').trim();
+        const soccerBossObj = isSoccerRaid ? {
           id: 'boss_soccer_raid',
           type: 'boss_raid',
           x: 18,
           y: 35,
-          name: window.BOSS_CONFIG.name,
-          prompt: '보스 레이드'
-        } : pg.boss);
-        if (soccerBossObj && Math.hypot(soccerBossObj.x * 32 - x, (soccerBossObj.y + 0.5) * 32 - y) < 96) {
+          name: rawSoccerBossName || '보스',
+          prompt: cleanSoccerBossName ? `${cleanSoccerBossName} 레이드` : '보스 레이드'
+        } : null;
+        const bossHitRadius = (rawSoccerBossName.includes('나태') || rawSoccerBossName.includes('거인') || rawSoccerBossName.toLowerCase().includes('sloth')) ? 132 : 114;
+        if (soccerBossObj && Math.hypot((soccerBossObj.x + 0.5) * 32 - x, (soccerBossObj.y + 0.5) * 32 - y) < bossHitRadius) {
           return { type: 'boss_raid', data: soccerBossObj, name: soccerBossObj.name, prompt: soccerBossObj.prompt || '보스 레이드' };
         }
         if (pg.basketballMonsters) {
@@ -8803,20 +8814,21 @@ class GameEngine {
     // 7. NEW BOSS RAID ARENA: 축구장 청동 드래곤 레이드 전장 (x: 18, y: 35)
     // ========================================================
     const pg = WORLD_DATA.playground;
-    const isStoppedByTeacher = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.stoppedByTeacher && !window.BOSS_CONFIG.active);
-    const soccerBossObj = isStoppedByTeacher ? null : ((window.BOSS_CONFIG && window.BOSS_CONFIG.active && !window.BOSS_CONFIG.name.includes('골렘')) ? {
+    const rawSoccerBossName = String((window.BOSS_CONFIG && window.BOSS_CONFIG.name) || '');
+    const isSoccerRaidActive = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active && !rawSoccerBossName.includes('골렘'));
+    const soccerBossObj = isSoccerRaidActive ? {
       id: 'boss_soccer_raid',
       type: 'boss_raid',
       x: 18,
       y: 35,
-      name: window.BOSS_CONFIG.name,
+      name: rawSoccerBossName || '보스',
       prompt: (() => {
-        const cleanBossName = String(window.BOSS_CONFIG.name || '')
+        const cleanBossName = rawSoccerBossName
           .replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, '')
           .trim();
         return cleanBossName ? `${cleanBossName} 레이드` : '보스 레이드';
       })()
-    } : (pg && pg.boss));
+    } : null;
     if (soccerBossObj) {
       const bx = (soccerBossObj.x || 18) * 32 + 16;
       const by = (soccerBossObj.y || 35) * 32 + 16;
@@ -8853,7 +8865,7 @@ class GameEngine {
       this.ctx.stroke();
       this.ctx.restore();
 
-      this.drawSharpLabel(wx, wy + 58, '⏳ 보스 레이드 대기 구역', {
+      this.drawSharpLabel(wx, wy + 76, '⏳ 보스 레이드 대기 구역', {
         bgColor: 'rgba(15, 23, 42, 0.78)',
         borderColor: 'rgba(250, 204, 21, 0.65)',
         textColor: '#fde68a',

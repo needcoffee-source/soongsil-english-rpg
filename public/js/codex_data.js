@@ -314,7 +314,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'material',
     tierBadge: '교목 재료',
     tierColor: '#b45309',
-    effect: '부활 주문서·황금 은행잎 부적 제작 재료',
+    effect: '황금 은행잎 부적 제작 재료',
     source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 보스 레이드'
   },
   {
@@ -448,7 +448,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
   },
 
-  // 5. Consumables (소비품 11종 - craft_recipes.json 공식 레시피)
+  // 5. Consumables (소비품 15종 - craft_recipes.json 공식 레시피)
   {
     id: 'item_red_potion',
     name: '빨간 물약',

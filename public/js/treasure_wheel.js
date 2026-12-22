@@ -208,6 +208,10 @@
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
+      if (this._spinRafId) {
+        cancelAnimationFrame(this._spinRafId);
+        this._spinRafId = null;
+      }
       const modal = document.getElementById('modal-treasure-wheel');
       if (modal) modal.classList.add('hidden');
       const cb = this.onDoneCallback;
@@ -282,7 +286,7 @@
         }
 
         if (p < 1) {
-          requestAnimationFrame(step);
+          this._spinRafId = requestAnimationFrame(step);
         } else {
           this.spinning = false;
           this.hasSpun = true;

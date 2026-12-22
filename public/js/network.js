@@ -383,6 +383,9 @@ class NetworkManager {
         if (typeof window.MainApp.saveProgress === 'function') {
           window.MainApp.saveProgress(false);
         }
+        if (window.MainApp.modalInventory && !window.MainApp.modalInventory.classList.contains('hidden') && typeof window.MainApp.openInventory === 'function') {
+          window.MainApp.openInventory();
+        }
       }
     });
 
@@ -713,7 +716,7 @@ class NetworkManager {
   }
 
   sendMove(dataOrX, y, direction) {
-    if (!this.socket) return;
+    if (!this.socket || !this.socket.connected) return;
     const payload = (typeof dataOrX === 'object' && dataOrX !== null)
       ? dataOrX
       : { x: dataOrX, y, direction: direction || 'down' };
@@ -723,34 +726,38 @@ class NetworkManager {
   }
 
   changeLocation(data) {
-    if (this.socket) {
+    if (this.socket && this.socket.connected) {
       this.socket.emit('change_location', data);
     }
   }
 
   sendTitleUpdate(title) {
-    if (this.socket) {
+    if (this.socket && this.socket.connected) {
       this.socket.emit('player_title_update', title);
     }
   }
 
   initChatEvents() {
-    this.btnSendChat.addEventListener('click', () => this.sendChatMessage());
-    this.chatInput.addEventListener('keydown', (e) => {
-      if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        this.sendChatMessage();
-        this.chatInput.blur();
-      }
-    });
+    if (this.btnSendChat) {
+      this.btnSendChat.addEventListener('click', () => this.sendChatMessage());
+    }
+    if (this.chatInput) {
+      this.chatInput.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.sendChatMessage();
+          this.chatInput.blur();
+        }
+      });
+    }
 
     // Quick Phrases
     document.querySelectorAll('.quick-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const text = btn.getAttribute('data-text');
-        if (text && this.socket) {
+        if (text && this.socket && this.socket.connected) {
           this.socket.emit('send_chat', text);
         }
       });
@@ -758,8 +765,9 @@ class NetworkManager {
   }
 
   sendChatMessage() {
+    if (!this.chatInput) return;
     const text = this.chatInput.value.trim();
-    if (!text || !this.socket) return;
+    if (!text || !this.socket || !this.socket.connected) return;
     this.socket.emit('send_chat', text);
     this.chatInput.value = '';
   }

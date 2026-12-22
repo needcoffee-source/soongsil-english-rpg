@@ -529,17 +529,18 @@ class AcidRainGame {
 
     // Dynamic Level Up based on score
     const newLevel = Math.min(8, Math.floor(this.score / 600) + 1);
-    if (newLevel !== this.level) {
+    if (newLevel > this.level) {
+      const delta = newLevel - this.level;
       this.level = newLevel;
-      this.spawnInterval = Math.max(900, this.spawnInterval * 0.92);
-      this.baseSpeed *= 1.05;
+      this.spawnInterval = Math.max(900, this.spawnInterval * Math.pow(0.92, delta));
+      this.baseSpeed *= Math.pow(1.05, delta);
       if (window.AudioManager) {
         if (typeof window.AudioManager.playLevelUp === 'function') window.AudioManager.playLevelUp();
         else if (typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
       }
     }
 
-    const cH = this.canvas.height || 380;
+    const cH = (this.canvas && this.canvas.height) || 380;
     const defenseLineY = cH - 35;
     const freezeMult = (now < this.freezeUntil) ? 0.52 : 1.0;
 

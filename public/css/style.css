@@ -2135,7 +2135,7 @@ button.modal-seg-tab:hover {
 
 .equip-slots-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -2148,6 +2148,7 @@ button.modal-seg-tab:hover {
   flex-direction: column;
   justify-content: space-between;
   gap: 5px;
+  min-width: 0;
 }
 
 .equip-slot-card.equipped {
@@ -3602,7 +3603,7 @@ button.modal-seg-tab:hover {
   transition: all 0.15s ease;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .inv-items-container {
     grid-template-columns: 1fr;
   }
@@ -3685,6 +3686,8 @@ button.modal-seg-tab:hover {
   font-weight: 800;
   color: #ffffff;
   line-height: 1.2;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .inv-equipped-pill {
@@ -4201,12 +4204,6 @@ button.modal-seg-tab:hover {
 }
 
 /* 5 Equipment Slots Layout */
-.equip-slots-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-
 .equip-slot-card:last-child:nth-child(odd) {
   grid-column: span 2;
 }
@@ -4549,12 +4546,93 @@ button.modal-seg-tab:hover {
   line-height: 1.35;
 }
 
-.quest-tracker-hud.collapsed .quest-tracker-body {
-  display: none;
+.quest-tracker-hud.collapsed .quest-tracker-body,
+.quest-tracker-hud.collapsed .quest-multi-windows {
+  display: none !important;
 }
 
 .quest-tracker-hud.collapsed .quest-tracker-header {
   border-bottom: none;
+  border-radius: 10px;
+}
+
+/* Multi-Quest Separate Floating Windows */
+.quest-tracker-hud.multi-mode {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  width: 268px;
+  max-height: calc(100% - 175px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: visible;
+}
+
+.quest-tracker-hud.multi-mode .quest-tracker-header {
+  border: 1.5px solid #f59e0b;
+  border-radius: 9px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+
+.quest-multi-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  max-height: calc(100vh - 230px);
+  padding-right: 3px;
+}
+
+.quest-window-card {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1.5px solid #f59e0b;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62), 0 0 12px rgba(245, 158, 11, 0.16);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.quest-window-card.is-ready {
+  border-color: #22c55e;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65), 0 0 14px rgba(34, 197, 94, 0.28);
+}
+
+.quest-window-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96));
+  border-bottom: 1px solid rgba(245, 158, 11, 0.28);
+  cursor: pointer;
+}
+
+.quest-window-card.is-ready .quest-window-card-head {
+  border-bottom-color: rgba(34, 197, 94, 0.35);
+}
+
+.quest-window-card.is-folded .quest-window-card-body {
+  display: none;
+}
+
+.quest-window-card.is-folded .quest-window-card-head {
+  border-bottom: none;
+}
+
+.quest-window-card-body {
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.quest-window-card-body:hover {
+  background: rgba(255, 255, 255, 0.04);
 }
 
 @media (max-width: 640px) {

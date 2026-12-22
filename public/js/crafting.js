@@ -161,10 +161,6 @@ class CraftingManager {
       this.showNotice('제작대 안내', '해당 제작대에서 제작 가능한 레시피가 없습니다.', '🔨');
       return;
     }
-    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
-      if (window.AudioManager) window.AudioManager.playWrong();
-      return;
-    }
     this.renderRecipeList();
     this.selectRecipe(available[0]);
     this.modal.classList.remove('hidden');
@@ -281,7 +277,7 @@ class CraftingManager {
     const potionClass = this.getPotionClass(recipe);
     const itemIdForIcon = (recipe.result && recipe.result.item) || recipe.id;
     this.craftIcon.className = 'recipe-detail-icon';
-    if (typeof window.renderItemIconHtml === 'function' && (itemIdForIcon === 'item_elixir' || itemIdForIcon === 'item_futsal_leather')) {
+    if (typeof window.renderItemIconHtml === 'function') {
       this.craftIcon.innerHTML = window.renderItemIconHtml(itemIdForIcon, recipe.icon, potionClass);
     } else {
       this.craftIcon.innerText = recipe.icon;
@@ -501,6 +497,11 @@ class CraftingManager {
     }
     if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
       if (window.AudioManager) window.AudioManager.playWrong();
+      this.showNotice(
+        '엘리베이터 작동권 필요',
+        '이 주문서를 제작하려면 먼저 1학년 2반 [가죽 골렘]을 토벌하고 🪪 [엘리베이터 작동권]을 획득해야 합니다!',
+        '🔒'
+      );
       return;
     }
 

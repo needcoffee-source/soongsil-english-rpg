@@ -55,7 +55,7 @@ const ALL_GAME_ITEMS = {
   'item_wood': { name: '단단한 목재', icon: '🪵', count: 9999, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   'item_herb': { name: '향긋한 허브', icon: '🌿', count: 9999, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
   'item_forsythia': { name: '노란 개나리 꽃잎', icon: '🌼', count: 9999, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
-  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' } },
+  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', count: 9999, meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', count: 9999, meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
   'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘 1:1 레이드 시 골렘 약화 (HP 2,000 ➔ 200, DEF 14 ➔ 5)' } },
@@ -3037,7 +3037,7 @@ class MainApp {
     }
 
     // Case 2: Quest 1 진행 중 (학생 진정 전)
-    if (q1.status === 'in_progress' && !q1.targetCalmed) {
+    if ((q1.status === 'in_progress' || q1.status === 'completed') && !q1.targetCalmed) {
       const msg = '"아직 [🍖 반찬 더 달라는 학생]이 배식대 앞에서 떼를 쓰고 있어요!\n\n배부대 앞으로 가서 1:1 영어 퀴즈 대결을 펼쳐 학생을 진정시켜 주세요!"';
       if (window.RPGDialog) window.RPGDialog.show('🍱 급식지도 선생님', msg, '👨‍🏫');
       else alert(msg);
@@ -3045,7 +3045,35 @@ class MainApp {
     }
 
     // Case 3: Quest 1 목표 달성 -> 완료 및 Quest 2 연계 수주
-    if (q1.status === 'in_progress' && q1.targetCalmed) {
+    if ((q1.status === 'in_progress' || q1.status === 'completed') && q1.targetCalmed) {
+      const showNextQuest2Offer = () => {
+        const completeMsg = "오! 학생 덕분에 배식대 앞이 다시 질서정연해졌어요! 👏\n규칙을 지키며 사이좋게 식판을 들고 가는 모습을 보니 정말 안심이네요.\n\n수고비로 [🪙 150 G]와 [🌟 200 EXP]를 지급합니다!\n\n그런데... 이번엔 식당 좌석 쪽이 문제예요!\n\n학생 식당 좌석에서 밥을 입에 물고 큰 소리로 떠들며 장난치는 학생들이 있어요. 음식물이 튀거나 기도로 넘어가면 큰 사고로 이어지거든요.\n\n우측 구석 식탁 좌석에 있는 [🗣️ 식탁에서 떠드는 학생]에게 가서, 1:1 영어 퀴즈 대결로 올바른 식사 예절을 지도해 줄 수 있나요?";
+
+        if (window.RPGDialog) {
+          window.RPGDialog.confirm(
+            '🍱 급식지도 선생님 (1단계 완료!)',
+            completeMsg,
+            '🎉',
+            () => {
+              this.playerData.quests['quest_cafeteria_manners'] = { status: 'in_progress', targetCalmed: false };
+              this.showToast('🍽️ [연계 퀘스트 시작] 식탁에서 떠드는 학생을 1:1 퀴즈로 진정시키세요!', 'info');
+              this.saveProgress();
+              this.updateQuestTracker();
+            },
+            () => {},
+            '네, 식사 예절도 지도할게요! (수락)',
+            '잠시 쉬었다가 하기'
+          );
+        } else {
+          this.showAlertDialog(completeMsg);
+        }
+      };
+
+      if (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi() && typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS['quest_cafeteria_order']) {
+        this._completeQuestOnServer('quest_cafeteria_order', QUEST_DEFINITIONS['quest_cafeteria_order'], { onComplete: showNextQuest2Offer });
+        return;
+      }
+
       q1.status = 'done';
       this.addGold(150);
       this.addExp(200);
@@ -3054,27 +3082,7 @@ class MainApp {
       if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
         window.AudioManager.playFanfare();
       }
-
-      const completeMsg = "오! 학생 덕분에 배식대 앞이 다시 질서정연해졌어요! 👏\n규칙을 지키며 사이좋게 식판을 들고 가는 모습을 보니 정말 안심이네요.\n\n수고비로 [🪙 150 G]와 [🌟 200 EXP]를 지급합니다!\n\n그런데... 이번엔 식당 좌석 쪽이 문제예요!\n\n학생 식당 좌석에서 밥을 입에 물고 큰 소리로 떠들며 장난치는 학생들이 있어요. 음식물이 튀거나 기도로 넘어가면 큰 사고로 이어지거든요.\n\n우측 구석 식탁 좌석에 있는 [🗣️ 식탁에서 떠드는 학생]에게 가서, 1:1 영어 퀴즈 대결로 올바른 식사 예절을 지도해 줄 수 있나요?";
-
-      if (window.RPGDialog) {
-        window.RPGDialog.confirm(
-          '🍱 급식지도 선생님 (1단계 완료!)',
-          completeMsg,
-          '🎉',
-          () => {
-            this.playerData.quests['quest_cafeteria_manners'] = { status: 'in_progress', targetCalmed: false };
-            this.showToast('🍽️ [연계 퀘스트 시작] 식탁에서 떠드는 학생을 1:1 퀴즈로 진정시키세요!', 'info');
-            this.saveProgress();
-            this.updateQuestTracker();
-          },
-          () => {},
-          '네, 식사 예절도 지도할게요! (수락)',
-          '잠시 쉬었다가 하기'
-        );
-      } else {
-        this.showAlertDialog(completeMsg);
-      }
+      showNextQuest2Offer();
       return;
     }
 
@@ -3103,7 +3111,7 @@ class MainApp {
     }
 
     // Case 5: Quest 2 진행 중 (학생 진정 전)
-    if (q2.status === 'in_progress' && !q2.targetCalmed) {
+    if ((q2.status === 'in_progress' || q2.status === 'completed') && !q2.targetCalmed) {
       const msg = '"우측 구석 식탁 좌석에서 [🗣️ 식탁에서 떠드는 학생]이 아직도 시끄럽게 장난치고 있어요!\n\n어서 가서 1:1 영어 퀴즈 대결로 조용히 식사하도록 지도해 주세요!"';
       if (window.RPGDialog) window.RPGDialog.show('🍱 급식지도 선생님', msg, '👨‍🏫');
       else alert(msg);
@@ -3111,7 +3119,19 @@ class MainApp {
     }
 
     // Case 6: Quest 2 목표 달성 -> 최종 완료 및 5티어 재료 보상 지급!
-    if (q2.status === 'in_progress' && q2.targetCalmed) {
+    if ((q2.status === 'in_progress' || q2.status === 'completed') && q2.targetCalmed) {
+      const showQuest2FinalDialog = () => {
+        const finalMsg = "와! 정말 대단해요, 학생! 🎉\n\n학생들이 자리에 조용히 앉아 친구들과 배려하며 맛있게 식사하고 있어요!\n우리 숭실 급식실의 평화와 질서를 되찾아 준 훌륭한 학생에게, 영양교사가 특별히 준비한 최고급 5티어 제작 재료와 보상을 선물할게요!\n\n🎁 [보상 지급 완료]\n• 🪙 100 골드 & 🌟 200 경험치\n• 🍱 정제된 영양의 정수 x2개\n• ✨ 특수 강화 스텐 조각 x1개\n\n🕵️ 참! 그런데 방금 '오늘의 특식 메뉴표'가 감쪽같이 사라지는 사건이 발생했어요!\n조금 뒤 다시 말을 걸어 사건 의뢰를 확인해 주세요!";
+        if (window.RPGDialog) window.RPGDialog.show('🎉 급식실 퀘스트 최종 완료!', finalMsg, '🏆');
+        else alert(finalMsg);
+        this.showToast('🏆 [급식실 퀘스트 완료] 급식실 질서 확립 완료! 5티어 재료 보상 획득!', 'success');
+      };
+
+      if (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi() && typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS['quest_cafeteria_manners']) {
+        this._completeQuestOnServer('quest_cafeteria_manners', QUEST_DEFINITIONS['quest_cafeteria_manners'], { onComplete: showQuest2FinalDialog });
+        return;
+      }
+
       q2.status = 'done';
       this.addGold(100);
       this.addExp(200);
@@ -3127,11 +3147,7 @@ class MainApp {
       if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
         window.AudioManager.playFanfare();
       }
-
-      const finalMsg = "와! 정말 대단해요, 학생! 🎉\n\n학생들이 자리에 조용히 앉아 친구들과 배려하며 맛있게 식사하고 있어요!\n우리 숭실 급식실의 평화와 질서를 되찾아 준 훌륭한 학생에게, 영양교사가 특별히 준비한 최고급 5티어 제작 재료와 보상을 선물할게요!\n\n🎁 [보상 지급 완료]\n• 🪙 100 골드 & 🌟 200 경험치\n• 🍱 정제된 영양의 정수 x2개\n• ✨ 특수 강화 스텐 조각 x1개\n\n🕵️ 참! 그런데 방금 '오늘의 특식 메뉴표'가 감쪽같이 사라지는 사건이 발생했어요!\n조금 뒤 다시 말을 걸어 사건 의뢰를 확인해 주세요!";
-      if (window.RPGDialog) window.RPGDialog.show('🎉 급식실 퀘스트 최종 완료!', finalMsg, '🏆');
-      else alert(finalMsg);
-      this.showToast('🏆 [급식실 퀘스트 완료] 급식실 질서 확립 완료! 5티어 재료 보상 획득!', 'success');
+      showQuest2FinalDialog();
       this.saveProgress();
       return;
     }
@@ -3176,7 +3192,7 @@ class MainApp {
     }
 
     // Case 8: 미스터리 A 진행 중 (단서 3개 미완)
-    if (q3.status === 'in_progress' && (!q3.clue1Found || !q3.clue2Found || !q3.clue3Found)) {
+    if ((q3.status === 'in_progress' || q3.status === 'completed') && (!q3.clue1Found || !q3.clue2Found || !q3.clue3Found)) {
       const c1 = q3.clue1Found ? '✅' : '⬜';
       const c2 = q3.clue2Found ? '✅' : '⬜';
       const c3 = q3.clue3Found ? '✅' : '⬜';
@@ -3187,7 +3203,7 @@ class MainApp {
     }
 
     // Case 9: 미스터리 A 단서 3개 모두 확보 -> 최종 범인 지목 추리!
-    if (q3.status === 'in_progress' && q3.clue1Found && q3.clue2Found && q3.clue3Found) {
+    if ((q3.status === 'in_progress' || q3.status === 'completed') && q3.clue1Found && q3.clue2Found && q3.clue3Found) {
       this.openMysteryMenuDeductionModal(q3);
       return;
     }
@@ -3461,13 +3477,13 @@ class MainApp {
   // =========================================================================
   isMysteryMenuClueActive(clueNum) {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
-    if (!q || q.status !== 'in_progress') return false;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return false;
     return !q['clue' + clueNum + 'Found'];
   }
 
   handleMysteryMenuClue1() {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
-    if (!q || q.status !== 'in_progress') return;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -3489,7 +3505,7 @@ class MainApp {
 
   handleMysteryMenuClue2() {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
-    if (!q || q.status !== 'in_progress') return;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -3520,7 +3536,7 @@ class MainApp {
 
   handleMysteryMenuClue3() {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_menu'];
-    if (!q || q.status !== 'in_progress') return;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -3561,7 +3577,9 @@ class MainApp {
       ],
       answerPrefix: '3.',
       wrongFeedback: '🤔 음, 단서 2(작은 갈색 강아지)와 단서 3(7층에서 자고 있는 강아지)을 다시 떠올려 보세요! (패널티 없음 😊)',
-      successFeedback: '🎉 정답입니다! 범인은 바로 🐶 7층 마스코트 숭실이였어요!\n\n특식 돈까스 냄새에 홀린 숭실이가 메뉴표를 물고 7층 복도에서 행복한 낮잠을 자고 있었답니다! 🐶💤\n\n🎁 [보상 지급 완료]\n• 🌟 250 EXP & 🪙 180 G\n• 🍱 정제된 영양의 정수 x2\n• ✨ 특수 강화 스텐 조각 x1',
+      successFeedback: (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi())
+        ? '🎉 정답입니다! 범인은 바로 🐶 7층 마스코트 숭실이였어요!\n\n특식 돈까스 냄새에 홀린 숭실이가 메뉴표를 물고 7층 복도에서 행복한 낮잠을 자고 있었답니다! 🐶💤\n\n🎁 [해결 보상 확인 중...]\n• 🌟 250 EXP & 🪙 180 G\n• 🍱 정제된 영양의 정수 x2 · ✨ 특수 강화 스텐 조각 x1'
+        : '🎉 정답입니다! 범인은 바로 🐶 7층 마스코트 숭실이였어요!\n\n특식 돈까스 냄새에 홀린 숭실이가 메뉴표를 물고 7층 복도에서 행복한 낮잠을 자고 있었답니다! 🐶💤\n\n🎁 [보상 지급 완료]\n• 🌟 250 EXP & 🪙 180 G\n• 🍱 정제된 영양의 정수 x2\n• ✨ 특수 강화 스텐 조각 x1',
       onSolved: () => {
         if (q3.status === 'done') return;
         if (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi() && typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS['quest_mystery_menu']) {
@@ -3594,7 +3612,7 @@ class MainApp {
   // =========================================================================
   isMysteryLetterClueActive(clueNum) {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
-    if (!q || q.status !== 'in_progress') return false;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return false;
     return !q['clue' + clueNum + 'Found'];
   }
 
@@ -3647,7 +3665,7 @@ class MainApp {
       return;
     }
 
-    if (qB.status === 'in_progress' && (!qB.clue1Found || !qB.clue2Found || !qB.clue3Found)) {
+    if ((qB.status === 'in_progress' || qB.status === 'completed') && (!qB.clue1Found || !qB.clue2Found || !qB.clue3Found)) {
       const c1 = qB.clue1Found ? '✅' : '⬜';
       const c2 = qB.clue2Found ? '✅' : '⬜';
       const c3 = qB.clue3Found ? '✅' : '⬜';
@@ -3657,7 +3675,7 @@ class MainApp {
       return;
     }
 
-    if (qB.status === 'in_progress' && qB.clue1Found && qB.clue2Found && qB.clue3Found) {
+    if ((qB.status === 'in_progress' || qB.status === 'completed') && qB.clue1Found && qB.clue2Found && qB.clue3Found) {
       this.openMysteryLetterDeductionModal(qB);
       return;
     }
@@ -3669,7 +3687,7 @@ class MainApp {
 
   handleMysteryLetterClue1() {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
-    if (!q || q.status !== 'in_progress') return;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -3691,7 +3709,7 @@ class MainApp {
 
   handleMysteryLetterClue2() {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
-    if (!q || q.status !== 'in_progress') return;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -3722,7 +3740,7 @@ class MainApp {
 
   handleMysteryLetterClue3() {
     const q = this.playerData && this.playerData.quests && this.playerData.quests['quest_mystery_letter'];
-    if (!q || q.status !== 'in_progress') return;
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -3763,7 +3781,9 @@ class MainApp {
       ],
       answerPrefix: '2.',
       wrongFeedback: '🤔 단서 2(검은 학사모)와 단서 3(오래전 숭실의 학생)을 다시 떠올려 보세요! (패널티 없음 😊)',
-      successFeedback: '🎉 정답입니다! 편지의 주인공은 바로 🎓 7층 복도 졸업생 선배였어요!\n\n공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 도서관에 따뜻한 응원 편지와 선물을 남기고 갔답니다! 💖\n\n🎁 [보상 지급 완료]\n• 🌟 220 EXP & 🪙 150 G\n• 🏛️ 숭실 역사의 정수 x2\n• 💎 꺾이지 않는 사명석 x1',
+      successFeedback: (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi())
+        ? '🎉 정답입니다! 편지의 주인공은 바로 🎓 7층 복도 졸업생 선배였어요!\n\n공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 도서관에 따뜻한 응원 편지와 선물을 남기고 갔답니다! 💖\n\n🎁 [해결 보상 확인 중...]\n• 🌟 220 EXP & 🪙 150 G\n• 🏛️ 숭실 역사의 정수 x2 · 💎 꺾이지 않는 사명석 x1'
+        : '🎉 정답입니다! 편지의 주인공은 바로 🎓 7층 복도 졸업생 선배였어요!\n\n공부와 모험에 힘쓰는 후배들을 응원하려고 자정에 몰래 도서관에 따뜻한 응원 편지와 선물을 남기고 갔답니다! 💖\n\n🎁 [보상 지급 완료]\n• 🌟 220 EXP & 🪙 150 G\n• 🏛️ 숭실 역사의 정수 x2\n• 💎 꺾이지 않는 사명석 x1',
       onSolved: () => {
         if (qB.status === 'done') return;
         if (typeof this.canUseAuthoritativeServerApi === 'function' && this.canUseAuthoritativeServerApi() && typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS['quest_mystery_letter']) {
@@ -4031,6 +4051,10 @@ class MainApp {
   }
 
   handleWaterPurifier() {
+    if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
+      this.showToast('💀 기절 상태에서는 정수기를 사용할 수 없습니다!', 'warning');
+      return;
+    }
     this.waterPurifierCooldown = this.waterPurifierCooldown || 0;
     const now = Date.now();
     if (now < this.waterPurifierCooldown) {
@@ -4585,6 +4609,9 @@ class MainApp {
   handleDrumKitInteraction(target) {
     if (window.AudioManager && typeof window.AudioManager.playDrumBeat === 'function') {
       window.AudioManager.playDrumBeat();
+    }
+    if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
+      return;
     }
 
     const curHp = this.playerData.hp || 0;
@@ -7731,7 +7758,8 @@ class MainApp {
       return;
     }
 
-    let slot = invItem.slot || 'weapon';
+    const catalogMeta = (ALL_GAME_ITEMS[itemId] && ALL_GAME_ITEMS[itemId].meta) || {};
+    let slot = invItem.slot || (invItem.meta && invItem.meta.slot) || catalogMeta.slot || 'weapon';
     if (slot === 'accessory') {
       if (this.playerData.equipment.accessory && this.playerData.equipment.accessory.item === itemId) {
         this.unequipSlot('accessory');
@@ -7804,6 +7832,12 @@ class MainApp {
       this.updateDashButtonUI();
     }
     this.recalcCombatStats();
+    if (this.playerData.isFallen || this.playerData.hp <= 0) {
+      this.playerData.hp = 0;
+    } else {
+      this.playerData.hp = Math.min(this.playerData.maxHp, this.playerData.hp);
+    }
+    this.updateHpBar();
     this.saveProgress();
     if (!this.modalInventory.classList.contains('hidden')) {
       this.openInventory();
@@ -8458,7 +8492,7 @@ class MainApp {
             <button type="button" class="equip-mini-btn equip-mini-off" data-unequip-btn="1">해제</button>
           </div>
           <div class="equip-slot-body">
-            <span class="equip-slot-icon">${equipped.icon}</span>
+            <span class="equip-slot-icon">${typeof window.renderItemIconHtml === 'function' ? window.renderItemIconHtml(equipped.item, equipped.icon || '📦') : (equipped.icon || '📦')}</span>
             <div class="equip-slot-info">
               <span class="equip-slot-name">${this.escapeHtml(this.getCleanItemDisplayName(equipped))}</span>
               <span class="equip-slot-effect">${this.formatConciseEquipEffect(equipped)}</span>
@@ -8906,8 +8940,8 @@ class MainApp {
       } else {
         this.showToast(
           isDragonRaid
-            ? '🐲 청동 드래곤은 협동 보스 레이드 전용입니다! 선생님이 레이드를 시작하면 입장할 수 있습니다.'
-            : '⏳ 현재 진행 중인 보스레이드 이벤트가 없습니다. 선생님이 시작하면 입장할 수 있습니다!',
+            ? '🐲 해당 보스는 보스 레이드 전용입니다! 선생님이 레이드를 시작하면 입장할 수 있습니다.'
+            : '⏳ 현재 진행 중인 보스 레이드 이벤트가 없습니다. 선생님이 시작하면 입장할 수 있습니다!',
           'info'
         );
         return;
@@ -8970,7 +9004,7 @@ class MainApp {
         this._persistedCoopSeal.startedAt === (raidCfg.startedAt || 0) &&
         this._persistedCoopSeal.turns > 0
       ) {
-        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns + 1, true);
+        window.BattleMechanics.applyPotionSeal(this._persistedCoopSeal.turns, true);
       }
     }
     this.updateBossRaidUI();
@@ -9063,7 +9097,9 @@ class MainApp {
       this.modalBossRaid &&
       !this.modalBossRaid.classList.contains('hidden')
     );
-    if (state.active && !isSoloOpen) {
+    const prevStartedAt = (window.BOSS_CONFIG && window.BOSS_CONFIG.startedAt) || 0;
+    const incomingStartedAt = state.startedAt || 0;
+    if (state.active && !isSoloOpen && incomingStartedAt !== prevStartedAt) {
       this.bossState.hasAttacked = false;
       this.bossState.damageDealt = 0;
       this.bossState.correctHits = 0;
@@ -9933,7 +9969,7 @@ class MainApp {
       if (this.canUseAuthoritativeServerApi()) {
         const res = await fetch('/api/item/use-battle-tea', {
           method: 'POST',
-          headers: this.getStudentAuthHeaders({ 'Content-Type': 'application/json' }),
+          headers: this.getStudentAuthHeaders(),
           body: JSON.stringify({ studentId: this.playerData.studentId, itemId })
         });
         const data = await res.json();
@@ -9950,7 +9986,11 @@ class MainApp {
       }
 
       if (itemId === 'item_insight_tea') {
-        bm.activateInsightShield(ctx);
+        const armed = bm.activateInsightShield(ctx);
+        if (!armed) {
+          this.showToast('⚠️ 현재 턴에서는 통찰의 허브 잎차를 활성화할 수 없습니다.', 'warning');
+          return;
+        }
         if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
           window.AudioManager.playSelect();
         }
@@ -9958,17 +9998,23 @@ class MainApp {
         this.showToast('🍃 [통찰의 허브 잎차] 다음 오답 1회 반격 피해 무효 · 콤보 유지!', 'success');
       } else if (itemId === 'item_wisdom_tea') {
         const res = bm.applyWisdomTeaHint(ctx);
+        if (!res || !res.ok) {
+          this.showToast('⚠️ 현재 문제에서는 힌트를 적용할 수 없습니다.', 'warning');
+          return;
+        }
         if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
           window.AudioManager.playSelect();
         }
-        if (res && res.ok) {
-          const msg = res.mode === 'subjective'
-            ? '🍵 [지혜의 월계수 차] 주관식 첫 글자 힌트를 표시했습니다!'
-            : '🍵 [지혜의 월계수 차] 객관식 오답 보기 2개를 제거했습니다!';
-          this.showToast(msg, 'success');
-        }
+        const msg = res.mode === 'subjective'
+          ? '🍵 [지혜의 월계수 차] 주관식 첫 글자 힌트를 표시했습니다!'
+          : '🍵 [지혜의 월계수 차] 객관식 오답 보기 2개를 제거했습니다!';
+        this.showToast(msg, 'success');
       } else if (itemId === 'item_burst_scroll') {
         const res = bm.chargeBurstGauge(ctx, 5);
+        if (!res || res.ok === false) {
+          this.showToast('⚠️ 현재 필살기 게이지를 충전할 수 없습니다.', 'warning');
+          return;
+        }
         if (window.AudioManager) {
           if (typeof window.AudioManager.playFanfare === 'function') window.AudioManager.playFanfare();
           else if (typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
@@ -10035,7 +10081,7 @@ class MainApp {
         return;
       }
       const now = Date.now();
-      const dt = now - lastTick;
+      const dt = Math.min(250, Math.max(0, now - lastTick));
       lastTick = now;
       if (window.RPGDialog && window.RPGDialog.isOpen) {
         return;
@@ -10526,7 +10572,7 @@ class MainApp {
       }
       this.triggerPlayerFallenEffects();
       if (logEl) {
-        logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(50%)를 기다릴 수 있습니다.</span>`;
+        logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(75%)를 기다릴 수 있습니다.</span>`;
       }
       if (window.ListeningTTS) {
         window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
@@ -10540,9 +10586,10 @@ class MainApp {
           ? this.playerData.inventory.find(i => i && i.item === 'item_self_revive_scroll')
           : null;
         const selfReviveCount = selfReviveEntry ? (selfReviveEntry.count || 0) : 0;
+        const selfReviveLocked = !this.playerData.isTeacher && (Number(this.playerData.level) || 1) < 12;
         const selfReviveBtnHtml = selfReviveCount > 0
-          ? `<button data-self-revive="1" class="btn-respawn-choice" style="background:linear-gradient(135deg,#d97706,#b45309); border:2px solid #fde047; color:#fff;">
-              🕊️ 자가 부활 주문서 사용 (${selfReviveCount}개 보유)
+          ? `<button data-self-revive="1" class="btn-respawn-choice" style="background:${selfReviveLocked ? '#3f3f46' : 'linear-gradient(135deg,#d97706,#b45309)'}; border:2px solid ${selfReviveLocked ? '#71717a' : '#fde047'}; color:#fff; opacity:${selfReviveLocked ? '0.68' : '1'};" ${selfReviveLocked ? 'disabled' : ''}>
+              ${selfReviveLocked ? '🔒 Lv.12 ' : '🕊️ '}자가 부활 주문서 사용 (${selfReviveCount}개 보유)
               <span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(제자리 50% 체력 즉시 복귀)</span>
             </button>`
           : '';
@@ -10964,7 +11011,7 @@ class MainApp {
     } else {
       btnEl.classList.add('wrong');
       allBtns.forEach(b => {
-        if ((b.dataset.optionValue || b.innerText) === q.answer) b.classList.add('correct');
+        if (String(b.dataset.optionValue || b.innerText || '').trim() === String(q.answer || '').trim()) b.classList.add('correct');
       });
       const raidShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('raid'));
       if (window.AudioManager) {
@@ -11296,6 +11343,7 @@ class MainApp {
   }
 
   loadNextFieldBattleQuestion() {
+    this._fieldQuestionResolved = false;
     const mob = this.currentFieldMob;
     const isHistory = !!(mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_history')));
     const isFutsal = !!(mob && mob.court === 'futsal');
@@ -11616,8 +11664,10 @@ class MainApp {
   }
 
   resolveFieldMiniTurn(pattern, res) {
+    if (this._fieldQuestionResolved || this._battleTeaBusy) return;
     const mob = this.currentFieldMob;
     if (!mob || !res) return;
+    this._fieldQuestionResolved = true;
     const logEl = document.getElementById('battle-action-log');
 
     if (res.isCorrect) {
@@ -11711,10 +11761,11 @@ class MainApp {
   }
 
   handleFieldBattleAnswer(selectedOpt, btnEl) {
-    if (!btnEl || btnEl.disabled) return;
+    if (!btnEl || btnEl.disabled || this._fieldQuestionResolved || this._battleTeaBusy) return;
     const q = this.fieldBattleQuestion;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
+    this._fieldQuestionResolved = true;
     if (window.ListeningTTS) {
       window.ListeningTTS.stop();
       if (!q.isListening) {
@@ -11722,7 +11773,7 @@ class MainApp {
       }
     }
 
-    const isCorrect = (selectedOpt === q.answer);
+    const isCorrect = (String(selectedOpt || '').trim() === String(q.answer || '').trim());
     if (q.isIrregularVerb && mob && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
       window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
     } else if (!q.isIrregularVerb) {
@@ -11791,7 +11842,7 @@ class MainApp {
     } else {
       btnEl.classList.add('wrong');
       allBtns.forEach(b => {
-        if ((b.dataset.optionValue || b.innerText) === q.answer) b.classList.add('correct');
+        if (String(b.dataset.optionValue || b.innerText || '').trim() === String(q.answer || '').trim()) b.classList.add('correct');
       });
       const fieldShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('field'));
       if (window.AudioManager) {
@@ -11828,8 +11879,10 @@ class MainApp {
   }
 
   handleFieldSubjectiveResult(q, isCorrect) {
+    if (this._fieldQuestionResolved || this._battleTeaBusy) return;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
+    this._fieldQuestionResolved = true;
     if (q.isIrregularVerb && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
       window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
     } else if (q.isHistorySubjective) {
@@ -12523,9 +12576,23 @@ class MainApp {
   }
 
   attemptUseReviveScroll() {
+    if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
+      this.showToast('💀 기절 상태에서는 동료 부활 주문서를 사용할 수 없습니다!', 'error');
+      return;
+    }
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const curLv = Math.max(1, Number(this.playerData && this.playerData.level) || 1);
+    if (!isTeacher && curLv < 5) {
+      this.showToast(`🔒 부활 주문서는 Lv.5 이상부터 사용할 수 있습니다! (현재 Lv.${curLv})`, 'warning');
+      return;
+    }
     const scroll = this.playerData.inventory.find(i => i.item === 'item_revive_scroll');
     if (!scroll || scroll.count <= 0) {
-      this.showAlertDialog('📜 보유 중인 부활 주문서가 없습니다.\n소비품 제작대에서 제작할 수 있습니다.');
+      this.showAlertDialog('📜 보유 중인 부활 주문서가 없습니다.\n소비품 제작대 또는 매점에서 구할 수 있습니다.');
+      return;
+    }
+    if (!this.networkManager || !this.networkManager.socket || !this.networkManager.socket.connected) {
+      this.showToast('⚠️ 서버에 연결된 상태에서만 동료에게 부활 주문서를 보낼 수 있습니다.', 'warning');
       return;
     }
 
@@ -12539,12 +12606,25 @@ class MainApp {
 
     const target = fallenOthers[0];
     const sendRevive = () => {
+      const latestScroll = this.playerData.inventory.find(i => i.item === 'item_revive_scroll');
+      if (!latestScroll || latestScroll.count <= 0) return;
+      if (!this.networkManager || !this.networkManager.socket || !this.networkManager.socket.connected) {
+        this.showToast('⚠️ 서버 연결이 끊어져 주문서를 전송하지 못했습니다.', 'warning');
+        return;
+      }
+      const latestTarget = this.engine && this.engine.otherPlayers ? this.engine.otherPlayers[target.id] : null;
+      if (!latestTarget || !latestTarget.isFallen) {
+        this.showToast('✨ 해당 동료는 이미 부활했거나 자리를 이동했습니다.', 'info');
+        return;
+      }
       this.removeItem('item_revive_scroll', 1);
-      if (this.networkManager.socket) {
-        this.networkManager.socket.emit('use_revive_scroll', {
-          targetSocketId: target.id,
-          targetName: target.name
-        });
+      this.saveProgress();
+      this.networkManager.socket.emit('use_revive_scroll', {
+        targetSocketId: target.id,
+        targetName: target.name
+      });
+      if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) {
+        this.openInventory();
       }
       this.updateBossRaidUI();
     };
@@ -12552,14 +12632,14 @@ class MainApp {
     if (window.RPGDialog) {
       window.RPGDialog.confirm(
         '📜 부활 주문서',
-        `'${target.name}' 친구에게 부활 주문서를 전달하시겠습니까?\n(상대방이 수락 시 즉시 HP 50% 상태로 전장에 복귀합니다!)`,
+        `'${target.name}' 친구에게 부활 주문서를 전달하시겠습니까?\n(상대방이 수락 시 즉시 HP 75% 상태로 전장에 복귀합니다!)`,
         '✨',
         () => sendRevive(),
         null,
         '주문서 전달',
         '취소'
       );
-    } else if (confirm(`'${target.name}' 친구에게 부활 주문서를 전달하시겠습니까? (상대방이 수락 시 HP 50% 복귀)`)) {
+    } else if (confirm(`'${target.name}' 친구에게 부활 주문서를 전달하시겠습니까? (상대방이 수락 시 HP 75% 복귀)`)) {
       sendRevive();
     }
   }
@@ -12567,6 +12647,10 @@ class MainApp {
   useReturnScroll() {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
       this.showToast('💀 기절 상태에서는 귀환 주문서를 사용할 수 없습니다!', 'error');
+      return;
+    }
+    if (!this.playerData.isTeacher && (Number(this.playerData.level) || 1) < 3) {
+      this.showToast('🔒 귀환 주문서는 Lv.3 이상부터 사용할 수 있습니다!', 'warning');
       return;
     }
 
@@ -12641,6 +12725,10 @@ class MainApp {
   useTeleportScroll() {
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
       this.showToast('💀 기절 상태에서는 순간이동 주문서를 사용할 수 없습니다!', 'error');
+      return;
+    }
+    if (!this.playerData.isTeacher && (Number(this.playerData.level) || 1) < 5) {
+      this.showToast('🔒 순간이동 주문서는 Lv.5 이상부터 사용할 수 있습니다!', 'warning');
       return;
     }
 
@@ -12730,6 +12818,10 @@ class MainApp {
     }
     const isTeacher = !!(this.playerData && this.playerData.isTeacher);
     const curLv = (this.playerData && Number(this.playerData.level)) || 1;
+    if (!isTeacher && curLv < 5) {
+      this.showToast(`🔒 순간이동 주문서는 Lv.5 이상부터 사용할 수 있습니다! (현재 Lv.${curLv})`, 'warning');
+      return;
+    }
     const reqLv = TELEPORT_LEVEL_REQUIREMENTS[target];
     if (!isTeacher && curLv < reqLv) {
       this.showToast(`🔒 해당 구역은 Lv.${reqLv} 이상부터 순간이동할 수 있습니다! (현재 Lv.${curLv})`, 'warning');
@@ -13147,7 +13239,7 @@ class MainApp {
       if (this.canUseAuthoritativeServerApi()) {
         const res = await fetch('/api/item/use-battle-tea', {
           method: 'POST',
-          headers: this.getStudentAuthHeaders({ 'Content-Type': 'application/json' }),
+          headers: this.getStudentAuthHeaders(),
           body: JSON.stringify({ studentId: this.playerData.studentId, itemId: 'item_self_revive_scroll' })
         });
         const data = await res.json();
@@ -13173,7 +13265,7 @@ class MainApp {
       this.updateBossRaidUI();
       this.saveProgress(true);
       if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) {
-        this.renderInventory();
+        this.openInventory();
       }
       if (this.networkManager && this.networkManager.socket) {
         this.networkManager.socket.emit('player_revive_accepted', { name: this.playerData.name });
@@ -13264,8 +13356,11 @@ class MainApp {
     if (modal) {
       modal.classList.add('hidden');
     }
+    if (this.networkManager && this.networkManager.socket && this.networkManager.socket.connected) {
+      this.networkManager.socket.emit('player_revive_declined');
+    }
     if (window.RPGDialog) {
-      window.RPGDialog.show('대기 유지', '부활을 보류하고 대기 상태를 유지합니다.\n언제든 복도 부활을 선택할 수 있습니다.', '⏳');
+      window.RPGDialog.show('대기 유지', '부활을 보류하고 대기 상태를 유지합니다. (동료의 부활 주문서는 반환되었습니다)\n언제든 복도 부활을 선택할 수 있습니다.', '⏳');
     }
   }
 
@@ -17325,7 +17420,7 @@ class MainApp {
     const cfg = bookConfig[bookType];
     if (!cfg) return;
 
-    if (!quest || quest.status !== 'in_progress') {
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
       const msg = `"2층 도서관 사서 선생님이 애타게 찾으시던 분실도서 같습니다.\n먼저 2층 도서관 사서 선생님을 찾아가 의뢰를 수락하세요!"`;
       if (window.RPGDialog) {
         window.RPGDialog.show(cfg.itemName, msg, cfg.icon);
@@ -17335,7 +17430,7 @@ class MainApp {
       return;
     }
 
-    if (quest[cfg.flag]) {
+    if (quest[cfg.flag] && this.hasItem(cfg.itemKey)) {
       this.showToast(`이미 ${cfg.itemName}을(를) 회수했습니다.`, 'info');
       return;
     }
@@ -21481,7 +21576,7 @@ class MainApp {
     if (!this.playerData) return;
     if (!this.playerData.quests) this.playerData.quests = {};
     const q = this.playerData.quests['quest_jawsdong_cleanup'];
-    if (!q || q.status !== 'in_progress') {
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) {
       this.showGameDialog(
         '🏀 분실된 수업용 농구공',
         '누군가 체육관 밖 광장까지 굴려버린 수업용 농구공입니다.\n\n체육관 안쪽 공·체육복 창고의 👨‍🏫 [죠스동] 선생님께 먼저 의뢰를 수락하세요!',
@@ -21489,7 +21584,7 @@ class MainApp {
       );
       return;
     }
-    if (q.ballRecovered) {
+    if (q.ballRecovered && this.hasItem('item_lost_pe_ball')) {
       this.showToast('이미 분실된 수업용 농구공을 회수했습니다.', 'info');
       return;
     }
@@ -21511,7 +21606,7 @@ class MainApp {
     if (!this.playerData) return;
     if (!this.playerData.quests) this.playerData.quests = {};
     const q = this.playerData.quests['quest_jawsdong_cleanup'];
-    if (!q || q.status !== 'in_progress') {
+    if (!q || (q.status !== 'in_progress' && q.status !== 'completed')) {
       this.showGameDialog(
         '🦺 땀에 젖은 팀 조끼 다발',
         '관람석 앞에 아무렇게나 벗어둔 팀 조끼 다발입니다.\n\n체육관 안쪽 공·체육복 창고의 👨‍🏫 [죠스동] 선생님께 먼저 의뢰를 수락하세요!',
@@ -21519,7 +21614,7 @@ class MainApp {
       );
       return;
     }
-    if (q.vestsRecovered) {
+    if (q.vestsRecovered && this.hasItem('item_wet_team_vests')) {
       this.showToast('이미 팀 조끼 다발을 회수했습니다.', 'info');
       return;
     }
@@ -21585,7 +21680,7 @@ class MainApp {
   handleQuestCareerBookPickup(itemData) {
     if (!this.playerData.quests) this.playerData.quests = {};
     const quest = this.playerData.quests['quest_kwimjinsyong_career'];
-    if (!quest || quest.status !== 'in_progress') {
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
       const msg = '"진로 귐즨숑 선생님의 진로 적성 검사 안내서 같습니다.\n먼저 교무실의 귐즨숑 선생님을 찾아가 의뢰를 수락하세요!"';
       if (window.RPGDialog) {
         window.RPGDialog.show('진로 적성 검사 안내서', msg, '📘');
@@ -21595,7 +21690,7 @@ class MainApp {
       return;
     }
 
-    if (quest.guidebookCollected) {
+    if ((quest.guidebookCollected && this.hasItem('item_career_guidebook')) || quest.studentComforted) {
       this.showToast('이미 진로 적성 검사 안내서를 회수했습니다.', 'info');
       return;
     }
@@ -21628,7 +21723,8 @@ class MainApp {
     const quest = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_kwimjinsyong_career'] : null;
 
     // Case 1: Quest is in progress and player has the guidebook
-    if (quest && quest.status === 'in_progress' && quest.guidebookCollected && !quest.studentComforted) {
+    const hasGuidebook = !!(quest && (quest.guidebookCollected || this.hasItem('item_career_guidebook')));
+    if (quest && (quest.status === 'in_progress' || quest.status === 'completed') && hasGuidebook && !quest.studentComforted) {
       const emotionalDialog = `"어...? 귐즨숑 선생님께서 나를 위해 이런 편지를...?!\n\n『누구나 처음부터 완벽한 길을 알 수는 없단다. 작은 호기심과 좋아하는 일부터 시작하면 그것이 너만의 멋진 길이 되는 거야. 선생님은 언제나 너의 가능성을 믿는단다.』\n\n...정말 고마워! 나만 뒤처진 것 같아 두려웠는데 큰 용기가 생겼어. 나도 용기를 내서 진로상담실에 가볼게!"`;
 
       if (window.RPGDialog) {
@@ -21685,7 +21781,7 @@ class MainApp {
   onComputerServerInspected() {
     if (!this.playerData || !this.playerData.quests) return;
     const quest = this.playerData.quests['quest_yosunyu_info'];
-    if (!quest || quest.status !== 'in_progress') return;
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) return;
 
     if (!quest.serverInspected) {
       quest.serverInspected = true;
@@ -21707,7 +21803,7 @@ class MainApp {
   handleQuestUsbPickup(itemData) {
     if (!this.playerData.quests) this.playerData.quests = {};
     const quest = this.playerData.quests['quest_yosunyu_info'];
-    if (!quest || quest.status !== 'in_progress') {
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
       const msg = '"정보 요션유 선생님의 파이썬 코딩 강의 자료가 담긴 고속 USB 같습니다.\n먼저 교무실의 요션유 선생님을 찾아가 의뢰를 수락하세요!"';
       if (window.RPGDialog) {
         window.RPGDialog.show('요션유의 알고리즘 USB', msg, '💾');
@@ -21717,7 +21813,7 @@ class MainApp {
       return;
     }
 
-    if (quest.usbCollected) {
+    if (quest.usbCollected && this.hasItem('item_yosunyu_usb')) {
       this.showToast('이미 알고리즘 USB를 회수했습니다.', 'info');
       return;
     }
@@ -22158,17 +22254,21 @@ class MainApp {
     this.showToast(`🎉 [${qDef.title}] 완료! 특별 보상을 획득했습니다!`, 'success');
   }
 
-  async _completeQuestOnServer(questId, qDef) {
+  async _completeQuestOnServer(questId, qDef, opts = {}) {
     if (this._questTxnBusy) return;
     this._questTxnBusy = true;
     try {
       await this.flushProgressSync();
+      const questState = (this.playerData && this.playerData.quests && this.playerData.quests[questId])
+        ? this.playerData.quests[questId]
+        : null;
       const res = await fetch('/api/quest/complete', {
         method: 'POST',
         headers: this.getStudentAuthHeaders(),
         body: JSON.stringify({
           studentId: this.playerData.studentId,
-          questId
+          questId,
+          questState
         })
       });
       const data = await res.json();
@@ -22181,6 +22281,9 @@ class MainApp {
       this.updateQuestTracker();
       this.closeQuestDispatchModal();
       this._notifyQuestCompleted(questId, qDef);
+      if (opts && typeof opts.onComplete === 'function') {
+        opts.onComplete(data);
+      }
     } catch (err) {
       this.showToast('잠시 연결이 불안정해 의뢰를 완료하지 못했습니다.', 'error');
     } finally {
@@ -22191,7 +22294,7 @@ class MainApp {
   handleQuestSocialBookPickup(itemData) {
     if (!this.playerData.quests) this.playerData.quests = {};
     const quest = this.playerData.quests['quest_okchohan_social'];
-    if (!quest || quest.status !== 'in_progress') {
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
       const msg = '"사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재 같습니다.\n먼저 옥촣한 선생님을 찾아가 의뢰를 수락하세요!"';
       if (window.RPGDialog) {
         window.RPGDialog.show('옥촣한의 사회 탐구 교재', msg, '📘');
@@ -22201,7 +22304,7 @@ class MainApp {
       return;
     }
 
-    if (quest.textbookCollected) {
+    if (quest.textbookCollected && this.hasItem('item_okchohan_textbook')) {
       this.showToast('이미 사회 교재를 회수했습니다.', 'info');
       return;
     }
@@ -22233,7 +22336,7 @@ class MainApp {
   handleQuestSketchbookPickup(itemData) {
     if (!this.playerData.quests) this.playerData.quests = {};
     const quest = this.playerData.quests['quest_kimmijin_art'];
-    if (!quest || quest.status !== 'in_progress') {
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
       const msg = '"미술 김진믜 선생님의 섬세한 풍경화 스케치북 같습니다.\n먼저 미술 김진믜 선생님을 찾아가 의뢰를 수락하세요!"';
       if (window.RPGDialog) {
         window.RPGDialog.show('김진믜의 풍경화 스케치북', msg, '🎨');
@@ -22243,7 +22346,7 @@ class MainApp {
       return;
     }
 
-    if (quest.sketchbookCollected) {
+    if (quest.sketchbookCollected && this.hasItem('item_kimmijin_sketchbook')) {
       this.showToast('이미 스케치북을 회수했습니다.', 'info');
       return;
     }
@@ -22276,7 +22379,7 @@ class MainApp {
   handleQuestMemoPickup(itemData) {
     if (!this.playerData.quests) this.playerData.quests = {};
     const quest = this.playerData.quests['quest_joshua_intro'];
-    if (!quest || quest.status !== 'in_progress') {
+    if (!quest || (quest.status !== 'in_progress' && quest.status !== 'completed')) {
       const msg = '"Joshua 선생님의 핵심 영단어 시험 필기 메모 같습니다.\n먼저 Joshua 선생님을 찾아가 의뢰를 수락하세요!"';
       if (window.RPGDialog) {
         window.RPGDialog.show('Joshua의 영단어 메모', msg, '📝');
@@ -22286,7 +22389,7 @@ class MainApp {
       return;
     }
 
-    if (quest.memoCollected) {
+    if (quest.memoCollected && this.hasItem('item_joshua_memo')) {
       this.showToast('이미 단어 메모를 회수했습니다.', 'info');
       return;
     }
@@ -22320,7 +22423,7 @@ class MainApp {
 
     // 1. Joshua 퀘스트 진행도 체크 (1-1 교실)
     const questJoshua = this.playerData.quests['quest_joshua_intro'];
-    if (questJoshua && questJoshua.status === 'in_progress' && room === 'room_701') {
+    if (questJoshua && (questJoshua.status === 'in_progress' || questJoshua.status === 'completed') && room === 'room_701') {
       const prevCount = questJoshua.quizCount || 0;
       if (prevCount < 2) {
         questJoshua.quizCount = prevCount + 1;
@@ -22354,7 +22457,7 @@ class MainApp {
     }
 
     const quest = this.playerData.quests && this.playerData.quests['quest_okchohan_social'];
-    if (quest && quest.status === 'in_progress') {
+    if (quest && (quest.status === 'in_progress' || quest.status === 'completed')) {
       const prevScore = quest.acidRainScore || 0;
       if (numericScore > prevScore) {
         quest.acidRainScore = numericScore;
@@ -22602,11 +22705,12 @@ class MainApp {
   initQuestTracker() {
     const trackerEl = document.getElementById('quest-tracker-hud');
     if (!trackerEl) return;
+    this._foldedQuestWindows = this._foldedQuestWindows || new Set();
 
     const header = document.getElementById('quest-tracker-header');
     const toggleBtn = document.getElementById('btn-toggle-quest-tracker');
     if (header) {
-      header.addEventListener('click', (e) => {
+      header.addEventListener('click', () => {
         trackerEl.classList.toggle('collapsed');
         if (toggleBtn) {
           toggleBtn.innerText = trackerEl.classList.contains('collapsed') ? '▲' : '▼';
@@ -22619,29 +22723,34 @@ class MainApp {
       body.addEventListener('click', () => {
         const active = this.getActiveQuest();
         if (!active) return;
-        if (active.isHiddenCareer) {
-          if (active.id === 'hidden_career_1') {
-            const hasBm = !!(this.playerData && this.playerData.hasHangangwooBookmark);
-            const msg = hasBm
-              ? '한강우 선생님 연구석에서 [격려의 책갈피]를 찾았습니다!\n\n5층 진로상담실 우측 [1:1 상담실 1]로 돌아가 편지 옆에 책갈피를 꽂아주세요. (보상: 🍂 황금 은행잎 1개)'
-              : '6층 교무실 [한강우 선생님 연구석]을 조사해 10년 전 선배의 메모와 책갈피를 찾아보세요!\n\n완료 시 5층 진로실 [1:1 상담실 1]에서 🍂 황금 은행잎 1개를 받을 수 있습니다.';
-            if (window.RPGDialog) window.RPGDialog.show('📜 [특별 의뢰] 10년 전 선배의 고민', msg, '📜');
-          } else if (active.id === 'hidden_career_2') {
-            const hCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0;
-            const fCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
-            const ready = hCnt >= 5 && fCnt >= 2;
-            const msg = ready
-              ? `재료가 모두 모였습니다!\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n5층 진로상담실 우측 [1:1 상담실 2]로 돌아가 특제 허브티를 달여보세요! (보상: 🍂 황금 은행잎 1개)`
-              : `따뜻한 허브티를 달이기 위해 아래 재료를 모아오세요.\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n모아온 뒤 5층 진로실 [1:1 상담실 2]에서 완료할 수 있습니다. (보상: 🍂 황금 은행잎 1개)`;
-            if (window.RPGDialog) window.RPGDialog.show('🍵 [특별 의뢰] 마음 치유의 특제 허브티', msg, '🍵');
-          }
-          return;
-        }
-        this.openQuestDispatchModal(active.id, { readOnly: true });
+        this.openQuestTrackerEntry(active);
       });
     }
 
     this.updateQuestTracker();
+  }
+
+  openQuestTrackerEntry(active) {
+    if (!active) return;
+    if (active.isHiddenCareer) {
+      if (active.id === 'hidden_career_1') {
+        const hasBm = !!(this.playerData && this.playerData.hasHangangwooBookmark);
+        const msg = hasBm
+          ? '한강우 선생님 연구석에서 [격려의 책갈피]를 찾았습니다!\n\n5층 진로상담실 우측 [1:1 상담실 1]로 돌아가 편지 옆에 책갈피를 꽂아주세요. (보상: 🍂 황금 은행잎 1개)'
+          : '6층 교무실 [한강우 선생님 연구석]을 조사해 10년 전 선배의 메모와 책갈피를 찾아보세요!\n\n완료 시 5층 진로실 [1:1 상담실 1]에서 🍂 황금 은행잎 1개를 받을 수 있습니다.';
+        if (window.RPGDialog) window.RPGDialog.show('📜 [특별 의뢰] 10년 전 선배의 고민', msg, '📜');
+      } else if (active.id === 'hidden_career_2') {
+        const hCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0;
+        const fCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
+        const ready = hCnt >= 5 && fCnt >= 2;
+        const msg = ready
+          ? `재료가 모두 모였습니다!\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n5층 진로상담실 우측 [1:1 상담실 2]로 돌아가 특제 허브티를 달여보세요! (보상: 🍂 황금 은행잎 1개)`
+          : `따뜻한 허브티를 달이기 위해 아래 재료를 모아오세요.\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n모아온 뒤 5층 진로실 [1:1 상담실 2]에서 완료할 수 있습니다. (보상: 🍂 황금 은행잎 1개)`;
+        if (window.RPGDialog) window.RPGDialog.show('🍵 [특별 의뢰] 마음 치유의 특제 허브티', msg, '🍵');
+      }
+      return;
+    }
+    this.openQuestDispatchModal(active.id, { readOnly: true });
   }
 
   getHiddenCareerQuestStatus(slotNum) {
@@ -22723,140 +22832,244 @@ class MainApp {
     return list;
   }
 
-  getActiveQuest() {
+  getAllActiveQuests() {
+    const list = [];
     if (this.playerData && this.playerData.quests) {
       for (const qId of Object.keys(this.playerData.quests)) {
         const q = this.playerData.quests[qId];
         if (q && (q.status === 'in_progress' || q.status === 'completed')) {
           const qDef = QUEST_DEFINITIONS[qId];
-          if (qDef) return { id: qId, def: qDef, data: q };
+          if (qDef) {
+            const allDone = (qDef.objectives || []).every(obj => (obj.getCount ? obj.getCount(q) : 0) >= obj.targetCount);
+            if (allDone && q.status === 'in_progress') {
+              q.status = 'completed';
+            } else if (!allDone && q.status === 'completed') {
+              q.status = 'in_progress';
+            }
+            list.push({ id: qId, def: qDef, data: q, allDone });
+          }
         }
       }
     }
     const hiddenList = this.getHiddenCareerQuestEntries();
-    if (hiddenList.length > 0) return hiddenList[0];
-    return null;
+    for (const h of hiddenList) {
+      const allDone = (h.def.objectives || []).every(obj => (obj.getCount ? obj.getCount(h.data) : 0) >= obj.targetCount);
+      list.push({ ...h, allDone });
+    }
+    return list;
+  }
+
+  getActiveQuest() {
+    const list = this.getAllActiveQuests();
+    return list.length > 0 ? list[0] : null;
   }
 
   updateQuestTracker() {
     const trackerEl = document.getElementById('quest-tracker-hud');
     if (!trackerEl) return;
 
-    const active = this.getActiveQuest();
-    if (!active) {
+    const allQuests = this.getAllActiveQuests();
+    if (allQuests.length === 0) {
       trackerEl.classList.add('hidden');
+      trackerEl.classList.remove('multi-mode');
+      const oldMulti = trackerEl.querySelector('.quest-multi-windows');
+      if (oldMulti) oldMulti.remove();
       return;
     }
 
-    const { id, def, data } = active;
     trackerEl.classList.remove('hidden');
-
-    // Check completion of all objectives
-    let allDone = true;
-    for (const obj of def.objectives) {
-      const cur = obj.getCount ? obj.getCount(data) : 0;
-      if (cur < obj.targetCount) {
-        allDone = false;
-        break;
-      }
-    }
-
-    if (allDone && data.status === 'in_progress') {
-      data.status = 'completed';
-    } else if (!allDone && data.status === 'completed') {
-      data.status = 'in_progress';
-    }
-
-    // Badge
+    const titleSpan = trackerEl.querySelector('.quest-tracker-title');
     const badgeEl = document.getElementById('quest-tracker-badge');
+    const bodyEl = document.getElementById('quest-tracker-body');
+    const extraBox = document.getElementById('quest-tracker-extra-hidden');
+    if (extraBox) {
+      extraBox.classList.add('hidden');
+      extraBox.style.display = 'none';
+      extraBox.innerHTML = '';
+    }
+
+    // Single active quest -> classic single floating window
+    if (allQuests.length === 1) {
+      trackerEl.classList.remove('multi-mode');
+      const oldMulti = trackerEl.querySelector('.quest-multi-windows');
+      if (oldMulti) oldMulti.remove();
+      if (bodyEl) bodyEl.style.display = '';
+      if (titleSpan) titleSpan.innerText = '진행 중인 퀘스트';
+
+      const active = allQuests[0];
+      const { def, data, allDone } = active;
+
+      if (badgeEl) {
+        if (allDone) {
+          badgeEl.innerText = '완수 가능! 🎁';
+          badgeEl.className = 'quest-tracker-badge completed';
+        } else {
+          badgeEl.innerText = '진행 중';
+          badgeEl.className = 'quest-tracker-badge in-progress';
+        }
+      }
+
+      const nameEl = document.getElementById('quest-tracker-quest-name');
+      if (nameEl) nameEl.innerText = def.title;
+
+      const metaEl = document.getElementById('quest-tracker-meta');
+      if (metaEl) {
+        const seatText = (def.teacherSeat && !def.teacherSeat.includes('번')) ? def.teacherSeat : '';
+        metaEl.innerText = `의뢰인: ${def.teacherName}${seatText ? ` (${seatText})` : ''}`;
+      }
+
+      const objListEl = document.getElementById('quest-tracker-objectives');
+      if (objListEl) {
+        objListEl.innerHTML = '';
+        (def.objectives || []).forEach(obj => {
+          const cur = obj.getCount ? obj.getCount(data) : 0;
+          const isDone = cur >= obj.targetCount;
+          const row = document.createElement('div');
+          row.className = `quest-tracker-obj-item ${isDone ? 'done' : ''}`;
+          row.innerHTML = `
+            <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+              <span style="font-size:11px;">${isDone ? '✅' : '📌'}</span>
+              <span style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px; font-weight:${isDone ? '700' : '500'};">${this.escapeHtml(obj.text)}</span>
+            </div>
+            <span style="font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px; white-space:nowrap; ${isDone ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">
+              ${isDone ? '완료' : `${cur}/${obj.targetCount}`}
+            </span>
+          `;
+          objListEl.appendChild(row);
+        });
+      }
+
+      const hintEl = document.getElementById('quest-tracker-hint');
+      if (hintEl) {
+        if (allDone) {
+          const returnLoc = def.returnLocation || def.teacherSeat || '6층 교무실';
+          hintEl.innerHTML = active.isHiddenCareer
+            ? `🎁 <b>모든 목표 완수!</b> ${this.escapeHtml(returnLoc)} <b>${this.escapeHtml(def.teacherName)}</b>로 돌아가 완료하세요!`
+            : `🎁 <b>모든 목표 완수!</b> ${this.escapeHtml(returnLoc)} <b>${this.escapeHtml(def.teacherName)}</b>께 돌아가 보상을 받으세요!`;
+          hintEl.style.background = 'rgba(22, 101, 52, 0.25)';
+          hintEl.style.borderColor = 'rgba(34, 197, 94, 0.4)';
+          hintEl.style.color = '#bbf7d0';
+        } else {
+          const nextObj = (def.objectives || []).find(obj => (obj.getCount ? obj.getCount(data) : 0) < obj.targetCount);
+          const hintText = def.progressHint || (nextObj ? nextObj.text : '목표를 진행하세요.');
+          hintEl.innerHTML = `💡 ${this.escapeHtml(hintText)}`;
+          hintEl.style.background = 'rgba(245, 158, 11, 0.12)';
+          hintEl.style.borderColor = 'rgba(245, 158, 11, 0.25)';
+          hintEl.style.color = '#fbbf24';
+        }
+      }
+      return;
+    }
+
+    // 2+ active quests -> render multiple separate floating RPG quest windows!
+    trackerEl.classList.add('multi-mode');
+    if (bodyEl) bodyEl.style.display = 'none';
+    if (titleSpan) titleSpan.innerText = `진행 중인 퀘스트 (${allQuests.length})`;
+
+    const readyCount = allQuests.filter(q => q.allDone).length;
     if (badgeEl) {
-      if (allDone) {
-        badgeEl.innerText = '완수 가능! 🎁';
+      if (readyCount > 0) {
+        badgeEl.innerText = `완수 ${readyCount}개! 🎁`;
         badgeEl.className = 'quest-tracker-badge completed';
       } else {
-        badgeEl.innerText = '진행 중';
+        badgeEl.innerText = `${allQuests.length}개 진행 중`;
         badgeEl.className = 'quest-tracker-badge in-progress';
       }
     }
 
-    // Quest Name
-    const nameEl = document.getElementById('quest-tracker-quest-name');
-    if (nameEl) nameEl.innerText = def.title;
-
-    // Meta (Teacher Role & Location)
-    const metaEl = document.getElementById('quest-tracker-meta');
-    if (metaEl) {
-      const seatText = (def.teacherSeat && !def.teacherSeat.includes('번')) ? def.teacherSeat : '';
-      metaEl.innerText = `의뢰인: ${def.teacherName}${seatText ? ` (${seatText})` : ''}`;
+    let multiWrap = trackerEl.querySelector('.quest-multi-windows');
+    if (!multiWrap) {
+      multiWrap = document.createElement('div');
+      multiWrap.className = 'quest-multi-windows';
+      trackerEl.appendChild(multiWrap);
     }
+    multiWrap.innerHTML = '';
 
-    // Objectives List
-    const objListEl = document.getElementById('quest-tracker-objectives');
-    if (objListEl) {
-      objListEl.innerHTML = '';
-      def.objectives.forEach(obj => {
+    this._foldedQuestWindows = this._foldedQuestWindows || new Set();
+
+    allQuests.forEach((entry, idx) => {
+      const { id, def, data, allDone } = entry;
+      const isFolded = this._foldedQuestWindows.has(id);
+      const card = document.createElement('div');
+      card.className = `quest-window-card${allDone ? ' is-ready' : ''}${isFolded ? ' is-folded' : ''}`;
+
+      const seatText = (def.teacherSeat && !def.teacherSeat.includes('번')) ? def.teacherSeat : '';
+      const metaText = `의뢰인: ${def.teacherName}${seatText ? ` (${seatText})` : ''}`;
+
+      const objsHtml = (def.objectives || []).map(obj => {
         const cur = obj.getCount ? obj.getCount(data) : 0;
         const isDone = cur >= obj.targetCount;
-        const row = document.createElement('div');
-        row.className = `quest-tracker-obj-item ${isDone ? 'done' : ''}`;
-        row.innerHTML = `
-          <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
-            <span style="font-size:11px;">${isDone ? '✅' : '📌'}</span>
-            <span style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px; font-weight:${isDone ? '700' : '500'};">${obj.text}</span>
+        return `
+          <div class="quest-tracker-obj-item ${isDone ? 'done' : ''}">
+            <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+              <span style="font-size:11px;">${isDone ? '✅' : '📌'}</span>
+              <span style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:162px; font-weight:${isDone ? '700' : '500'};">${this.escapeHtml(obj.text)}</span>
+            </div>
+            <span style="font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px; white-space:nowrap; ${isDone ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">
+              ${isDone ? '완료' : `${cur}/${obj.targetCount}`}
+            </span>
           </div>
-          <span style="font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px; white-space:nowrap; ${isDone ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">
-            ${isDone ? '완료' : `${cur}/${obj.targetCount}`}
-          </span>
         `;
-        objListEl.appendChild(row);
-      });
-    }
+      }).join('');
 
-    // Hint
-    const hintEl = document.getElementById('quest-tracker-hint');
-    if (hintEl) {
+      let hintHtml = '';
+      let hintStyle = '';
       if (allDone) {
         const returnLoc = def.returnLocation || def.teacherSeat || '6층 교무실';
-        hintEl.innerHTML = active.isHiddenCareer
-          ? `🎁 <b>모든 목표 완수!</b> ${returnLoc} <b>${def.teacherName}</b>로 돌아가 완료하세요!`
-          : `🎁 <b>모든 목표 완수!</b> ${returnLoc} <b>${def.teacherName}</b>께 돌아가 보상을 받으세요!`;
-        hintEl.style.background = 'rgba(22, 101, 52, 0.25)';
-        hintEl.style.borderColor = 'rgba(34, 197, 94, 0.4)';
-        hintEl.style.color = '#bbf7d0';
+        hintHtml = entry.isHiddenCareer
+          ? `🎁 <b>목표 완수!</b> ${this.escapeHtml(returnLoc)} <b>${this.escapeHtml(def.teacherName)}</b>로 이동!`
+          : `🎁 <b>목표 완수!</b> ${this.escapeHtml(returnLoc)} <b>${this.escapeHtml(def.teacherName)}</b>께 보상 수령!`;
+        hintStyle = 'background:rgba(22,101,52,0.25); border-color:rgba(34,197,94,0.4); color:#bbf7d0;';
       } else {
         const nextObj = (def.objectives || []).find(obj => (obj.getCount ? obj.getCount(data) : 0) < obj.targetCount);
         const hintText = def.progressHint || (nextObj ? nextObj.text : '목표를 진행하세요.');
-        hintEl.innerHTML = `💡 ${hintText}`;
-        hintEl.style.background = 'rgba(245, 158, 11, 0.12)';
-        hintEl.style.borderColor = 'rgba(245, 158, 11, 0.25)';
-        hintEl.style.color = '#fbbf24';
+        hintHtml = `💡 ${this.escapeHtml(hintText)}`;
+        hintStyle = 'background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.25); color:#fbbf24;';
       }
-    }
 
-    // Extra active 1:1 counseling quests (shown cleanly beneath main quest if another quest is primary)
-    const extraBox = document.getElementById('quest-tracker-extra-hidden');
-    if (extraBox) {
-      const extraHidden = this.getHiddenCareerQuestEntries().filter(item => item.id !== id);
-      if (extraHidden.length === 0) {
-        extraBox.classList.add('hidden');
-        extraBox.style.display = 'none';
-        extraBox.innerHTML = '';
-      } else {
-        extraBox.classList.remove('hidden');
-        extraBox.style.display = 'flex';
-        extraBox.innerHTML = extraHidden.map(item => {
-          const objs = item.def.objectives || [];
-          const doneAll = objs.every(o => (o.getCount ? o.getCount(item.data) : 0) >= o.targetCount);
-          const summary = doneAll
-            ? '🎁 5층 상담실 완료 가능!'
-            : objs.map(o => `${o.text.replace(/^[^\s]+\s/, '')} ${o.getCount ? o.getCount(item.data) : 0}/${o.targetCount}`).join(' · ');
-          return `<div style="font-size:10.5px; background:rgba(15,23,42,0.55); border:1px solid ${doneAll ? 'rgba(34,197,94,0.45)' : 'rgba(251,191,36,0.28)'}; border-radius:6px; padding:4px 7px;">
-            <div style="font-weight:800; color:${doneAll ? '#86efac' : '#fde68a'};">${item.def.title}</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:1px;">${summary}</div>
-          </div>`;
-        }).join('');
+      card.innerHTML = `
+        <div class="quest-window-card-head" title="클릭하여 이 퀘스트 창 접기/펼치기">
+          <div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1;">
+            <span style="font-size:11px; font-weight:900; color:#fde68a; flex-shrink:0;">#${idx + 1}</span>
+            <span style="font-size:11.5px; font-weight:900; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${this.escapeHtml(def.title)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            <span class="quest-tracker-badge ${allDone ? 'completed' : 'in-progress'}">${allDone ? '완수! 🎁' : '진행 중'}</span>
+            <span class="quest-window-fold-icon" style="font-size:10px; color:#cbd5e1; padding:0 2px;">${isFolded ? '▲' : '▼'}</span>
+          </div>
+        </div>
+        <div class="quest-window-card-body" title="클릭하여 퀘스트 의뢰서 열기">
+          <div class="quest-tracker-meta">${this.escapeHtml(metaText)}</div>
+          <div class="quest-tracker-objectives">${objsHtml}</div>
+          <div class="quest-tracker-hint" style="${hintStyle}">${hintHtml}</div>
+        </div>
+      `;
+
+      const headEl = card.querySelector('.quest-window-card-head');
+      if (headEl) {
+        headEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this._foldedQuestWindows.has(id)) {
+            this._foldedQuestWindows.delete(id);
+          } else {
+            this._foldedQuestWindows.add(id);
+          }
+          const nowFolded = this._foldedQuestWindows.has(id);
+          card.classList.toggle('is-folded', nowFolded);
+          const foldIcon = card.querySelector('.quest-window-fold-icon');
+          if (foldIcon) foldIcon.textContent = nowFolded ? '▲' : '▼';
+        });
       }
-    }
+
+      const cardBodyEl = card.querySelector('.quest-window-card-body');
+      if (cardBodyEl) {
+        cardBodyEl.addEventListener('click', () => {
+          this.openQuestTrackerEntry(entry);
+        });
+      }
+
+      multiWrap.appendChild(card);
+    });
   }
 
   // =========================================================================
@@ -23986,7 +24199,7 @@ class MainApp {
           this.saveProgress();
 
           if (typeof this.renderTitles === 'function') this.renderTitles();
-          if (typeof this.renderInventory === 'function') this.renderInventory();
+          if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) this.openInventory();
           if (window.AudioManager && window.AudioManager.playFanfare) {
             window.AudioManager.playFanfare();
           }

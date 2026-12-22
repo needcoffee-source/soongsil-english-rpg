@@ -874,7 +874,9 @@ class QuizManager {
       this.optionsClickable = true;
     }, 350);
 
-    q.options.forEach(opt => {
+    const optsList = Array.isArray(q.options) ? q.options : [];
+    if (optsList.length === 0) return;
+    optsList.forEach(opt => {
       const btn = document.createElement('button');
       btn.className = 'quiz-opt-btn';
       btn.innerText = opt;
