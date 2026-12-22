@@ -1474,7 +1474,7 @@ function saveStudentsProgress(allData, immediate = false) {
           }
         });
       });
-    }, 1000); // 1초 배치 비동기 디바운스
+    }, 500); // 0.5초 배치 비동기 디바운스
   }
 }
 
@@ -4806,7 +4806,7 @@ app.post('/api/costume/buy', (req, res) => {
     record.ownedCostumes = owned;
     record.equippedCostume = equippedCostume;
     record.updatedAt = Date.now();
-    saveStudentsProgress(all, true);
+    saveStudentsProgress(all, false);
     return res.json({
       success: true,
       alreadyOwned: true,
@@ -4834,7 +4834,7 @@ app.post('/api/costume/buy', (req, res) => {
   record.ownedCostumes = owned;
   record.equippedCostume = nextEquipped;
   record.updatedAt = Date.now();
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   scheduleSheetStudentSync(auth.studentId);
   scheduleSheetStudentSync(auth.studentId);
 
@@ -4875,7 +4875,7 @@ app.post('/api/costume/equip', (req, res) => {
   record.ownedCostumes = owned;
   record.equippedCostume = nextEquipped;
   record.updatedAt = Date.now();
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   scheduleSheetStudentSync(auth.studentId);
 
   const activeSockets = Object.values(players).filter(p => p.studentId === auth.studentId);
@@ -4918,7 +4918,7 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     const wandMeta = ALL_GAME_ITEMS['equip_omr_wand'];
     addServerInventoryItem(rec.inventory, 'equip_omr_wand', wandMeta.name, 1, wandMeta.icon, wandMeta.meta);
     rec.updatedAt = Date.now();
-    saveStudentsProgress(all, true);
+    saveStudentsProgress(all, false);
     scheduleSheetStudentSync(sid);
     return res.json({
       success: true,
@@ -4945,13 +4945,14 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     rec.magicGemAuraEnabled = true;
     rec.magicGemGroundAuraEnabled = true;
     rec.updatedAt = Date.now();
-    saveStudentsProgress(all, true);
+    saveStudentsProgress(all, false);
     scheduleSheetStudentSync(sid);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = true;
         p.magicGemGroundAura = true;
-        io.emit('player_aura_updated', { id: sockId, magicGemAura: true, magicGemGroundAura: true });
+
+    io.emit('player_aura_updated', { id: sockId, magicGemAura: true, magicGemGroundAura: true });
       }
     }
     return res.json({
@@ -4980,13 +4981,14 @@ app.post('/api/magic-gem/exchange', (req, res) => {
     const bodyOn = rec.magicGemAuraEnabled !== false;
     const groundOn = rec.magicGemGroundAuraEnabled !== false;
     rec.updatedAt = Date.now();
-    saveStudentsProgress(all, true);
+    saveStudentsProgress(all, false);
     scheduleSheetStudentSync(sid);
     for (const [sockId, p] of Object.entries(players)) {
       if (p && p.studentId === sid) {
         p.magicGemAura = bodyOn;
         p.magicGemGroundAura = groundOn;
-        io.emit('player_aura_updated', { id: sockId, magicGemAura: bodyOn, magicGemGroundAura: groundOn });
+
+    io.emit('player_aura_updated', { id: sockId, magicGemAura: bodyOn, magicGemGroundAura: groundOn });
       }
     }
     return res.json({
@@ -5056,7 +5058,7 @@ app.post('/api/weapon/enhance', (req, res) => {
 
   if (!quizPassed) {
     rec.updatedAt = Date.now();
-    saveStudentsProgress(all, true);
+    saveStudentsProgress(all, false);
     syncActivePlayerAfterMutation(sid, rec);
     return res.json({
       success: true,
@@ -5084,7 +5086,7 @@ app.post('/api/weapon/enhance', (req, res) => {
     }
   }
   rec.updatedAt = Date.now();
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(sid, rec);
   return res.json({
     success: true,
@@ -5189,7 +5191,7 @@ app.post('/api/craft', (req, res) => {
   const expGained = applyServerExpAndLevelUp(record, 50 * multiplier);
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5283,7 +5285,7 @@ app.post('/api/alchemy/transmute', (req, res) => {
   record.alchemyDaily = daily;
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5337,7 +5339,7 @@ app.post('/api/store/buy', (req, res) => {
   addServerInventoryItem(record.inventory, storeItem.id, storeItem.name, quantity, storeItem.icon, storeItem.meta || {});
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5400,7 +5402,7 @@ app.post('/api/store/sell', (req, res) => {
   record.gold = (Number(record.gold) || 0) + earnedGold;
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5505,7 +5507,7 @@ app.post('/api/quest/complete', (req, res) => {
 
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5570,7 +5572,7 @@ app.post('/api/item/use-exp-potion', (req, res) => {
   record.inventory = removeServerInventoryItem(record.inventory, record.equipment, itemId, usedCount);
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5658,7 +5660,7 @@ app.post('/api/item/use-battle-tea', (req, res) => {
   }
   record.updatedAt = nowTs;
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   syncActivePlayerAfterMutation(auth.studentId, record);
 
   return res.json({
@@ -5708,7 +5710,7 @@ app.post('/api/safe/cafeteria-key', (req, res) => {
   });
   record.updatedAt = Date.now();
   all[auth.studentId] = record;
-  saveStudentsProgress(all, true);
+  saveStudentsProgress(all, false);
   scheduleSheetStudentSync(auth.studentId);
 
   return res.json({
@@ -5843,7 +5845,7 @@ function refundPendingReviveOffer(targetSocketId) {
       addServerInventoryItem(rec.inventory, 'item_revive_scroll', '부활 주문서', 1, '📜', ALL_GAME_ITEMS.item_revive_scroll.meta);
       rec.updatedAt = Date.now();
       all[offer.fromStudentId] = rec;
-      saveStudentsProgress(all, true);
+      saveStudentsProgress(all, false);
       scheduleSheetStudentSync(offer.fromStudentId);
       if (offer.fromId && io.sockets.sockets.get(offer.fromId)) {
         io.to(offer.fromId).emit('revive_scroll_inventory_sync', { inventory: rec.inventory });
@@ -6073,6 +6075,15 @@ io.on('connection', (socket) => {
     const data = asPlainObject(rawData);
     if (!player || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
 
+    const nowMoveMs = Date.now();
+    const minMoveGap = (player.room === 'playground') ? 22 : 45;
+    if (socket._lastMoveBroadcastAt && (nowMoveMs - socket._lastMoveBroadcastAt) < minMoveGap && player.direction === data.direction && !!player.isDashing === !!data.isDashing) {
+      player.x = Math.max(-200, Math.min(6000, data.x));
+      player.y = Math.max(-200, Math.min(6000, data.y));
+      return;
+    }
+    socket._lastMoveBroadcastAt = nowMoveMs;
+
     player.x = Math.max(-200, Math.min(6000, data.x));
     player.y = Math.max(-200, Math.min(6000, data.y));
     if (['up', 'down', 'left', 'right'].includes(data.direction)) player.direction = data.direction;
@@ -6121,7 +6132,8 @@ io.on('connection', (socket) => {
       p.magicGemAura = !!payload;
       p.magicGemGroundAura = !!payload;
     }
-    io.emit('player_aura_updated', {
+    const auraRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
+    io.to(auraRoom).emit('player_aura_updated', {
       id: socket.id,
       magicGemAura: p.magicGemAura,
       magicGemGroundAura: p.magicGemGroundAura,
@@ -6315,7 +6327,7 @@ io.on('connection', (socket) => {
       rec.updatedAt = Date.now();
       all[p.studentId] = rec;
       if (!opts.deferSave) {
-        saveStudentsProgress(all, true);
+        saveStudentsProgress(all, false);
       }
       syncActivePlayerAfterMutation(p.studentId, rec, { deferBroadcast: !!opts.deferSave });
     };
@@ -6686,7 +6698,7 @@ io.on('connection', (socket) => {
             scheduleSheetStudentSync(part.studentId);
           }
         });
-        saveStudentsProgress(all, true);
+        saveStudentsProgress(all, false);
       }
 
       const clearedPayload = {
@@ -6777,7 +6789,7 @@ io.on('connection', (socket) => {
       rec.inventory = removeServerInventoryItem(rec.inventory, rec.equipment, 'item_revive_scroll', 1);
       rec.updatedAt = Date.now();
       all[sender.studentId] = rec;
-      saveStudentsProgress(all, true);
+      saveStudentsProgress(all, false);
       scheduleSheetStudentSync(sender.studentId);
       socket.emit('revive_scroll_inventory_sync', { inventory: rec.inventory });
     }
@@ -7595,7 +7607,7 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     }
     record.updatedAt = now;
     all[sid] = record;
-    saveStudentsProgress(all, true);
+    saveStudentsProgress(all, false);
     scheduleSheetStudentSync(sid);
     syncActivePlayerAfterMutation(sid, record);
   }

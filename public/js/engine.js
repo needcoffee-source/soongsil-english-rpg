@@ -708,7 +708,8 @@ class GameEngine {
       // Emit movement with throttling (~30 FPS / 33ms inside Brawl Ball arena, ~15 FPS / 66ms elsewhere)
       const now = performance.now();
       const inBrawlCourt = (this.player.room === 'playground' && window.BrawlBall && window.BrawlBall.isInsideCourtBox(this.player.x, this.player.y));
-      const emitInterval = inBrawlCourt ? 33 : 66;
+      const peerCount = this.otherPlayers ? Object.keys(this.otherPlayers).length : 0;
+      const emitInterval = inBrawlCourt ? 33 : (peerCount >= 40 ? 140 : (peerCount >= 22 ? 100 : 66));
       if (!this.lastMoveEmitTime || now - this.lastMoveEmitTime >= emitInterval || this.lastMoveDir !== this.player.direction || this._lastSentDashState !== !!this.player.isDashing) {
         this.lastMoveEmitTime = now;
         this.lastMoveDir = this.player.direction;
