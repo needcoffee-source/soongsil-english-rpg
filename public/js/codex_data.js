@@ -109,7 +109,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '4티어 무기',
     tierColor: '#6366f1',
-    effect: '공격력 +45, 체력 +35',
+    effect: '공격력 +45',
     source: '숭실역사관 신비한 제단 (Lv.10+)',
     recipe: '역사관 재료 · 목재 · 허브'
   },
@@ -142,7 +142,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 무기',
     tierColor: '#dc2626',
-    effect: '공격력 +60, 체력 +45',
+    effect: '공격력 +60',
     source: '숭실역사관 신비한 제단 (Lv.12+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
@@ -175,7 +175,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 무기',
     tierColor: '#7e22ce',
-    effect: '공격력 +60, 방어력 +5, 체력 +30',
+    effect: '공격력 +60, 방어력 +5, 체력 +20',
     source: '신비한 마력 조각 (Lv.12+)'
   },
 
@@ -239,7 +239,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '교화 장신구',
     tierColor: '#a16207',
-    effect: '공격력 +10, 방어력 +5, 체력 +20',
+    effect: '공격력 +10, 방어력 +5, 체력 +10',
     source: '7층 장신구 세공대 (Lv.5+)',
     recipe: '노란 개나리 꽃잎'
   },
@@ -250,7 +250,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '교목 장신구',
     tierColor: '#b45309',
-    effect: '공격력 +15, 방어력 +5, 체력 +30',
+    effect: '공격력 +15, 방어력 +5, 체력 +15',
     source: '7층 장신구 세공대 (Lv.10+)',
     recipe: '황금 은행잎'
   },
@@ -261,7 +261,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'accessory', subCategory: 'accessory',
     tierBadge: '영광 장신구',
     tierColor: '#b45309',
-    effect: '공격력 +22, 방어력 +8, 체력 +40',
+    effect: '공격력 +22, 방어력 +8, 체력 +20',
     source: '7층 장신구 세공대 (Lv.15+)',
     recipe: '황금 월계수 잎'
   },
@@ -315,7 +315,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '교목 재료',
     tierColor: '#b45309',
     effect: '부활 주문서·황금 은행잎 부적 제작 재료',
-    source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 대마왕 · 케르베로스 · 파멸신 레이드'
+    source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 보스 레이드'
   },
   {
     id: 'item_boss_leather',
@@ -355,7 +355,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '보스 전리품',
     tierColor: '#dc2626',
     effect: '3티어 청동 장비 제작 필수 재료',
-    source: '운동장 청동 드래곤 레이드 · 6층 교무실 퀘스트'
+    source: '청동 드래곤 레이드'
   },
   {
     id: 'item_perfect_exam',
@@ -430,7 +430,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
   {
     id: 'item_centennial_marble',
     name: '백년 대리석 조각',
-    icon: '🏛️',
+    icon: '🪨',
     category: 'material',
     tierBadge: '야외 전리품',
     tierColor: '#475569',
@@ -618,6 +618,10 @@ window.renderItemIconHtml = function renderItemIconHtml(itemId, fallbackIcon = '
   }
   if (itemId === 'item_tiny_exp_potion') {
     const svg = `<svg width="1em" height="1em" viewBox="0 0 32 32" aria-hidden="true" style="display:inline-block; vertical-align:-0.15em; filter:drop-shadow(0 0 4px rgba(245,158,11,0.65));"><rect x="13" y="4" width="6" height="4" rx="1.5" fill="#d97706" stroke="#78350f" stroke-width="1.3"/><path d="M13.5 8 L18.5 8 L19.5 12.5 L23.5 18.5 A7.5 7.5 0 1 1 8.5 18.5 L12.5 12.5 Z" fill="#fef3c7" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 19.5 C12.5 18, 16 21, 22.5 19.2 A6.8 6.8 0 0 1 9.5 19.5 Z" fill="#f59e0b"/><circle cx="14" cy="22" r="1.3" fill="#fde047"/><circle cx="18" cy="23" r="1" fill="#fef08a"/><path d="M24.5 7 L25.5 9.5 L28 10.5 L25.5 11.5 L24.5 14 L23.5 11.5 L21 10.5 L23.5 9.5 Z" fill="#facc15"/></svg>`;
+    return extraClass ? `<span class="${extraClass}">${svg}</span>` : svg;
+  }
+  if (itemId === 'item_centennial_marble') {
+    const svg = `<svg width="1.15em" height="1.15em" viewBox="0 0 36 36" aria-hidden="true" style="display:inline-block; vertical-align:-0.18em; filter:drop-shadow(0 1.5px 3px rgba(148,163,184,0.45));"><polygon points="18,3 29,9 32,22 21,33 8,28 5,14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><polygon points="18,3 29,9 21,18 11,13" fill="#ffffff" opacity="0.92"/><polygon points="29,9 32,22 21,33 21,18" fill="#cbd5e1"/><polygon points="5,14 11,13 21,18 21,33 8,28" fill="#e2e8f0"/><path d="M12,10 C15,14 18,16 24,14 M9,22 C14,20 17,24 22,27 M17,6 L19,12" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-linecap="round" opacity="0.72"/><path d="M25,11 L28,17" fill="none" stroke="#f8fafc" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/><path d="M10,7 L11,9.5 L13.5,10.5 L11,11.5 L10,14 L9,11.5 L6.5,10.5 L9,9.5 Z" fill="#fef08a"/></svg>`;
     return extraClass ? `<span class="${extraClass}">${svg}</span>` : svg;
   }
   if (itemId === 'item_soongsil_secret_gem') {

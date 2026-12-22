@@ -12709,55 +12709,148 @@ class GameEngine {
     const footY = py + 23;
     const t = now * 0.001;
 
-    // 1. 발밑 3중 아메시스트 마법진 링
+    // 1. 발밑 1.5칸(반경 ~48px) 대형 아메시스트·골드 마법진 & 파동 링
     if (showGround) {
       ctx.save();
       ctx.translate(cx, footY);
-      ctx.scale(1, 0.42);
-      const pulse = Math.sin(t * 2.6) * 2;
-      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + pulse);
-      grad.addColorStop(0, 'rgba(232, 121, 249, 0.42)');
-      grad.addColorStop(0.55, 'rgba(168, 85, 247, 0.24)');
-      grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.scale(1, 0.44);
+      const pulse = Math.sin(t * 2.8) * 2.6;
+
+      // 광역 아메시스트-골드 바닥 글로우 (반경 ~54px)
+      const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, 54 + pulse);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.50)');
+      grad.addColorStop(0.32, 'rgba(232, 121, 249, 0.44)');
+      grad.addColorStop(0.68, 'rgba(147, 51, 234, 0.24)');
+      grad.addColorStop(1, 'rgba(88, 28, 135, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, 32 + pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, 54 + pulse, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(240, 171, 252, 0.72)';
-      ctx.lineWidth = 1.6;
+      // 주기적으로 퍼져나가는 황금 충격파 파동 링 (1.5칸 확장)
+      const wavePhase = (t * 0.65) % 1;
+      const waveR = 16 + wavePhase * 38;
+      const waveAlpha = (1 - wavePhase) * 0.62;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${waveAlpha})`;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.arc(0, 0, 26 + pulse * 0.4, 0, Math.PI * 2);
+      ctx.arc(0, 0, waveR, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.52)';
-      ctx.setLineDash([5, 4]);
-      ctx.lineDashOffset = -t * 18;
+      // 최외곽 1.5칸 골드-라벤더 링 (r=48)
+      ctx.strokeStyle = 'rgba(245, 208, 254, 0.88)';
+      ctx.lineWidth = 2.1;
       ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.arc(0, 0, 48 + pulse * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 회전 룬 점선 링 (r=42)
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -t * 24;
+      ctx.beginPath();
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // 회전 육망성 마법진 (2개 역삼각형, r=41)
+      ctx.save();
+      ctx.rotate(t * 0.45);
+      ctx.strokeStyle = 'rgba(232, 121, 249, 0.56)';
+      ctx.lineWidth = 1.3;
+      for (let tri = 0; tri < 2; tri++) {
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const a = (tri * Math.PI / 3) + (k * Math.PI * 2 / 3);
+          const vx = Math.cos(a) * 41;
+          const vy = Math.sin(a) * 41;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 내곽 역회전 룬 링 (r=28)
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.lineDashOffset = t * 20;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 외곽 1.5칸 궤도 마력 노드 6개 (빛나는 골드·아메시스트 구체)
+      for (let n = 0; n < 6; n++) {
+        const na = t * 0.9 + (n * Math.PI / 3);
+        const nx = Math.cos(na) * 48;
+        const ny = Math.sin(na) * 48;
+        ctx.fillStyle = n % 2 === 0 ? 'rgba(254, 240, 138, 0.95)' : 'rgba(240, 171, 252, 0.95)';
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
     if (showBody) {
-      // 2. 뒤쪽 회전 아메시스트 다이아 파편 (sin < 0 인 것만)
-      for (let i = 0; i < 4; i++) {
-        const ang = t * 1.9 + (i * Math.PI / 2);
-        if (Math.sin(ang) >= 0) continue;
-        const dx = cx + Math.cos(ang) * 21;
-        const dy = cy + Math.sin(ang) * 7 - 2;
-        this.drawMagicDiamondShape(ctx, dx, dy, 3.6, 5.2, 'rgba(232, 121, 249, 0.85)', 'rgba(255, 255, 255, 0.7)');
+      // 2. 캐릭터 뒤쪽 1.5칸 아메시스트·골드 후광 기둥
+      const pillarGrad = ctx.createRadialGradient(cx, cy + 2, 3, cx, cy + 2, 46);
+      pillarGrad.addColorStop(0, 'rgba(245, 208, 254, 0.34)');
+      pillarGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.18)');
+      pillarGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = pillarGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 2, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 교차 대각선 에너지 링 2개 (뒤쪽 반원, 반경 44px)
+      for (let r = 0; r < 2; r++) {
+        ctx.save();
+        ctx.translate(cx, cy + 2);
+        ctx.rotate(r === 0 ? 0.34 : -0.34);
+        ctx.strokeStyle = r === 0 ? 'rgba(250, 204, 21, 0.52)' : 'rgba(232, 121, 249, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 44, 14, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // 3. 위로 솟는 별빛 글리터
-      for (let j = 0; j < 6; j++) {
-        const phase = ((now * 0.04 + j * 45) % 100) / 100;
-        const gx = cx - 15 + ((j * 9 + Math.sin(t * 1.6 + j) * 7 + 20) % 30);
-        const gy = (py + 22) - phase * 38;
-        const alpha = Math.sin(phase * Math.PI) * 0.88;
-        ctx.fillStyle = j % 2 === 0 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
-        ctx.fillRect(gx, gy, 2, 2);
+      // 3. 외곽 1.5칸 공전 대형 다이아 파편 (뒤쪽 sin < 0, 6개)
+      for (let i = 0; i < 6; i++) {
+        const ang = t * 1.7 + (i * Math.PI / 3);
+        if (Math.sin(ang) >= 0) continue;
+        const dx = cx + Math.cos(ang) * 46;
+        const dy = cy + Math.sin(ang) * 14 - 4;
+        const fill = i % 2 === 0 ? 'rgba(232, 121, 249, 0.90)' : 'rgba(253, 224, 71, 0.90)';
+        this.drawMagicDiamondShape(ctx, dx, dy, 5.2, 7.6, fill, 'rgba(255, 255, 255, 0.82)');
+      }
+
+      // 4. 내곽 역회전 아메시스트 다이아 파편 (뒤쪽 sin < 0, 4개)
+      for (let i = 0; i < 4; i++) {
+        const ang = -t * 2.2 + (i * Math.PI / 2);
+        if (Math.sin(ang) >= 0) continue;
+        const dx = cx + Math.cos(ang) * 26;
+        const dy = cy + Math.sin(ang) * 9 - 2;
+        this.drawMagicDiamondShape(ctx, dx, dy, 3.8, 5.6, 'rgba(216, 180, 254, 0.88)', 'rgba(255, 255, 255, 0.78)');
+      }
+
+      // 5. 1.5칸 폭으로 솟아오르는 별빛 글리터 (14개)
+      for (let j = 0; j < 14; j++) {
+        const phase = ((now * 0.045 + j * 27) % 100) / 100;
+        const spread = ((j * 13 + Math.sin(t * 1.8 + j) * 11 + 45) % 86) - 43;
+        const gx = cx + spread;
+        const gy = (py + 26) - phase * 56;
+        const alpha = Math.sin(phase * Math.PI) * 0.92;
+        const sz = (j % 3 === 0) ? 3 : 2;
+        ctx.fillStyle = j % 3 === 0
+          ? `rgba(254, 240, 138, ${alpha})`
+          : (j % 3 === 1 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`);
+        ctx.fillRect(gx, gy, sz, sz);
       }
     }
 
@@ -12771,24 +12864,47 @@ class GameEngine {
     const cy = py + 4;
     const t = now * 0.001;
 
-    // 앞쪽 회전 아메시스트 다이아 파편 (sin >= 0)
-    for (let i = 0; i < 4; i++) {
-      const ang = t * 1.9 + (i * Math.PI / 2);
-      if (Math.sin(ang) < 0) continue;
-      const dx = cx + Math.cos(ang) * 21;
-      const dy = cy + Math.sin(ang) * 7 - 2;
-      this.drawMagicDiamondShape(ctx, dx, dy, 4, 5.8, 'rgba(245, 208, 254, 0.95)', 'rgba(255, 255, 255, 0.92)');
+    // 교차 대각선 에너지 링 2개 (앞쪽 반원, 반경 44px)
+    for (let r = 0; r < 2; r++) {
+      ctx.save();
+      ctx.translate(cx, cy + 2);
+      ctx.rotate(r === 0 ? 0.34 : -0.34);
+      ctx.strokeStyle = r === 0 ? 'rgba(254, 240, 138, 0.62)' : 'rgba(240, 171, 252, 0.66)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44, 14, 0, 0, Math.PI);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // 십자 별빛 하이라이트
-    for (let k = 0; k < 2; k++) {
-      const ang = -t * 1.4 + k * Math.PI;
-      const sx = cx + Math.cos(ang) * 16;
-      const sy = cy - 6 + Math.sin(ang) * 8;
-      const sz = 2.6 + Math.abs(Math.sin(t * 3 + k)) * 2;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      this.drawMagicDiamondShape(ctx, sx, sy, sz, sz * 0.35, 'rgba(255,255,255,0.9)');
-      this.drawMagicDiamondShape(ctx, sx, sy, sz * 0.35, sz, 'rgba(255,255,255,0.9)');
+    // 앞쪽 외곽 1.5칸 대형 다이아 파편 (sin >= 0, 6개)
+    for (let i = 0; i < 6; i++) {
+      const ang = t * 1.7 + (i * Math.PI / 3);
+      if (Math.sin(ang) < 0) continue;
+      const dx = cx + Math.cos(ang) * 46;
+      const dy = cy + Math.sin(ang) * 14 - 4;
+      const fill = i % 2 === 0 ? 'rgba(245, 208, 254, 0.96)' : 'rgba(254, 240, 138, 0.96)';
+      this.drawMagicDiamondShape(ctx, dx, dy, 5.6, 8.2, fill, 'rgba(255, 255, 255, 0.96)');
+    }
+
+    // 앞쪽 내곽 역회전 다이아 파편 (sin >= 0, 4개)
+    for (let i = 0; i < 4; i++) {
+      const ang = -t * 2.2 + (i * Math.PI / 2);
+      if (Math.sin(ang) < 0) continue;
+      const dx = cx + Math.cos(ang) * 26;
+      const dy = cy + Math.sin(ang) * 9 - 2;
+      this.drawMagicDiamondShape(ctx, dx, dy, 4.2, 6.2, 'rgba(233, 213, 255, 0.95)', 'rgba(255, 255, 255, 0.92)');
+    }
+
+    // 1.5칸 반경 십자 성광 하이라이트 (4개)
+    for (let k = 0; k < 4; k++) {
+      const ang = -t * 1.3 + k * (Math.PI / 2);
+      const sx = cx + Math.cos(ang) * 38;
+      const sy = cy - 6 + Math.sin(ang) * 18;
+      const sz = 3.8 + Math.abs(Math.sin(t * 3.4 + k * 1.3)) * 3.2;
+      const col = k % 2 === 0 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, 0.95)';
+      this.drawMagicDiamondShape(ctx, sx, sy, sz, sz * 0.32, col);
+      this.drawMagicDiamondShape(ctx, sx, sy, sz * 0.32, sz, col);
     }
 
     ctx.restore();

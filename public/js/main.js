@@ -87,8 +87,8 @@ const ALL_GAME_ITEMS = {
   'equip_leather_helmet': { name: '가죽투구', icon: '⛑️', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 3, stats: { atk: 0, def: 12, hp: 28 }, effect: '방어력 +12, 체력 +28' } },
   'equip_leather_armor': { name: '가죽갑옷', icon: '🥋', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 3, stats: { atk: 0, def: 15, hp: 20 }, effect: '방어력 +15, 체력 +20' } },
   'equip_leather_shoes': { name: '날렵한 가죽 운동화', icon: '👟', count: 9999, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)' } },
-  'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)' } },
-  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 10, stats: { atk: 15, def: 5, hp: 30 }, effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)' } },
+  'equip_forsythia_ring': { name: '성실의 개나리 반지', icon: '🌼', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 10 }, effect: '공격력 +10, 방어력 +5, 체력 +10 (Lv.5 이상)' } },
+  'equip_ginkgo_talisman': { name: '합심의 황금 은행잎 부적', icon: '🍂', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 10, stats: { atk: 15, def: 5, hp: 15 }, effect: '공격력 +15, 방어력 +5, 체력 +15 (Lv.10 이상)' } },
   'equip_elevator_pass': { name: '엘리베이터 작동권', icon: '🪪', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '🛗 중앙 엘리베이터 가동 인가증 (소지 시 자동 작동)' } },
 
   // 4. Bronze Equipment (Boss Rare Drops)
@@ -97,7 +97,7 @@ const ALL_GAME_ITEMS = {
   'equip_bronze_armor': { name: '청동갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 5, stats: { atk: 0, def: 20, hp: 25 }, effect: '방어력 +20, 체력 +25' } },
 
   // 5. Tier 4 Heritage Equipment
-  'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 35 }, effect: '4티어 무기 · 공격력 +45, 체력 +35' } },
+  'equip_heritage_blade': { name: '1897 숭실 헤리티지 소드', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 10, stats: { atk: 45, def: 0, hp: 0 }, effect: '4티어 무기 · 공격력 +45' } },
   'equip_heritage_helmet': { name: '1897 숭실 헤리티지 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 10, stats: { atk: 0, def: 20, hp: 35 }, effect: '4티어 투구 · 방어력 +20, 체력 +35' } },
   'equip_heritage_armor': { name: '1897 숭실 헤리티지 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 10, stats: { atk: 0, def: 25, hp: 35 }, effect: '4티어 갑옷 · 방어력 +25, 체력 +35' } },
   'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 5, stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물 (Lv.5 이상)' } },
@@ -105,11 +105,11 @@ const ALL_GAME_ITEMS = {
   'equip_shoes_samdidas': { name: '삼디다스 실내화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
 
   // 6. Tier 5 Immortal Equipment (5티어 불멸세트 · 12레벨 락 · 숭실 역사관 신비한 제단 제작)
-  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 45 }, effect: '5티어 무기 · 공격력 +60, 체력 +45' } },
+  'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 0, hp: 0 }, effect: '5티어 무기 · 공격력 +60' } },
   'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 12, stats: { atk: 0, def: 25, hp: 45 }, effect: '5티어 투구 · 방어력 +25, 체력 +45' } },
   'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 12, stats: { atk: 0, def: 30, hp: 45 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +45' } },
   'equip_immortal_shoes': { name: '불멸의 에어 농구화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 15, stats: { atk: 8, def: 8, hp: 20 }, effect: '5티어 신발 · 공격력 +8, 방어력 +8, 체력 +20' } },
-  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 22, def: 8, hp: 40 }, effect: '공격력 +22, 방어력 +8, 체력 +40' } },
+  'equip_victory_medal': { name: '승리의 월계관 메달', icon: '🏅', count: 9999, meta: { type: 'equipment', slot: 'accessory', requiredLevel: 15, stats: { atk: 22, def: 8, hp: 20 }, effect: '공격력 +22, 방어력 +8, 체력 +20' } },
   'item_golden_laurel': { name: '황금 월계수 잎', icon: '🏵️', count: 9999, meta: { type: 'material', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' } },
 
   // 7. Legendary Season Boss Artifacts & Rewards & New Potions
@@ -119,7 +119,7 @@ const ALL_GAME_ITEMS = {
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
   'item_eval_paper': { name: 'A+ 만점 수행평가지', icon: '📜', count: 9999, meta: { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' } },
-  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 30 }, effect: '2층 도서관 마력 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)' } },
+  'equip_omr_wand': { name: '컴싸 마법봉', icon: '🖊️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 12, stats: { atk: 60, def: 5, hp: 20 }, effect: '2층 도서관 마력 교환소 · 공격력 +60, 방어력 +5, 체력 +20 (Lv.12 이상)' } },
   'item_joshua_memo': { name: 'Joshua의 단어 메모', icon: '📝', count: 1, meta: { type: 'quest', isQuestItem: true, effect: 'Joshua 선생님이 탕비실에 떨어뜨린 3학년 영어 핵심 단어장 메모' } },
   'item_okchohan_textbook': { name: '옥촣한의 사회 탐구 교재', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '사회 옥촣한 선생님의 핵심 사회 탐구 수업 교재' } },
   'item_kimmijin_sketchbook': { name: '김진믜의 풍경화 스케치북', icon: '🎨', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '미술 김진믜 선생님의 섬세한 풍경화 스케치북' } },
@@ -132,7 +132,7 @@ const ALL_GAME_ITEMS = {
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
 
   // 8. 100주년 기념관 언덕길 (Lv.15~20) 전리품
-  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🏛️', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕길 몬스터 전리품' } },
+  'item_centennial_marble': { name: '백년 대리석 조각', icon: '🪨', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕길 몬스터 전리품' } },
   'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', count: 9999, meta: { type: 'material', effect: '100주년 기념관 언덕길 몬스터 전리품' } }
 
 };
@@ -6308,6 +6308,14 @@ class MainApp {
         this.engine.player.hasRunningShoes = true;
         this.engine.player.speed = 4.0; // 교사 기본 이동속도 4.0 (Shift 시 7.6)
         this.engine.player.name = name;
+        this.playerData.teacherAuraEnabled = true;
+        this.playerData.teacherGroundAuraEnabled = true;
+        this.playerData.teacherAuraStyle = 'teacher';
+        this.playerData.teacherGroundAuraStyle = 'teacher';
+        this.engine.player.magicGemAura = true;
+        this.engine.player.magicGemGroundAura = true;
+        this.engine.player.teacherAuraStyle = 'teacher';
+        this.engine.player.teacherGroundAuraStyle = 'teacher';
 
         const gmPanel = document.getElementById('gm-panel');
         if (gmPanel) gmPanel.classList.remove('hidden');
@@ -9199,7 +9207,7 @@ class MainApp {
         // 2. 개나리 반지 (15% 확률)
         if (Math.random() * 100 < 15) {
           this.addItem('equip_forsythia_ring', '성실의 개나리 반지', 1, '🌼', {
-            type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 20 }, effect: '공격력 +10, 방어력 +5, 체력 +20 (Lv.5 이상)'
+            type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 10 }, effect: '공격력 +10, 방어력 +5, 체력 +10 (Lv.5 이상)'
           });
           rewardItemsList.push('🌼 성실의 개나리 반지');
         }
@@ -9435,8 +9443,8 @@ class MainApp {
             type: 'equipment',
             slot: 'accessory',
             requiredLevel: 10,
-            stats: { atk: 15, def: 5, hp: 30 },
-            effect: '공격력 +15, 방어력 +5, 체력 +30 (Lv.10 이상)'
+            stats: { atk: 15, def: 5, hp: 15 },
+            effect: '공격력 +15, 방어력 +5, 체력 +15 (Lv.10 이상)'
           });
           rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (전설 장신구 대박 획득!)');
         }
@@ -11658,11 +11666,11 @@ class MainApp {
         const marbleCount = isElite
           ? (Math.floor(Math.random() * 2) + 1)
           : 1;
-        this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🏛️', {
+        this.addItem('item_centennial_marble', '백년 대리석 조각', marbleCount, '🪨', {
           type: 'material',
           effect: '100주년 기념관 언덕길 몬스터 전리품'
         });
-        dropsList.push(`🏛️ 백년 대리석 조각 x${marbleCount}개`);
+        dropsList.push(`🪨 백년 대리석 조각 x${marbleCount}개`);
       }
 
       // 2. 백년 기념 주화 (일반 5% / 상급 10% / 정예 15% — 150G 환금템)
@@ -11898,7 +11906,7 @@ class MainApp {
         let extraMat = { id: 'item_basketball_leather', name: '농구공 가죽 조각', icon: '🏀', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' };
         if (mob.court === 'cafeteria') extraMat = { id: 'item_nutrition_essence', name: '정제된 영양의 정수', icon: '🍱', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' };
         else if (mob.court === 'gym') extraMat = { id: 'item_golden_laurel', name: '황금 월계수 잎', icon: '🏵️', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' };
-        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🏛️', effect: '100주년 기념관 언덕길 몬스터 전리품' };
+        else if (mob.court === 'memorial') extraMat = { id: 'item_centennial_marble', name: '백년 대리석 조각', icon: '🪨', effect: '100주년 기념관 언덕길 몬스터 전리품' };
         else if (mob.court === 'history') extraMat = { id: 'item_history_essence', name: '🏛️ 숭실 역사의 정수', icon: '🏛️', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' };
         else if (mob.court === 'futsal') extraMat = { id: 'item_futsal_leather', name: '탄력있는 풋살공 가죽', icon: '⚽', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' };
         this.addItem(extraMat.id, extraMat.name, 1, extraMat.icon, { type: 'material', effect: extraMat.effect });
@@ -14969,7 +14977,7 @@ class MainApp {
     wandCard.innerHTML = `
       <div>
         <div style="font-size:15px; font-weight:800; color:#f4f4f5;">🖊️ 컴싸 마법봉</div>
-        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · HP +30 · Lv.12+</div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · HP +20 · Lv.12+</div>
       </div>
       ${wandBtnHtml}
     `;
@@ -22565,7 +22573,7 @@ class MainApp {
         type: 'material',
         effect: '100주년 기념관 언덕길 몬스터 전리품'
       });
-      this.addItem('item_centennial_marble', '백년 대리석 조각', rInfo.marbleCount, '🏛️', {
+      this.addItem('item_centennial_marble', '백년 대리석 조각', rInfo.marbleCount, '🪨', {
         type: 'material',
         effect: '100주년 기념관 언덕길 몬스터 전리품'
       });
@@ -22574,8 +22582,8 @@ class MainApp {
           type: 'equipment',
           slot: 'weapon',
           requiredLevel: 12,
-          stats: { atk: 60, def: 5, hp: 30 },
-          effect: '2층 도서관 마력 교환소 · 공격력 +60, 방어력 +5, 체력 +30 (Lv.12 이상)'
+          stats: { atk: 60, def: 5, hp: 20 },
+          effect: '2층 도서관 마력 교환소 · 공격력 +60, 방어력 +5, 체력 +20 (Lv.12 이상)'
         });
       }
       this.playerData.hasClearedMemorialMidBoss = true;
@@ -22594,7 +22602,7 @@ class MainApp {
     const clearTierLabel = rInfo.isFirstEverClear ? '🌟 [최초 격파 대박 보상]' : '🔁 [반복 토벌 보상]';
     this.showGameDialog(
       '🏆 선착순 토벌 성공!',
-      `🗿 [백년의 대리석 수호거상]을 완벽하게 격파했습니다!\n\n${clearTierLabel}\n• 🪙 ${rInfo.rewardGold} G\n• 🌟 ${rInfo.rewardExp} EXP\n• 💰 백년 기념 주화 ×${rInfo.coinCount}\n• 🏛️ 백년 대리석 조각 ×${rInfo.marbleCount}${wandLine}${titleLine}${teacherNote}`,
+      `🗿 [백년의 대리석 수호거상]을 완벽하게 격파했습니다!\n\n${clearTierLabel}\n• 🪙 ${rInfo.rewardGold} G\n• 🌟 ${rInfo.rewardExp} EXP\n• 💰 백년 기념 주화 ×${rInfo.coinCount}\n• 🪨 백년 대리석 조각 ×${rInfo.marbleCount}${wandLine}${titleLine}${teacherNote}`,
       '🏆'
     );
   }
