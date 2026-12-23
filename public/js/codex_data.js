@@ -21,7 +21,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '1티어 투구',
     tierColor: '#854d0e',
-    effect: '방어력 +8, 체력 +25',
+    effect: '방어력 +8, 체력 +12',
     source: '7층 장비 제작대',
     recipe: '단단한 목재'
   },
@@ -32,7 +32,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '1티어 갑옷',
     tierColor: '#854d0e',
-    effect: '방어력 +12, 체력 +15',
+    effect: '방어력 +12, 체력 +10',
     source: '7층 장비 제작대',
     recipe: '단단한 목재'
   },
@@ -54,7 +54,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '2티어 투구',
     tierColor: '#b45309',
-    effect: '방어력 +12, 체력 +28',
+    effect: '방어력 +12, 체력 +16',
     source: '7층 장비 제작대 (Lv.3+)',
     recipe: '보스 가죽 · 풋살공 가죽'
   },
@@ -65,7 +65,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '2티어 갑옷',
     tierColor: '#b45309',
-    effect: '방어력 +15, 체력 +20',
+    effect: '방어력 +15, 체력 +14',
     source: '7층 장비 제작대 (Lv.3+)',
     recipe: '보스 가죽 · 농구공 가죽'
   },
@@ -87,7 +87,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '3티어 투구',
     tierColor: '#047857',
-    effect: '방어력 +14, 체력 +35',
+    effect: '방어력 +14, 체력 +20',
     source: '7층 장비 제작대 (Lv.5+)',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
@@ -98,7 +98,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '3티어 갑옷',
     tierColor: '#047857',
-    effect: '방어력 +20, 체력 +25',
+    effect: '방어력 +20, 체력 +18',
     source: '7층 장비 제작대 (Lv.5+)',
     recipe: '청동 드래곤의 심장 · 개나리'
   },
@@ -120,7 +120,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '4티어 투구',
     tierColor: '#6366f1',
-    effect: '방어력 +20, 체력 +35',
+    effect: '방어력 +20, 체력 +25',
     source: '숭실역사관 신비한 제단 (Lv.10+)',
     recipe: '역사관 재료 · 목재 · 허브'
   },
@@ -131,7 +131,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '4티어 갑옷',
     tierColor: '#6366f1',
-    effect: '방어력 +25, 체력 +35',
+    effect: '방어력 +25, 체력 +23',
     source: '숭실역사관 신비한 제단 (Lv.10+)',
     recipe: '역사관 재료 · 목재 · 허브'
   },
@@ -143,7 +143,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 무기',
     tierColor: '#dc2626',
     effect: '공격력 +60',
-    source: '숭실역사관 신비한 제단 (Lv.12+)',
+    source: '숭실역사관 신비한 제단 (Lv.15+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
   {
@@ -153,8 +153,8 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 투구',
     tierColor: '#dc2626',
-    effect: '방어력 +25, 체력 +45',
-    source: '숭실역사관 신비한 제단 (Lv.12+)',
+    effect: '방어력 +25, 체력 +30',
+    source: '숭실역사관 신비한 제단 (Lv.15+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
   {
@@ -164,8 +164,8 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'weapon_armor', subCategory: 'weapon_armor',
     tierBadge: '5티어 갑옷',
     tierColor: '#dc2626',
-    effect: '방어력 +30, 체력 +45',
-    source: '숭실역사관 신비한 제단 (Lv.12+)',
+    effect: '방어력 +30, 체력 +30',
+    source: '숭실역사관 신비한 제단 (Lv.15+)',
     recipe: '급식실 재료 · 목재 · 허브'
   },
   {
@@ -176,7 +176,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 무기',
     tierColor: '#7e22ce',
     effect: '공격력 +60, 방어력 +5, 체력 +20',
-    source: '신비한 마력 조각 (Lv.12+)'
+    source: '신비한 마력 조각 (Lv.15+)'
   },
 
   // 2. Shoes (신발 5종 - 1~5티어 순 정렬)
