@@ -109,7 +109,7 @@ const ALL_GAME_ITEMS = {
   'equip_heritage_boots': { name: '1897 숭실 헤리티지 부츠', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', requiredLevel: 10, stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발 (Lv.10 이상)' } },
   'equip_shoes_samdidas': { name: '삼디다스 실내화', icon: '👟', count: 1, meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
 
-  // 6. Tier 5 Immortal Equipment (5티어 불멸세트 · 12레벨 락 · 숭실 역사관 신비한 제단 제작)
+  // 6. Tier 5 Immortal Equipment (5티어 불멸세트 · 15레벨 락 · 숭실 역사관 신비한 제단 제작)
   'equip_immortal_blade': { name: '불멸의 열정 대검', icon: '⚔️', count: 9999, meta: { type: 'equipment', slot: 'weapon', requiredLevel: 15, stats: { atk: 60, def: 0, hp: 0 }, effect: '5티어 무기 · 공격력 +60 (Lv.15 이상)' } },
   'equip_immortal_helmet': { name: '불멸의 열정 투구', icon: '👑', count: 9999, meta: { type: 'equipment', slot: 'helmet', requiredLevel: 15, stats: { atk: 0, def: 25, hp: 30 }, effect: '5티어 투구 · 방어력 +25, 체력 +30 (Lv.15 이상)' } },
   'equip_immortal_armor': { name: '불멸의 열정 갑옷', icon: '🛡️', count: 9999, meta: { type: 'equipment', slot: 'armor', requiredLevel: 15, stats: { atk: 0, def: 30, hp: 30 }, effect: '5티어 갑옷 · 방어력 +30, 체력 +30 (Lv.15 이상)' } },
@@ -13592,11 +13592,11 @@ class MainApp {
           expEl.value = 400;
         } else if (val === 'demon') {
           nameEl.value = '😈 중간고사 대마왕';
-          hpEl.value = 6000;
-          atkEl.value = 86;
-          defEl.value = 28;
-          goldEl.value = 450;
-          expEl.value = 750;
+          hpEl.value = 4800;
+          atkEl.value = 72;
+          defEl.value = 20;
+          goldEl.value = 550;
+          expEl.value = 400;
         } else if (val === 'cerberus') {
           nameEl.value = '🐕 수행평가 3두마수 케르베로스';
           hpEl.value = 8000;
@@ -15793,7 +15793,7 @@ class MainApp {
     wandCard.innerHTML = `
       <div>
         <div style="font-size:15px; font-weight:800; color:#f4f4f5;">🖊️ 컴싸 마법봉</div>
-        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · HP +20 · Lv.12+</div>
+        <div style="font-size:12.5px; color:#a1a1aa; margin-top:4px;">공격력 +60 · 방어력 +5 · HP +20 · Lv.15+</div>
       </div>
       ${wandBtnHtml}
     `;
