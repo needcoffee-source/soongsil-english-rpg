@@ -1793,7 +1793,7 @@ class GameEngine {
             } else {
               dist = Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y);
             }
-            if (dist < minDist) {
+            if (dist < 64 && dist < minDist) {
               if (obj.type === 'portal_secret_bloom' && this.getPlantStage() < 3) continue;
               if (obj.type === 'dev_note_9') {
                 const ptx = Math.floor(this.player.x / 32);
@@ -1819,7 +1819,7 @@ class GameEngine {
         // Central Elevator (지상 운동장 이동)
         if (floorData.elevator) {
           const eDist = Math.hypot(floorData.elevator.x * 32 - this.player.x, (floorData.elevator.y + 1.5) * 32 - this.player.y);
-          if (eDist < minDist) {
+          if (eDist < 64 && eDist < minDist) {
             const status = this.getElevatorStatus();
             closest = {
               type: 'elevator',
@@ -1833,7 +1833,7 @@ class GameEngine {
         if (this.mascots && (this.player.floor === 7 || !this.player.floor)) {
           for (const m of this.mascots) {
             const dist = Math.hypot(m.x * 32 - this.player.x, m.y * 32 - this.player.y);
-            if (dist < minDist) {
+            if (dist < 64 && dist < minDist) {
               closest = {
                 type: 'mascot',
                 data: m,
@@ -2066,7 +2066,7 @@ class GameEngine {
         // 1. Elevator back to 1F Hallway
         if (pg.elevator) {
           const eDist = Math.hypot(pg.elevator.x * 32 - this.player.x, (pg.elevator.y + 1.5) * 32 - this.player.y);
-          if (eDist < minDist) {
+          if (eDist < 64 && eDist < minDist) {
             closest = { type: 'elevator', name: '중앙 엘리베이터', prompt: '7층 복도로 올라가기' };
             minDist = eDist;
           }
@@ -8941,7 +8941,7 @@ class GameEngine {
     this.drawHighResGoalPost(pitchX, midY - 60, true);
 
     // Soccer Field West Label
-    this.drawSharpLabel(pitchX + penW, midY + 54, '⚽ 천연잔디 축구장', {
+    this.drawSharpLabel(pitchX + penW, pitchY + 26, '⚽ 천연잔디 축구장', {
       bgColor: 'rgba(21, 128, 61, 0.94)',
       borderColor: '#86efac',
       textColor: '#ffffff',
@@ -21461,7 +21461,7 @@ class GameEngine {
     }
 
     // 5. Clean Unified Label
-    this.drawSharpLabel(seamX + 26, gateTop - 16, '[⬅️ 체육관 & 주차장]', {
+    this.drawSharpLabel(seamX + 26, gateTop - 16, '⬅️ 체육관 & 주차장', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
       borderColor: '#22c55e',
       borderWidth: 2,
@@ -21560,7 +21560,7 @@ class GameEngine {
     this.ctx.lineTo(arrowCx - 9, arrowY + 15);
     this.ctx.stroke();
     this.ctx.restore();
-    this.drawSharpLabel(exitX + 64, exitY - 14, '[운동장 ➡️]', {
+    this.drawSharpLabel(exitX + 64, exitY - 14, '운동장 ➡️', {
       bgColor: 'rgba(15, 23, 42, 0.95)',
       borderColor: '#22c55e',
       borderWidth: 2,

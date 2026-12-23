@@ -20302,10 +20302,10 @@ class MainApp {
     const row1 = [1, 2, 3, 4, 5].map(n => `${flags[n] ? '✅' : '⬜'} ${n}편`).join('  ');
     const row2 = [6, 7, 8, 9, 10].map(n => `${flags[n] ? '✅' : '⬜'} ${n}편`).join('  ');
     const listText = collectedNums.length > 0 ? collectedNums.map(n => `제${n}편`).join(', ') : '아직 없음';
-    this.showAlertDialog(
-      `📜 [개발자노트 수집 현황: ${count}/10편]\n\n` +
-      `${row1}\n${row2}\n\n` +
-      `• 획득한 노트: ${listText}`
+    this.showGameDialog(
+      `개발자노트 수집 현황 (${count}/10편)`,
+      `${row1}\n${row2}\n\n• 획득한 노트: ${listText}`,
+      '📜'
     );
   }
 
