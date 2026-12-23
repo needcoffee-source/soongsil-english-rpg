@@ -5476,15 +5476,14 @@ class MainApp {
     this._isElevatorTraveling = true;
     setTimeout(() => { this._isElevatorTraveling = false; }, 800);
 
-    // 엘리베이터 이용료 (무조건 1회 이용 시 15G 지출, 교사는 무료)
+    // 엘리베이터 이용료 (무조건 1회 이용 시 15G 지출, 0G 이하여도 마이너스 외상 탑승 허용 / 교사는 무료)
     if (!this.playerData.isTeacher) {
-      if (this.playerData.gold < 15) {
-        if (window.AudioManager && window.AudioManager.playDeny) window.AudioManager.playDeny();
-        this.showToast(`🪙 엘리베이터 이용료 15G가 부족합니다! (보유: ${this.playerData.gold}G)`, 'error');
-        return;
-      }
       this.addGold(-15);
-      this.showToast('🛗 엘리베이터 이용료 15G를 지불했습니다.', 'info');
+      if (this.playerData.gold < 0) {
+        this.showToast(`🛗 엘리베이터 이용료 15G 차감 (외상 탑승 · 보유: ${this.playerData.gold}G)`, 'warning');
+      } else {
+        this.showToast('🛗 엘리베이터 이용료 15G를 지불했습니다.', 'info');
+      }
     }
 
     if (target === 'floor_7' || target === 'floor_1') {
@@ -15315,6 +15314,7 @@ class MainApp {
   addGold(amount) {
     this.playerData.gold += amount;
     this.hudGold.innerText = this.playerData.gold;
+    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     if (amount > 0 && this.engine && typeof this.engine.addFloatingText === 'function') {
       const px = this.engine.player ? this.engine.player.x + 16 : undefined;
       const py = this.engine.player ? this.engine.player.y - 28 : undefined;
@@ -15327,6 +15327,7 @@ class MainApp {
   setGold(amount) {
     this.playerData.gold = amount;
     this.hudGold.innerText = this.playerData.gold;
+    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     this.saveProgress();
   }
 

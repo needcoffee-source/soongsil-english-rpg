@@ -780,7 +780,7 @@ function buildSheetRowFromRecord(studentId, rec = {}, opts = {}) {
     pin: plainPin,
     clearPin: !!opts.clearPin,
     level: Math.max(1, Number(rec.level) || 1),
-    gold: Math.max(0, Number(rec.gold) || 0),
+    gold: Math.max(-999999, Number(rec.gold) || 0),
     registeredAt: formatSheetTimestamp(rec.registeredAt),
     updatedAt: formatSheetTimestamp(rec.updatedAt || Date.now()),
     progressJson: extractProgressSnapshotFromRecord(rec)
@@ -2083,8 +2083,8 @@ app.post('/api/auth/student-login', async (req, res) => {
       level: (sheetRow && Number(sheetRow.level)) || (sheetSnap && Number(sheetSnap.level)) || 1,
       exp: (sheetSnap && Number.isFinite(Number(sheetSnap.exp))) ? Number(sheetSnap.exp) : 0,
       gold: (sheetRow && sheetRow.gold !== undefined && sheetRow.gold !== '')
-        ? Math.max(0, Math.floor(Number(String(sheetRow.gold).replace(/,/g, '')) || 0))
-        : ((sheetSnap && sheetSnap.gold !== undefined) ? Math.max(0, Math.floor(Number(sheetSnap.gold) || 0)) : 10),
+        ? Math.max(-999999, Math.floor(Number(String(sheetRow.gold).replace(/,/g, '')) || 0))
+        : ((sheetSnap && sheetSnap.gold !== undefined) ? Math.max(-999999, Math.floor(Number(sheetSnap.gold) || 0)) : 10),
       hairColor: (sheetSnap && sheetSnap.hairColor) || (['black', 'brown', 'blonde'].includes(body.hairColor) ? body.hairColor : 'black'),
       outfitColor: (sheetSnap && sheetSnap.outfitColor) || (['red', 'blue', 'green'].includes(body.outfitColor) ? body.outfitColor : 'red'),
       email,
@@ -2269,7 +2269,7 @@ app.post('/api/save-progress', (req, res) => {
   } = progress;
 
   let nextLevel = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(cleanProgress.level !== undefined ? cleanProgress.level : existingRecord.level) || 1)));
-  let nextGold = Math.max(0, Math.min(9999999, Math.floor(Number(cleanProgress.gold !== undefined ? cleanProgress.gold : existingRecord.gold) || 0)));
+  let nextGold = Math.max(-999999, Math.min(9999999, Math.floor(Number(cleanProgress.gold !== undefined ? cleanProgress.gold : existingRecord.gold) || 0)));
   let nextExp = Math.max(0, Math.min(99999999, Math.floor(Number(cleanProgress.exp !== undefined ? cleanProgress.exp : existingRecord.exp) || 0)));
 
   // 🛡️ Anti-Downgrade Guard: 구버전/초기화된 학생 브라우저 탭이 서버의 고레벨 복구 데이터를 Lv.1로 역덮어쓰기 하는 사고 원천 차단
@@ -2286,7 +2286,7 @@ app.post('/api/save-progress', (req, res) => {
 
     // 🛡️ Abuse Delta Guard: 개발자 도구(F12) 등으로 단일 저장 요청에서 비정상 급등 차단
     const prevExp = Math.max(0, Number(existingRecord.exp) || 0);
-    const prevGold = Math.max(0, Number(existingRecord.gold) || 0);
+    const prevGold = Math.max(-999999, Number(existingRecord.gold) || 0);
     const prevTotalExp = 50 * prevLv * (prevLv - 1) + prevExp;
     const nextTotalExp = 50 * nextLevel * (nextLevel - 1) + nextExp;
     let abuseReason = '';
@@ -2600,7 +2600,7 @@ app.post('/api/admin/restore-progress', requireTeacherHttp, (req, res) => {
       const rec = cleanAllData[p.studentId];
       p.level = Math.max(1, Number(rec.level) || 1);
       p.exp = Math.max(0, Number(rec.exp) || 0);
-      p.gold = Math.max(0, Number(rec.gold) || 0);
+      p.gold = Math.max(-999999, Number(rec.gold) || 0);
       if (rec.equipment) p.equipment = rec.equipment;
       const synced = computeStudentCombatStats({ ...p, level: p.level, equipment: p.equipment });
       p.atk = synced.atk;
@@ -3841,7 +3841,7 @@ function getLeaderboardBaseCached() {
       studentId: sid,
       level: Math.max(1, Number(saved.level) || 1),
       exp: Math.max(0, Number(saved.exp) || 0),
-      gold: Math.max(0, Number(saved.gold) || 0),
+      gold: Math.max(-999999, Number(saved.gold) || 0),
       atk: stats.atk,
       def: stats.def,
       isOnline: false,
@@ -3875,7 +3875,7 @@ function getLeaderboardBaseCached() {
       studentId: sid,
       level: Math.max(1, Number(p.level) || 1),
       exp: Math.max(0, Number(p.exp) || 0),
-      gold: Math.max(0, Number(p.gold) || 0),
+      gold: Math.max(-999999, Number(p.gold) || 0),
       atk: stats.atk,
       def: stats.def,
       isOnline: true
@@ -5060,7 +5060,7 @@ app.post('/api/costume/buy', (req, res) => {
     return res.json({
       success: true,
       alreadyOwned: true,
-      gold: Math.max(0, Math.floor(Number(record.gold) || 0)),
+      gold: Math.max(-999999, Math.floor(Number(record.gold) || 0)),
       ownedCostumes: owned,
       equippedCostume,
       purchasedItem: item
