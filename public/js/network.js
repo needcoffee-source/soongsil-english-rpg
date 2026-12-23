@@ -16,7 +16,19 @@ class NetworkManager {
 
     // Announcement Banner
     this.announcementBanner = document.getElementById('announcement-banner');
+    this.announcementIcon = document.getElementById('announcement-icon');
+    this.announcementBadge = document.getElementById('announcement-badge');
     this.announcementText = document.getElementById('announcement-text');
+    this.btnCloseAnnouncement = document.getElementById('btn-close-announcement');
+    if (this.btnCloseAnnouncement) {
+      this.btnCloseAnnouncement.addEventListener('click', () => {
+        if (this._announcementTimer) {
+          clearTimeout(this._announcementTimer);
+          this._announcementTimer = null;
+        }
+        if (this.announcementBanner) this.announcementBanner.classList.add('hidden');
+      });
+    }
 
     // Trade DOM
     this.modalTrade = document.getElementById('modal-trade');
@@ -331,18 +343,24 @@ class NetworkManager {
     });
 
     // Teacher Announcements
-    this.socket.on('teacher_announcement_popup', ({ message }) => {
-      this.announcementText.innerText = message;
-      this.announcementBanner.classList.remove('hidden');
-      if (this._announcementTimer) clearTimeout(this._announcementTimer);
-      this._announcementTimer = setTimeout(() => {
-        this._announcementTimer = null;
-        this.announcementBanner.classList.add('hidden');
-      }, 7000);
+    this.socket.on('teacher_announcement_popup', (payload) => {
+      const msg = (payload && typeof payload === 'object') ? payload.message : String(payload || '');
+      this.showGlobalAnnouncement(msg, (payload && typeof payload === 'object') ? payload : {});
     });
 
     this.socket.on('teacher_action_alert', ({ message }) => {
       this.addSystemChat(message);
+    });
+
+    this.socket.on('abuse_warning_popup', ({ message } = {}) => {
+      const warnMsg = `⚠️ ${message || '어뷰징 활동이 발견되었습니다. 관리자에게 문의하세요'}`;
+      setTimeout(() => {
+        if (window.RPGDialog && typeof window.RPGDialog.showAlert === 'function') {
+          window.RPGDialog.showAlert(warnMsg);
+        } else {
+          alert(warnMsg);
+        }
+      }, 450);
     });
 
     this.socket.on('player_kicked', ({ message }) => {
@@ -987,6 +1005,43 @@ class NetworkManager {
     if (this.socket && this.socket.connected) {
       this.socket.emit('brawl_powerup_collected', data);
     }
+  }
+
+  showGlobalAnnouncement(message, opts = {}) {
+    if (!this.announcementBanner || !this.announcementText) return;
+    const text = String(message || '').trim();
+    if (!text) return;
+    const isBoss = opts.variant === 'boss' || /보스|출현|강림|레이드/.test(text);
+    this.announcementBanner.classList.toggle('is-boss-alert', isBoss);
+    if (this.announcementIcon) {
+      this.announcementIcon.textContent = isBoss ? '🔥' : '📢';
+    }
+    if (this.announcementBadge) {
+      this.announcementBadge.textContent = opts.title || (isBoss ? '보스 출현 경보' : '선생님 전체 공지');
+    }
+    this.announcementText.innerText = text;
+    this.announcementBanner.classList.remove('hidden');
+    // 등장 애니메이션 재시작
+    this.announcementBanner.style.animation = 'none';
+    void this.announcementBanner.offsetWidth;
+    this.announcementBanner.style.animation = '';
+
+    if (window.AudioManager) {
+      try {
+        if (isBoss && typeof window.AudioManager.playFanfare === 'function') {
+          window.AudioManager.playFanfare();
+        } else if (typeof window.AudioManager.playSelect === 'function') {
+          window.AudioManager.playSelect();
+        }
+      } catch (e) {}
+    }
+
+    const durationMs = Number(opts.durationMs) > 0 ? Number(opts.durationMs) : (isBoss ? 12000 : 10000);
+    if (this._announcementTimer) clearTimeout(this._announcementTimer);
+    this._announcementTimer = setTimeout(() => {
+      this._announcementTimer = null;
+      if (this.announcementBanner) this.announcementBanner.classList.add('hidden');
+    }, durationMs);
   }
 
   toggleServerState(isOpen, message) {

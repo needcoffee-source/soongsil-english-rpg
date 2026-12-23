@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=441">
+  <link rel="manifest" href="/manifest.json?v=442">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=441">
+  <link rel="stylesheet" href="css/style.css?v=442">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -221,9 +221,13 @@
         </div>
 
         <!-- Teacher Announcement Banner -->
-        <div id="announcement-banner" class="hidden">
-          <span class="announcement-icon">📢</span>
-          <span id="announcement-text">선생님 공지사항</span>
+        <div id="announcement-banner" class="hidden" role="alert" aria-live="assertive">
+          <span class="announcement-icon" id="announcement-icon">📢</span>
+          <div class="announcement-body">
+            <div class="announcement-badge" id="announcement-badge">선생님 전체 공지</div>
+            <div id="announcement-text">선생님 공지사항</div>
+          </div>
+          <button type="button" id="btn-close-announcement" class="announcement-close-btn" aria-label="공지 닫기">✕</button>
         </div>
 
         <!-- Level Up Celebration Banner -->
@@ -3529,30 +3533,30 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=441"></script>
-  <script src="js/dialog.js?v=441"></script>
+  <script src="js/audio.js?v=442"></script>
+  <script src="js/dialog.js?v=442"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=441"></script>
-  <script src="js/engine.js?v=441"></script>
-  <script src="js/hilltop_renderer.js?v=441"></script>
-  <script src="js/memorial_renderer.js?v=441"></script>
-  <script src="js/sky_panorama.js?v=441"></script>
-  <script src="js/treasure_wheel.js?v=441"></script>
-  <script src="js/irregular_verbs.js?v=441"></script>
-<script src="js/history_subjective.js?v=441"></script>
-  <script src="js/quiz.js?v=441"></script>
-  <script src="js/crafting.js?v=441"></script>
-  <script src="js/network.js?v=441"></script>
-  <script src="js/acid_rain.js?v=441"></script>
-  <script src="js/brawl_ball.js?v=441"></script>
-  <script src="js/uphill_rush.js?v=441"></script>
-  <script src="js/codex_data.js?v=441"></script>
-  <script src="js/quests_data.js?v=441"></script>
-  <script src="js/campus_map.js?v=441"></script>
-  <script src="js/weather.js?v=441"></script>
-  <script src="js/battle_mechanics.js?v=441"></script>
-  <script src="js/main.js?v=441"></script>
+  <script src="js/world.js?v=442"></script>
+  <script src="js/engine.js?v=442"></script>
+  <script src="js/hilltop_renderer.js?v=442"></script>
+  <script src="js/memorial_renderer.js?v=442"></script>
+  <script src="js/sky_panorama.js?v=442"></script>
+  <script src="js/treasure_wheel.js?v=442"></script>
+  <script src="js/irregular_verbs.js?v=442"></script>
+<script src="js/history_subjective.js?v=442"></script>
+  <script src="js/quiz.js?v=442"></script>
+  <script src="js/crafting.js?v=442"></script>
+  <script src="js/network.js?v=442"></script>
+  <script src="js/acid_rain.js?v=442"></script>
+  <script src="js/brawl_ball.js?v=442"></script>
+  <script src="js/uphill_rush.js?v=442"></script>
+  <script src="js/codex_data.js?v=442"></script>
+  <script src="js/quests_data.js?v=442"></script>
+  <script src="js/campus_map.js?v=442"></script>
+  <script src="js/weather.js?v=442"></script>
+  <script src="js/battle_mechanics.js?v=442"></script>
+  <script src="js/main.js?v=442"></script>
 
 </body>
 </html>

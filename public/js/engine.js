@@ -8835,44 +8835,128 @@ class GameEngine {
       const by = (soccerBossObj.y || 35) * 32 + 16;
       this.drawSoccerBossArena(bx, by, soccerBossObj);
     } else {
-      // 보스 미등장 시 레이드 등장 구역 대기 이펙트
+      // 보스 미등장 시 레이드 등장 구역 대기 이펙트 (② 심연 번개 · 하늘 강하 연출)
       const wx = 18 * 32 + 16;
       const wy = 35 * 32 + 16;
       const nowW = Date.now();
-      const wPulse = 0.28 + Math.sin(nowW * 0.0025) * 0.14;
-      const wRot = nowW * 0.0005;
+      const tW = nowW * 0.001;
+      const wPulse = 0.72 + Math.sin(tW * 2.4) * 0.22;
+      const wRot = nowW * 0.00055;
+      const skyTopY = -210;
+
       this.ctx.save();
       this.ctx.translate(wx, wy);
-      const wGrad = this.ctx.createRadialGradient(0, 0, 10, 0, 0, 74);
-      wGrad.addColorStop(0, `rgba(250, 204, 21, ${(wPulse * 0.35).toFixed(3)})`);
-      wGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      this.ctx.fillStyle = wGrad;
+
+      // 1) 상공 보랏빛 차원 균열 글로우
+      const riftGrad = this.ctx.createRadialGradient(0, skyTopY, 6, 0, skyTopY, 72);
+      riftGrad.addColorStop(0, `rgba(233, 213, 255, ${(0.55 * wPulse).toFixed(3)})`);
+      riftGrad.addColorStop(0.45, `rgba(139, 92, 246, ${(0.34 * wPulse).toFixed(3)})`);
+      riftGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      this.ctx.fillStyle = riftGrad;
       this.ctx.beginPath();
-      this.ctx.arc(0, 0, 74, 0, Math.PI * 2);
+      this.ctx.ellipse(0, skyTopY, 72, 22, 0, 0, Math.PI * 2);
       this.ctx.fill();
 
-      this.ctx.strokeStyle = `rgba(250, 204, 21, ${wPulse.toFixed(3)})`;
-      this.ctx.lineWidth = 2;
-      this.ctx.setLineDash([8, 6]);
+      // 2) 하늘에서 마법진으로 내려오는 보라 빛줄기 (사다리꼴)
+      const beamAlpha = 0.20 + Math.sin(tW * 2.8) * 0.07;
+      const beamGrad = this.ctx.createLinearGradient(0, skyTopY, 0, 0);
+      beamGrad.addColorStop(0, `rgba(167, 139, 250, ${(beamAlpha * 0.15).toFixed(3)})`);
+      beamGrad.addColorStop(0.55, `rgba(139, 92, 246, ${beamAlpha.toFixed(3)})`);
+      beamGrad.addColorStop(1, `rgba(167, 139, 250, ${(beamAlpha + 0.14).toFixed(3)})`);
+      this.ctx.fillStyle = beamGrad;
       this.ctx.beginPath();
-      this.ctx.arc(0, 0, 62, wRot, wRot + Math.PI * 2);
+      this.ctx.moveTo(-36, skyTopY);
+      this.ctx.lineTo(36, skyTopY);
+      this.ctx.lineTo(68, 0);
+      this.ctx.lineTo(-68, 0);
+      this.ctx.closePath();
+      this.ctx.fill();
+
+      // 중앙 밝은 에너지 코어 줄기
+      const coreGrad = this.ctx.createLinearGradient(0, skyTopY, 0, 0);
+      coreGrad.addColorStop(0, 'rgba(233, 213, 255, 0)');
+      coreGrad.addColorStop(0.5, `rgba(233, 213, 255, ${(0.24 * wPulse).toFixed(3)})`);
+      coreGrad.addColorStop(1, `rgba(245, 243, 255, ${(0.42 * wPulse).toFixed(3)})`);
+      this.ctx.fillStyle = coreGrad;
+      this.ctx.fillRect(-11, skyTopY, 22, -skyTopY);
+
+      // 3) 바닥 맥동 보라 글로우 & 회전 이중 마법진
+      const wGrad = this.ctx.createRadialGradient(0, 0, 8, 0, 0, 78);
+      wGrad.addColorStop(0, `rgba(167, 139, 250, ${(0.40 * wPulse).toFixed(3)})`);
+      wGrad.addColorStop(0.65, `rgba(109, 40, 217, ${(0.18 * wPulse).toFixed(3)})`);
+      wGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      this.ctx.fillStyle = wGrad;
+      this.ctx.beginPath();
+      this.ctx.arc(0, 0, 78, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      this.ctx.strokeStyle = `rgba(167, 139, 250, ${(0.68 * wPulse).toFixed(3)})`;
+      this.ctx.lineWidth = 2.4;
+      this.ctx.setLineDash([10, 6]);
+      this.ctx.beginPath();
+      this.ctx.arc(0, 0, 64, wRot, wRot + Math.PI * 2);
       this.ctx.stroke();
       this.ctx.setLineDash([]);
 
-      this.ctx.strokeStyle = `rgba(56, 189, 248, ${(wPulse * 0.75).toFixed(3)})`;
-      this.ctx.lineWidth = 1.5;
+      this.ctx.strokeStyle = `rgba(221, 214, 254, ${(0.62 * wPulse).toFixed(3)})`;
+      this.ctx.lineWidth = 1.6;
       this.ctx.beginPath();
-      this.ctx.arc(0, 0, 44, -wRot * 1.3, -wRot * 1.3 + Math.PI * 2);
+      this.ctx.arc(0, 0, 44, -wRot * 1.4, -wRot * 1.4 + Math.PI * 2);
       this.ctx.stroke();
+
+      // 4) 경량 상승 보라 에너지 입자 (10개, 배열 할당 없음)
+      for (let i = 0; i < 10; i++) {
+        const phase = (tW * (0.45 + (i % 3) * 0.14) + i * 0.37) % 1;
+        const py = -phase * 185;
+        const px = Math.sin(tW * 1.8 + i * 1.9) * (16 + (i % 4) * 11);
+        const alpha = (1 - phase) * 0.78;
+        this.ctx.fillStyle = `rgba(221, 214, 254, ${alpha.toFixed(3)})`;
+        this.ctx.beginPath();
+        this.ctx.arc(px, py, 1.8 + (i % 2) * 1.0, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      // 5) 주기적 심연 번개 강하 + 바닥 섬광 플래시
+      const boltTrigger = Math.sin(nowW * 0.0038);
+      if (boltTrigger > 0.68) {
+        const j = Math.sin(nowW * 0.031) * 14;
+        const flashA = Math.min(1, (boltTrigger - 0.68) / 0.32);
+
+        const drawBolt = () => {
+          this.ctx.beginPath();
+          this.ctx.moveTo(j * 0.8, skyTopY);
+          this.ctx.lineTo(-14 + j * 0.4, -148);
+          this.ctx.lineTo(13 - j * 0.3, -96);
+          this.ctx.lineTo(-10 + j * 0.5, -48);
+          this.ctx.lineTo(0, 0);
+        };
+        this.ctx.lineCap = 'round';
+        this.ctx.lineJoin = 'round';
+        this.ctx.strokeStyle = `rgba(167, 139, 250, ${(0.85 * flashA).toFixed(3)})`;
+        this.ctx.lineWidth = 6.5;
+        drawBolt();
+        this.ctx.stroke();
+
+        this.ctx.strokeStyle = `rgba(245, 243, 255, ${(0.96 * flashA).toFixed(3)})`;
+        this.ctx.lineWidth = 2.2;
+        drawBolt();
+        this.ctx.stroke();
+
+        this.ctx.fillStyle = `rgba(245, 243, 255, ${(0.32 * flashA).toFixed(3)})`;
+        this.ctx.beginPath();
+        this.ctx.arc(0, 0, 34 + flashA * 18, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
       this.ctx.restore();
 
-      this.drawSharpLabel(wx, wy + 76, '⏳ 보스 레이드 대기 구역', {
-        bgColor: 'rgba(15, 23, 42, 0.78)',
-        borderColor: 'rgba(250, 204, 21, 0.65)',
-        textColor: '#fde68a',
+      this.drawSharpLabel(wx, wy + 78, '⚡ 보스 레이드 대기 구역', {
+        bgColor: 'rgba(24, 16, 48, 0.88)',
+        borderColor: 'rgba(167, 139, 250, 0.85)',
+        textColor: '#ede9fe',
         fontSize: 10.5,
-        paddingX: 9,
-        height: 18
+        paddingX: 10,
+        height: 19
       });
     }
 

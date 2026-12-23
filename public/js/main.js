@@ -9281,13 +9281,22 @@ class MainApp {
     }
 
     if (hasParticipated) {
+      const isGolemBoss = bName.includes('골렘') || bName.includes('golem');
+      const studentIdCheck = (this.playerData && this.playerData.studentId) || '';
+      const isRepeatGolemClear = isGolemBoss && !!(
+        this.playerData.hasClearedFirstBoss ||
+        (studentIdCheck && localStorage.getItem('soongsil_first_boss_cleared_' + studentIdCheck) === 'true')
+      );
+
       const cw = window.CampusWeather;
       const wGoldMult = (cw && typeof cw.getGoldMult === 'function') ? cw.getGoldMult() : 1;
       const wExpMult = (cw && typeof cw.getExpMult === 'function') ? cw.getExpMult() : 1;
-      const bossFinalGold = Math.round((data.rewardGold || 100) * wGoldMult);
-      const bossFinalExp = Math.round((data.rewardExp || 200) * wExpMult);
-      this.addGold(bossFinalGold);
-      this.addExp(bossFinalExp);
+      const bossFinalGold = isRepeatGolemClear ? 0 : Math.round((data.rewardGold || 100) * wGoldMult);
+      const bossFinalExp = isRepeatGolemClear ? 0 : Math.round((data.rewardExp || 200) * wExpMult);
+      if (!isRepeatGolemClear) {
+        this.addGold(bossFinalGold);
+        this.addExp(bossFinalExp);
+      }
 
       const rewardItemsList = [];
       const isSlothBoss = bName.includes('나태') || bName.includes('거인') || bName.includes('sloth');
@@ -9296,7 +9305,7 @@ class MainApp {
       const pickWeighted15 = () => { const r = Math.random(); return r < 0.25 ? 1 : (r < 0.55 ? 2 : (r < 0.80 ? 3 : (r < 0.93 ? 4 : 5))); }; // 1(25%) / 2(30%) / 3(25%) / 4(13%) / 5(7%)
       const pickWeighted25 = () => { const r = Math.random(); return r < 0.35 ? 2 : (r < 0.70 ? 3 : (r < 0.90 ? 4 : 5)); }; // 2(35%) / 3(35%) / 4(20%) / 5(10%)
 
-      if (!isSlothBoss) {
+      if (!isSlothBoss && !isRepeatGolemClear) {
         // 1. 체력회복 포션 (2~3개 확정 드랍: 빨간물약/주홍물약 랜덤 조합)
         const potCount = Math.floor(Math.random() * 2) + 2; // 2 or 3
         let droppedRed = 0, droppedOrange = 0;
@@ -9346,30 +9355,32 @@ class MainApp {
         this.addItem('item_boss_leather', '질긴 보스의 가죽', bossLeatherCount, '🥋', { type: 'material', effect: '2티어 가죽 장비 핵심 제작 재료' });
         rewardItemsList.push(`🥋 질긴 보스의 가죽 x${bossLeatherCount}`);
 
-        // 👟 신발 특별 드랍: 삼디다스 실내화 (낮은 확률 15%), 가죽운동화 (낮은 확률 5%)
-        const shoesRoll = Math.random() * 100;
-        if (shoesRoll < 5) {
-          this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
-            type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
-          });
-          rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 전리품 획득!)');
-        } else if (shoesRoll < 20) {
-          this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
-            type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
-          });
-          rewardItemsList.push('👟 삼디다스 실내화 (특별 신발 획득!)');
-        }
+        // 👟 신발 특별 드랍 및 나무 장비 드랍은 최초 1회 토벌 시에만 지급 (재토벌 시 가죽만 드랍)
+        if (!isRepeatGolemClear) {
+          const shoesRoll = Math.random() * 100;
+          if (shoesRoll < 5) {
+            this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
+              type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
+            });
+            rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 전리품 획득!)');
+          } else if (shoesRoll < 20) {
+            this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
+              type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
+            });
+            rewardItemsList.push('👟 삼디다스 실내화 (특별 신발 획득!)');
+          }
 
-        const roll = Math.random() * 100;
-        if (roll < 25) {
-          const woodGears = [
-            { item: 'equip_wood_sword', name: '나무검', icon: '🗡️', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' },
-            { item: 'equip_wood_helmet', name: '나무투구', icon: '🪖', slot: 'helmet', stats: { atk: 0, def: 8, hp: 12 }, effect: '방어력 +8, 체력 +12' },
-            { item: 'equip_wood_armor', name: '나무갑옷', icon: '🛡️', slot: 'armor', stats: { atk: 0, def: 12, hp: 10 }, effect: '방어력 +12, 체력 +10' }
-          ];
-          const chosen = woodGears[Math.floor(Math.random() * woodGears.length)];
-          this.addItem(chosen.item, chosen.name, 1, chosen.icon, { type: 'equipment', slot: chosen.slot, stats: chosen.stats, effect: chosen.effect });
-          rewardItemsList.push(`${chosen.icon} ${chosen.name}`);
+          const roll = Math.random() * 100;
+          if (roll < 25) {
+            const woodGears = [
+              { item: 'equip_wood_sword', name: '나무검', icon: '🗡️', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' },
+              { item: 'equip_wood_helmet', name: '나무투구', icon: '🪖', slot: 'helmet', stats: { atk: 0, def: 8, hp: 12 }, effect: '방어력 +8, 체력 +12' },
+              { item: 'equip_wood_armor', name: '나무갑옷', icon: '🛡️', slot: 'armor', stats: { atk: 0, def: 12, hp: 10 }, effect: '방어력 +12, 체력 +10' }
+            ];
+            const chosen = woodGears[Math.floor(Math.random() * woodGears.length)];
+            this.addItem(chosen.item, chosen.name, 1, chosen.icon, { type: 'equipment', slot: chosen.slot, stats: chosen.stats, effect: chosen.effect });
+            rewardItemsList.push(`${chosen.icon} ${chosen.name}`);
+          }
         }
       }
 
@@ -9578,7 +9589,9 @@ class MainApp {
 
       let clearNotice = '';
       if (bName.includes('골렘') || bName.includes('golem')) {
-        clearNotice = '\n\n🎉 1차 관문 보스 가죽 골렘을 토벌하여 [🪪 엘리베이터 작동권]을 획득했습니다! 가방에 소지하기만 하면 중앙 엘리베이터를 가동할 수 있습니다!';
+        clearNotice = isRepeatGolemClear
+          ? '\n\nℹ️ 가죽 골렘의 골드·경험치·특별 보상은 최초 1회 토벌 시에만 지급되며, 재토벌 시에는 [🥋 질긴 보스의 가죽]만 드랍됩니다.'
+          : '\n\n🎉 1차 관문 보스 가죽 골렘을 토벌하여 [🪪 엘리베이터 작동권]을 획득했습니다! 가방에 소지하기만 하면 중앙 엘리베이터를 가동할 수 있습니다!';
       } else if (bName.includes('드래곤') || bName.includes('dragon')) {
         clearNotice = '\n\n🎉 숭실 청동 드래곤을 토벌하여 3티어 청동 장비의 핵심 재료를 획득했습니다!';
       } else if (bName.includes('케르베로스') || bName.includes('cerberus')) {
@@ -9594,8 +9607,10 @@ class MainApp {
       const raidIcon = (bName.includes('나태') || bName.includes('거인') || bName.includes('sloth')) ? '🎆' : '🏆';
       const weatherNote = (wGoldMult !== 1 || wExpMult !== 1) && cw ? ` (${cw.getMeta().icon} 날씨 적용!)` : '';
       this.showGameDialog(
-        `[${data.bossName}] 협동 토벌 성공!`,
-        `🪙 골드 +${bossFinalGold}G, 🌟 경험치 +${bossFinalExp} EXP${weatherNote}${dropText}${mvpText}${clearNotice}`,
+        isRepeatGolemClear ? `[${data.bossName}] 재토벌 완료!` : `[${data.bossName}] 협동 토벌 성공!`,
+        isRepeatGolemClear
+          ? `${dropText.trim()}${mvpText}${clearNotice}`
+          : `🪙 골드 +${bossFinalGold}G, 🌟 경험치 +${bossFinalExp} EXP${weatherNote}${dropText}${mvpText}${clearNotice}`,
         raidIcon
       );
     }
@@ -17924,6 +17939,10 @@ class MainApp {
     }
 
     if (server && local) {
+      if (server.golemRollbackV442Done && !local.golemRollbackV442Done) {
+        try { localStorage.setItem('soongsil_save_' + studentId, JSON.stringify(server)); } catch (e) {}
+        return server;
+      }
       const serverTime = server.updatedAt || 0;
       const localTime = local.updatedAt || 0;
       if (serverTime >= localTime) {
@@ -23145,7 +23164,11 @@ class MainApp {
     const isTeacher = !!(this.playerData && this.playerData.isTeacher);
     const pLv = (this.playerData && Number(this.playerData.level)) || 1;
     if (isTeacher || pLv >= 15) {
-      this.showToast('⚡ [중간보스 출현] 100주년 기념관 평지 광장에 [🗿 백년의 대리석 수호거상]이 20분간 강림했습니다!', 'info');
+      const spawnMsg = '⚡ [중간보스 출현] 100주년 기념관 평지 광장에 [🗿 백년의 대리석 수호거상]이 20분간 강림했습니다!';
+      this.showToast(spawnMsg, 'info');
+      if (this.networkManager && typeof this.networkManager.showGlobalAnnouncement === 'function') {
+        this.networkManager.showGlobalAnnouncement(spawnMsg, { variant: 'boss', title: '⚡ 중간보스 강림!', durationMs: 12000 });
+      }
     }
   }
 

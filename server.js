@@ -931,6 +931,9 @@ async function ensureStartupSheetHydrated() {
         if (typeof grantRetroactiveCareerBronzeHeartBatch === 'function') {
           grantRetroactiveCareerBronzeHeartBatch();
         }
+        if (typeof applyGolemAbuseRollbackV442Batch === 'function') {
+          applyGolemAbuseRollbackV442Batch();
+        }
         if (typeof enforceEquipmentLevelRequirementsBatch === 'function') {
           enforceEquipmentLevelRequirementsBatch();
         }
@@ -987,6 +990,101 @@ function grantRetroactiveCareerBronzeHeartBatch() {
     console.log('[RetroGrant] No pending students for quest_kwimjinsyong_career Bronze Heart grant.');
   }
   return { grantedCount: grantedNames.length, names: grantedNames };
+}
+
+const GOLEM_ROLLBACK_V442_IDS = [
+  '10417', '10407', '10315', '10418', '10210',
+  '10619', '10321', '10206', '10403', '10609',
+  '10612', '10616', '10421', '10113', '10317',
+  '10316', '10204', '10614', '10505', '10605',
+  '10318', '10306', '10617', '10309', '10213'
+];
+
+function applyGolemAbuseRollbackV442Batch() {
+  if (LOCAL_TEACHER_ONLY) return { rolledBackCount: 0, details: [] };
+  const all = getStudentsProgress() || {};
+  const details = [];
+  let changed = false;
+
+  for (const sid of GOLEM_ROLLBACK_V442_IDS) {
+    const rec = all[sid];
+    if (!rec || typeof rec !== 'object') continue;
+    if (rec.isTeacher || sid === '교사') continue;
+    if (rec.golemRollbackV442Done === true) continue;
+
+    rec.inventory = Array.isArray(rec.inventory) ? rec.inventory : [];
+    let totalLeather = 0;
+    let firstLeatherItem = null;
+    for (const it of rec.inventory) {
+      if (it && it.item === 'item_boss_leather') {
+        totalLeather += Math.max(0, Math.floor(Number(it.qty) || 0));
+        if (!firstLeatherItem) firstLeatherItem = it;
+      }
+    }
+
+    const beforeLv = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(rec.level) || 1)));
+    const beforeExp = Math.max(0, Math.floor(Number(rec.exp) || 0));
+    const beforeGold = Math.max(0, Math.floor(Number(rec.gold) || 0));
+    const excess = Math.max(0, totalLeather - 4);
+
+    let afterLv = beforeLv;
+    let afterGold = beforeGold;
+    let afterLeather = totalLeather;
+
+    if (excess > 0) {
+      const excessClears = Math.max(1, Math.round(excess / 1.5));
+      const expToDeduct = excessClears * 200;
+      const goldToDeduct = excessClears * 100;
+
+      const totalExp = 50 * beforeLv * (beforeLv - 1) + beforeExp;
+      const nextTotalExp = Math.max(0, totalExp - expToDeduct);
+
+      let newLevel = 1;
+      let remExp = nextTotalExp;
+      while (newLevel < SERVER_MAX_LEVEL && remExp >= newLevel * 100) {
+        remExp -= newLevel * 100;
+        newLevel++;
+      }
+
+      rec.level = newLevel;
+      rec.exp = remExp;
+      rec.gold = Math.max(0, beforeGold - goldToDeduct);
+
+      const nextInv = rec.inventory.filter(it => !it || it.item !== 'item_boss_leather');
+      nextInv.push({
+        ...(firstLeatherItem || {
+          item: 'item_boss_leather',
+          name: '질긴 보스의 가죽',
+          icon: '🥋',
+          meta: { type: 'material', effect: '2티어 가죽 장비 핵심 제작 재료' }
+        }),
+        item: 'item_boss_leather',
+        qty: 4
+      });
+      rec.inventory = nextInv;
+
+      afterLv = newLevel;
+      afterGold = rec.gold;
+      afterLeather = 4;
+    }
+
+    rec.golemRollbackV442Done = true;
+    rec.abuseWarningV442Pending = true;
+    rec.updatedAt = Math.max(Date.now(), (Number(rec.updatedAt) || 0) + 1000);
+    changed = true;
+    details.push(`${rec.name || sid}(${sid}): Lv.${beforeLv}->Lv.${afterLv}, ${beforeGold}G->${afterGold}G, 가죽 ${totalLeather}->${afterLeather}`);
+    if (typeof scheduleSheetStudentSync === 'function') {
+      scheduleSheetStudentSync(sid);
+    }
+  }
+
+  if (changed) {
+    saveStudentsProgress(all, true);
+    console.log(`[GolemRollbackV442] Rolled back ${details.length} students:\n  - ${details.join('\n  - ')}`);
+  } else {
+    console.log('[GolemRollbackV442] No pending students for V442 rollback.');
+  }
+  return { rolledBackCount: details.length, details };
 }
 
 function enforceEquipmentLevelRequirementsBatch() {
@@ -1353,15 +1451,19 @@ function applyServerGateStateChange(isOpen, message = '', updatedBy = '교사', 
 }
 
 let plantWaterCount = 0;
+let plantWaterUpdatedAt = 0;
 if (fs.existsSync(PLANT_FILE)) {
   try {
     const pData = JSON.parse(fs.readFileSync(PLANT_FILE, 'utf8'));
-    plantWaterCount = pData.waterCount || 0;
+    plantWaterCount = Math.max(0, Math.floor(Number(pData.waterCount) || 0));
+    plantWaterUpdatedAt = Math.max(0, Number(pData.updatedAt) || 0);
   } catch (e) {}
 }
 
 let plantWaterTimer = null;
 let plantWaterDirty = false;
+let plantSheetBackupTimer = null;
+
 function savePlantProgress(immediate = false) {
   if (immediate) {
     if (plantWaterTimer) {
@@ -1370,7 +1472,7 @@ function savePlantProgress(immediate = false) {
     }
     plantWaterDirty = false;
     try {
-      fs.writeFileSync(PLANT_FILE, JSON.stringify({ waterCount: plantWaterCount }, null, 2), 'utf8');
+      fs.writeFileSync(PLANT_FILE, JSON.stringify({ waterCount: plantWaterCount, updatedAt: plantWaterUpdatedAt }, null, 2), 'utf8');
     } catch (e) {
       console.error('[Plant Progress Save Error]', e);
     }
@@ -1382,7 +1484,7 @@ function savePlantProgress(immediate = false) {
       plantWaterTimer = null;
       plantWaterDirty = false;
       const tmpPlant = PLANT_FILE + '.tmp';
-      fs.writeFile(tmpPlant, JSON.stringify({ waterCount: plantWaterCount }, null, 2), 'utf8', (e) => {
+      fs.writeFile(tmpPlant, JSON.stringify({ waterCount: plantWaterCount, updatedAt: plantWaterUpdatedAt }, null, 2), 'utf8', (e) => {
         if (e) {
           console.error('[Plant Progress Async Save Error]', e);
           return;
@@ -1392,6 +1494,40 @@ function savePlantProgress(immediate = false) {
         });
       });
     }, 1500);
+  }
+}
+
+function backupPlantWaterToSheetAnchor(count, opts = {}) {
+  if (LOCAL_TEACHER_ONLY || !isGoogleSheetsReady()) return;
+  const runBackup = () => {
+    plantSheetBackupTimer = null;
+    const all = getStudentsProgress() || {};
+    const preferSid = opts && opts.preferStudentId ? String(opts.preferStudentId).trim() : '';
+    let anchorSid = (preferSid && preferSid !== '교사' && hasOwn(all, preferSid) && all[preferSid] && !all[preferSid].isTeacher)
+      ? preferSid
+      : null;
+    if (!anchorSid) {
+      anchorSid = Object.keys(all).find(k => k && k !== '교사' && all[k] && !all[k].isTeacher);
+    }
+    if (!anchorSid || !all[anchorSid]) return;
+    const safeCount = Math.max(0, Math.floor(Number(count) || 0));
+    all[anchorSid].plantWaterBackup = {
+      waterCount: safeCount,
+      updatedAt: plantWaterUpdatedAt || Date.now()
+    };
+    saveStudentsProgress(all, false);
+    scheduleSheetStudentSync(anchorSid);
+  };
+  if (opts && opts.immediate) {
+    if (plantSheetBackupTimer) {
+      clearTimeout(plantSheetBackupTimer);
+      plantSheetBackupTimer = null;
+    }
+    runBackup();
+    return;
+  }
+  if (!plantSheetBackupTimer) {
+    plantSheetBackupTimer = setTimeout(runBackup, 4000);
   }
 }
 
@@ -1487,6 +1623,7 @@ function flushProgressOnExit() {
   }
   if (plantWaterDirty) {
     savePlantProgress(true);
+    backupPlantWaterToSheetAnchor(plantWaterCount, { immediate: true });
   }
   if (dailyChampionsDirty && typeof saveDailyChatChampions === 'function') {
     saveDailyChatChampions(true);
@@ -2110,6 +2247,9 @@ app.post('/api/save-progress', (req, res) => {
     email: _dropEmail,
     registeredAt: _dropRegAt,
     dailyChampionsBackup: _dropDailyChampionsBackup,
+    plantWaterBackup: _dropPlantWaterBackup,
+    golemRollbackV442Done: _dropGolemRollbackV442Done,
+    abuseWarningV442Pending: _dropAbuseWarningV442Pending,
     ...cleanProgress
   } = progress;
 
@@ -2253,7 +2393,9 @@ app.post('/api/save-progress', (req, res) => {
       hasClearedCerberusRaid: !!existingRecord.hasClearedCerberusRaid,
       hasClearedFinalGodRaid: !!existingRecord.hasClearedFinalGodRaid,
       hasClearedMemorialMidBoss: !!existingRecord.hasClearedMemorialMidBoss,
-      retroGrantedCareerBronzeHeart: !!existingRecord.retroGrantedCareerBronzeHeart
+      retroGrantedCareerBronzeHeart: !!existingRecord.retroGrantedCareerBronzeHeart,
+      golemRollbackV442Done: !!existingRecord.golemRollbackV442Done,
+      abuseWarningV442Pending: !!existingRecord.abuseWarningV442Pending
     } : {}),
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
@@ -2273,6 +2415,7 @@ app.post('/api/save-progress', (req, res) => {
     ...(existingRecord.authProvider ? { authProvider: existingRecord.authProvider } : {}),
     ...(existingRecord.registeredAt ? { registeredAt: existingRecord.registeredAt } : {}),
     ...(existingRecord.dailyChampionsBackup ? { dailyChampionsBackup: existingRecord.dailyChampionsBackup } : {}),
+    ...(existingRecord.plantWaterBackup ? { plantWaterBackup: existingRecord.plantWaterBackup } : {}),
     studentId: sid,
     updatedAt: Date.now()
   };
@@ -2773,6 +2916,7 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
   let snapshotRestoredCount = 0;
   let skippedInvalidPinCount = 0;
   let bestCloudChamp = null;
+  let bestCloudPlant = null;
 
   for (const row of sheetRows) {
     const sid = String((row && row.studentId) || '').trim();
@@ -2795,6 +2939,20 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
           uphillRank1: cand.uphillRank1 || null,
           classRank1: cand.classRank1 || null
         };
+      }
+    }
+    if (snap && snap.plantWaterBackup && typeof snap.plantWaterBackup === 'object') {
+      const pCount = Number(snap.plantWaterBackup.waterCount);
+      const pTs = Number(snap.plantWaterBackup.updatedAt) || 0;
+      if (Number.isFinite(pCount) && pCount >= 0) {
+        const safeCount = Math.floor(pCount);
+        if (
+          !bestCloudPlant ||
+          pTs > bestCloudPlant.updatedAt ||
+          (pTs === bestCloudPlant.updatedAt && safeCount > bestCloudPlant.waterCount)
+        ) {
+          bestCloudPlant = { waterCount: safeCount, updatedAt: pTs };
+        }
       }
     }
     const isPin4 = /^\d{4}$/.test(sPin);
@@ -2904,6 +3062,20 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
       io.emit('daily_champions_update', dailyChatChampions);
     }
     console.log(`[DailyChampions] Restored snapshot from Google Sheets backup (${todayCycle})`);
+  }
+  if (
+    !LOCAL_TEACHER_ONLY &&
+    bestCloudPlant &&
+    Number.isFinite(bestCloudPlant.waterCount) &&
+    (plantWaterUpdatedAt === 0 || bestCloudPlant.waterCount > plantWaterCount || bestCloudPlant.updatedAt > plantWaterUpdatedAt)
+  ) {
+    plantWaterCount = bestCloudPlant.waterCount;
+    plantWaterUpdatedAt = bestCloudPlant.updatedAt || Date.now();
+    savePlantProgress(true);
+    if (io && typeof io.emit === 'function') {
+      io.emit('plant_water_sync', { waterCount: plantWaterCount });
+    }
+    console.log(`[PlantProgress] Restored waterCount=${plantWaterCount} from Google Sheets backup`);
   }
   googleSheetsConfig.lastSyncAt = Date.now();
   googleSheetsConfig.lastSyncMessage = `시트 가져오기 완료 (신규 ${createdCount}, 갱신 ${updatedCount}, 상태복원 ${snapshotRestoredCount}, PIN 변경 ${pinUpdatedCount})`;
@@ -6034,6 +6206,21 @@ io.on('connection', (socket) => {
     socket.emit('init_self', isVerifiedTeacher
       ? { ...players[socket.id], teacherToken: socket.teacherToken }
       : players[socket.id]);
+    if (!isVerifiedTeacher && verifiedStudentId) {
+      const allForWarn = getStudentsProgress();
+      const warnRec = allForWarn && allForWarn[verifiedStudentId];
+      if (warnRec && warnRec.abuseWarningV442Pending) {
+        warnRec.abuseWarningV442Pending = false;
+        warnRec.updatedAt = Math.max(Date.now(), (Number(warnRec.updatedAt) || 0) + 1);
+        saveStudentsProgress(allForWarn);
+        if (typeof scheduleSheetStudentSync === 'function') {
+          scheduleSheetStudentSync(verifiedStudentId);
+        }
+        socket.emit('abuse_warning_popup', {
+          message: '어뷰징 활동이 발견되었습니다. 관리자에게 문의하세요'
+        });
+      }
+    }
     socket.emit('boss_raid_state', bossRaidEvent);
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
     socket.emit('field_monsters_state', defeatedFieldMobs);
@@ -6164,17 +6351,23 @@ io.on('connection', (socket) => {
     const increment = 1;
     const prevCount = plantWaterCount;
     plantWaterCount += increment;
+    plantWaterUpdatedAt = now;
     savePlantProgress();
     io.emit('plant_water_sync', { waterCount: plantWaterCount, added: increment });
 
     // Milestones check
+    let hitMilestone = false;
     if (prevCount < 100 && plantWaterCount >= 100) {
+      hitMilestone = true;
       io.emit('chat_message', { system: true, message: '🌱 [식물존 1단계 성장] 1학년 복도 식물존이 정성 어린 보살핌으로 건강한 1단계로 자라났습니다! 🌿' });
     } else if (prevCount < 1000 && plantWaterCount >= 1000) {
+      hitMilestone = true;
       io.emit('chat_message', { system: true, message: '🌳 [식물존 2단계 성장] 1학년 복도 식물존이 울창하고 거대한 2단계 대형 식물로 성장했습니다! 🌲' });
     } else if (prevCount < 3000 && plantWaterCount >= 3000) {
+      hitMilestone = true;
       io.emit('chat_message', { system: true, message: '🌸 [식물존 최종 성장] 1학년 복도 식물존에 아름다운 꽃이 활짝 만개했습니다! ✨' });
     }
+    backupPlantWaterToSheetAnchor(plantWaterCount, { preferStudentId: player.studentId, immediate: hitMilestone });
   });
 
   socket.on('teacher_set_plant_water', (rawPayload) => {
@@ -6185,7 +6378,9 @@ io.on('connection', (socket) => {
     const { count } = payload;
     if (Number.isFinite(count) && count >= 0) {
       plantWaterCount = Math.floor(count);
+      plantWaterUpdatedAt = Date.now();
       savePlantProgress(true);
+      backupPlantWaterToSheetAnchor(plantWaterCount, { immediate: true });
       io.emit('plant_water_sync', { waterCount: plantWaterCount });
     }
   });
@@ -6519,6 +6714,8 @@ io.on('connection', (socket) => {
 
     if (opts.announce !== false) {
       io.emit('teacher_announcement_popup', {
+        variant: 'boss',
+        title: '🔥 보스 레이드 출현!',
         message: `🔥 [보스레이드 시작] ${locText}에 '${bossRaidEvent.name}'(HP ${bossRaidEvent.maxHp})이(가) 출현했습니다! (제한시간 ${durLabel})`
       });
     }
@@ -7709,6 +7906,7 @@ const onListening = () => {
     });
   } else {
     grantRetroactiveCareerBronzeHeartBatch();
+    applyGolemAbuseRollbackV442Batch();
     enforceEquipmentLevelRequirementsBatch();
     refreshDailyChatChampions(false);
   }
