@@ -1076,14 +1076,16 @@ function applyGolemAbuseRollbackV442Batch() {
     rec.updatedAt = Math.max(Date.now(), (Number(rec.updatedAt) || 0) + 1000);
     changed = true;
     details.push(`${rec.name || sid}(${sid}): Lv.${beforeLv}->Lv.${afterLv}, ${beforeGold}G->${afterGold}G, 가죽 ${totalLeather}->${afterLeather}`);
-    if (typeof scheduleSheetStudentSync === 'function') {
-      scheduleSheetStudentSync(sid);
-    }
   }
 
   if (changed) {
     saveStudentsProgress(all, true);
     console.log(`[GolemRollbackV451] Rolled back ${details.length} students:\n  - ${details.join('\n  - ')}`);
+    if (typeof pushAllStudentsToGoogleSheet === 'function' && isGoogleSheetsReady()) {
+      pushAllStudentsToGoogleSheet({ reason: 'V451 가죽 골렘 롤백 일괄 시트 반영', timeoutMs: 25000 }).catch((e) => {
+        console.warn('[GolemRollbackV451] Batch sheet push warning:', e && e.message ? e.message : e);
+      });
+    }
   } else {
     console.log('[GolemRollbackV451] No pending students for V451 rollback.');
   }
@@ -2281,6 +2283,47 @@ app.post('/api/save-progress', (req, res) => {
         error: `⚠️ 서버에 복구된 최신 기록(Lv.${prevLv})이 있습니다. 브라우저를 새로고침(F5)해 주세요!`
       });
     }
+
+    // 🛡️ Abuse Delta Guard: 개발자 도구(F12) 등으로 단일 저장 요청에서 비정상 급등 차단
+    const prevExp = Math.max(0, Number(existingRecord.exp) || 0);
+    const prevGold = Math.max(0, Number(existingRecord.gold) || 0);
+    const prevTotalExp = 50 * prevLv * (prevLv - 1) + prevExp;
+    const nextTotalExp = 50 * nextLevel * (nextLevel - 1) + nextExp;
+    let abuseReason = '';
+    if (nextLevel - prevLv > 5) abuseReason = `Lv jump ${prevLv}->${nextLevel}`;
+    else if (nextGold - prevGold > 5000) abuseReason = `Gold jump ${prevGold}->${nextGold}`;
+    else if (nextTotalExp - prevTotalExp > 5000) abuseReason = `EXP jump ${prevTotalExp}->${nextTotalExp}`;
+    if (!abuseReason && Array.isArray(cleanProgress.inventory)) {
+      const prevCountMap = new Map();
+      if (Array.isArray(existingRecord.inventory)) {
+        for (const pit of existingRecord.inventory) {
+          if (pit && typeof pit.item === 'string') {
+            prevCountMap.set(pit.item, (prevCountMap.get(pit.item) || 0) + Math.max(0, Math.floor(Number(pit.count) || 0)));
+          }
+        }
+      }
+      const nextCountMap = new Map();
+      for (const nit of cleanProgress.inventory) {
+        if (nit && typeof nit.item === 'string') {
+          nextCountMap.set(nit.item, (nextCountMap.get(nit.item) || 0) + Math.max(0, Math.floor(Number(nit.count) || 0)));
+        }
+      }
+      for (const [itemId, nQty] of nextCountMap.entries()) {
+        const pQty = prevCountMap.get(itemId) || 0;
+        if (nQty - pQty > 50) {
+          abuseReason = `Item jump ${itemId}: ${pQty}->${nQty}`;
+          break;
+        }
+      }
+    }
+    if (abuseReason) {
+      console.warn(`[ABUSE GUARD] Blocked abnormal save jump for ${sid} (${existingRecord.name || ''}): ${abuseReason}`);
+      return res.status(403).json({
+        success: false,
+        abuseBlocked: true,
+        error: '⚠️ 비정상적인 데이터 변경이 감지되어 저장이 차단되었습니다.'
+      });
+    }
   }
 
   let sanitizedEquipment = cleanProgress.equipment !== undefined ? cleanProgress.equipment : existingRecord.equipment;
@@ -2319,7 +2362,27 @@ app.post('/api/save-progress', (req, res) => {
     for (const it of sanitizedInventory) {
       if (!it || typeof it.item !== 'string' || !ALL_GAME_ITEMS[it.item]) continue;
       if (!isTeacherHttp && it.item === 'item_soongsil_secret_gem') continue;
-      const qty = Math.max(1, Math.min(9999, Math.floor(Number(it.count) || 1)));
+      let qty = Math.max(1, Math.min(9999, Math.floor(Number(it.count) || 1)));
+      if (!isTeacherHttp && it.item === 'item_developer_will') {
+        const alreadyHasWill = Array.isArray(existingRecord.inventory) && existingRecord.inventory.some(e => e && e.item === 'item_developer_will' && Number(e.count) > 0);
+        const hasFlag = (k) => !!(existingRecord[k] || cleanProgress[k]);
+        const hasAll9Notes = (
+          (hasFlag('hasReadDevNote') || hasFlag('hasReadDevNote1')) &&
+          hasFlag('hasReadDevNote2') &&
+          hasFlag('hasReadDevNoteLibrary') &&
+          hasFlag('hasReadDevNote3') &&
+          hasFlag('hasReadDevNote4') &&
+          hasFlag('hasReadDevNote5') &&
+          hasFlag('hasReadDevNote7') &&
+          hasFlag('hasReadDevNote8') &&
+          hasFlag('hasReadDevNote9')
+        );
+        if (!alreadyHasWill && !hasAll9Notes) {
+          console.warn(`[ABUSE GUARD] Stripped unauthorized item_developer_will from ${sid}`);
+          continue;
+        }
+        qty = 1;
+      }
       const prev = dedupMap.get(it.item);
       if (prev) {
         prev.count = Math.min(9999, prev.count + qty);
