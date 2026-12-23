@@ -4619,10 +4619,15 @@ class MainApp {
     }
   }
 
-  // 🥁 1학년 4반 도덕&락앤롤 드럼 세트 연주 (신디사이저 비트 사운드 + 멘탈 회복)
+  // 🥁 1학년 4반 도덕&락앤롤 드럼 세트 연주 (리듬 비트 미니게임 + 멘탈 회복)
   handleDrumKitInteraction(target) {
-    if (window.AudioManager && typeof window.AudioManager.playDrumBeat === 'function') {
-      window.AudioManager.playDrumBeat();
+    const now = Date.now();
+    this._lastDrumSoundAt = this._lastDrumSoundAt || 0;
+    if (now - this._lastDrumSoundAt >= 1500) {
+      this._lastDrumSoundAt = now;
+      if (window.AudioManager && typeof window.AudioManager.playDrumBeat === 'function') {
+        window.AudioManager.playDrumBeat();
+      }
     }
     if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
       return;
@@ -4630,25 +4635,152 @@ class MainApp {
 
     const curHp = this.playerData.hp || 0;
     const maxHp = this.playerData.maxHp || 100;
-    const now = Date.now();
     this.drumHealCooldown = this.drumHealCooldown || 0;
-    let healed = 0;
-    let healMsg = '';
-    if (curHp < maxHp) {
-      if (now < this.drumHealCooldown) {
-        const remainingSec = Math.ceil((this.drumHealCooldown - now) / 1000);
-        healMsg = ` (⏳ 드럼 힐링은 ${remainingSec}초 후 다시 가능)`;
-      } else {
-        healed = Math.min(maxHp - curHp, 15);
-        this.playerData.hp += healed;
-        this.drumHealCooldown = now + 90000; // 90초 쿨타임 (정수기와 동일)
-        this.updateHpBar();
-        this.saveProgress();
-        healMsg = ` (🎵 신나는 드럼 비트로 멘탈 회복! HP +${healed} · 재사용 대기 1분 30초)`;
-      }
+
+    if (curHp >= maxHp) {
+      this.showToast('🥁 쿵-치-따-치! 체력이 이미 가득 차 있습니다! 신나는 연주네요!', 'success');
+      return;
+    }
+    if (now < this.drumHealCooldown) {
+      const remainingSec = Math.ceil((this.drumHealCooldown - now) / 1000);
+      this.showToast(`🥁 쿵-치-따-치! (⏳ 드럼 힐링은 ${remainingSec}초 후 다시 가능)`, 'info');
+      return;
     }
 
-    this.showToast(`🥁 쿵-치-따-치! 1학년 4반 도덕쌤의 락스피릿이 온몸에 울려 퍼집니다!${healMsg}`, 'success');
+    this.startDrumRhythmMinigame();
+  }
+
+  startDrumRhythmMinigame() {
+    if (this._drumRhythmActive) return;
+    this._drumRhythmActive = true;
+
+    const totalBeats = 5;
+    let beatIndex = 0;
+    let hits = 0;
+    let beatLocked = false;
+    let pos = 0; // 0..100
+    let dir = 1;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    let modal = document.getElementById('modal-drum-rhythm');
+    if (modal) modal.remove();
+
+    modal = document.createElement('div');
+    modal.id = 'modal-drum-rhythm';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.72);backdrop-filter:blur(4px);padding:16px;';
+    modal.innerHTML = `
+      <div style="width:min(420px,94vw);background:linear-gradient(165deg,#1e293b,#0f172a);border:2px solid #f59e0b;border-radius:20px;padding:18px 20px;color:#f8fafc;box-shadow:0 20px 55px rgba(0,0,0,0.75);text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:15px;font-weight:900;color:#fde047;">🥁 리듬 드럼 힐링</span>
+          <button type="button" id="drum-rhythm-close" style="background:transparent;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
+        </div>
+        <div id="drum-rhythm-status" style="font-size:13px;color:#cbd5e1;margin-bottom:12px;">막대가 가운데 금색 구간에 올 때 <b>SPACE</b> 또는 버튼을 누르세요!</div>
+        <div style="position:relative;height:36px;border-radius:999px;background:#020617;border:1.5px solid rgba(148,163,184,0.35);overflow:hidden;margin-bottom:14px;">
+          <div style="position:absolute;left:38%;width:24%;top:0;bottom:0;background:rgba(251,191,36,0.28);border-left:2px solid #fbbf24;border-right:2px solid #fbbf24;"></div>
+          <div id="drum-rhythm-marker" style="position:absolute;top:4px;bottom:4px;width:14px;margin-left:-7px;left:0%;border-radius:999px;background:#38bdf8;box-shadow:0 0 12px #38bdf8;"></div>
+        </div>
+        <div id="drum-rhythm-progress" style="font-size:13px;font-weight:800;color:#fde68a;margin-bottom:12px;">박자 1 / ${totalBeats} · 성공 0회</div>
+        <button type="button" id="drum-rhythm-hit" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid #fbbf24;background:linear-gradient(135deg,#d97706,#b45309);color:#fff;font-size:15px;font-weight:900;cursor:pointer;">🥁 BEAT! (SPACE)</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const markerEl = modal.querySelector('#drum-rhythm-marker');
+    const statusEl = modal.querySelector('#drum-rhythm-status');
+    const progEl = modal.querySelector('#drum-rhythm-progress');
+    const btnHit = modal.querySelector('#drum-rhythm-hit');
+    const btnClose = modal.querySelector('#drum-rhythm-close');
+
+    const cleanup = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (modal && modal.parentNode) modal.remove();
+      this._drumRhythmActive = false;
+    };
+
+    const finish = () => {
+      cleanup();
+      const curHp = this.playerData.hp || 0;
+      const maxHp = this.playerData.maxHp || 100;
+      const healed = Math.min(maxHp - curHp, hits * 6);
+      this.drumHealCooldown = Date.now() + 90000;
+      if (healed > 0) {
+        this.playerData.hp += healed;
+        this.updateHpBar();
+        this.saveProgress();
+      }
+      if (hits >= 3 && window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+        window.AudioManager.playFanfare();
+      }
+      if (healed > 0) {
+        this.showToast(`🥁 리듬 드럼 성공 (${hits}/${totalBeats})! HP +${healed} 회복 (재사용 대기 1분 30초)`, 'success');
+      } else {
+        this.showToast(`🥁 아쉽네요 (${hits}/${totalBeats})! 다음 박자에 맞춰 도전해 보세요! (재사용 대기 1분 30초)`, 'warning');
+      }
+    };
+
+    const triggerHit = () => {
+      if (beatLocked) return;
+      beatLocked = true;
+      const isHit = pos >= 38 && pos <= 62;
+      if (window.AudioManager && typeof window.AudioManager.playDrumBeat === 'function') {
+        window.AudioManager.playDrumBeat();
+      }
+      if (isHit) {
+        hits++;
+        markerEl.style.background = '#4ade80';
+        markerEl.style.boxShadow = '0 0 14px #4ade80';
+        statusEl.innerHTML = `<span style="color:#4ade80;font-weight:900;">🎵 PERFECT! (${hits}/${totalBeats})</span>`;
+      } else {
+        markerEl.style.background = '#f87171';
+        markerEl.style.boxShadow = '0 0 14px #f87171';
+        statusEl.innerHTML = `<span style="color:#f87171;font-weight:900;">💨 엇박자! MISS</span>`;
+      }
+      beatIndex++;
+      progEl.textContent = `박자 ${Math.min(totalBeats, beatIndex + 1)} / ${totalBeats} · 성공 ${hits}회`;
+      setTimeout(() => {
+        if (!this._drumRhythmActive) return;
+        if (beatIndex >= totalBeats) {
+          finish();
+          return;
+        }
+        markerEl.style.background = '#38bdf8';
+        markerEl.style.boxShadow = '0 0 12px #38bdf8';
+        beatLocked = false;
+      }, 260);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerHit();
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cleanup();
+      }
+    };
+
+    btnHit.addEventListener('click', triggerHit);
+    btnClose.addEventListener('click', cleanup);
+    document.addEventListener('keydown', onKeyDown, true);
+
+    const speed = 105 + Math.random() * 20; // % per sec
+    const step = (ts) => {
+      if (!this._drumRhythmActive) return;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (!beatLocked) {
+        pos += dir * speed * dt;
+        if (pos >= 100) { pos = 100; dir = -1; }
+        else if (pos <= 0) { pos = 0; dir = 1; }
+        markerEl.style.left = `${pos}%`;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
   }
 
   // 🪞 복도 전신 거울 (최초 1회 골드 20, 경험치 20)
@@ -9283,7 +9415,7 @@ class MainApp {
         if (isInBossRoom || wasModalOpen) {
           this.showGameDialog(
             '가죽 골렘 토벌 알림',
-            `급우들이 1차 관문 보스 [가죽 골렘]을 격파했습니다!\n\n※ 직접 골렘 레이드에 참가하여 충분한 기여도를 쌓아야 중앙 엘리베이터 점검이 완료되어 운동장으로 갈 수 있습니다.\n(1학년 2반에서 언제든 다시 도전할 수 있습니다!)`,
+            `급우들이 1차 관문 보스 [가죽 골렘]을 격파했습니다!\n\n※ 직접 가죽 골렘과의 1:1 결투에서 승리해야 중앙 엘리베이터 점검이 완료되어 운동장으로 갈 수 있습니다.\n(1학년 2반에서 언제든 다시 도전할 수 있습니다!)`,
             '👾'
           );
         }
@@ -12278,8 +12410,8 @@ class MainApp {
         dropsList.push(`📜 ${pick.name} 1개 (희귀 주문서 획득!)`);
       }
     } else if (mob.court === 'history') {
-      // 1. 숭실 역사의 정수 (70% 확률, 1~2개)
-      if (Math.random() * 100 < 70) {
+      // 1. 숭실 역사의 정수 (60% 확률, 1~2개)
+      if (Math.random() * 100 < 60) {
         const essenceCount = Math.floor(Math.random() * 2) + 1; // 1~2개
         this.addItem('item_history_essence', '🏛️ 숭실 역사의 정수', essenceCount, '🏛️', {
           type: 'material',
@@ -12288,8 +12420,8 @@ class MainApp {
         dropsList.push(`🏛️ 숭실 역사의 정수 x${essenceCount}개`);
       }
 
-      // 35% chance to drop unyielding stone
-      if (Math.random() * 100 < 35) {
+      // 45% chance to drop unyielding stone
+      if (Math.random() * 100 < 45) {
         this.addItem('item_unyielding_stone', '💎 꺾이지 않는 사명석', 1, '💎', {
           type: 'material',
           effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료'
