@@ -2533,6 +2533,8 @@ class MainApp {
       this.handleDevNote7Interaction();
     } else if (target.type === 'dev_note_8') {
       this.handleDevNote8Interaction();
+    } else if (target.type === 'dev_note_9') {
+      this.handleDevNote9Interaction();
     } else if (target.type === 'portal_secret_bloom') {
       this.handleSecretBloomPortalInteraction(target.data || target);
     } else if (target.type === 'dev_note_10') {
@@ -6573,6 +6575,7 @@ class MainApp {
           this.playerData.hasReadDevNote5 = !!(saved.hasReadDevNote5 || (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true'));
           this.playerData.hasReadDevNote7 = !!(saved.hasReadDevNote7 || (studentId && localStorage.getItem('soongsil_dev_note_7_' + studentId) === 'true'));
           this.playerData.hasReadDevNote8 = !!(saved.hasReadDevNote8 || (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true'));
+          this.playerData.hasReadDevNote9 = !!(saved.hasReadDevNote9 || (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true'));
           this.playerData.hasReadDevNote10 = !!(saved.hasReadDevNote10 || (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true'));
           this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
@@ -6674,6 +6677,7 @@ class MainApp {
           this.playerData.hasReadDevNote5 = (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true');
           this.playerData.hasReadDevNote7 = (studentId && localStorage.getItem('soongsil_dev_note_7_' + studentId) === 'true');
           this.playerData.hasReadDevNote8 = (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true');
+          this.playerData.hasReadDevNote9 = (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true');
           this.playerData.hasReadDevNote10 = (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true');
           this.playerData.hasReadDevNoteLibrary = (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true');
           this.playerData.hasOpenedTimeCapsule = (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true');
@@ -17816,6 +17820,7 @@ class MainApp {
       localStorage.removeItem('soongsil_dev_note_5_' + studentId);
       localStorage.removeItem('soongsil_dev_note_7_' + studentId);
       localStorage.removeItem('soongsil_dev_note_8_' + studentId);
+      localStorage.removeItem('soongsil_dev_note_9_' + studentId);
       localStorage.removeItem('soongsil_dev_note_10_' + studentId);
       localStorage.removeItem('soongsil_dev_note_library_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_opened_' + studentId);
@@ -20071,11 +20076,70 @@ class MainApp {
     }
   }
 
+  // 📜 2층 도서관 서쪽 어둠의 미로 끝 떨어진 개발자노트 (제9편 — 제10편 단서 전용)
+  handleDevNote9Interaction() {
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const noteKey = 'soongsil_dev_note_9_' + studentId;
+    let alreadyRead = !!(this.playerData && this.playerData.hasReadDevNote9);
+    try {
+      if (!alreadyRead && studentId && localStorage.getItem(noteKey) === 'true') {
+        alreadyRead = true;
+      }
+    } catch (e) {}
+
+    if (window.AudioManager && window.AudioManager.playSelect) {
+      window.AudioManager.playSelect();
+    }
+
+    if (!alreadyRead) {
+      if (this.playerData) this.playerData.hasReadDevNote9 = true;
+      try {
+        localStorage.setItem(noteKey, 'true');
+      } catch (e) {}
+      this.saveProgress();
+      if (window.AudioManager && window.AudioManager.playFanfare) {
+        window.AudioManager.playFanfare();
+      }
+    }
+
+    this.showAlertDialog(
+      "📜 [떨어진 개발자노트 — 제9편: 어둠 끝에서 발견한 마지막 단서]\n\n" +
+      "\"이 칠흑 같은 어둠의 미로를 끝까지 걸어 여기까지 찾아오다니… 정말 대단하구나!\n\n" +
+      "여기, 마지막 제10편으로 이어지는 비밀 단서를 남겨둘게.\n\n" +
+      "🌸 [제10편의 단서]\n" +
+      "복도의 작은 아기 새싹에 모두가 함께 3,000번의 물을 주어\n" +
+      "[생명의 만개목]을 활짝 피워내는 순간,\n" +
+      "만개목 곁에 숨겨진 [비밀의 길]이 열리고 그 정원 한가운데에 제10편이 나타난다.\n\n" +
+      "✨ 단, 1편부터 9편까지 모든 개발자노트의 기억을 모은 모험가만이\n" +
+      "제10편에 깃든 [개발자의 의지]를 온전히 이어받을 수 있단다.\""
+    );
+  }
+
   // 📜 만개목의 비밀 정원 떨어진 개발자노트 (제10편)
   handleDevNote10Interaction() {
     const studentId = (this.playerData && this.playerData.studentId) || 'default';
     const noteKey = 'soongsil_dev_note_10_' + studentId;
-    let alreadyRead = !!(this.playerData && this.playerData.hasReadDevNote10);
+    const pd = this.playerData || {};
+    const lsTrue = (k) => {
+      try { return !!(studentId && localStorage.getItem(k + studentId) === 'true'); } catch (e) { return false; }
+    };
+    const collectedFlags = {
+      1: !!(pd.hasReadDevNote || pd.hasReadDevNote1 || lsTrue('soongsil_dev_note_1_')),
+      2: !!(pd.hasReadDevNote2 || lsTrue('soongsil_dev_note_2_')),
+      3: !!(pd.hasReadDevNoteLibrary || lsTrue('soongsil_dev_note_library_')),
+      4: !!(pd.hasReadDevNote3 || lsTrue('soongsil_dev_note_3_')),
+      5: !!(pd.hasReadDevNote4 || lsTrue('soongsil_dev_note_4_')),
+      6: !!(pd.hasReadDevNote5 || lsTrue('soongsil_dev_note_5_')),
+      7: !!(pd.hasReadDevNote7 || lsTrue('soongsil_dev_note_7_')),
+      8: !!(pd.hasReadDevNote8 || lsTrue('soongsil_dev_note_8_')),
+      9: !!(pd.hasReadDevNote9 || lsTrue('soongsil_dev_note_9_'))
+    };
+    const missingNotes = [];
+    for (let i = 1; i <= 9; i++) {
+      if (!collectedFlags[i]) missingNotes.push(i);
+    }
+
+    let alreadyRead = !!(pd.hasReadDevNote10);
     try {
       if (!alreadyRead && studentId && localStorage.getItem(noteKey) === 'true') {
         alreadyRead = true;
@@ -20096,7 +20160,19 @@ class MainApp {
       "끝까지 함께해 준 너희 모두가 진짜 주인공이야. 고마워, 그리고 사랑한다!\n\n" +
       "— 만개한 꽃잎 아래에서, 개발자 갓준철 올림 🌸✨—\"";
 
-    if (!alreadyRead) {
+    if (missingNotes.length > 0) {
+      this.showAlertDialog(
+        noteStory + "\n\n" +
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
+        "🔒 [개발자의 의지 봉인]\n" +
+        "1편~9편 개발자노트를 모두 수집해야 [🌟 개발자의 의지]를 획득할 수 있습니다!\n" +
+        `• 현재 수집 현황: ${9 - missingNotes.length}/9편\n` +
+        `• 아직 찾지 못한 노트: ${missingNotes.map(n => `제${n}편`).join(', ')}`
+      );
+      return;
+    }
+
+    if (!alreadyRead || !this.hasItem('item_developer_will')) {
       if (this.playerData) this.playerData.hasReadDevNote10 = true;
       try {
         localStorage.setItem(noteKey, 'true');
@@ -20120,21 +20196,9 @@ class MainApp {
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
-        "• 🌟 퀘스트 아이템 [개발자의 의지] 획득!"
+        "• 1편~9편 모든 개발자노트를 모아 [🌟 개발자의 의지]를 획득했습니다!"
       );
     } else {
-      if (!this.hasItem('item_developer_will')) {
-        this.addItem('item_developer_will', '개발자의 의지', 1, '🌟', {
-          type: 'quest',
-          hiddenInCodex: true,
-          isQuestItem: true,
-          effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지'
-        });
-        this.saveProgress();
-        if (typeof this.showToast === 'function') {
-          this.showToast('🌟 퀘스트 아이템 [개발자의 의지]를 획득했습니다!', 'success');
-        }
-      }
       this.showAlertDialog(noteStory);
     }
   }

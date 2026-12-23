@@ -774,6 +774,10 @@ class GameEngine {
     this.camera.x = mapPxW <= this.width
       ? (mapPxW - this.width) / 2
       : Math.max(0, Math.min(mapPxW - this.width, this.player.x - this.width / 2));
+    if (this.player && this.player.room === 'hallway' && this.player.floor === 2 && this.player.x < 32) {
+      const voidCamX = Math.max(-10 * 32, this.player.x - this.width / 2);
+      if (voidCamX < this.camera.x) this.camera.x = voidCamX;
+    }
     this.camera.y = mapPxH <= this.height
       ? (mapPxH - this.height) / 2
       : Math.max(0, Math.min(mapPxH - this.height, this.player.y - this.height / 2));
@@ -1025,6 +1029,9 @@ class GameEngine {
     const curMapHeight = this.getMapHeight();
 
     // Map bounds
+    if (this.player.room === 'hallway' && this.player.floor === 2 && this.isLibrarySecretVoidTile(tileX, tileY)) {
+      return false;
+    }
     if (tileX < 1 || tileX >= (this.player.room === 'playground_gym' ? curMapWidth : curMapWidth - 1)) return true;
     if (tileY < 1) return true;
 
@@ -14509,7 +14516,20 @@ class GameEngine {
   // ========================================================
   // 📚 SCENE RENDERING: 2층 도서관 (독립 전용 층, 20 x 20 타일)
   // ========================================================
+  isLibrarySecretVoidTile(tileX, tileY) {
+    // ① 좌: (0..-3, 5)  ② 하: (-3, 5..14)  ③ 좌: (-3..-6, 14)
+    // ④ 상: (-6, 7..14) ⑤ 좌: (-6..-8, 7)  ⑥ 하: (-8, 7..14) -> 도착 (-8, 14)
+    if (tileY === 5 && tileX >= -3 && tileX <= 0) return true;
+    if (tileX === -3 && tileY >= 5 && tileY <= 14) return true;
+    if (tileY === 14 && tileX >= -6 && tileX <= -3) return true;
+    if (tileX === -6 && tileY >= 7 && tileY <= 14) return true;
+    if (tileY === 7 && tileX >= -8 && tileX <= -6) return true;
+    if (tileX === -8 && tileY >= 7 && tileY <= 14) return true;
+    return false;
+  }
+
   checkLibraryFloor2Collision(tileX, tileY) {
+    if (this.isLibrarySecretVoidTile(tileX, tileY)) return false;
     // 20 x 20 boundaries:
     // ty <= 3: North wall (except elevator opening at tileX === 16, ty === 3)
     if (tileY < 3) return true;
@@ -14563,6 +14583,18 @@ class GameEngine {
     const mapW = this.getMapWidth(); // 20
     const mapH = this.getMapHeight(); // 20
     const ctx = this.ctx;
+
+    // A안: 어둠 속 비밀 개발자노트 제9편은 가까이 다가가야만 서서히 나타남
+    if (this.player) {
+      const d9 = Math.hypot(this.player.x - (-8 * 32 + 16), this.player.y - (14 * 32 + 16));
+      if (d9 < 115) {
+        const alpha9 = Math.max(0, Math.min(1, (115 - d9) / 65));
+        ctx.save();
+        ctx.globalAlpha = alpha9;
+        this.drawHighResDevNote(-8 * 32, 14 * 32, '📜 떨어진 개발자노트 (제9편)');
+        ctx.restore();
+      }
+    }
 
     // 1. Classical Warm Walnut Parquet Flooring & Boundary Walls
     for (let tx = 0; tx < mapW; tx++) {
