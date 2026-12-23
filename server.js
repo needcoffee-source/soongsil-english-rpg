@@ -3609,7 +3609,7 @@ const ALL_GAME_ITEMS = {
   'equip_bronze_shoes': { name: '청동 스파이크', icon: '👟', meta: { type: 'equipment', slot: 'shoes', requiredLevel: 5, stats: { atk: 5, def: 5, hp: 10 }, effect: '3티어 신발 · 숭실 역사관 보물 (Lv.5 이상)' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
   'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', meta: { type: 'quest', isQuestItem: true, effect: '' } },
-  'item_developer_will': { name: '개발자의 의지', icon: '🌟', meta: { type: 'quest', isQuestItem: true, effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지 · 추후 Lv.25 이상 숨겨진 구역 입장 열쇠' } },
+  'item_developer_will': { name: '개발자의 의지', icon: '🌟', meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지' } },
   'item_cafeteria_key': { name: '급식실 열쇠', icon: '🔑', meta: { type: 'quest', isQuestItem: true, effect: '급식실 정문 출입용 황금 열쇠' } },
   'equip_shoes_samdidas': { name: '삼디다스 실내화', icon: '👟', meta: { type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.' } },
   'item_basketball_leather': { name: '농구공 가죽 조각', icon: '🏀', meta: { type: 'material', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' } },

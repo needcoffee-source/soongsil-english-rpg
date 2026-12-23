@@ -59,7 +59,7 @@ const ALL_GAME_ITEMS = {
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', count: 9999, meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', count: 9999, meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
   'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '' } },
-  'item_developer_will': { name: '개발자의 의지', icon: '🌟', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지 · 추후 Lv.25 이상 숨겨진 구역 입장 열쇠' } },
+  'item_developer_will': { name: '개발자의 의지', icon: '🌟', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지' } },
   'item_cafeteria_key': { name: '급식실 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '급식실 정문 출입용 황금 열쇠' } },
   'item_basketball_leather': { name: '농구공 가죽 조각', icon: '🏀', count: 9999, meta: { type: 'material', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' } },
   'item_futsal_leather': { name: '탄력있는 풋살공 가죽', icon: '⚽', count: 9999, meta: { type: 'material', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' } },
@@ -20105,12 +20105,11 @@ class MainApp {
       if (!this.hasItem('item_developer_will')) {
         this.addItem('item_developer_will', '개발자의 의지', 1, '🌟', {
           type: 'quest',
+          hiddenInCodex: true,
           isQuestItem: true,
-          effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지 · 추후 Lv.25 이상 숨겨진 구역 입장 열쇠'
+          effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지'
         });
       }
-      this.addGold(300);
-      this.addExp(400);
       this.saveProgress();
 
       if (window.AudioManager && window.AudioManager.playFanfare) {
@@ -20121,17 +20120,15 @@ class MainApp {
         noteStory + "\n\n" +
         "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
         "🎁 [보상 획득!]\n" +
-        "• 🌟 퀘스트 아이템 [개발자의 의지] 획득! (추후 Lv.25 구역 입장 열쇠)\n" +
-        "• 만개목 비밀 정원의 특별한 축복이 찾아왔습니다!\n" +
-        "• 🪙 골드 +300G 획득!\n" +
-        "• 🌟 경험치 +400 EXP 획득!"
+        "• 🌟 퀘스트 아이템 [개발자의 의지] 획득!"
       );
     } else {
       if (!this.hasItem('item_developer_will')) {
         this.addItem('item_developer_will', '개발자의 의지', 1, '🌟', {
           type: 'quest',
+          hiddenInCodex: true,
           isQuestItem: true,
-          effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지 · 추후 Lv.25 이상 숨겨진 구역 입장 열쇠'
+          effect: '생명의 만개목 비밀 정원에서 전해받은 개발자의 의지'
         });
         this.saveProgress();
         if (typeof this.showToast === 'function') {
