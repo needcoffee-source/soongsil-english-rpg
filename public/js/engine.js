@@ -1795,6 +1795,11 @@ class GameEngine {
             }
             if (dist < minDist) {
               if (obj.type === 'portal_secret_bloom' && this.getPlantStage() < 3) continue;
+              if (obj.type === 'dev_note_9') {
+                const ptx = Math.floor(this.player.x / 32);
+                const d9Exact = Math.hypot(this.player.x - (obj.x * 32 + 16), this.player.y - (obj.y * 32 + 16));
+                if (ptx !== obj.x || d9Exact > 36) continue;
+              }
               if (obj.type === 'plant_zone') {
                 const goal = this.getNextPlantWaterGoal();
                 const prog = goal.max ? '만개 완료!' : `${goal.current}/${goal.target}💧`;
@@ -2503,6 +2508,10 @@ class GameEngine {
           }
           if (this.player.room === 'room_gym' && (item.id === 'craft_potion_gym' || item.id === 'gym_broadcast_storage')) {
             if (this.player.y >= 9 * 32) continue;
+          }
+          if (item.type === 'dev_note_3') {
+            // 소회의실(tx: 7..28, ty: 3..10) 내부에서만 상호작용 가능 (왼쪽 벽 밖 차단)
+            if (this.player.x < 7.2 * 32 || this.player.y > 10 * 32) continue;
           }
           const dist = Math.hypot((item.x + 0.5) * 32 - this.player.x, (item.y + 0.5) * 32 - this.player.y);
           const maxDist = (item.type === 'cafeteria_key_safe' || item.type === 'quest_library_book_of' || item.type === 'quest_gym_key' || item.id === 'craft_potion_gym' || item.id === 'gym_broadcast_storage') ? 80 : 64;
@@ -14592,11 +14601,11 @@ class GameEngine {
     const mapH = this.getMapHeight(); // 20
     const ctx = this.ctx;
 
-    // A안: 어둠 속 비밀 개발자노트 제9편은 가까이 다가가야만 서서히 나타남
-    if (this.player) {
+    // A안: 어둠 속 비밀 개발자노트 제9편은 x=-10 마지막 복도에서 가까이 다가가야만 나타남
+    if (this.player && Math.floor(this.player.x / 32) === -10) {
       const d9 = Math.hypot(this.player.x - (-10 * 32 + 16), this.player.y - (13 * 32 + 16));
-      if (d9 < 115) {
-        const alpha9 = Math.max(0, Math.min(1, (115 - d9) / 65));
+      if (d9 < 80) {
+        const alpha9 = Math.max(0, Math.min(1, (80 - d9) / 45));
         ctx.save();
         ctx.globalAlpha = alpha9;
         this.drawHighResDevNote(-10 * 32, 13 * 32, '📜 떨어진 개발자노트 (제9편)');
