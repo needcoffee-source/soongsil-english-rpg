@@ -4245,7 +4245,11 @@ button.modal-seg-tab:hover {
   z-index: 1000010;
   pointer-events: none;
   animation: toastFadeIn 0.3s ease;
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transition: opacity 0.4s ease, transform 0.4s ease, top 0.25s ease;
+}
+
+body.has-global-announcement .game-toast {
+  top: 138px;
 }
 
 .game-toast.toast-success {

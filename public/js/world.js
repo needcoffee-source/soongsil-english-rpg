@@ -99,6 +99,7 @@ const WORLD_DATA = {
         { id: "water_purifier_hallway_5", type: "water_purifier", x: 43, y: 17, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
         { id: "board_club_5", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인" },
         { id: "plant_hallway_5_1", type: "plant_zone", subType: "monstera", x: 35, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
+        { id: "portal_secret_bloom_5", type: "portal_secret_bloom", x: 36.5, y: 17, returnFloor: 5, name: "🌸 만개목의 비밀 포탈", prompt: "만개목 비밀의 길로 들어가기" },
         { id: "plant_hallway_5_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" }
       ],
       npcs: []
@@ -153,6 +154,7 @@ const WORLD_DATA = {
         { id: "craft_accessory_7", type: "craft", category: "accessory", x: 18, y: 14, name: "장신구 세공대", prompt: "장신구 세공하기" },
         { id: "board_club", type: "club_board", x: 27, y: 17, name: "🎸 동아리 홍보 게시판", prompt: "동아리 공지 확인" },
         { id: "plant_hallway_1", type: "plant_zone", subType: "monstera", x: 33, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
+        { id: "portal_secret_bloom_7", type: "portal_secret_bloom", x: 35.5, y: 17, returnFloor: 7, name: "🌸 만개목의 비밀 포탈", prompt: "만개목 비밀의 길로 들어가기" },
         { id: "plant_hallway_2", type: "plant_zone", subType: "areca", x: 38, y: 17, name: "🪴 복도 식물존", prompt: "물 주기 💧" },
         { id: "water_purifier_hallway", type: "water_purifier", x: 43, y: 17, name: "🚰 복도 정수기", prompt: "시원한 물 마시기 (체력 50% 회복)" },
         { id: "note_developer_hallway", type: "dev_note", x: 50, y: 17, name: "📜 떨어진 개발자노트 (제1편)", prompt: "개발자노트 읽기" },
@@ -424,6 +426,27 @@ const WORLD_DATA = {
         y: 6,
         name: "📚 숭실 130년 비전 사명록 (서울편)",
         prompt: "고문서 읽기"
+      }
+    ]
+  },
+
+  // 🌸 만개목의 비밀 정원 (물주기 3,000+ 달성 시 개방)
+  classroom_secret_bloom: {
+    name: "🌸 만개목의 비밀 정원",
+    exitDoor: { x: 8, y: 17, name: "🚪 복도로 나가기", prompt: "복도로 나가기" },
+    blackboard: null,
+    teacherDesk: null,
+    gatherSpots: [],
+    desks: [],
+    npcs: [],
+    interactive: [
+      {
+        id: "note_developer_secret_bloom",
+        type: "dev_note_10",
+        x: 8,
+        y: 6,
+        name: "📜 떨어진 개발자노트 (제10편)",
+        prompt: "개발자노트 10편 읽기"
       }
     ]
   },

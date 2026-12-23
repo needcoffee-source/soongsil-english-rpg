@@ -27,6 +27,7 @@ class NetworkManager {
           this._announcementTimer = null;
         }
         if (this.announcementBanner) this.announcementBanner.classList.add('hidden');
+        document.body.classList.remove('has-global-announcement');
       });
     }
 
@@ -1021,6 +1022,7 @@ class NetworkManager {
     }
     this.announcementText.innerText = text;
     this.announcementBanner.classList.remove('hidden');
+    document.body.classList.add('has-global-announcement');
     // 등장 애니메이션 재시작
     this.announcementBanner.style.animation = 'none';
     void this.announcementBanner.offsetWidth;
@@ -1041,6 +1043,7 @@ class NetworkManager {
     this._announcementTimer = setTimeout(() => {
       this._announcementTimer = null;
       if (this.announcementBanner) this.announcementBanner.classList.add('hidden');
+      document.body.classList.remove('has-global-announcement');
     }, durationMs);
   }
 

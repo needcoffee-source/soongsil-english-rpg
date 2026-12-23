@@ -805,7 +805,7 @@ class GameEngine {
     if (this.player && this.player.room === 'room_career') {
       return WORLD_DATA.CAREER_WIDTH || 60;
     }
-    if (this.player && this.player.room === 'room_secret_history') {
+    if (this.player && (this.player.room === 'room_secret_history' || this.player.room === 'room_secret_bloom')) {
       return WORLD_DATA.SECRET_HISTORY_WIDTH || 16;
     }
     if (this.player && (this.player.room === 'room_health' || this.player.room === 'room_wee')) {
@@ -842,7 +842,7 @@ class GameEngine {
     if (this.player && this.player.room === 'room_staff_office') {
       return WORLD_DATA.STAFF_OFFICE_HEIGHT || 26;
     }
-    if (this.player && this.player.room === 'room_secret_history') {
+    if (this.player && (this.player.room === 'room_secret_history' || this.player.room === 'room_secret_bloom')) {
       return WORLD_DATA.SECRET_HISTORY_HEIGHT || 20;
     }
     if (this.player && (this.player.room === 'room_health' || this.player.room === 'room_wee')) {
@@ -894,6 +894,119 @@ class GameEngine {
     if (count < 1000) return { current: count, target: 1000, stage: 1, nextStage: 2, name: '🌿 무럭무럭 식물' };
     if (count < 3000) return { current: count, target: 3000, stage: 2, nextStage: 3, name: '🌳 거대 생명수' };
     return { current: count, target: 3000, stage: 3, nextStage: 3, name: '🌸 생명의 만개목', max: true };
+  }
+
+  drawSecretBloomPortal(x, y) {
+    const ctx = this.ctx;
+    const t = Date.now() / 1000;
+    const pulse = 0.88 + 0.12 * Math.sin(t * 3.5);
+    ctx.save();
+    ctx.translate(x, y - 4);
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 34 * pulse);
+    glow.addColorStop(0, 'rgba(255, 240, 248, 0.95)');
+    glow.addColorStop(0.45, 'rgba(244, 114, 182, 0.65)');
+    glow.addColorStop(0.8, 'rgba(251, 191, 36, 0.25)');
+    glow.addColorStop(1, 'rgba(244, 114, 182, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 34 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 6; i++) {
+      const ang = t * 1.8 + (i * Math.PI * 2) / 6;
+      const px = Math.cos(ang) * 20;
+      const py = Math.sin(ang) * 26;
+      ctx.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#fef08a';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    this.drawSharpLabel(x, y - 34, '🌸 비밀의 길', {
+      bgColor: 'rgba(131, 24, 67, 0.9)',
+      borderColor: '#fbcfe8',
+      textColor: '#ffffff',
+      fontSize: 11,
+      paddingX: 8,
+      height: 18
+    });
+  }
+
+  renderSecretBloomRoom(cr) {
+    const ctx = this.ctx;
+    const mapW = this.getMapWidth() * 32;
+    const mapH = this.getMapHeight() * 32;
+    const t = Date.now() / 1000;
+
+    // Soft enchanted garden floor
+    const bgGrad = ctx.createRadialGradient(mapW / 2, mapH * 0.35, 30, mapW / 2, mapH / 2, mapW * 0.75);
+    bgGrad.addColorStop(0, '#1f4d3d');
+    bgGrad.addColorStop(0.6, '#14372c');
+    bgGrad.addColorStop(1, '#0c231c');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, mapW, mapH);
+
+    // Stepping stone path from exit (8,16) to altar (8,7)
+    for (let ty = 7; ty <= 16; ty++) {
+      const px = 8 * 32 + 16;
+      const py = ty * 32 + 16;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 20, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Glowing cherry blossom altar under Dev Note 10
+    const ax = 8 * 32;
+    const ay = 6 * 32;
+    const altarGlow = ctx.createRadialGradient(ax, ay, 8, ax, ay, 72);
+    altarGlow.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+    altarGlow.addColorStop(0.5, 'rgba(244, 114, 182, 0.22)');
+    altarGlow.addColorStop(1, 'rgba(244, 114, 182, 0)');
+    ctx.fillStyle = altarGlow;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 72, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Decorative blossom trees along the sides
+    const treeSpots = [[2.5, 5], [13.5, 5], [2.5, 11], [13.5, 11], [3, 15.5], [13, 15.5]];
+    for (const [tx, ty] of treeSpots) {
+      const cx = tx * 32;
+      const cy = ty * 32;
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(cx - 5, cy - 2, 10, 18);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.82)';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 14, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(251, 207, 232, 0.8)';
+      ctx.beginPath();
+      ctx.arc(cx - 8, cy - 18, 12, 0, Math.PI * 2);
+      ctx.arc(cx + 9, cy - 10, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating cherry blossom petals
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * 73 + t * (16 + (i % 5) * 3)) % (mapW - 40)) + 20;
+      const py = ((i * 97 + t * (22 + (i % 4) * 5)) % (mapH - 40)) + 20;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(251, 207, 232, 0.85)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 4, 2.2, t + i, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Render Dev Note 10 on the center altar
+    this.drawHighResDevNote(8 * 32, 6 * 32, '📜 떨어진 개발자노트 (제10편)');
   }
 
   checkCollision(x, y) {
@@ -1128,6 +1241,7 @@ class GameEngine {
     if (this.player.room === 'room_wee' && WORLD_DATA.classroom_wee) return WORLD_DATA.classroom_wee;
     if (this.player.room === 'room_history' && WORLD_DATA.classroom_history) return WORLD_DATA.classroom_history;
     if (this.player.room === 'room_secret_history' && WORLD_DATA.classroom_secret_history) return WORLD_DATA.classroom_secret_history;
+    if (this.player.room === 'room_secret_bloom' && WORLD_DATA.classroom_secret_bloom) return WORLD_DATA.classroom_secret_bloom;
     if (this.player.room === 'room_staff_office' && WORLD_DATA.classroom_staff_office) return WORLD_DATA.classroom_staff_office;
     if (this.player.room === 'room_204' && WORLD_DATA.classroom_204) return WORLD_DATA.classroom_204;
     if (this.player.room === 'room_205' && WORLD_DATA.classroom_205) return WORLD_DATA.classroom_205;
@@ -1343,6 +1457,14 @@ class GameEngine {
     }
     if (this.player.room === 'room_secret_history') {
       this.warpToRoom('room_history', '🏛️ 숭실역사관', 2 * 32, 10 * 32);
+      return;
+    }
+    if (this.player.room === 'room_secret_bloom') {
+      const retFloor = this._secretBloomReturnFloor || 7;
+      this.player.floor = retFloor;
+      const fl = WORLD_DATA.floors[retFloor] || WORLD_DATA.floors[7];
+      const rx = (retFloor === 5 ? 36.5 : 35.5) * 32;
+      this.warpToRoom('hallway', fl ? fl.name : `${retFloor}층 복도`, rx, 15.5 * 32);
       return;
     }
     if (this.player.room === 'room_staff_office') {
@@ -1665,6 +1787,7 @@ class GameEngine {
               dist = Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y);
             }
             if (dist < minDist) {
+              if (obj.type === 'portal_secret_bloom' && this.getPlantStage() < 3) continue;
               if (obj.type === 'plant_zone') {
                 const goal = this.getNextPlantWaterGoal();
                 const prog = goal.max ? '만개 완료!' : `${goal.current}/${goal.target}💧`;
@@ -8331,6 +8454,10 @@ class GameEngine {
           this.drawHighResClubBoard(obj.x * 32, obj.y * 32);
         } else if (obj.type === 'plant_zone') {
           this.drawHighResHallwayPlant(obj.x * 32, obj.y * 32, obj.subType || 'monstera', this.getPlantStage(), this.plantWaterCount);
+        } else if (obj.type === 'portal_secret_bloom') {
+          if (this.getPlantStage() >= 3) {
+            this.drawSecretBloomPortal(obj.x * 32, obj.y * 32);
+          }
         } else if (obj.type === 'dev_note' || obj.type === 'dev_note_2' || obj.type === 'dev_note_4') {
           this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || (obj.type === 'dev_note_4' ? '📜 떨어진 개발자노트 (제5편)' : (obj.type === 'dev_note_2' ? '📜 떨어진 개발자노트 (제2편)' : '📜 떨어진 개발자노트 (제1편)')));
         } else if (obj.type === 'dibut_repair_box' || obj.type === 'diba_repair_box') {
@@ -8392,7 +8519,7 @@ class GameEngine {
     const isCareerRoom = (this.player.room === 'room_career');
     const isStaffOffice = (this.player.room === 'room_staff_office');
     const isHistoryRoom = (this.player.room === 'room_history');
-    const isSecretHistory = (this.player.room === 'room_secret_history');
+    const isSecretHistory = (this.player.room === 'room_secret_history' || this.player.room === 'room_secret_bloom');
     const isHealthRoom = (this.player.room === 'room_health');
     const isWeeRoom = (this.player.room === 'room_wee');
     const isCafeteria = (this.player.room === 'room_cafeteria');
@@ -8410,7 +8537,7 @@ class GameEngine {
     } else if (isCareerRoom) {
       this.drawHighResLockers(4, 17, 6);
       this.drawHighResLockers(50, 17, 6);
-    } else if (this.player.room === 'room_history' || this.player.room === 'room_705' || this.player.room === 'room_706' || this.player.room === 'room_secret_history' || this.player.room === 'room_health' || this.player.room === 'room_wee' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') {
+    } else if (this.player.room === 'room_history' || this.player.room === 'room_705' || this.player.room === 'room_706' || this.player.room === 'room_secret_history' || this.player.room === 'room_secret_bloom' || this.player.room === 'room_health' || this.player.room === 'room_wee' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') {
       // Museum, Alchemy Lab, Health Room, Wee Class, and Cafeteria have custom atmospheric layouts without standard school lockers
     } else {
       this.drawHighResLockers(3, 17, 5);
@@ -8466,6 +8593,8 @@ class GameEngine {
       this.renderHistoryMuseum(cr);
     } else if (this.player.room === 'room_secret_history') {
       this.renderSecretHistoryRoom(cr);
+    } else if (this.player.room === 'room_secret_bloom') {
+      this.renderSecretBloomRoom(cr);
     } else if (this.player.room === 'room_health') {
       this.renderHealthRoom(cr);
     } else if (this.player.room === 'room_wee') {
@@ -8604,6 +8733,8 @@ class GameEngine {
         exitText = '🚪 ▼ 체육관 광장으로';
       } else if (this.player.room === 'room_secret_history') {
         exitText = '🚪 ▼ 숭실역사관';
+      } else if (this.player.room === 'room_secret_bloom') {
+        exitText = '🚪 ▼ 복도로 나가기';
       }
       this.drawSharpLabel(ex + 16, ey + 16, exitText, {
         bgColor: '#7f1d1d',

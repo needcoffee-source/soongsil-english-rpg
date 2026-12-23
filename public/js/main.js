@@ -58,7 +58,7 @@ const ALL_GAME_ITEMS = {
   'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', count: 9999, meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', count: 9999, meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
-  'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '나무 세트 3종 착용 제자에게 전수된 비책 · 가죽 골렘 1:1 레이드 시 골렘 약화 (HP 2,000 ➔ 200, DEF 14 ➔ 5)' } },
+  'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '' } },
   'item_cafeteria_key': { name: '급식실 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '급식실 정문 출입용 황금 열쇠' } },
   'item_basketball_leather': { name: '농구공 가죽 조각', icon: '🏀', count: 9999, meta: { type: 'material', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' } },
   'item_futsal_leather': { name: '탄력있는 풋살공 가죽', icon: '⚽', count: 9999, meta: { type: 'material', effect: '풋살장 몬스터 전리품 · 고급 방어구 및 장비 재료' } },
@@ -2531,6 +2531,10 @@ class MainApp {
       this.handleDevNote7Interaction();
     } else if (target.type === 'dev_note_8') {
       this.handleDevNote8Interaction();
+    } else if (target.type === 'portal_secret_bloom') {
+      this.handleSecretBloomPortalInteraction(target.data || target);
+    } else if (target.type === 'dev_note_10') {
+      this.handleDevNote10Interaction();
     } else if (target.type === 'quest_memo') {
       this.handleQuestMemoPickup(target.data || target);
     } else if (target.type === 'quest_okchohan_book') {
@@ -6567,6 +6571,7 @@ class MainApp {
           this.playerData.hasReadDevNote5 = !!(saved.hasReadDevNote5 || (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true'));
           this.playerData.hasReadDevNote7 = !!(saved.hasReadDevNote7 || (studentId && localStorage.getItem('soongsil_dev_note_7_' + studentId) === 'true'));
           this.playerData.hasReadDevNote8 = !!(saved.hasReadDevNote8 || (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true'));
+          this.playerData.hasReadDevNote10 = !!(saved.hasReadDevNote10 || (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true'));
           this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
           this.playerData.timeCapsuleUnlocked = !!(saved.timeCapsuleUnlocked || this.playerData.hasOpenedTimeCapsule);
@@ -6667,6 +6672,7 @@ class MainApp {
           this.playerData.hasReadDevNote5 = (studentId && localStorage.getItem('soongsil_dev_note_5_' + studentId) === 'true');
           this.playerData.hasReadDevNote7 = (studentId && localStorage.getItem('soongsil_dev_note_7_' + studentId) === 'true');
           this.playerData.hasReadDevNote8 = (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true');
+          this.playerData.hasReadDevNote10 = (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true');
           this.playerData.hasReadDevNoteLibrary = (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true');
           this.playerData.hasOpenedTimeCapsule = (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true');
           this.playerData.timeCapsuleUnlocked = this.playerData.hasOpenedTimeCapsule;
@@ -8253,8 +8259,12 @@ class MainApp {
           const gemDesc = effect || '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각';
           statBadgeHtml = `<span class="inv-item-stat-badge material" style="color:#f9a8d4;">✨ ${gemDesc}</span>`;
         } else if (isQuest) {
-          const questDesc = effect || '퀘스트 진행 및 특수 인가 아이템';
-          statBadgeHtml = `<span class="inv-item-stat-badge material" style="color:#fde047;">🔑 ${questDesc}</span>`;
+          if (item.item === 'item_golem_weakness_scroll') {
+            statBadgeHtml = '';
+          } else {
+            const questDesc = effect || '퀘스트 진행 및 특수 인가 아이템';
+            statBadgeHtml = `<span class="inv-item-stat-badge material" style="color:#fde047;">🔑 ${questDesc}</span>`;
+          }
         } else {
           // Material
           const matDesc = effect || '장비 제작 및 상위 합성 재료';
@@ -15049,6 +15059,7 @@ class MainApp {
       room_cafeteria: '학생 급식실',
       room_history: '숭실역사관',
       room_secret_history: '역사관 비밀의 방',
+      room_secret_bloom: '만개목 비밀 정원',
       room_health: '보건실',
       room_wee: 'Wee클래스',
       room_career: '진로상담실',
@@ -15076,6 +15087,7 @@ class MainApp {
       room_cafeteria: '급식실',
       room_history: '역사관',
       room_secret_history: '비밀 서고',
+      room_secret_bloom: '비밀 정원',
       room_health: '보건실',
       room_wee: 'Wee클래스',
       room_career: '진로실',
@@ -17802,6 +17814,7 @@ class MainApp {
       localStorage.removeItem('soongsil_dev_note_5_' + studentId);
       localStorage.removeItem('soongsil_dev_note_7_' + studentId);
       localStorage.removeItem('soongsil_dev_note_8_' + studentId);
+      localStorage.removeItem('soongsil_dev_note_10_' + studentId);
       localStorage.removeItem('soongsil_dev_note_library_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_opened_' + studentId);
       localStorage.removeItem('soongsil_time_capsule_started_' + studentId);
@@ -20038,6 +20051,70 @@ class MainApp {
         "• 갓준철 선생님의 마지막 응원 편지가 깊은 감동을 전합니다!\n" +
         "• 🪙 골드 +250G 획득!\n" +
         "• 🌟 경험치 +300 EXP 획득!"
+      );
+    } else {
+      this.showAlertDialog(noteStory);
+    }
+  }
+
+  handleSecretBloomPortalInteraction(portalData) {
+    if (!this.engine || this.engine.getPlantStage() < 3) return;
+    this.engine._secretBloomReturnFloor = (portalData && portalData.returnFloor) || this.engine.player.floor || 7;
+    if (window.AudioManager && window.AudioManager.playSelect) {
+      window.AudioManager.playSelect();
+    }
+    this.engine.warpToRoom('room_secret_bloom', '🌸 만개목의 비밀 정원', 8 * 32, 15 * 32);
+    if (typeof this.showToast === 'function') {
+      this.showToast('🌸 만개목의 기운을 따라 비밀 정원에 들어섰습니다!', 'success');
+    }
+  }
+
+  // 📜 만개목의 비밀 정원 떨어진 개발자노트 (제10편)
+  handleDevNote10Interaction() {
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const noteKey = 'soongsil_dev_note_10_' + studentId;
+    let alreadyRead = !!(this.playerData && this.playerData.hasReadDevNote10);
+    try {
+      if (!alreadyRead && studentId && localStorage.getItem(noteKey) === 'true') {
+        alreadyRead = true;
+      }
+    } catch (e) {}
+
+    if (window.AudioManager && window.AudioManager.playSelect) {
+      window.AudioManager.playSelect();
+    }
+
+    const noteStory =
+      "📜 [떨어진 개발자노트 — 제10편: 함께 피워낸 생명의 만개목]\n\n" +
+      "\"복도의 작은 아기 새싹에 너희가 3,000번의 물을 주며 함께 키워냈기에,\n" +
+      "이 숨겨진 비밀 정원의 문이 드디어 활짝 열렸어!\n\n" +
+      "혼자서는 결코 도달할 수 없었던 3,000번의 정성이 모여\n" +
+      "이렇게 찬란한 만개목이 피어난 것처럼,\n" +
+      "숭실의 모든 모험은 서로 응원하고 함께 걸어갈 때 가장 빛난단다.\n\n" +
+      "끝까지 함께해 준 너희 모두가 진짜 주인공이야. 고마워, 그리고 사랑한다!\n\n" +
+      "— 만개한 꽃잎 아래에서, 개발자 갓준철 올림 🌸✨—\"";
+
+    if (!alreadyRead) {
+      if (this.playerData) this.playerData.hasReadDevNote10 = true;
+      try {
+        localStorage.setItem(noteKey, 'true');
+      } catch (e) {}
+
+      this.addGold(300);
+      this.addExp(400);
+      this.saveProgress();
+
+      if (window.AudioManager && window.AudioManager.playFanfare) {
+        window.AudioManager.playFanfare();
+      }
+
+      this.showAlertDialog(
+        noteStory + "\n\n" +
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
+        "🎁 [보상 획득!]\n" +
+        "• 만개목 비밀 정원의 특별한 축복이 찾아왔습니다!\n" +
+        "• 🪙 골드 +300G 획득!\n" +
+        "• 🌟 경험치 +400 EXP 획득!"
       );
     } else {
       this.showAlertDialog(noteStory);
