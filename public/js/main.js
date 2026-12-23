@@ -6577,6 +6577,7 @@ class MainApp {
           this.playerData.hasReadDevNote8 = !!(saved.hasReadDevNote8 || (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true'));
           this.playerData.hasReadDevNote9 = !!(saved.hasReadDevNote9 || (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true'));
           this.playerData.hasReadDevNote10 = !!(saved.hasReadDevNote10 || (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true'));
+          this.playerData.golemRollbackV451Done = !!saved.golemRollbackV451Done;
           try { this.updateDevNotesHud(); } catch (e) {}
           this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
@@ -17594,6 +17595,7 @@ class MainApp {
       hasReadDevNote8: !!this.playerData.hasReadDevNote8,
       hasReadDevNote9: !!this.playerData.hasReadDevNote9,
       hasReadDevNote10: !!this.playerData.hasReadDevNote10,
+      golemRollbackV451Done: !!this.playerData.golemRollbackV451Done,
       hasReadDevNoteLibrary: !!this.playerData.hasReadDevNoteLibrary,
       hasOpenedTimeCapsule: !!this.playerData.hasOpenedTimeCapsule,
       timeCapsuleUnlocked: !!this.playerData.timeCapsuleUnlocked,
@@ -17965,7 +17967,7 @@ class MainApp {
     }
 
     if (server && local) {
-      if (server.golemRollbackV442Done && !local.golemRollbackV442Done) {
+      if ((server.golemRollbackV451Done && !local.golemRollbackV451Done) || (server.golemRollbackV442Done && !local.golemRollbackV442Done)) {
         try { localStorage.setItem('soongsil_save_' + studentId, JSON.stringify(server)); } catch (e) {}
         return server;
       }

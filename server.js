@@ -1010,14 +1010,15 @@ function applyGolemAbuseRollbackV442Batch() {
     const rec = all[sid];
     if (!rec || typeof rec !== 'object') continue;
     if (rec.isTeacher || sid === '교사') continue;
-    if (rec.golemRollbackV442Done === true) continue;
+    if (rec.golemRollbackV451Done === true) continue;
 
     rec.inventory = Array.isArray(rec.inventory) ? rec.inventory : [];
     let totalLeather = 0;
     let firstLeatherItem = null;
     for (const it of rec.inventory) {
       if (it && it.item === 'item_boss_leather') {
-        totalLeather += Math.max(0, Math.floor(Number(it.qty) || 0));
+        const rawCount = (it.count !== undefined && it.count !== null) ? it.count : it.qty;
+        totalLeather += Math.max(0, Math.floor(Number(rawCount) || 0));
         if (!firstLeatherItem) firstLeatherItem = it;
       }
     }
@@ -1051,16 +1052,14 @@ function applyGolemAbuseRollbackV442Batch() {
       rec.gold = Math.max(0, beforeGold - goldToDeduct);
 
       const nextInv = rec.inventory.filter(it => !it || it.item !== 'item_boss_leather');
-      nextInv.push({
-        ...(firstLeatherItem || {
-          item: 'item_boss_leather',
-          name: '질긴 보스의 가죽',
-          icon: '🥋',
-          meta: { type: 'material', effect: '2티어 가죽 장비 핵심 제작 재료' }
-        }),
+      const baseLeather = firstLeatherItem ? { ...firstLeatherItem } : {
         item: 'item_boss_leather',
-        qty: 4
-      });
+        name: '질긴 보스의 가죽',
+        icon: '🥋',
+        meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' }
+      };
+      delete baseLeather.qty;
+      nextInv.push({ ...baseLeather, item: 'item_boss_leather', count: 4 });
       rec.inventory = nextInv;
 
       afterLv = newLevel;
@@ -1068,8 +1067,12 @@ function applyGolemAbuseRollbackV442Batch() {
       afterLeather = 4;
     }
 
+    const hadV442 = !!rec.golemRollbackV442Done;
     rec.golemRollbackV442Done = true;
-    rec.abuseWarningV442Pending = true;
+    rec.golemRollbackV451Done = true;
+    if (!hadV442) {
+      rec.abuseWarningV442Pending = true;
+    }
     rec.updatedAt = Math.max(Date.now(), (Number(rec.updatedAt) || 0) + 1000);
     changed = true;
     details.push(`${rec.name || sid}(${sid}): Lv.${beforeLv}->Lv.${afterLv}, ${beforeGold}G->${afterGold}G, 가죽 ${totalLeather}->${afterLeather}`);
@@ -1080,9 +1083,9 @@ function applyGolemAbuseRollbackV442Batch() {
 
   if (changed) {
     saveStudentsProgress(all, true);
-    console.log(`[GolemRollbackV442] Rolled back ${details.length} students:\n  - ${details.join('\n  - ')}`);
+    console.log(`[GolemRollbackV451] Rolled back ${details.length} students:\n  - ${details.join('\n  - ')}`);
   } else {
-    console.log('[GolemRollbackV442] No pending students for V442 rollback.');
+    console.log('[GolemRollbackV451] No pending students for V451 rollback.');
   }
   return { rolledBackCount: details.length, details };
 }
@@ -2235,6 +2238,15 @@ app.post('/api/save-progress', (req, res) => {
     : undefined;
 
   const isTeacherRecord = !!(isTeacherHttp && (progress.isTeacher || sid === '교사'));
+  const clientHasRollbackV451 = !!(progress && progress.golemRollbackV451Done);
+  if (!isTeacherHttp && !isTeacherRecord && existingRecord && existingRecord.golemRollbackV451Done && !clientHasRollbackV451) {
+    console.warn(`[Save Guard] Blocked pre-rollback stale client overwrite for ${sid}`);
+    return res.status(409).json({
+      success: false,
+      staleClient: true,
+      error: '⚠️ 서버 데이터가 갱신되었습니다. 브라우저를 새로고침(F5)해 주세요!'
+    });
+  }
   const {
     pinHash: _dropPinHash,
     pinSalt: _dropPinSalt,
@@ -2249,6 +2261,7 @@ app.post('/api/save-progress', (req, res) => {
     dailyChampionsBackup: _dropDailyChampionsBackup,
     plantWaterBackup: _dropPlantWaterBackup,
     golemRollbackV442Done: _dropGolemRollbackV442Done,
+    golemRollbackV451Done: _dropGolemRollbackV451Done,
     abuseWarningV442Pending: _dropAbuseWarningV442Pending,
     ...cleanProgress
   } = progress;
@@ -2395,6 +2408,7 @@ app.post('/api/save-progress', (req, res) => {
       hasClearedMemorialMidBoss: !!existingRecord.hasClearedMemorialMidBoss,
       retroGrantedCareerBronzeHeart: !!existingRecord.retroGrantedCareerBronzeHeart,
       golemRollbackV442Done: !!existingRecord.golemRollbackV442Done,
+      golemRollbackV451Done: !!existingRecord.golemRollbackV451Done,
       abuseWarningV442Pending: !!existingRecord.abuseWarningV442Pending
     } : {}),
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
