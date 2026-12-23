@@ -10971,7 +10971,9 @@ class GameEngine {
         }
 
         // === 👩‍🏫 선생님 전용 아메시스트 다이아 전설 오라 & 학생 프리즘 크리스탈 전설 오라 (뒷쪽 발광) ===
-        const champAura = !isTeacher ? this.getChampionAuraType(p, isLocal) : null;
+        const champInfo = !isTeacher ? this.getChampionAuraInfo(p, isLocal) : null;
+        const champAura = champInfo ? champInfo.type : null;
+        const champRank = champInfo ? champInfo.rank : 1;
         const appPd = window.MainApp && window.MainApp.playerData;
         const hasPrismAura = !isTeacher && (isLocal
           ? !!(appPd && appPd.hasMagicGemAura && appPd.magicGemAuraEnabled !== false)
@@ -11016,7 +11018,7 @@ class GameEngine {
             this.renderWeaponEnhanceAuraBack(px, py, weaponEnhLv, now);
           }
           if (champAura) {
-            this.renderChampionGroundAura(px, py, champAura, now);
+            this.renderChampionGroundAura(px, py, champAura, now, champRank);
           }
         }
 
@@ -11113,7 +11115,7 @@ class GameEngine {
           }
         }
         if (champAura) {
-          this.renderChampionSparks(px, py, champAura, now);
+          this.renderChampionSparks(px, py, champAura, now, champRank);
         }
       }
     } catch (sprErr) {
@@ -11228,7 +11230,7 @@ class GameEngine {
     }
   }
 
-  getChampionAuraType(p, isLocal) {
+  getChampionAuraInfo(p, isLocal) {
     if (!p || p.isTeacher || p.studentId === '교사' || p.isFallen || (p.hp !== undefined && p.hp <= 0)) return null;
     const dc = window.MainApp && window.MainApp.dailyChatChampions;
     if (!dc) return null;
@@ -11239,19 +11241,32 @@ class GameEngine {
       if (sid && champ.studentId) return String(champ.studentId).trim() === sid;
       return !!(nm && champ.name && String(champ.name).trim() === nm);
     };
-    if (matches(dc.serverRank1)) return 'flame';
-    if (matches(dc.acidRainRank1)) return 'lightning';
-    if (matches(dc.uphillRank1)) return 'rainbow';
+    const srvList = Array.isArray(dc.serverTop3) && dc.serverTop3.length > 0 ? dc.serverTop3 : (dc.serverRank1 ? [dc.serverRank1] : []);
+    const arList = Array.isArray(dc.acidRainTop3) && dc.acidRainTop3.length > 0 ? dc.acidRainTop3 : (dc.acidRainRank1 ? [dc.acidRainRank1] : []);
+    const upList = Array.isArray(dc.uphillTop3) && dc.uphillTop3.length > 0 ? dc.uphillTop3 : (dc.uphillRank1 ? [dc.uphillRank1] : []);
+    for (let r = 0; r < 3; r++) {
+      if (matches(srvList[r])) return { type: 'flame', rank: r + 1 };
+      if (matches(arList[r])) return { type: 'lightning', rank: r + 1 };
+      if (matches(upList[r])) return { type: 'rainbow', rank: r + 1 };
+    }
     return null;
   }
 
-  renderChampionGroundAura(px, py, auraType, now) {
+  getChampionAuraType(p, isLocal) {
+    const info = this.getChampionAuraInfo(p, isLocal);
+    return info ? info.type : null;
+  }
+
+  renderChampionGroundAura(px, py, auraType, now, rank = 1) {
     const cx = px + 12;
     const fy = py + 24;
     const t = now * 0.001;
-    const pulse = 1 + Math.sin(t * 4.5) * 0.07;
+    const scale = rank === 1 ? 1.35 : (rank === 2 ? 1.0 : 0.85);
+    const alphaMult = rank === 1 ? 1.0 : (rank === 2 ? 0.88 : 0.70);
+    const pulse = (1 + Math.sin(t * 4.5) * 0.07) * scale;
     this.ctx.save();
-    const grad = this.ctx.createRadialGradient(cx, fy, 4, cx, fy, 36 * pulse);
+    this.ctx.globalAlpha = alphaMult;
+    const grad = this.ctx.createRadialGradient(cx, fy, 4 * scale, cx, fy, 36 * pulse);
     if (auraType === 'flame') {
       grad.addColorStop(0, 'rgba(239, 68, 68, 0.50)');
       grad.addColorStop(0.6, 'rgba(245, 158, 11, 0.28)');
@@ -11271,31 +11286,37 @@ class GameEngine {
     this.ctx.fill();
 
     this.ctx.strokeStyle = auraType === 'flame' ? '#fb923c' : (auraType === 'lightning' ? '#38bdf8' : '#e879f9');
-    this.ctx.lineWidth = 2;
+    this.ctx.lineWidth = rank === 1 ? 2.3 : (rank === 2 ? 1.8 : 1.5);
     this.ctx.beginPath();
     this.ctx.ellipse(cx, fy, 27 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2);
     this.ctx.stroke();
 
-    this.ctx.strokeStyle = auraType === 'flame' ? '#fde047' : (auraType === 'lightning' ? '#bae6fd' : '#67e8f9');
-    this.ctx.lineWidth = 1.4;
-    this.ctx.beginPath();
-    this.ctx.ellipse(cx, fy, 19 * pulse, 7.2 * pulse, 0, 0, Math.PI * 2);
-    this.ctx.stroke();
+    if (rank <= 2) {
+      this.ctx.strokeStyle = auraType === 'flame' ? '#fde047' : (auraType === 'lightning' ? '#bae6fd' : '#67e8f9');
+      this.ctx.lineWidth = 1.4;
+      this.ctx.beginPath();
+      this.ctx.ellipse(cx, fy, 19 * pulse, 7.2 * pulse, 0, 0, Math.PI * 2);
+      this.ctx.stroke();
+    }
     this.ctx.restore();
   }
 
-  renderChampionSparks(px, py, auraType, now) {
+  renderChampionSparks(px, py, auraType, now, rank = 1) {
     const cx = px + 12;
     const fy = py + 24;
     const t = now * 0.001;
+    const sparkCount = rank === 1 ? 10 : (rank === 2 ? 7 : 4);
+    const alphaMult = rank === 1 ? 1.0 : (rank === 2 ? 0.86 : 0.68);
+    const maxRise = rank === 1 ? 62 : (rank === 2 ? 48 : 36);
+    const radMult = rank === 1 ? 1.25 : (rank === 2 ? 1.0 : 0.85);
     this.ctx.save();
-    for (let i = 0; i < 8; i++) {
-      const phase = (t * (0.55 + (i % 3) * 0.14) + i / 8) % 1;
-      const ang = (i / 8) * Math.PI * 2 - t * 2.0;
-      const rad = (15 + (i % 3) * 4) * (1 - phase * 0.3);
+    for (let i = 0; i < sparkCount; i++) {
+      const phase = (t * (0.55 + (i % 3) * 0.14) + i / sparkCount) % 1;
+      const ang = (i / sparkCount) * Math.PI * 2 - t * 2.0;
+      const rad = (15 + (i % 3) * 4) * radMult * (1 - phase * 0.3);
       const sx = cx + Math.cos(ang) * rad;
-      const sy = fy - phase * 52;
-      const alpha = Math.max(0, 1 - phase);
+      const sy = fy - phase * maxRise;
+      const alpha = Math.max(0, 1 - phase) * alphaMult;
       if (auraType === 'flame') {
         this.ctx.fillStyle = phase < 0.4 ? `rgba(254, 240, 138, ${alpha})` : `rgba(239, 68, 68, ${alpha})`;
       } else if (auraType === 'lightning') {
@@ -11305,7 +11326,7 @@ class GameEngine {
         this.ctx.fillStyle = `hsla(${hue}, 95%, 70%, ${alpha})`;
       }
       this.ctx.beginPath();
-      this.ctx.arc(sx, sy, 2.5 * (1 - phase * 0.4), 0, Math.PI * 2);
+      this.ctx.arc(sx, sy, (rank === 1 ? 2.5 : 2.1) * (1 - phase * 0.4), 0, Math.PI * 2);
       this.ctx.fill();
     }
     this.ctx.restore();

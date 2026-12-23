@@ -3035,6 +3035,9 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
           serverRank1: cand.serverRank1 || null,
           acidRainRank1: cand.acidRainRank1 || null,
           uphillRank1: cand.uphillRank1 || null,
+          serverTop3: Array.isArray(cand.serverTop3) ? cand.serverTop3 : [],
+          acidRainTop3: Array.isArray(cand.acidRainTop3) ? cand.acidRainTop3 : [],
+          uphillTop3: Array.isArray(cand.uphillTop3) ? cand.uphillTop3 : [],
           classRank1: cand.classRank1 || null
         };
       }
@@ -4058,6 +4061,9 @@ let dailyChatChampions = {
   serverRank1: null,
   acidRainRank1: null,
   uphillRank1: null,
+  serverTop3: [],
+  acidRainTop3: [],
+  uphillTop3: [],
   classRank1: null
 };
 
@@ -4091,6 +4097,9 @@ function loadDailyChatChampions() {
           serverRank1: parsed.serverRank1 || null,
           acidRainRank1: parsed.acidRainRank1 || null,
           uphillRank1: parsed.uphillRank1 || null,
+          serverTop3: Array.isArray(parsed.serverTop3) ? parsed.serverTop3 : [],
+          acidRainTop3: Array.isArray(parsed.acidRainTop3) ? parsed.acidRainTop3 : [],
+          uphillTop3: Array.isArray(parsed.uphillTop3) ? parsed.uphillTop3 : [],
           classRank1: parsed.classRank1 || null
         };
       }
@@ -4153,6 +4162,9 @@ function backupDailyChampionsToSheetAnchor(snapshot) {
     serverRank1: snapshot.serverRank1 || null,
     acidRainRank1: snapshot.acidRainRank1 || null,
     uphillRank1: snapshot.uphillRank1 || null,
+    serverTop3: Array.isArray(snapshot.serverTop3) ? snapshot.serverTop3 : [],
+    acidRainTop3: Array.isArray(snapshot.acidRainTop3) ? snapshot.acidRainTop3 : [],
+    uphillTop3: Array.isArray(snapshot.uphillTop3) ? snapshot.uphillTop3 : [],
     classRank1: snapshot.classRank1 || null
   };
   saveStudentsProgress(all);
@@ -4212,17 +4224,36 @@ function refreshDailyChatChampions(force = false) {
   }
   const currentCycle = getKstDailyCycleKey();
   const hasAnyChampion = !!(dailyChatChampions.serverRank1 || dailyChatChampions.acidRainRank1 || dailyChatChampions.uphillRank1 || dailyChatChampions.classRank1);
-  if (!force && dailyChatChampions.cycleKey === currentCycle && hasAnyChampion) {
+  const hasTop3Schema = Array.isArray(dailyChatChampions.serverTop3) && Array.isArray(dailyChatChampions.acidRainTop3) && Array.isArray(dailyChatChampions.uphillTop3);
+  if (!force && dailyChatChampions.cycleKey === currentCycle && hasAnyChampion && hasTop3Schema) {
     return { updated: false, snapshot: dailyChatChampions };
   }
 
   const srvLb = buildLeaderboardPayload('');
-  const topSrv = (srvLb && Array.isArray(srvLb.list) && srvLb.list[0]) ? srvLb.list[0] : null;
+  const serverTop3 = (srvLb && Array.isArray(srvLb.list)) ? srvLb.list.slice(0, 3).map(u => ({
+    studentId: u.studentId,
+    name: u.name,
+    level: u.level,
+    power: (Number(u.atk) || 0) + (Number(u.def) || 0)
+  })) : [];
+  const topSrv = serverTop3[0] || null;
   const topClass = (srvLb && Array.isArray(srvLb.classRanking) && srvLb.classRanking[0]) ? srvLb.classRanking[0] : null;
   const arLb = buildAcidRainLeaderboardPayload('');
-  const topAr = (arLb && Array.isArray(arLb.list) && arLb.list[0]) ? arLb.list[0] : null;
+  const acidRainTop3 = (arLb && Array.isArray(arLb.list)) ? arLb.list.slice(0, 3).map(u => ({
+    studentId: u.studentId,
+    name: u.name,
+    level: u.level,
+    bestScore: u.bestScore
+  })) : [];
+  const topAr = acidRainTop3[0] || null;
   const upLb = buildUphillLeaderboardPayload('');
-  const topUp = (upLb && Array.isArray(upLb.list) && upLb.list[0]) ? upLb.list[0] : null;
+  const uphillTop3 = (upLb && Array.isArray(upLb.list)) ? upLb.list.slice(0, 3).map(u => ({
+    studentId: u.studentId,
+    name: u.name,
+    level: u.level,
+    bestMs: u.bestMs
+  })) : [];
+  const topUp = uphillTop3[0] || null;
 
   if (!force && !topSrv && !topAr && !topUp && !topClass) {
     return { updated: false, snapshot: dailyChatChampions };
@@ -4231,24 +4262,12 @@ function refreshDailyChatChampions(force = false) {
   dailyChatChampions = {
     cycleKey: currentCycle,
     updatedAt: Date.now(),
-    serverRank1: topSrv ? {
-      studentId: topSrv.studentId,
-      name: topSrv.name,
-      level: topSrv.level,
-      power: (Number(topSrv.atk) || 0) + (Number(topSrv.def) || 0)
-    } : null,
-    acidRainRank1: topAr ? {
-      studentId: topAr.studentId,
-      name: topAr.name,
-      level: topAr.level,
-      bestScore: topAr.bestScore
-    } : null,
-    uphillRank1: topUp ? {
-      studentId: topUp.studentId,
-      name: topUp.name,
-      level: topUp.level,
-      bestMs: topUp.bestMs
-    } : null,
+    serverRank1: topSrv,
+    acidRainRank1: topAr,
+    uphillRank1: topUp,
+    serverTop3,
+    acidRainTop3,
+    uphillTop3,
     classRank1: topClass ? {
       classKey: topClass.classKey,
       label: topClass.label,
