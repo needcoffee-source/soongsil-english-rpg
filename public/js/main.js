@@ -6769,6 +6769,7 @@ class MainApp {
       this.updatePlayerNameDisplay();
       this.hudLevel.innerText = `Lv.${this.playerData.level}`;
       this.hudGold.innerText = this.playerData.gold;
+    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
       const studentIdEl = document.getElementById('side-student-id');
       if (studentIdEl) studentIdEl.innerText = isTeacher ? '교사' : studentId;
       this.recalcCombatStats();
@@ -15315,6 +15316,7 @@ class MainApp {
     this.playerData.gold += amount;
     this.hudGold.innerText = this.playerData.gold;
     this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
+    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     if (amount > 0 && this.engine && typeof this.engine.addFloatingText === 'function') {
       const px = this.engine.player ? this.engine.player.x + 16 : undefined;
       const py = this.engine.player ? this.engine.player.y - 28 : undefined;
@@ -15327,6 +15329,7 @@ class MainApp {
   setGold(amount) {
     this.playerData.gold = amount;
     this.hudGold.innerText = this.playerData.gold;
+    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     this.saveProgress();
   }

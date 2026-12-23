@@ -2316,6 +2316,27 @@ app.post('/api/save-progress', (req, res) => {
         }
       }
     }
+    if (!abuseReason) {
+      const notePairs = [
+        () => Boolean(existingRecord.hasReadDevNote || existingRecord.hasReadDevNote1) === false && Boolean(cleanProgress.hasReadDevNote || cleanProgress.hasReadDevNote1),
+        () => !existingRecord.hasReadDevNote2 && !!cleanProgress.hasReadDevNote2,
+        () => !existingRecord.hasReadDevNoteLibrary && !!cleanProgress.hasReadDevNoteLibrary,
+        () => !existingRecord.hasReadDevNote3 && !!cleanProgress.hasReadDevNote3,
+        () => !existingRecord.hasReadDevNote4 && !!cleanProgress.hasReadDevNote4,
+        () => !existingRecord.hasReadDevNote5 && !!cleanProgress.hasReadDevNote5,
+        () => !existingRecord.hasReadDevNote7 && !!cleanProgress.hasReadDevNote7,
+        () => !existingRecord.hasReadDevNote8 && !!cleanProgress.hasReadDevNote8,
+        () => !existingRecord.hasReadDevNote9 && !!cleanProgress.hasReadDevNote9,
+        () => !existingRecord.hasReadDevNote10 && !!cleanProgress.hasReadDevNote10
+      ];
+      let newlyReadDevNotes = 0;
+      for (const checkFn of notePairs) {
+        if (checkFn()) newlyReadDevNotes++;
+      }
+      if (newlyReadDevNotes >= 3) {
+        abuseReason = `Bulk DevNote spoof (+${newlyReadDevNotes} notes in 1 save)`;
+      }
+    }
     if (abuseReason) {
       console.warn(`[ABUSE GUARD] Blocked abnormal save jump for ${sid} (${existingRecord.name || ''}): ${abuseReason}`);
       return res.status(403).json({
@@ -6255,7 +6276,7 @@ io.on('connection', (socket) => {
       x: initX,
       y: initY,
       direction: ['up', 'down', 'left', 'right'].includes(data.direction) ? data.direction : 'down',
-      gold: isVerifiedTeacher ? 999999 : Math.max(0, Number((savedRec && savedRec.gold !== undefined) ? savedRec.gold : (data.gold !== undefined ? data.gold : 10)) || 0),
+      gold: isVerifiedTeacher ? 999999 : Math.max(-999999, Number((savedRec && savedRec.gold !== undefined) ? savedRec.gold : (data.gold !== undefined ? data.gold : 10)) || 0),
       level: effectiveLevel,
       exp: isVerifiedTeacher ? 0 : Math.max(0, Number((savedRec && savedRec.exp !== undefined) ? savedRec.exp : (data.exp || 0)) || 0),
       hairColor: ['black', 'brown', 'blonde'].includes(data.hairColor) ? data.hairColor : 'black',
@@ -6424,7 +6445,10 @@ io.on('connection', (socket) => {
     const player = players[socket.id];
     if (!player) return;
     const now = Date.now();
-    if (!player.isTeacher && socket.lastWaterAt && (now - socket.lastWaterAt) < 450) return;
+    if (!player.isTeacher) {
+      if (player.room !== 'hallway' || (player.floor !== 5 && player.floor !== 7)) return;
+      if (socket.lastWaterAt && (now - socket.lastWaterAt) < 2500) return;
+    }
     socket.lastWaterAt = now;
     const increment = 1;
     const prevCount = plantWaterCount;
@@ -6848,7 +6872,7 @@ io.on('connection', (socket) => {
         }
         if (stats.gold !== undefined) {
           const maxGold = Math.max(p.gold || 0, (Number(savedRec.gold) || 0) + 5000);
-          p.gold = Math.max(0, Math.min(maxGold, Math.floor(Number(stats.gold) || 0)));
+          p.gold = Math.max(-999999, Math.min(maxGold, Math.floor(Number(stats.gold) || 0)));
         }
         if (stats.equipment && typeof stats.equipment === 'object') {
           const ownedSet = new Set();
