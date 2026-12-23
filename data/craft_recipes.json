@@ -277,7 +277,7 @@
     "id": "recipe_bronze_sword",
     "name": "청동검 (Bronze Sword)",
     "category": "equipment",
-    "description": "[무기] 청동 드래곤의 심장과 노란 개나리 꽃잎으로 벼려낸 최상급 청동검입니다.",
+    "description": "[무기] 청동 드래곤의 심장과 개나리 꽃잎으로 벼려낸 최상급 청동검입니다.",
     "icon": "⚔️",
     "gradeLevel": 1,
     "requiredGold": 300,
@@ -289,7 +289,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 8
       }
     ],
@@ -325,7 +325,7 @@
     "id": "recipe_bronze_helmet",
     "name": "청동투구 (Bronze Helmet)",
     "category": "equipment",
-    "description": "[3티어 투구] 청동 드래곤의 심장과 노란 개나리 꽃잎의 생명력을 담아 벼려낸 단단한 3티어 청동 투구입니다.",
+    "description": "[3티어 투구] 청동 드래곤의 심장과 개나리 꽃잎의 생명력을 담아 벼려낸 단단한 3티어 청동 투구입니다.",
     "icon": "🪖",
     "gradeLevel": 1,
     "requiredGold": 200,
@@ -337,7 +337,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 5
       }
     ],
@@ -373,7 +373,7 @@
     "id": "recipe_bronze_armor",
     "name": "청동갑옷 (Bronze Armor)",
     "category": "equipment",
-    "description": "[3티어 갑옷] 청동 드래곤의 심장과 노란 개나리 꽃잎을 엮어 만든 무적의 3티어 청동 갑옷입니다.",
+    "description": "[3티어 갑옷] 청동 드래곤의 심장과 개나리 꽃잎을 엮어 만든 무적의 3티어 청동 갑옷입니다.",
     "icon": "🛡️",
     "gradeLevel": 1,
     "requiredGold": 200,
@@ -385,7 +385,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 7
       }
     ],
@@ -776,7 +776,7 @@
     "id": "recipe_forsythia_ring",
     "name": "성실의 개나리 반지 (Forsythia Ring)",
     "category": "accessory",
-    "description": "[장신구] (교화 개나리) 노란 개나리 꽃잎을 모아 빚은 반지입니다. (Lv.5 이상)",
+    "description": "[장신구] (교화 개나리) 개나리 꽃잎을 모아 빚은 반지입니다. (Lv.5 이상)",
     "icon": "🌼",
     "gradeLevel": 1,
     "requiredLevel": 5,
@@ -784,7 +784,7 @@
     "requiredItems": [
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 20
       }
     ],
@@ -951,7 +951,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 1
       }
     ],
@@ -994,7 +994,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 2
       }
     ],
@@ -1043,7 +1043,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 2
       }
     ],
@@ -1348,7 +1348,7 @@
       },
       {
         "item": "item_forsythia",
-        "name": "노란 개나리 꽃잎",
+        "name": "개나리 꽃잎",
         "count": 2
       }
     ],

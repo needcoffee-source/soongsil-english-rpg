@@ -14619,17 +14619,17 @@ class GameEngine {
         if (ty <= 3 || tx === 0 || tx === mapW - 1 || ty === mapH - 1) {
           this.drawHighResWall(tx, ty, false);
         } else {
-          // Warm polished parquet tiles
+          // Warm polished walnut parquet tiles (calm classic library tone)
           const isAlt = (tx + ty) % 2 === 0;
-          ctx.fillStyle = isAlt ? '#78350f' : '#854d0e';
+          ctx.fillStyle = isAlt ? '#5c3419' : '#63381c';
           ctx.fillRect(tx * 32, ty * 32, 32, 32);
 
           // Subtle wood plank grain
-          ctx.strokeStyle = 'rgba(69, 26, 3, 0.35)';
+          ctx.strokeStyle = 'rgba(41, 16, 2, 0.16)';
           ctx.lineWidth = 1;
           ctx.strokeRect(tx * 32, ty * 32, 32, 32);
 
-          ctx.fillStyle = 'rgba(254, 243, 199, 0.04)';
+          ctx.fillStyle = 'rgba(254, 243, 199, 0.025)';
           ctx.fillRect(tx * 32 + 2, ty * 32 + 2, 28, 14);
         }
       }
@@ -14663,24 +14663,24 @@ class GameEngine {
     // 5. Elevator at (16, 3)
     this.drawLibraryElevator(16 * 32, 3 * 32);
 
-    // 6. Grand Bookshelves (장르별 7종 서가)
+    // 6. Grand Bookshelves (장르별 7종 서가 · 클래식 황동 명패)
     // 6-A. [문학·철학 서가] 윤동주 시집 & 고전문학 (tx: 2..4, ty: 4)
-    this.drawLibraryBookshelf(2 * 32, 4 * 32, 3, 'lit', '📚 [문학·철학]');
+    this.drawLibraryBookshelf(2 * 32, 4 * 32, 3, 'lit', '문학·철학');
     // 6-B. [자연과학·연금 서가] 졍경슉 비전서 & 실험일지 (tx: 7..9, ty: 4)
-    this.drawLibraryBookshelf(7 * 32, 4 * 32, 3, 'sci', '🔬 [자연과학·연금]');
+    this.drawLibraryBookshelf(7 * 32, 4 * 32, 3, 'sci', '자연과학');
     // 6-C. [외국어·어학 서가] Joshua 영단어 비법전서 (tx: 2, ty: 8..10)
-    this.drawLibraryVerticalBookshelf(2 * 32, 8 * 32, 'eng', '🇬🇧 [외국어·어학]');
+    this.drawLibraryVerticalBookshelf(2 * 32, 8 * 32, 'eng', '외국어');
     // 6-D. [역사·사회 서가] 1897 숭실 독립사 & 인문 (tx: 5, ty: 8..10)
-    this.drawLibraryVerticalBookshelf(5 * 32, 8 * 32, 'his', '📜 [역사·사회]');
+    this.drawLibraryVerticalBookshelf(5 * 32, 8 * 32, 'his', '역사·사회');
     if (window.MainApp && typeof window.MainApp.isMysteryLetterClueActive === 'function' && window.MainApp.isMysteryLetterClueActive(1)) {
       this.drawMysteryClueSpot(5 * 32, 9 * 32, '💌', '🔎 단서 1: 암호 편지');
     }
     // 6-E. [예술·체육 서가] 명화 도록 & 스포츠 교본 (tx: 2..4, ty: 13)
-    this.drawLibraryBookshelf(2 * 32, 13 * 32, 3, 'art', '🎨 [예술·체육]');
+    this.drawLibraryBookshelf(2 * 32, 13 * 32, 3, 'art', '예술·체육');
     // 6-F. [정기간행물 서가] 최신 과학 잡지 & 교지 (tx: 17..18, ty: 9)
-    this.drawLibraryBookshelf(17 * 32, 9 * 32, 2, 'mag', '📰 [정기간행물]');
+    this.drawLibraryBookshelf(17 * 32, 9 * 32, 2, 'mag', '정기간행');
     // 6-G. [교양만화 서가] 세계 역사 & 과학 그래픽노블 (tx: 17..18, ty: 13)
-    this.drawLibraryBookshelf(17 * 32, 13 * 32, 2, 'comic', '💬 [교양만화]');
+    this.drawLibraryBookshelf(17 * 32, 13 * 32, 2, 'comic', '교양만화');
 
     // 7. Central Magic Gem Altar (💎 마력 조각 교환소 · 고대 수정 제단 at carpet center 320, 320)
     this.drawLibraryMagicGemAltar(10 * 32 - 16, 10 * 32 - 16);
@@ -14712,76 +14712,154 @@ class GameEngine {
     this.renderLibrarianOverhead();
   }
 
-  // 💎 2층 도서관 중앙 마력 조각 교환소 (고대 수정 제단 · A안)
+  // 💎 2층 도서관 중앙 마력 조각 교환소 (회전 이중 마법진 + 원형 대리석 제단 + 다면체 부유 수정)
   drawLibraryMagicGemAltar(px, py) {
     const ctx = this.ctx;
     const now = Date.now();
+    const t = now / 1000;
     const cx = px + 16;
     const cy = py + 16;
-    const bob = Math.sin(now / 420) * 3;
+    const bob = Math.sin(t * 2.4) * 3.5;
     ctx.save();
 
-    // 은은한 시안-바이올렛 오라 글로우 + 바닥 마법 룬 링
-    const glow = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy - 4, 50);
-    glow.addColorStop(0, 'rgba(103, 232, 249, 0.38)');
-    glow.addColorStop(0.55, 'rgba(168, 85, 247, 0.18)');
+    // 1. 은은한 시안-바이올렛 바닥 오라 글로우
+    const glow = ctx.createRadialGradient(cx, cy + 8, 4, cx, cy + 8, 48);
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+    glow.addColorStop(0.55, 'rgba(168, 85, 247, 0.16)');
     glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy - 4, 50, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 8, 48, 20, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-    ctx.lineWidth = 1.5;
+    // 2. 회전하는 이중 아케인 마법진
+    ctx.save();
+    ctx.translate(cx, py + 26);
+    ctx.scale(1, 0.42);
+    ctx.rotate(t * 0.65);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([6, 4]);
     ctx.beginPath();
-    ctx.ellipse(cx, py + 27, 26, 9, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.rotate(-t * 1.4);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 25, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 25, Math.sin(a) * 25, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. 원형 2단 대리석 + 금테 제단 받침대
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 30, 22, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 25, 20, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(cx - 20, py + 21, 40, 4);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + 21, 20, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // 그림자
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.fillStyle = '#1e293b';
     ctx.beginPath();
-    ctx.ellipse(cx, py + 28, 17, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, py + 17, 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 4. 다면체(Facet) 대형 부유 마력 수정
+    const cryY = py - 2 + bob;
+    const cryGlow = ctx.createRadialGradient(cx, cryY, 2, cx, cryY, 24);
+    cryGlow.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+    cryGlow.addColorStop(0.5, 'rgba(56, 189, 248, 0.32)');
+    cryGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+    ctx.fillStyle = cryGlow;
+    ctx.beginPath();
+    ctx.arc(cx, cryY, 24, 0, Math.PI * 2);
     ctx.fill();
 
-    // 고대 석조 2단 제단 받침대
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(px + 2, py + 20, 28, 8);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(px + 5, py + 14, 22, 7);
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(px + 2, py + 20, 28, 8);
-    ctx.strokeRect(px + 5, py + 14, 22, 7);
-
-    // 금빛 룬 문양 라인
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(px + 8, py + 17, 16, 2);
-
-    // 부유하는 고대 수정 (다이아몬드 크리스탈)
-    const cryY = py + 2 + bob;
+    // 좌측 밝은 면
     ctx.beginPath();
-    ctx.moveTo(cx, cryY - 14);
-    ctx.lineTo(cx + 10, cryY - 2);
-    ctx.lineTo(cx, cryY + 10);
-    ctx.lineTo(cx - 10, cryY - 2);
+    ctx.moveTo(cx, cryY - 17);
+    ctx.lineTo(cx - 12, cryY - 2);
+    ctx.lineTo(cx, cryY + 14);
+    ctx.lineTo(cx, cryY - 2);
     ctx.closePath();
-    const cryGrad = ctx.createLinearGradient(cx - 10, cryY - 14, cx + 10, cryY + 10);
-    cryGrad.addColorStop(0, '#e0f2fe');
-    cryGrad.addColorStop(0.5, '#38bdf8');
+    ctx.fillStyle = '#bae6fd';
+    ctx.fill();
+
+    // 우측 시안-바이올렛 그라데이션 면
+    ctx.beginPath();
+    ctx.moveTo(cx, cryY - 17);
+    ctx.lineTo(cx + 12, cryY - 2);
+    ctx.lineTo(cx, cryY + 14);
+    ctx.lineTo(cx, cryY - 2);
+    ctx.closePath();
+    const cryGrad = ctx.createLinearGradient(cx, cryY - 17, cx + 12, cryY + 14);
+    cryGrad.addColorStop(0, '#38bdf8');
+    cryGrad.addColorStop(0.55, '#818cf8');
     cryGrad.addColorStop(1, '#a855f7');
     ctx.fillStyle = cryGrad;
     ctx.fill();
+
+    // 중앙 내부 하이라이트 코어 면
+    ctx.beginPath();
+    ctx.moveTo(cx, cryY - 17);
+    ctx.lineTo(cx + 5, cryY - 2);
+    ctx.lineTo(cx, cryY + 14);
+    ctx.lineTo(cx - 5, cryY - 2);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.fill();
+
     ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cryY - 17);
+    ctx.lineTo(cx + 12, cryY - 2);
+    ctx.lineTo(cx, cryY + 14);
+    ctx.lineTo(cx - 12, cryY - 2);
+    ctx.closePath();
     ctx.stroke();
 
-    // 공전 룬 반짝이 2개
-    for (let i = 0; i < 2; i++) {
-      const a = now / 700 + i * Math.PI;
-      const rx = cx + Math.cos(a) * 16;
-      const ry = cryY - 2 + Math.sin(a) * 5;
-      ctx.fillStyle = i === 0 ? '#67e8f9' : '#e9d5ff';
-      ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+    // 5. 공전 룬 3개 + 상승 마력 입자 5개
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.9 + (i * Math.PI * 2) / 3;
+      const rx = cx + Math.cos(a) * 20;
+      const ry = cryY + 2 + Math.sin(a) * 6;
+      ctx.fillStyle = i === 0 ? '#fef08a' : (i === 1 ? '#67e8f9' : '#e879f9');
+      ctx.beginPath();
+      ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 5; i++) {
+      const mp = (t * 0.45 + i * 0.2) % 1;
+      const mx = cx + Math.sin(i * 2.1 + t) * 14;
+      const my = py + 19 - mp * 42;
+      ctx.fillStyle = `rgba(186, 230, 253, ${(1 - mp) * 0.85})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.6, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 제단 발동 인게임 이펙트 (마력 조각 소지 시 1.65초 광역 공명 후 교환 메뉴 오픈)
@@ -15001,24 +15079,18 @@ class GameEngine {
     ctx.fillStyle = '#542306';
     shelfY.forEach(sy => ctx.fillRect(bx + 3, sy, w - 6, 4));
 
-    // Books on shelves (rows of colorful book spines)
-    let bookColors = ['#991b1b', '#1e3a8a', '#14532d', '#78350f', '#581c87', '#b45309'];
-    let borderColor = '#f59e0b';
+    // Books on shelves (calm classic library leather/cloth palette)
+    let bookColors = ['#7c2d12', '#1e3a5f', '#14532d', '#7f1d1d', '#a16207', '#c7b299'];
     if (type === 'lit') {
-      bookColors = ['#991b1b', '#1e3a8a', '#14532d', '#78350f', '#581c87', '#b45309'];
-      borderColor = '#f59e0b';
+      bookColors = ['#7f1d1d', '#1e3a5f', '#14532d', '#78350f', '#4c1d95', '#b45309'];
     } else if (type === 'sci') {
-      bookColors = ['#047857', '#0369a1', '#d97706', '#0f766e', '#1d4ed8', '#0284c7'];
-      borderColor = '#10b981';
+      bookColors = ['#115e59', '#1e3a5f', '#92400e', '#14532d', '#334155', '#a16207'];
     } else if (type === 'art') {
-      bookColors = ['#7c3aed', '#c026d3', '#db2777', '#4f46e5', '#9333ea', '#ec4899'];
-      borderColor = '#a855f7';
+      bookColors = ['#581c87', '#7f1d1d', '#831843', '#312e81', '#78350f', '#c7b299'];
     } else if (type === 'mag') {
-      bookColors = ['#0284c7', '#0d9488', '#ea580c', '#e11d48', '#2563eb', '#16a34a'];
-      borderColor = '#06b6d4';
+      bookColors = ['#1e3a5f', '#115e59', '#7c2d12', '#7f1d1d', '#334155', '#a16207'];
     } else if (type === 'comic') {
-      bookColors = ['#f59e0b', '#ef4444', '#8b5cf6', '#10b981', '#f97316', '#3b82f6'];
-      borderColor = '#f97316';
+      bookColors = ['#92400e', '#7f1d1d', '#4c1d95', '#14532d', '#7c2d12', '#1e3a5f'];
     }
 
     shelfY.forEach((sy, rowIdx) => {
@@ -15093,16 +15165,45 @@ class GameEngine {
       ctx.fillText('COMIC', bx + 6, by + 13);
     }
 
-    // Brass Label Badge
-    this.drawSharpLabel(bx + w / 2, by - 12, label, {
-      bgColor: 'rgba(15, 23, 42, 0.94)',
-      borderColor: borderColor,
-      textColor: '#fef08a',
-      fontSize: 11.5,
-      paddingX: 8,
-      height: 20
-    });
+    // Compact Antique Brass Plaque mounted on top wooden edge
+    this.drawLibraryBrassPlaque(bx + w / 2, by + 1, label);
 
+    ctx.restore();
+  }
+
+  drawLibraryBrassPlaque(cx, cy, text) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.font = 'bold 9.5px "Malgun Gothic", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = Math.max(44, tw + 14);
+    const ph = 13;
+    const x = cx - pw / 2;
+    const y = cy - ph / 2;
+
+    const grad = ctx.createLinearGradient(x, y, x, y + ph);
+    grad.addColorStop(0, '#92400e');
+    grad.addColorStop(0.5, '#78350f');
+    grad.addColorStop(1, '#451a03');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, pw, ph, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Small brass rivets
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(x + 3.5, cy, 1.1, 0, Math.PI * 2);
+    ctx.arc(x + pw - 3.5, cy, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 0.5);
     ctx.restore();
   }
 
@@ -15134,10 +15235,10 @@ class GameEngine {
     ctx.fillStyle = '#542306';
     shelfY.forEach(sy => ctx.fillRect(bx + 2, sy, w - 4, 3));
 
-    // Books & Decor
+    // Books & Decor (calm classic tones)
     const colors = (type === 'his')
-      ? ['#7f1d1d', '#991b1b', '#78350f', '#b45309', '#451a03']
-      : ['#dc2626', '#2563eb', '#16a34a', '#d97706'];
+      ? ['#7f1d1d', '#92400e', '#78350f', '#b45309', '#451a03']
+      : ['#7f1d1d', '#1e3a5f', '#14532d', '#a16207'];
 
     shelfY.forEach((sy, idx) => {
       let curX = bx + 4;
@@ -15173,15 +15274,8 @@ class GameEngine {
       ctx.stroke();
     }
 
-    // Label
-    this.drawSharpLabel(bx + w / 2 + 10, by - 12, label, {
-      bgColor: 'rgba(15, 23, 42, 0.94)',
-      borderColor: (type === 'his') ? '#f43f5e' : '#38bdf8',
-      textColor: (type === 'his') ? '#fecdd3' : '#bae6fd',
-      fontSize: 11.5,
-      paddingX: 8,
-      height: 20
-    });
+    // Compact Antique Brass Plaque mounted on top wooden edge
+    this.drawLibraryBrassPlaque(bx + w / 2, by + 1, label);
 
     ctx.restore();
   }

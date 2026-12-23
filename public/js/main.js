@@ -54,7 +54,7 @@ const ALL_GAME_ITEMS = {
   // 1. Materials
   'item_wood': { name: '단단한 목재', icon: '🪵', count: 9999, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   'item_herb': { name: '향긋한 허브', icon: '🌿', count: 9999, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
-  'item_forsythia': { name: '노란 개나리 꽃잎', icon: '🌼', count: 9999, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
+  'item_forsythia': { name: '개나리 꽃잎', icon: '🌼', count: 9999, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
   'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', count: 9999, meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', count: 9999, meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
@@ -149,7 +149,7 @@ const ITEM_SELL_PRICES = {
   // 1. 기초 채집 재료
   'item_wood': 1, // 단단한 목재 (호칭교환 30개 = 30G 가치)
   'item_herb': 1, // 향긋한 허브 (호칭교환 30개 = 30G 가치)
-  'item_forsythia': 2, // 노란 개나리 꽃잎 (20% 드랍)
+  'item_forsythia': 2, // 개나리 꽃잎 (20% 드랍)
   'item_ginkgo': 3, // 황금 은행잎 (부적 재료)
 
   // 2. 몬스터 / 보스 전리품
@@ -3866,8 +3866,8 @@ class MainApp {
         this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
         rewardLine = '🧪 주홍 물약 x1';
       } else if (rollIdx === 2) {
-        this.addItem('item_forsythia', '노란 개나리 꽃잎', 2, '🌼', { type: 'material', effect: '개나리 반지 및 주홍 물약 재료' });
-        rewardLine = '🌼 노란 개나리 꽃잎 x2';
+        this.addItem('item_forsythia', '개나리 꽃잎', 2, '🌼', { type: 'material', effect: '개나리 반지 및 주홍 물약 재료' });
+        rewardLine = '🌼 개나리 꽃잎 x2';
       } else if (rollIdx === 3) {
         this.addItem('item_herb', '향긋한 허브', 3, '🌿', { type: 'material', effect: '물약 제작 재료' });
         rewardLine = '🌿 향긋한 허브 x3';
@@ -5717,7 +5717,7 @@ class MainApp {
     const materials = [
       { id: 'item_wood', name: '단단한 목재', icon: '🪵', meta: { type: 'material', effect: '장비 제작 기본 재료' } },
       { id: 'item_herb', name: '향긋한 허브', icon: '🌿', meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
-      { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
+      { id: 'item_forsythia', name: '개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
       { id: 'item_ginkgo', name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' } }
     ];
 
@@ -12486,11 +12486,11 @@ class MainApp {
 
       // Forsythia Petal (20% drop rate for futsal monsters)
       if (Math.random() * 100 < 20) {
-        this.addItem('item_forsythia', '노란 개나리 꽃잎', 1, '🌼', {
+        this.addItem('item_forsythia', '개나리 꽃잎', 1, '🌼', {
           type: 'material',
           effect: '개나리 반지 및 주홍 물약 재료'
         });
-        dropsList.push('🌼 노란 개나리 꽃잎 1개 (행운 전리품!)');
+        dropsList.push('🌼 개나리 꽃잎 1개 (행운 전리품!)');
       }
 
       // Elite Leather Helmet Drop (8% 대박 완제품 드랍!)
@@ -12552,11 +12552,11 @@ class MainApp {
 
       // Forsythia Petal (20% drop rate for basketball monsters)
       if (Math.random() * 100 < 20) {
-        this.addItem('item_forsythia', '노란 개나리 꽃잎', 1, '🌼', {
+        this.addItem('item_forsythia', '개나리 꽃잎', 1, '🌼', {
           type: 'material',
           effect: '개나리 반지 및 주홍 물약 재료'
         });
-        dropsList.push('🌼 노란 개나리 꽃잎 1개 (행운 전리품!)');
+        dropsList.push('🌼 개나리 꽃잎 1개 (행운 전리품!)');
       }
 
       // 2-Tier Leather Shoes Drop (림 가디언 15% 완제품 드랍)
@@ -12588,7 +12588,7 @@ class MainApp {
       const lowTierPool = [
         { id: 'item_wood', name: '단단한 목재', icon: '🪵', min: 1, max: 2, effect: '장비 제작 기본 재료' },
         { id: 'item_herb', name: '향긋한 허브', icon: '🌿', min: 1, max: 2, effect: '물약 및 주문서 제작 재료' },
-        { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', min: 1, max: 1, effect: '개나리 반지 및 주홍 물약 재료' }
+        { id: 'item_forsythia', name: '개나리 꽃잎', icon: '🌼', min: 1, max: 1, effect: '개나리 반지 및 주홍 물약 재료' }
       ];
       const picked = lowTierPool[Math.floor(Math.random() * lowTierPool.length)];
       const qty = Math.floor(Math.random() * (picked.max - picked.min + 1)) + picked.min;
@@ -19538,7 +19538,7 @@ class MainApp {
     const defs = {
       item_wood: { name: '단단한 목재', icon: '🪵', base: 10, requiredLevel: 1, effect: '단단한 목재 · 기본 장비 제작 재료' },
       item_herb: { name: '향긋한 허브', icon: '🌿', base: 20, requiredLevel: 1, effect: '향긋한 허브 · 포션 조제 재료' },
-      item_forsythia: { name: '노란 개나리 꽃잎', icon: '🌼', base: 50, requiredLevel: 5, effect: '노란 개나리 꽃잎 · 개나리 반지 및 주홍 물약 재료' }
+      item_forsythia: { name: '개나리 꽃잎', icon: '🌼', base: 50, requiredLevel: 5, effect: '개나리 꽃잎 · 개나리 반지 및 주홍 물약 재료' }
     };
     const def = defs[itemKey];
     if (!def) return;
@@ -20525,12 +20525,12 @@ class MainApp {
       const herbCount = (typeof this.getItemCount === 'function' ? this.getItemCount('item_herb') : 0) || 0;
       const forsythiaCount = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
 
-      // 재료 충족: 향긋한 허브 5개 + 노란 개나리 꽃잎 2개
+      // 재료 충족: 향긋한 허브 5개 + 개나리 꽃잎 2개
       if (herbCount >= 5 && forsythiaCount >= 2) {
         this.removeItem('item_herb', 5);
         this.removeItem('item_forsythia', 2);
 
-        const completeMsg = '모아온 [향긋한 허브 5개]와 [노란 개나리 꽃잎 2개]를 찻주전자에 넣고 따뜻한 온수를 부었습니다!\n\n' +
+        const completeMsg = '모아온 [향긋한 허브 5개]와 [개나리 꽃잎 2개]를 찻주전자에 넣고 따뜻한 온수를 부었습니다!\n\n' +
           '은은한 황금빛 김과 함께 달콤하고 향긋한 허브티가 완성되었습니다.\n' +
           '한 모금 마시자 가슴을 짓누르던 시험 스트레스와 불안감이 눈 녹듯 사르르 풀려납니다.\n\n' +
           '찻잔 받침대 아래에 감사의 징표로 반짝이는 황금 은행잎이 놓여 있습니다.\n\n' +
@@ -20567,8 +20567,8 @@ class MainApp {
       const needMsg = '따뜻한 찻잔 옆에 찻주전자가 정갈하게 준비되어 있습니다.\n\n' +
         '📜 [허브티에 필요한 재료]\n' +
         `• 🌿 향긋한 허브: ${herbCount} / 5개\n` +
-        `• 🌼 노란 개나리 꽃잎: ${forsythiaCount} / 2개\n\n` +
-        '향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아오면 따뜻한 허브티를 달일 수 있습니다.';
+        `• 🌼 개나리 꽃잎: ${forsythiaCount} / 2개\n\n` +
+        '향긋한 허브 5개와 개나리 꽃잎 2개를 모아오면 따뜻한 허브티를 달일 수 있습니다.';
       if (window.RPGDialog) {
         window.RPGDialog.show('🍵 [1:1 상담실 2] 특제 허브티 재료 준비 중', needMsg, '🌿');
       } else {
@@ -20579,8 +20579,8 @@ class MainApp {
 
     // 3. 최초 발견 -> 퀘스트 시작!
     const startMsg = '자기주도학습 플래너를 살펴보던 중, 뒤표지에 손글씨로 적힌 특별한 메모를 발견했습니다!\n\n' +
-      '📜 [마음 치유의 특제 허브티 레시피]\n"시험과 진로에 대한 불안감으로 마음이 턱 막힐 때는, [향긋한 허브 5개]와 [노란 개나리 꽃잎 2개]를 달여 마셔보렴. 굳었던 마음이 사르르 녹아내린단다."\n\n' +
-      '✨ [특별한 레시피 발견!] 향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아와 따뜻한 허브티를 달여보자!';
+      '📜 [마음 치유의 특제 허브티 레시피]\n"시험과 진로에 대한 불안감으로 마음이 턱 막힐 때는, [향긋한 허브 5개]와 [개나리 꽃잎 2개]를 달여 마셔보렴. 굳었던 마음이 사르르 녹아내린단다."\n\n' +
+      '✨ [특별한 레시피 발견!] 향긋한 허브 5개와 개나리 꽃잎 2개를 모아와 따뜻한 허브티를 달여보자!';
 
     if (window.AudioManager && window.AudioManager.playSelect) {
       window.AudioManager.playSelect();
@@ -20601,7 +20601,7 @@ class MainApp {
     } else {
       alert(startMsg);
     }
-    this.showToast('✨ [특별 의뢰] 특제 허브티 레시피 발견! 향긋한 허브 5개와 노란 개나리 꽃잎 2개를 모아오세요.', 'info');
+    this.showToast('✨ [특별 의뢰] 특제 허브티 레시피 발견! 향긋한 허브 5개와 개나리 꽃잎 2개를 모아오세요.', 'info');
   }
 
   handleHangangwooDeskInteraction() {
@@ -23116,8 +23116,8 @@ class MainApp {
         const fCnt = (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0;
         const ready = hCnt >= 5 && fCnt >= 2;
         const msg = ready
-          ? `재료가 모두 모였습니다!\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n5층 진로상담실 우측 [1:1 상담실 2]로 돌아가 특제 허브티를 달여보세요! (보상: 🍂 황금 은행잎 1개)`
-          : `따뜻한 허브티를 달이기 위해 아래 재료를 모아오세요.\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 노란 개나리 꽃잎: ${fCnt} / 2개\n\n모아온 뒤 5층 진로실 [1:1 상담실 2]에서 완료할 수 있습니다. (보상: 🍂 황금 은행잎 1개)`;
+          ? `재료가 모두 모였습니다!\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 개나리 꽃잎: ${fCnt} / 2개\n\n5층 진로상담실 우측 [1:1 상담실 2]로 돌아가 특제 허브티를 달여보세요! (보상: 🍂 황금 은행잎 1개)`
+          : `따뜻한 허브티를 달이기 위해 아래 재료를 모아오세요.\n• 🌿 향긋한 허브: ${hCnt} / 5개\n• 🌼 개나리 꽃잎: ${fCnt} / 2개\n\n모아온 뒤 5층 진로실 [1:1 상담실 2]에서 완료할 수 있습니다. (보상: 🍂 황금 은행잎 1개)`;
         if (window.RPGDialog) window.RPGDialog.show('🍵 [특별 의뢰] 마음 치유의 특제 허브티', msg, '🍵');
       }
       return;
@@ -23193,7 +23193,7 @@ class MainApp {
             },
             {
               id: 'forsythia',
-              text: '🌼 노란 개나리 꽃잎 수집',
+              text: '🌼 개나리 꽃잎 수집',
               targetCount: 2,
               getCount: () => Math.min(2, (typeof this.getItemCount === 'function' ? this.getItemCount('item_forsythia') : 0) || 0)
             }

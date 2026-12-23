@@ -241,7 +241,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#a16207',
     effect: '공격력 +10, 방어력 +5, 체력 +10',
     source: '7층 장신구 세공대 (Lv.5+)',
-    recipe: '노란 개나리 꽃잎'
+    recipe: '개나리 꽃잎'
   },
   {
     id: 'equip_ginkgo_talisman',
@@ -299,7 +299,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
   },
   {
     id: 'item_forsythia',
-    name: '노란 개나리 꽃잎',
+    name: '개나리 꽃잎',
     icon: '🌼',
     category: 'material',
     tierBadge: '교화 재료',

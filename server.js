@@ -3695,7 +3695,7 @@ const ALL_GAME_ITEMS = {
   // 1. Materials
   'item_wood': { name: '단단한 목재', icon: '🪵', meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   'item_herb': { name: '향긋한 허브', icon: '🌿', meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
-  'item_forsythia': { name: '노란 개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
+  'item_forsythia': { name: '개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
   'item_ginkgo': { name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
     'item_history_essence': { name: '숭실 역사의 정수', icon: '🏛️', meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' } },
@@ -4781,7 +4781,7 @@ const SERVER_QUEST_DEFINITIONS = {
     isComplete: (q, inv) => (Math.max(getServerInventoryCount(inv, 'item_forsythia'), q.forsythiaCount || 0) >= 3 && (!!q.sketchbookCollected || getServerInventoryCount(inv, 'item_kimmijin_sketchbook') > 0)),
     cleanupItems: ['item_kimmijin_sketchbook'],
     rewards: [
-      { type: 'item', itemKey: 'item_forsythia', itemName: '노란 개나리 꽃잎', count: 3, icon: '🌼' },
+      { type: 'item', itemKey: 'item_forsythia', itemName: '개나리 꽃잎', count: 3, icon: '🌼' },
       { type: 'exp', amount: 100 }
     ]
   },
@@ -5481,7 +5481,7 @@ const SERVER_ALCHEMY_DAILY_LIMIT = 5;
 const SERVER_ALCHEMY_ITEMS = {
   item_wood: { id: 'item_wood', name: '단단한 목재', icon: '🪵', basePrice: 10, requiredLevel: 1, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   item_herb: { id: 'item_herb', name: '향긋한 허브', icon: '🌿', basePrice: 20, requiredLevel: 1, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
-  item_forsythia: { id: 'item_forsythia', name: '노란 개나리 꽃잎', icon: '🌼', basePrice: 50, requiredLevel: 5, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } }
+  item_forsythia: { id: 'item_forsythia', name: '개나리 꽃잎', icon: '🌼', basePrice: 50, requiredLevel: 5, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } }
 };
 
 function getAlchemyResetDayKey(nowMs = Date.now()) {
