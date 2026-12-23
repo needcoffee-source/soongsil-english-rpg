@@ -650,9 +650,9 @@
         "def": 0,
         "hp": 0
       },
-      "effect": "5티어 무기 · 공격력 +60 (Lv.12 이상)"
+      "effect": "5티어 무기 · 공격력 +60 (Lv.15 이상)"
     },
-    "requiredLevel": 12
+    "requiredLevel": 15
   },
   {
     "id": "recipe_immortal_helmet",
@@ -709,9 +709,9 @@
         "def": 25,
         "hp": 30
       },
-      "effect": "5티어 투구 · 방어력 +25, 체력 +30 (Lv.12 이상)"
+      "effect": "5티어 투구 · 방어력 +25, 체력 +30 (Lv.15 이상)"
     },
-    "requiredLevel": 12
+    "requiredLevel": 15
   },
   {
     "id": "recipe_immortal_armor",
@@ -768,9 +768,9 @@
         "def": 30,
         "hp": 30
       },
-      "effect": "5티어 갑옷 · 방어력 +30, 체력 +30 (Lv.12 이상)"
+      "effect": "5티어 갑옷 · 방어력 +30, 체력 +30 (Lv.15 이상)"
     },
-    "requiredLevel": 12
+    "requiredLevel": 15
   },
   {
     "id": "recipe_forsythia_ring",
