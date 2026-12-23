@@ -6829,6 +6829,7 @@ class MainApp {
     });
 
     // 🗺️ Campus Map, 🧭 Roadmap & 📖 Codex Top Quick Buttons
+    try { this.updateDevNotesHud(); } catch (e) {}
     const btnCampusMap = document.getElementById('btn-open-campus-map');
     if (btnCampusMap) {
       btnCampusMap.addEventListener('click', () => this.openCampusMapModal());
@@ -17591,6 +17592,8 @@ class MainApp {
       hasReadDevNote5: !!this.playerData.hasReadDevNote5,
       hasReadDevNote7: !!this.playerData.hasReadDevNote7,
       hasReadDevNote8: !!this.playerData.hasReadDevNote8,
+      hasReadDevNote9: !!this.playerData.hasReadDevNote9,
+      hasReadDevNote10: !!this.playerData.hasReadDevNote10,
       hasReadDevNoteLibrary: !!this.playerData.hasReadDevNoteLibrary,
       hasOpenedTimeCapsule: !!this.playerData.hasOpenedTimeCapsule,
       timeCapsuleUnlocked: !!this.playerData.timeCapsuleUnlocked,
