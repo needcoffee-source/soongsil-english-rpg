@@ -775,7 +775,7 @@ class GameEngine {
       ? (mapPxW - this.width) / 2
       : Math.max(0, Math.min(mapPxW - this.width, this.player.x - this.width / 2));
     if (this.player && this.player.room === 'hallway' && this.player.floor === 2 && this.player.x < 32) {
-      const voidCamX = Math.max(-10 * 32, this.player.x - this.width / 2);
+      const voidCamX = Math.max(-12.5 * 32, this.player.x - this.width / 2);
       if (voidCamX < this.camera.x) this.camera.x = voidCamX;
     }
     this.camera.y = mapPxH <= this.height
@@ -14517,14 +14517,22 @@ class GameEngine {
   // 📚 SCENE RENDERING: 2층 도서관 (독립 전용 층, 20 x 20 타일)
   // ========================================================
   isLibrarySecretVoidTile(tileX, tileY) {
-    // ① 좌: (0..-3, 5)  ② 하: (-3, 5..14)  ③ 좌: (-3..-6, 14)
-    // ④ 상: (-6, 7..14) ⑤ 좌: (-6..-8, 7)  ⑥ 하: (-8, 7..14) -> 도착 (-8, 14)
+    // True path (12 segments -> 도착: -10, 13):
+    // ① 좌(0..-3, 5) ② 하(-3, 5..10) ③ 좌(-3..-6, 10) ④ 상(-6, 6..10)
+    // ⑤ 좌(-6..-9, 6) ⑥ 하(-9, 6..15) ⑦ 우(-9..-5, 15) ⑧ 상(-5, 12..15)
+    // ⑨ 우(-5..-2, 12) ⑩ 하(-2, 12..17) ⑪ 좌(-2..-10, 17) ⑫ 상(-10, 13..17)
     if (tileY === 5 && tileX >= -3 && tileX <= 0) return true;
-    if (tileX === -3 && tileY >= 5 && tileY <= 14) return true;
-    if (tileY === 14 && tileX >= -6 && tileX <= -3) return true;
-    if (tileX === -6 && tileY >= 7 && tileY <= 14) return true;
-    if (tileY === 7 && tileX >= -8 && tileX <= -6) return true;
-    if (tileX === -8 && tileY >= 7 && tileY <= 14) return true;
+    if (tileX === -3 && tileY >= 5 && tileY <= 14) return true; // 11..14 is decoy dead-end ①
+    if (tileY === 10 && tileX >= -6 && tileX <= -3) return true;
+    if (tileX === -6 && tileY >= 6 && tileY <= 10) return true;
+    if (tileY === 6 && tileX >= -9 && tileX <= -4) return true; // -5..-4 is decoy dead-end ②
+    if (tileX === -9 && tileY >= 6 && tileY <= 18) return true; // 16..18 is decoy dead-end ③
+    if (tileY === 15 && tileX >= -9 && tileX <= -5) return true;
+    if (tileX === -5 && tileY >= 12 && tileY <= 15) return true;
+    if (tileY === 12 && tileX >= -5 && tileX <= -2) return true;
+    if (tileX === -2 && tileY >= 12 && tileY <= 17) return true;
+    if (tileY === 17 && tileX >= -10 && tileX <= -2) return true;
+    if (tileX === -10 && tileY >= 13 && tileY <= 17) return true;
     return false;
   }
 
@@ -14586,12 +14594,12 @@ class GameEngine {
 
     // A안: 어둠 속 비밀 개발자노트 제9편은 가까이 다가가야만 서서히 나타남
     if (this.player) {
-      const d9 = Math.hypot(this.player.x - (-8 * 32 + 16), this.player.y - (14 * 32 + 16));
+      const d9 = Math.hypot(this.player.x - (-10 * 32 + 16), this.player.y - (13 * 32 + 16));
       if (d9 < 115) {
         const alpha9 = Math.max(0, Math.min(1, (115 - d9) / 65));
         ctx.save();
         ctx.globalAlpha = alpha9;
-        this.drawHighResDevNote(-8 * 32, 14 * 32, '📜 떨어진 개발자노트 (제9편)');
+        this.drawHighResDevNote(-10 * 32, 13 * 32, '📜 떨어진 개발자노트 (제9편)');
         ctx.restore();
       }
     }

@@ -4252,6 +4252,20 @@ body.has-global-announcement .game-toast {
   top: 138px;
 }
 
+.dev-notes-pill {
+  color: #fde68a !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  background: rgba(120, 53, 15, 0.35) !important;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.dev-notes-pill.is-complete {
+  color: #fef08a !important;
+  border-color: #fbbf24 !important;
+  background: rgba(161, 98, 7, 0.55) !important;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+}
+
 .game-toast.toast-success {
   border-color: #4ade80;
   box-shadow: 0 0 20px rgba(74, 222, 128, 0.35);

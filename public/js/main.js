@@ -17499,6 +17499,7 @@ class MainApp {
   }
 
   saveProgress(forceServerSync = false) {
+    try { this.updateDevNotesHud(); } catch (e) {}
     if (!this.playerData || this.playerData.isTeacher) return;
     if (!this.playerData.studentId || this.playerData.studentId === '교사') return;
 
@@ -20112,6 +20113,56 @@ class MainApp {
       "만개목 곁에 숨겨진 [비밀의 길]이 열리고 그 정원 한가운데에 제10편이 나타난다.\n\n" +
       "✨ 단, 1편부터 9편까지 모든 개발자노트의 기억을 모은 모험가만이\n" +
       "제10편에 깃든 [개발자의 의지]를 온전히 이어받을 수 있단다.\""
+    );
+  }
+
+  getCollectedDevNotesStatus() {
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const pd = this.playerData || {};
+    const lsTrue = (k) => {
+      try { return !!(studentId && localStorage.getItem(k + studentId) === 'true'); } catch (e) { return false; }
+    };
+    const flags = {
+      1: !!(pd.hasReadDevNote || pd.hasReadDevNote1 || lsTrue('soongsil_dev_note_1_')),
+      2: !!(pd.hasReadDevNote2 || lsTrue('soongsil_dev_note_2_')),
+      3: !!(pd.hasReadDevNoteLibrary || lsTrue('soongsil_dev_note_library_')),
+      4: !!(pd.hasReadDevNote3 || lsTrue('soongsil_dev_note_3_')),
+      5: !!(pd.hasReadDevNote4 || lsTrue('soongsil_dev_note_4_')),
+      6: !!(pd.hasReadDevNote5 || lsTrue('soongsil_dev_note_5_')),
+      7: !!(pd.hasReadDevNote7 || lsTrue('soongsil_dev_note_7_')),
+      8: !!(pd.hasReadDevNote8 || lsTrue('soongsil_dev_note_8_')),
+      9: !!(pd.hasReadDevNote9 || lsTrue('soongsil_dev_note_9_')),
+      10: !!(pd.hasReadDevNote10 || lsTrue('soongsil_dev_note_10_'))
+    };
+    const collectedNums = [];
+    for (let i = 1; i <= 10; i++) {
+      if (flags[i]) collectedNums.push(i);
+    }
+    return { flags, collectedNums, count: collectedNums.length };
+  }
+
+  updateDevNotesHud() {
+    const el = document.getElementById('dev-notes-count-text');
+    const btn = document.getElementById('btn-dev-notes-progress');
+    if (!el || !btn) return;
+    const { count } = this.getCollectedDevNotesStatus();
+    el.textContent = `${count}/10`;
+    btn.classList.toggle('is-complete', count === 10);
+    if (!btn.dataset.devNotesBound) {
+      btn.dataset.devNotesBound = '1';
+      btn.addEventListener('click', () => this.openDevNotesStatusDialog());
+    }
+  }
+
+  openDevNotesStatusDialog() {
+    const { flags, collectedNums, count } = this.getCollectedDevNotesStatus();
+    const row1 = [1, 2, 3, 4, 5].map(n => `${flags[n] ? '✅' : '⬜'} ${n}편`).join('  ');
+    const row2 = [6, 7, 8, 9, 10].map(n => `${flags[n] ? '✅' : '⬜'} ${n}편`).join('  ');
+    const listText = collectedNums.length > 0 ? collectedNums.map(n => `제${n}편`).join(', ') : '아직 없음';
+    this.showAlertDialog(
+      `📜 [개발자노트 수집 현황: ${count}/10편]\n\n` +
+      `${row1}\n${row2}\n\n` +
+      `• 획득한 노트: ${listText}`
     );
   }
 

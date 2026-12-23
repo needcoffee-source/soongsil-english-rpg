@@ -52,7 +52,7 @@ const WORLD_DATA = {
         { id: "bookshelf_comic", type: "bookshelf_comic", x: 17, y: 14, name: "💬 [교양만화 서가] 세계 역사 & 과학 그래픽노블", prompt: "만화책 넘겨보기" },
         { id: "library_dibut", type: "library_dibut", x: 4, y: 17, name: "📱 도서관 스마트 디벗 단말기 (디지털 학습존)", prompt: "디벗 단말기 확인" },
         { id: "note_developer_library", type: "dev_note_library", x: 14, y: 16, name: "📜 떨어진 개발자노트 (제3편)", prompt: "개발자노트 3편 읽기" },
-        { id: "note_developer_secret_void", type: "dev_note_9", x: -8, y: 14, name: "📜 떨어진 개발자노트 (제9편)", prompt: "개발자노트 9편 읽기" }
+        { id: "note_developer_secret_void", type: "dev_note_9", x: -10, y: 13, name: "📜 떨어진 개발자노트 (제9편)", prompt: "개발자노트 9편 읽기" }
       ],
       npcs: [
         {
