@@ -6577,6 +6577,7 @@ class MainApp {
           this.playerData.hasReadDevNote8 = !!(saved.hasReadDevNote8 || (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true'));
           this.playerData.hasReadDevNote9 = !!(saved.hasReadDevNote9 || (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true'));
           this.playerData.hasReadDevNote10 = !!(saved.hasReadDevNote10 || (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true'));
+          try { this.updateDevNotesHud(); } catch (e) {}
           this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
           this.playerData.timeCapsuleUnlocked = !!(saved.timeCapsuleUnlocked || this.playerData.hasOpenedTimeCapsule);
@@ -6679,6 +6680,7 @@ class MainApp {
           this.playerData.hasReadDevNote8 = (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true');
           this.playerData.hasReadDevNote9 = (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true');
           this.playerData.hasReadDevNote10 = (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true');
+          try { this.updateDevNotesHud(); } catch (e) {}
           this.playerData.hasReadDevNoteLibrary = (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true');
           this.playerData.hasOpenedTimeCapsule = (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true');
           this.playerData.timeCapsuleUnlocked = this.playerData.hasOpenedTimeCapsule;
