@@ -934,6 +934,9 @@ async function ensureStartupSheetHydrated() {
         if (typeof applyGolemAbuseRollbackV442Batch === 'function') {
           applyGolemAbuseRollbackV442Batch();
         }
+        if (typeof applyUphillAbuseRollbackV464Batch === 'function') {
+          applyUphillAbuseRollbackV464Batch();
+        }
         if (typeof enforceEquipmentLevelRequirementsBatch === 'function') {
           enforceEquipmentLevelRequirementsBatch();
         }
@@ -1088,6 +1091,52 @@ function applyGolemAbuseRollbackV442Batch() {
     }
   } else {
     console.log('[GolemRollbackV451] No pending students for V451 rollback.');
+  }
+  return { rolledBackCount: details.length, details };
+}
+
+const UPHILL_ROLLBACK_V464_TARGETS = {
+  '10321': { level: 12, exp: 347, gold: 1650 },
+  '10316': { level: 12, exp: 1031, gold: 2245 },
+  '10311': { level: 10, exp: 515, gold: 1419 }
+};
+
+function applyUphillAbuseRollbackV464Batch() {
+  if (LOCAL_TEACHER_ONLY) return { rolledBackCount: 0, details: [] };
+  const all = getStudentsProgress() || {};
+  const details = [];
+  let changed = false;
+
+  for (const [sid, target] of Object.entries(UPHILL_ROLLBACK_V464_TARGETS)) {
+    const rec = all[sid];
+    if (!rec || typeof rec !== 'object') continue;
+    if (rec.isTeacher || sid === '교사') continue;
+    if (rec.uphillRollbackV464Done === true) continue;
+
+    const beforeLv = Math.max(1, Math.min(SERVER_MAX_LEVEL, Math.floor(Number(rec.level) || 1)));
+    const beforeExp = Math.max(0, Math.floor(Number(rec.exp) || 0));
+    const beforeGold = Math.max(0, Math.floor(Number(rec.gold) || 0));
+
+    rec.level = target.level;
+    rec.exp = target.exp;
+    rec.gold = target.gold;
+    rec.uphillRollbackV464Done = true;
+    rec.abuseWarningV442Pending = true;
+    rec.updatedAt = Math.max(Date.now(), (Number(rec.updatedAt) || 0) + 1000);
+    changed = true;
+    details.push(`${rec.name || sid}(${sid}): Lv.${beforeLv}(${beforeExp})->Lv.${rec.level}(${rec.exp}), ${beforeGold}G->${rec.gold}G`);
+  }
+
+  if (changed) {
+    saveStudentsProgress(all, true);
+    console.log(`[UphillRollbackV464] Rolled back ${details.length} students:\n  - ${details.join('\n  - ')}`);
+    if (typeof pushAllStudentsToGoogleSheet === 'function' && isGoogleSheetsReady()) {
+      pushAllStudentsToGoogleSheet({ reason: 'V464 등교 대작전 롤백 일괄 시트 반영', timeoutMs: 25000 }).catch((e) => {
+        console.warn('[UphillRollbackV464] Batch sheet push warning:', e && e.message ? e.message : e);
+      });
+    }
+  } else {
+    console.log('[UphillRollbackV464] No pending students for V464 rollback.');
   }
   return { rolledBackCount: details.length, details };
 }
@@ -2249,6 +2298,15 @@ app.post('/api/save-progress', (req, res) => {
       error: '⚠️ 서버 데이터가 갱신되었습니다. 브라우저를 새로고침(F5)해 주세요!'
     });
   }
+  const clientHasRollbackV464 = !!(progress && progress.uphillRollbackV464Done);
+  if (!isTeacherHttp && !isTeacherRecord && existingRecord && existingRecord.uphillRollbackV464Done && !clientHasRollbackV464) {
+    console.warn(`[Save Guard] Blocked pre-V464-rollback stale client overwrite for ${sid}`);
+    return res.status(409).json({
+      success: false,
+      staleClient: true,
+      error: '⚠️ 서버 데이터가 갱신되었습니다. 브라우저를 새로고침(F5)해 주세요!'
+    });
+  }
   const {
     pinHash: _dropPinHash,
     pinSalt: _dropPinSalt,
@@ -2264,6 +2322,7 @@ app.post('/api/save-progress', (req, res) => {
     plantWaterBackup: _dropPlantWaterBackup,
     golemRollbackV442Done: _dropGolemRollbackV442Done,
     golemRollbackV451Done: _dropGolemRollbackV451Done,
+    uphillRollbackV464Done: _dropUphillRollbackV464Done,
     abuseWarningV442Pending: _dropAbuseWarningV442Pending,
     ...cleanProgress
   } = progress;
@@ -2493,6 +2552,7 @@ app.post('/api/save-progress', (req, res) => {
       retroGrantedCareerBronzeHeart: !!existingRecord.retroGrantedCareerBronzeHeart,
       golemRollbackV442Done: !!existingRecord.golemRollbackV442Done,
       golemRollbackV451Done: !!existingRecord.golemRollbackV451Done,
+      uphillRollbackV464Done: !!existingRecord.uphillRollbackV464Done,
       abuseWarningV442Pending: !!existingRecord.abuseWarningV442Pending
     } : {}),
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
@@ -8028,6 +8088,7 @@ const onListening = () => {
   } else {
     grantRetroactiveCareerBronzeHeartBatch();
     applyGolemAbuseRollbackV442Batch();
+    applyUphillAbuseRollbackV464Batch();
     enforceEquipmentLevelRequirementsBatch();
     refreshDailyChatChampions(false);
   }

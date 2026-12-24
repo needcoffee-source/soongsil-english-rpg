@@ -6709,6 +6709,7 @@ class MainApp {
           this.playerData.hasReadDevNote9 = !!(saved.hasReadDevNote9 || (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true'));
           this.playerData.hasReadDevNote10 = !!(saved.hasReadDevNote10 || (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true'));
           this.playerData.golemRollbackV451Done = !!saved.golemRollbackV451Done;
+          this.playerData.uphillRollbackV464Done = !!saved.uphillRollbackV464Done;
           try { this.updateDevNotesHud(); } catch (e) {}
           this.playerData.hasReadDevNoteLibrary = !!(saved.hasReadDevNoteLibrary || (studentId && localStorage.getItem('soongsil_dev_note_library_' + studentId) === 'true'));
           this.playerData.hasOpenedTimeCapsule = !!(saved.hasOpenedTimeCapsule || (studentId && localStorage.getItem('soongsil_time_capsule_opened_' + studentId) === 'true'));
@@ -6788,6 +6789,7 @@ class MainApp {
           this.playerData.uphillTopRecords = Array.isArray(saved.uphillTopRecords) ? saved.uphillTopRecords : [];
           this.playerData.uphillBestTime = saved.uphillBestTime || null;
           this.playerData.uphillCleared = !!(saved.uphillCleared || (studentId && localStorage.getItem('soongsil_uphill_cleared_' + studentId) === 'true'));
+          this.playerData.uphillRewardDate = saved.uphillRewardDate || (studentId ? localStorage.getItem('soongsil_uphill_reward_date_' + studentId) : null) || null;
           this.playerData.visitedBookshelves = Array.isArray(saved.visitedBookshelves) ? saved.visitedBookshelves : [];
           this.playerData.juncheolGuestbookNote = saved.juncheolGuestbookNote || (studentId ? (localStorage.getItem('soongsil_juncheol_guestbook_' + studentId) || localStorage.getItem('soongsil_juncheol_note_' + studentId)) : '') || '';
           this.playerData.acidRainBestScore = Math.max(0, Number(saved.acidRainBestScore) || 0, Number(this.playerData.quests && this.playerData.quests.quest_okchohan_social && this.playerData.quests.quest_okchohan_social.acidRainScore) || 0);
@@ -6853,6 +6855,7 @@ class MainApp {
           this.playerData.uphillTopRecords = [];
           this.playerData.uphillBestTime = null;
           this.playerData.uphillCleared = !!(studentId && localStorage.getItem('soongsil_uphill_cleared_' + studentId) === 'true');
+          this.playerData.uphillRewardDate = (studentId ? localStorage.getItem('soongsil_uphill_reward_date_' + studentId) : null) || null;
           this.playerData.visitedBookshelves = [];
           this.playerData.juncheolGuestbookNote = (studentId ? (localStorage.getItem('soongsil_juncheol_guestbook_' + studentId) || localStorage.getItem('soongsil_juncheol_note_' + studentId)) : '') || '';
           this.playerData.quests = {};
@@ -17732,6 +17735,7 @@ class MainApp {
       hasReadDevNote9: !!this.playerData.hasReadDevNote9,
       hasReadDevNote10: !!this.playerData.hasReadDevNote10,
       golemRollbackV451Done: !!this.playerData.golemRollbackV451Done,
+      uphillRollbackV464Done: !!this.playerData.uphillRollbackV464Done,
       hasReadDevNoteLibrary: !!this.playerData.hasReadDevNoteLibrary,
       hasOpenedTimeCapsule: !!this.playerData.hasOpenedTimeCapsule,
       timeCapsuleUnlocked: !!this.playerData.timeCapsuleUnlocked,
@@ -17769,6 +17773,7 @@ class MainApp {
       uphillTopRecords: Array.isArray(this.playerData.uphillTopRecords) ? this.playerData.uphillTopRecords : [],
       uphillBestTime: this.playerData.uphillBestTime || null,
       uphillCleared: !!this.playerData.uphillCleared,
+      uphillRewardDate: this.playerData.uphillRewardDate || null,
       visitedBookshelves: Array.isArray(this.playerData.visitedBookshelves) ? this.playerData.visitedBookshelves : [],
       juncheolGuestbookNote: this.playerData.juncheolGuestbookNote || '',
       acidRainBestScore: Math.max(0, Number(this.playerData.acidRainBestScore) || 0),
@@ -17793,7 +17798,7 @@ class MainApp {
       (data.careerClues || []).join(','), (data.historyVitrines || []).join(','), (data.titles || []).join(','),
       data.equippedTitle, data.secretHistoryRoomUnlocked, data.openedSecretHistoryChest,
       data.hiddenQuestCareer1, data.hasHangangwooBookmark, data.hiddenQuestCareer2,
-      (data.uphillTopRecords || []).join(','), data.uphillBestTime, data.uphillCleared, data.acidRainBestScore,
+      (data.uphillTopRecords || []).join(','), data.uphillBestTime, data.uphillCleared, data.uphillRewardDate, data.acidRainBestScore,
       (data.visitedBookshelves || []).join(','), data.juncheolGuestbookNote,
       JSON.stringify(data.quests || {})
     ].join('_');
@@ -18103,7 +18108,7 @@ class MainApp {
     }
 
     if (server && local) {
-      if ((server.golemRollbackV451Done && !local.golemRollbackV451Done) || (server.golemRollbackV442Done && !local.golemRollbackV442Done)) {
+      if ((server.uphillRollbackV464Done && !local.uphillRollbackV464Done) || (server.golemRollbackV451Done && !local.golemRollbackV451Done) || (server.golemRollbackV442Done && !local.golemRollbackV442Done)) {
         try { localStorage.setItem('soongsil_save_' + studentId, JSON.stringify(server)); } catch (e) {}
         return server;
       }
