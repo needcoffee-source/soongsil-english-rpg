@@ -727,15 +727,29 @@
       : (s.combo >= 1 ? `✨ ${s.combo} COMBO` : '콤보 0 (3연속 정답 시 +5%)');
 
     let pipsHtml = '';
+    const pipTierCls = gaugeFull ? ' max' : (s.gauge >= 3 ? ' tier-mid' : '');
     for (let i = 1; i <= 5; i++) {
       const filled = i <= s.gauge;
-      pipsHtml += `<span class="gauge-pip${filled ? ' filled' : ''}${gaugeFull ? ' max' : ''}"></span>`;
+      pipsHtml += `<span class="gauge-pip${filled ? ' filled' + pipTierCls : ''}"></span>`;
     }
 
-    const gaugeLabel = s.burstArmed === 'strike'
-      ? '<span class="gauge-status-armed">⚡ 일격필살 장전됨 (2x)</span>'
+    const isArmed = s.burstArmed === 'strike';
+    barEl.classList.toggle('is-burst-ready', gaugeFull && !isArmed);
+    barEl.classList.toggle('is-burst-armed', isArmed);
+
+    if (gaugeFull && !isArmed && !s._burstMaxAnnounced) {
+      s._burstMaxAnnounced = true;
+      if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+        try { window.AudioManager.playSelect(); } catch (e) {}
+      }
+    } else if (!gaugeFull) {
+      s._burstMaxAnnounced = false;
+    }
+
+    const gaugeLabel = isArmed
+      ? '<span class="gauge-status-armed">⚡ 장전 완료 (2x)!</span>'
       : (gaugeFull
-        ? '<span class="gauge-status-max">MAX! 필살기 사용 가능</span>'
+        ? '<span class="gauge-status-max">MAX! READY</span>'
         : `<span class="gauge-status-num">${s.gauge}/5</span>`);
 
     const shieldBadgeHtml = s.insightShieldActive
@@ -752,8 +766,9 @@
           ${gaugeLabel}
         </div>
       </div>
+      <div class="burst-ready-banner">⚡ 필살기 준비 완료! 아래 3가지 스킬 중 하나를 지금 눌러 사용하세요!</div>
       <div class="burst-skill-row">
-        <button type="button" class="btn-burst-skill skill-strike${s.burstArmed === 'strike' ? ' armed' : ''}" data-skill="strike" ${canStrike ? '' : 'disabled'}>⚡ 일격필살 2x</button>
+        <button type="button" class="btn-burst-skill skill-strike${isArmed ? ' armed' : ''}" data-skill="strike" ${canStrike ? '' : 'disabled'}>${isArmed ? '🔥 2배 공격 장전!' : '⚡ 일격필살 2x'}</button>
         <button type="button" class="btn-burst-skill skill-hint" data-skill="hint" ${canHint ? '' : 'disabled'}>${hintBtnLabel}</button>
         <button type="button" class="btn-burst-skill skill-heal" data-skill="heal" ${canHeal ? '' : 'disabled'}>💚 응급치유 +30%</button>
       </div>
