@@ -40,8 +40,8 @@ class UphillRushGame {
     this.jumpGravity = 720;
     this.playerW = 24;
     this.playerH = 30;
-    this.baseSpeed = 3.8;
-    this.currentSpeed = 3.8;
+    this.baseSpeed = 3.1;
+    this.currentSpeed = 3.1;
     this.isBoosting = false;
     this.megaBoostUntil = 0;
     this.invincibleUntil = 0;
@@ -60,7 +60,7 @@ class UphillRushGame {
       isJumping: false,
       laneRatio: -0.4,
       targetLane: -0.4,
-      speed: 3.8,
+      speed: 3.1,
       stumbleTimer: 0,
       bubbleText: '늦었다! 서둘러!',
       bubbleTimer: 90
@@ -69,6 +69,51 @@ class UphillRushGame {
     // Finale Gate & Bell
     this.finaleTriggered = false;
     this.finaleBannerTimer = 0;
+
+    // 1. English Word Gate (영단어 게이트)
+    this.wordBank = [
+      { en: 'apple', ko: '사과' }, { en: 'brave', ko: '용감한' }, { en: 'future', ko: '미래' }, { en: 'library', ko: '도서관' },
+      { en: 'science', ko: '과학' }, { en: 'victory', ko: '승리' }, { en: 'bridge', ko: '다리' }, { en: 'journey', ko: '여행' },
+      { en: 'dream', ko: '꿈' }, { en: 'honest', ko: '정직한' }, { en: 'memory', ko: '기억' }, { en: 'forest', ko: '숲' },
+      { en: 'quiet', ko: '조용한' }, { en: 'strong', ko: '강한' }, { en: 'planet', ko: '행성' }, { en: 'friend', ko: '친구' },
+      { en: 'promise', ko: '약속' }, { en: 'secret', ko: '비밀' }, { en: 'wisdom', ko: '지혜' }, { en: 'courage', ko: '용기' },
+      { en: 'energy', ko: '에너지' }, { en: 'garden', ko: '정원' }, { en: 'history', ko: '역사' }, { en: 'island', ko: '섬' },
+      { en: 'lantern', ko: '등불' }, { en: 'miracle', ko: '기적' }, { en: 'ocean', ko: '바다' }, { en: 'present', ko: '선물' },
+      { en: 'rainbow', ko: '무지개' }, { en: 'shadow', ko: '그림자' }, { en: 'sunrise', ko: '일출' }, { en: 'temple', ko: '사원' },
+      { en: 'weather', ko: '날씨' }, { en: 'wonder', ko: '경이' }, { en: 'bright', ko: '밝은' }, { en: 'clever', ko: '영리한' },
+      { en: 'gentle', ko: '온화한' }, { en: 'kind', ko: '친절한' }, { en: 'swift', ko: '재빠른' }, { en: 'truth', ko: '진실' }
+    ];
+    this.gateMilestones = [450, 950, 1450, 1950];
+    this.nextGateIdx = 0;
+    this.activeGate = null;
+    this.gateCorrectCount = 0;
+    this.gateTotalCount = 0;
+    this.timeBonusMs = 0;
+
+    // 2. Stamina & Combo System
+    this.stamina = 100;
+    this.maxStamina = 100;
+    this.staminaExhaustedUntil = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboResetAt = 0;
+
+    // 3. 3-Stage Progression
+    this.currentStage = 1;
+    this.stageBannerText = '';
+    this.stageBannerTimer = 0;
+
+    // 4. Ghost Rival
+    this.schoolTop1 = null;
+    this.ghostTargetMs = 28000;
+    this.ghostLabel = 'S랭크 28.0초';
+    this.ghostDeltaM = 0;
+
+    // 5. New Items & Puddle Hazard
+    this.hasShield = false;
+    this.magnetUntil = 0;
+    this.slowUntil = 0;
+    this.slipDrift = 0;
 
     // Objects & Effects
     this.obstacles = [];
@@ -273,6 +318,47 @@ class UphillRushGame {
     // Reset Finale
     this.finaleTriggered = false;
     this.finaleBannerTimer = 0;
+
+    // Reset Word Gate
+    this.nextGateIdx = 0;
+    this.activeGate = null;
+    this.gateCorrectCount = 0;
+    this.gateTotalCount = 0;
+    this.timeBonusMs = 0;
+
+    // Reset Stamina & Combo
+    this.stamina = this.maxStamina;
+    this.staminaExhaustedUntil = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboResetAt = 0;
+
+    // Reset 3-Stage Progression
+    this.currentStage = 1;
+    this.stageBannerText = '';
+    this.stageBannerTimer = 0;
+
+    // Reset New Items & Puddle Hazard
+    this.hasShield = false;
+    this.magnetUntil = 0;
+    this.slowUntil = 0;
+    this.slipDrift = 0;
+
+    // Configure Ghost Rival Target
+    const topRecs = this.getTopRecords();
+    if (topRecs && topRecs[0]) {
+      this.ghostTargetMs = topRecs[0];
+      this.ghostLabel = `내 최고 ${(topRecs[0] / 1000).toFixed(1)}초`;
+    } else if (this.schoolTop1 && this.schoolTop1.bestMs) {
+      this.ghostTargetMs = this.schoolTop1.bestMs;
+      this.ghostLabel = `1위 ${this.schoolTop1.name || '챔피언'} ${(this.schoolTop1.bestMs / 1000).toFixed(1)}초`;
+    } else {
+      this.ghostTargetMs = 28000;
+      this.ghostLabel = 'S랭크 28.0초';
+    }
+    this.ghostDeltaM = 0;
+    this.rival.bubbleText = this.ghostLabel;
+    this.rival.bubbleTimer = 110;
 
     this.obstacles = [];
     this.particles = [];
@@ -491,6 +577,9 @@ class UphillRushGame {
       const data = await res.json();
       const targetEl = document.getElementById(containerId);
       if (targetEl && data && data.success) {
+        if (Array.isArray(data.list) && data.list[0]) {
+          this.schoolTop1 = data.list[0];
+        }
         targetEl.innerHTML = this.renderSchoolTop3HTML(data, topRecs);
       }
     } catch (e) {
@@ -542,7 +631,8 @@ class UphillRushGame {
 
         <div style="background: rgba(30, 41, 59, 0.8); border: 1px solid #475569; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-size: 12px; text-align: left;">
           <div style="color: #38bdf8; font-weight: 800; margin-bottom: 3px;">🎮 조작 안내:</div>
-          <div style="color: #e2e8f0; line-height: 1.5;">• <b>[← →] / [A D]</b>: 좌우 차선 이동 · <b>[Space/↑]</b>: 공중 점프 · <b>[Shift/↓]</b>: 전력 질주</div>
+          <div style="color: #e2e8f0; line-height: 1.5;">• <b>[← →] / [A D]</b>: 좌우 이동 · <b>[Space/↑]</b>: 점프 · <b>[Shift/↓]</b>: 전력 질주(스태미나)</div>
+          <div style="color: #cbd5e1; line-height: 1.45; margin-top: 2px;">• 📖 <b>영단어 게이트</b>(정답 시 부스터 & -0.5초) · 🔥 <b>점프/회피 3콤보 피버</b> · 🧲 자석 · 🛡️ 쉴드 · 💧 웅덩이</div>
           ${rewardStatusHtml}
         </div>
 
@@ -633,21 +723,131 @@ class UphillRushGame {
     this.animFrameId = requestAnimationFrame((t) => this.loop(t));
   }
 
+  addCombo(label, color = '#4ade80') {
+    this.combo++;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+    this.comboResetAt = Date.now() + 4500;
+    this.stamina = Math.min(this.maxStamina, this.stamina + 15);
+    this.addFloatingText(`${label} x${this.combo}`, this.playerX, this.playerY - this.playerZ - 14, color);
+    if (this.combo > 0 && this.combo % 3 === 0) {
+      this.megaBoostUntil = Math.max(this.megaBoostUntil, Date.now() + 2200);
+      this.stamina = Math.min(this.maxStamina, this.stamina + 30);
+      if (window.AudioManager && typeof window.AudioManager.playPowerup === 'function') {
+        window.AudioManager.playPowerup();
+      }
+      this.addFloatingText('🔥 3콤보 피버 부스트!! ⚡', this.playerX, this.playerY - this.playerZ - 38, '#fde047');
+    }
+  }
+
+  spawnWordGate() {
+    if (!Array.isArray(this.wordBank) || this.wordBank.length < 2) return;
+    const correctIdx = Math.floor(Math.random() * this.wordBank.length);
+    let wrongIdx = Math.floor(Math.random() * this.wordBank.length);
+    if (wrongIdx === correctIdx) wrongIdx = (correctIdx + 1) % this.wordBank.length;
+    const correct = this.wordBank[correctIdx];
+    const wrong = this.wordBank[wrongIdx];
+    const correctSide = Math.random() < 0.5 ? 'left' : 'right';
+    this.activeGate = {
+      y: this.horizonY + 2,
+      ko: correct.ko,
+      leftWord: correctSide === 'left' ? correct.en : wrong.en,
+      rightWord: correctSide === 'right' ? correct.en : wrong.en,
+      correctSide,
+      resolved: false
+    };
+  }
+
   update(dt) {
-    this.elapsedMs = Date.now() - this.startTime;
+    const now = Date.now();
+    this.elapsedMs = Math.max(0, (now - this.startTime) - this.timeBonusMs);
 
-    const isMega = Date.now() < this.megaBoostUntil;
+    const isMega = now < this.megaBoostUntil;
+    const isSlowed = now < this.slowUntil;
+    const canShiftBoost = this.keys.boost && !isMega && now >= this.staminaExhaustedUntil && this.stamina > 0;
+
+    if (canShiftBoost) {
+      this.stamina = Math.max(0, this.stamina - 38 * dt);
+      if (this.stamina <= 0) {
+        this.staminaExhaustedUntil = now + 1400;
+        this.addFloatingText('숨차다! 😮‍💨', this.playerX, this.playerY - 30, '#fb923c');
+      }
+    } else if (!this.keys.boost || isMega) {
+      this.stamina = Math.min(this.maxStamina, this.stamina + 18 * dt);
+    }
+    this.isBoosting = canShiftBoost;
+
     let targetSpeed = this.baseSpeed;
-
     if (isMega) {
-      targetSpeed = 9.2;
-    } else if (this.keys.boost) {
-      targetSpeed = 6.2;
+      targetSpeed = 6.8;
+    } else if (isSlowed) {
+      targetSpeed = 1.9;
+    } else if (canShiftBoost) {
+      targetSpeed = 4.9;
     }
 
     this.currentSpeed += (targetSpeed - this.currentSpeed) * 0.18;
     this.traveled += this.currentSpeed * dt * 16.5;
     this.roadScroll += this.currentSpeed * 4.5;
+
+    if (this.combo > 0 && now > this.comboResetAt) {
+      this.combo = 0;
+    }
+
+    // 3-Stage Progression
+    const nextStage = this.traveled >= 1800 ? 3 : (this.traveled >= 800 ? 2 : 1);
+    if (nextStage !== this.currentStage) {
+      this.currentStage = nextStage;
+      this.stageBannerText = nextStage === 2
+        ? '⛰️ 2구간: 악마의 급경사! 장애물 주의!'
+        : '🔔 3구간: 지각 직전 스퍼트! 전속력!';
+      this.stageBannerTimer = 130;
+    }
+    if (this.stageBannerTimer > 0) this.stageBannerTimer--;
+
+    // English Word Gate Spawning & Resolution
+    if (!this.activeGate && this.nextGateIdx < this.gateMilestones.length && this.traveled >= this.gateMilestones[this.nextGateIdx]) {
+      this.spawnWordGate();
+      this.nextGateIdx++;
+    }
+    if (this.activeGate) {
+      this.activeGate.y += (1.15 + this.currentSpeed * 1.0) * (dt * 60);
+      if (!this.activeGate.resolved && this.activeGate.y >= this.playerY - 8) {
+        this.activeGate.resolved = true;
+        this.gateTotalCount++;
+        const playerSide = this.playerX < 240 ? 'left' : 'right';
+        if (playerSide === this.activeGate.correctSide) {
+          this.gateCorrectCount++;
+          this.timeBonusMs += 500;
+          this.megaBoostUntil = Math.max(this.megaBoostUntil, now + 2500);
+          this.stamina = Math.min(this.maxStamina, this.stamina + 35);
+          if (window.AudioManager && typeof window.AudioManager.playPowerup === 'function') {
+            window.AudioManager.playPowerup();
+          } else if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+            window.AudioManager.playSelect();
+          }
+          this.addFloatingText('정답! ⚡ -0.5초!', this.playerX, this.playerY - 34, '#4ade80');
+          for (let s = 0; s < 10; s++) {
+            this.particles.push({
+              x: this.playerX + (Math.random() - 0.5) * 24,
+              y: this.playerY,
+              vx: (Math.random() - 0.5) * 4,
+              vy: -Math.random() * 3 - 1,
+              radius: 2.5, alpha: 0.95, color: '#fde047'
+            });
+          }
+        } else {
+          this.slowUntil = now + 900;
+          this.currentSpeed = Math.max(2.0, this.currentSpeed * 0.55);
+          if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
+            window.AudioManager.playWrong();
+          }
+          this.addFloatingText('오답! 감속 💦', this.playerX, this.playerY - 34, '#f87171');
+        }
+      }
+      if (this.activeGate && this.activeGate.y > 540) {
+        this.activeGate = null;
+      }
+    }
 
     // 1. Player Jump Physics
     if (this.isJumping) {
@@ -681,6 +881,10 @@ class UphillRushGame {
     if (this.keys.right) {
       this.playerX += steerSpeed;
     }
+    if (isSlowed && Math.abs(this.slipDrift) > 2) {
+      this.playerX += this.slipDrift * dt;
+      this.slipDrift *= 0.94;
+    }
 
     const minX = pPersp.left + 16;
     const maxX = pPersp.right - 16;
@@ -695,23 +899,25 @@ class UphillRushGame {
         vy: Math.random() * 2 + 1,
         radius: Math.random() * 2.5 + 1.5,
         alpha: 0.6,
-        color: isMega ? '#38bdf8' : (this.keys.boost ? '#f59e0b' : '#cbd5e1')
+        color: isMega ? '#38bdf8' : (this.isBoosting ? '#f59e0b' : '#cbd5e1')
       });
     }
 
-    // 3. Dense Obstacle Spawning
-    const now = Date.now();
-    const spawnInterval = Math.max(180, 360 - Math.floor(this.traveled / 200) * 15);
-    if (now - this.lastSpawnTime > spawnInterval) {
+    // 3. Dense Obstacle Spawning (paused briefly during Word Gate approach)
+    const stageFactor = this.currentStage === 3 ? 45 : (this.currentStage === 2 ? 25 : 0);
+    const spawnInterval = Math.max(220, 420 - stageFactor - Math.floor(this.traveled / 260) * 12);
+    const gateBlocking = this.activeGate && this.activeGate.y < 290;
+    if (!gateBlocking && now - this.lastSpawnTime > spawnInterval) {
       this.lastSpawnTime = now;
       this.spawnObstacleWave();
     }
 
     // 4. Update Obstacles with Perspective
+    const isMagnet = now < this.magnetUntil;
     for (let i = this.obstacles.length - 1; i >= 0; i--) {
       const obs = this.obstacles[i];
       // Move down perspective hill
-      obs.y += (obs.speed + this.currentSpeed * 1.8) * (dt * 60);
+      obs.y += (obs.speed * 0.8 + this.currentSpeed * 1.35) * (dt * 60);
 
       const oPersp = this.getPerspective(obs.y);
       // Sine wave zigzag for soccer balls
@@ -726,6 +932,20 @@ class UphillRushGame {
       obs.x = 240 + obs.laneRatio * (oPersp.roadWidth / 2);
       obs.scale = oPersp.scale;
 
+      // Magnet pull for positive items
+      const isPositiveItem = obs.type === 'booster' || obs.type === 'heart' || obs.type === 'magnet' || obs.type === 'shield';
+      if (isMagnet && isPositiveItem) {
+        const mdx = this.playerX - obs.x;
+        const mdy = this.playerY - obs.y;
+        const mdist = Math.hypot(mdx, mdy);
+        if (mdist < 210 && mdist > 4) {
+          const pull = 360 * dt;
+          obs.x += (mdx / mdist) * pull;
+          obs.y += (mdy / mdist) * pull * 0.7;
+          obs.laneRatio = Math.max(-0.9, Math.min(0.9, (obs.x - 240) / Math.max(1, oPersp.roadWidth / 2)));
+        }
+      }
+
       // Collision Check
       const dx = Math.abs(obs.x - this.playerX);
       const dy = Math.abs(obs.y - this.playerY);
@@ -733,8 +953,8 @@ class UphillRushGame {
 
       if (dx < hitRadius && dy < hitRadius) {
         if (obs.type === 'booster') {
-          // ⚡ Booster pad
-          this.megaBoostUntil = Date.now() + 2600;
+          this.megaBoostUntil = Math.max(this.megaBoostUntil, now + 2600);
+          this.stamina = Math.min(this.maxStamina, this.stamina + 25);
           if (window.AudioManager && typeof window.AudioManager.playPowerup === 'function') {
             window.AudioManager.playPowerup();
           }
@@ -742,7 +962,6 @@ class UphillRushGame {
           this.obstacles.splice(i, 1);
           continue;
         } else if (obs.type === 'heart') {
-          // 💖 Recovery Heart
           if (this.hearts < this.maxHearts) {
             this.hearts++;
           }
@@ -753,13 +972,59 @@ class UphillRushGame {
           this.updateHUD();
           this.obstacles.splice(i, 1);
           continue;
-        } else {
-          // Harmful Obstacle
-          // 🦘 JUMP OVER CHECK!
+        } else if (obs.type === 'magnet') {
+          this.magnetUntil = now + 6000;
+          if (window.AudioManager && typeof window.AudioManager.playPowerup === 'function') {
+            window.AudioManager.playPowerup();
+          }
+          this.addFloatingText('🧲 자석 ON (6초)!', this.playerX, this.playerY - 25, '#e879f9');
+          this.obstacles.splice(i, 1);
+          continue;
+        } else if (obs.type === 'shield') {
+          this.hasShield = true;
+          if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+            window.AudioManager.playSelect();
+          }
+          this.addFloatingText('🛡️ 쉴드 장착!', this.playerX, this.playerY - 25, '#38bdf8');
+          this.obstacles.splice(i, 1);
+          continue;
+        } else if (obs.type === 'puddle') {
           if (this.playerZ > 14) {
             if (!obs.jumpedOver) {
               obs.jumpedOver = true;
-              this.addFloatingText('JUMP! 🦘', this.playerX, this.playerY - this.playerZ - 10, '#4ade80');
+              this.addCombo('JUMP! 🦘', '#4ade80');
+            }
+          } else if (now > this.invincibleUntil) {
+            if (this.hasShield) {
+              this.hasShield = false;
+              this.invincibleUntil = now + 800;
+              this.addFloatingText('🛡️ 쉴드 방어!', this.playerX, this.playerY - 25, '#38bdf8');
+            } else {
+              this.slowUntil = now + 1300;
+              this.currentSpeed = 2.0;
+              this.slipDrift = (Math.random() < 0.5 ? -1 : 1) * 140;
+              if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
+                window.AudioManager.playWrong();
+              }
+              this.addFloatingText('미끄덩! 💧 감속!', this.playerX, this.playerY - 25, '#38bdf8');
+              for (let s = 0; s < 8; s++) {
+                this.particles.push({
+                  x: obs.x, y: obs.y,
+                  vx: (Math.random() - 0.5) * 4,
+                  vy: -Math.random() * 2.5,
+                  radius: 2.5, alpha: 0.85, color: '#38bdf8'
+                });
+              }
+            }
+            this.obstacles.splice(i, 1);
+            continue;
+          }
+        } else {
+          // Harmful Obstacle
+          if (this.playerZ > 14) {
+            if (!obs.jumpedOver) {
+              obs.jumpedOver = true;
+              this.addCombo('JUMP! 🦘', '#4ade80');
               for (let s = 0; s < 4; s++) {
                 this.particles.push({
                   x: obs.x, y: obs.y,
@@ -769,13 +1034,34 @@ class UphillRushGame {
                 });
               }
             }
-          } else if (Date.now() > this.invincibleUntil) {
-            // Player hit on ground
+          } else if (now > this.invincibleUntil) {
+            if (this.hasShield) {
+              this.hasShield = false;
+              this.invincibleUntil = now + 900;
+              if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+                window.AudioManager.playSelect();
+              }
+              this.addFloatingText('🛡️ 쉴드 방어!', this.playerX, this.playerY - 25, '#38bdf8');
+              for (let s = 0; s < 10; s++) {
+                this.particles.push({
+                  x: this.playerX, y: this.playerY,
+                  vx: (Math.random() - 0.5) * 5,
+                  vy: (Math.random() - 0.5) * 5,
+                  radius: 3, alpha: 0.9, color: '#38bdf8'
+                });
+              }
+              this.obstacles.splice(i, 1);
+              continue;
+            }
+            this.combo = 0;
             this.handlePlayerHit(obs);
             this.obstacles.splice(i, 1);
             continue;
           }
         }
+      } else if (!isPositiveItem && !obs.jumpedOver && !obs.nearMissed && obs.y > this.playerY + 12 && obs.y < this.playerY + 42 && dx >= hitRadius && dx < hitRadius + 30) {
+        obs.nearMissed = true;
+        this.addCombo('아슬아슬! 🔥', '#fb923c');
       }
 
       // Remove off-screen obstacles
@@ -849,21 +1135,17 @@ class UphillRushGame {
       }
     }
 
-    // Rival target Y dynamically matches race pacing
-    const isMega = Date.now() < this.megaBoostUntil;
-    let targetRivalY = 410;
-    if (isMega || this.keys.boost) {
-      targetRivalY = 460; // falls behind player
-    } else {
-      targetRivalY = 380; // pushes ahead of player
-    }
+    // Ghost Rival paces against personal best / school #1 / S-rank
+    const ghostTraveled = (this.elapsedMs / Math.max(5000, this.ghostTargetMs)) * this.totalDistance;
+    this.ghostDeltaM = Math.round(ghostTraveled - this.traveled);
+    let targetRivalY = Math.max(this.horizonY + 34, Math.min(478, this.playerY - (ghostTraveled - this.traveled) * 1.35));
 
     if (r.stumbleTimer > 0) {
       r.stumbleTimer--;
       targetRivalY = 475;
     }
 
-    r.y += (targetRivalY - r.y) * 0.04;
+    r.y += (targetRivalY - r.y) * 0.08;
 
     // Rival AI: Check obstacles in path and dodge or jump
     for (const obs of this.obstacles) {
@@ -912,22 +1194,31 @@ class UphillRushGame {
     const rand = Math.random();
     let obs = null;
 
-    if (rand < 0.11) {
+    if (rand < 0.09) {
       // ⚡ Booster pad
       obs = { type: 'booster', laneRatio, y: 35, x: 240, scale: 0.5, radius: 16, speed: 1.0 };
-    } else if (rand < 0.17) {
+    } else if (rand < 0.14) {
       // 💖 Heart Recovery
       obs = { type: 'heart', laneRatio, y: 35, x: 240, scale: 0.5, radius: 14, speed: 1.2 };
-    } else if (rand < 0.41) {
+    } else if (rand < 0.19) {
+      // 🧲 Magnet Item
+      obs = { type: 'magnet', laneRatio, y: 35, x: 240, scale: 0.5, radius: 14, speed: 1.2 };
+    } else if (rand < 0.24) {
+      // 🛡️ Shield Item
+      obs = { type: 'shield', laneRatio, y: 35, x: 240, scale: 0.5, radius: 14, speed: 1.2 };
+    } else if (rand < 0.36) {
+      // 💧 Slippery Rain Puddle (NO heart damage, slows & slips)
+      obs = { type: 'puddle', laneRatio, y: 35, x: 240, scale: 0.5, radius: 18, speed: 1.1 };
+    } else if (rand < 0.54) {
       // ⚽ Soccer Ball
       obs = { type: 'soccer', laneRatio, y: 35, x: 240, scale: 0.5, radius: 13, speed: 2.2, seed: Math.random() * 100 };
-    } else if (rand < 0.63) {
+    } else if (rand < 0.72) {
       // 🏀 Basketball
       obs = { type: 'basketball', laneRatio, y: 35, x: 240, scale: 0.5, radius: 13, speed: 2.9 };
-    } else if (rand < 0.81) {
+    } else if (rand < 0.85) {
       // 🛢️ Heavy Barrel
       obs = { type: 'barrel', laneRatio, y: 35, x: 240, scale: 0.5, radius: 17, speed: 1.9 };
-    } else if (rand < 0.93) {
+    } else if (rand < 0.94) {
       // 🛞 Heavy Rubber Tire
       obs = { type: 'tire', laneRatio, y: 35, x: 240, scale: 0.5, radius: 15, speed: 2.4, seed: Math.random() * 100 };
     } else {
@@ -1140,6 +1431,7 @@ class UphillRushGame {
 
         <div style="background: rgba(30, 41, 59, 0.85); border: 1.5px solid #475569; border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; font-size: 12.5px; text-align: left; line-height: 1.55;">
           <div>⏱️ 이번 완주 기록: <b style="color: #fef08a; font-size: 15.5px;">${clearTimeStr}초</b> ${isNewRecord ? '<span style="color:#ef4444; font-weight:900;">[🎉 개인 1위 신기록!]</span>' : (highlightRankIdx >= 0 ? '<span style="color:#38bdf8; font-weight:900;">[✨ 개인 TOP 3!]</span>' : '')}</div>
+          <div style="font-size: 11.5px; color: #cbd5e1;">📖 영단어 게이트: <b style="color:#4ade80;">${this.gateCorrectCount}/${this.gateTotalCount} 정답</b> (-${(this.timeBonusMs / 1000).toFixed(1)}초) · 🔥 최대 콤보: <b style="color:#fb923c;">${this.maxCombo}</b></div>
           ${rewardGrantedToday
             ? '<div>🎁 일일 완주 보상 (1일 1회): <span style="color: #60a5fa;">EXP +250</span> · <span style="color: #fcd34d;">골드 +150G</span></div>'
             : '<div>🏁 기록 갱신 모드: <span style="color: #94a3b8;">오늘 완주 보상은 이미 수령했습니다 (매일 00시 초기화)</span></div>'}
@@ -1164,6 +1456,25 @@ class UphillRushGame {
     setTimeout(() => this.fetchSchoolTop3('uphill-school-top3-victory'), 180);
   }
 
+  drawItemLabel(ctx, x, y, text, textColor, borderColor, s) {
+    if (s < 0.58) return;
+    const fs = Math.max(9, Math.round(10.5 * s));
+    ctx.font = `bold ${fs}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const pw = ctx.measureText(text).width + 10 * Math.max(0.85, s);
+    const ph = fs + 5;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.beginPath();
+    ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 999);
+    ctx.fill();
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.fillText(text, x, y + 0.5);
+  }
+
   render() {
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
@@ -1180,11 +1491,21 @@ class UphillRushGame {
       ctx.translate(shakeX, shakeY);
     }
 
-    // 1. Morning Sunrise Sky, Sun, Clouds & Distant Campus Silhouettes
+    // 1. 3-Stage Sky, Sun, Clouds & Distant Campus Silhouettes
     const skyGrad = ctx.createLinearGradient(0, 0, 0, this.horizonY + 12);
-    skyGrad.addColorStop(0, '#0284c7');
-    skyGrad.addColorStop(0.55, '#7dd3fc');
-    skyGrad.addColorStop(1, '#fef3c7');
+    if (this.currentStage === 3) {
+      skyGrad.addColorStop(0, '#7f1d1d');
+      skyGrad.addColorStop(0.55, '#ea580c');
+      skyGrad.addColorStop(1, '#fef08a');
+    } else if (this.currentStage === 2) {
+      skyGrad.addColorStop(0, '#0369a1');
+      skyGrad.addColorStop(0.55, '#f59e0b');
+      skyGrad.addColorStop(1, '#fde68a');
+    } else {
+      skyGrad.addColorStop(0, '#0284c7');
+      skyGrad.addColorStop(0.55, '#7dd3fc');
+      skyGrad.addColorStop(1, '#fef3c7');
+    }
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, this.horizonY + 6);
 
@@ -1387,13 +1708,18 @@ class UphillRushGame {
       ctx.fill();
     }
 
-    // Boost Speed Vignette along canvas edges
+    // Boost Speed Vignette & Stage 3 Urgency Border
     if (this.isBoosting || Date.now() < this.megaBoostUntil) {
       const vigGrad = ctx.createRadialGradient(w / 2, h / 2, 130, w / 2, h / 2, 320);
       vigGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
       vigGrad.addColorStop(1, Date.now() < this.megaBoostUntil ? 'rgba(250, 204, 21, 0.25)' : 'rgba(56, 189, 248, 0.22)');
       ctx.fillStyle = vigGrad;
       ctx.fillRect(0, 0, w, h);
+    } else if (this.currentStage === 3) {
+      const pulse = 0.14 + Math.sin(Date.now() / 160) * 0.08;
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse})`;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
     }
 
     // 3. Milestone Signs Along 2,500m
@@ -1476,12 +1802,56 @@ class UphillRushGame {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('▲▲ BOOST ▲▲', obs.x, obs.y);
+        this.drawItemLabel(ctx, obs.x, obs.y + 20 * s, '부스터', '#86efac', '#4ade80', s);
       } else if (obs.type === 'heart') {
         // 💖 Floating Recovery Heart
         ctx.font = `${Math.max(12, 20 * s)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('💖', obs.x, obs.y);
+        this.drawItemLabel(ctx, obs.x, obs.y + 20 * s, '회복', '#fda4af', '#fb7185', s);
+      } else if (obs.type === 'magnet') {
+        // 🧲 Magnet Item
+        ctx.fillStyle = 'rgba(217, 70, 239, 0.35)';
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, 15 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+        ctx.font = `${Math.max(12, 18 * s)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🧲', obs.x, obs.y);
+        this.drawItemLabel(ctx, obs.x, obs.y + 22 * s, '자석', '#f5d0fe', '#e879f9', s);
+      } else if (obs.type === 'shield') {
+        // 🛡️ Shield Item
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, 15 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+        ctx.font = `${Math.max(12, 18 * s)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🛡️', obs.x, obs.y);
+        this.drawItemLabel(ctx, obs.x, obs.y + 22 * s, '쉴드', '#bae6fd', '#7dd3fc', s);
+      } else if (obs.type === 'puddle') {
+        // 💧 Slippery Rain Puddle
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(obs.x, obs.y, 22 * s, 9 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 1.5 * s;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(obs.x - 5 * s, obs.y - 2 * s, 7 * s, 2.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        this.drawItemLabel(ctx, obs.x, obs.y + 17 * s, '웅덩이', '#7dd3fc', '#38bdf8', s);
       } else if (obs.type === 'soccer') {
         // ⚽ Soccer Ball
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -1571,65 +1941,103 @@ class UphillRushGame {
       }
     }
 
-    // 6. 🏃‍♂️ Render Rival Student NPC ('철수')
+    // 5.5 Render English Word Gate (Left / Right Lanes)
+    if (this.activeGate) {
+      const g = this.activeGate;
+      const gp = this.getPerspective(g.y);
+      const gs = gp.scale;
+      const halfW = gp.roadWidth / 2;
+      const leftCx = 240 - halfW * 0.5;
+      const rightCx = 240 + halfW * 0.5;
+      const gateW = Math.max(46, halfW * 0.86);
+      const gateH = Math.max(20, 32 * gs);
+
+      const drawSide = (cx, word, isLeft) => {
+        ctx.fillStyle = isLeft ? 'rgba(30, 64, 175, 0.86)' : 'rgba(109, 40, 217, 0.86)';
+        ctx.beginPath();
+        ctx.roundRect(cx - gateW / 2, g.y - gateH, gateW, gateH, 8 * gs);
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = Math.max(1.5, 2.2 * gs);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.max(11, Math.round(16 * gs))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(word, cx, g.y - gateH / 2);
+      };
+      drawSide(leftCx, g.leftWord, true);
+      drawSide(rightCx, g.rightWord, false);
+
+      if (!g.resolved) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(70, 42, w - 140, 30, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 13.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`📖 영단어 게이트: 「${g.ko}」 → 정답 차선으로!`, w / 2, 57);
+      }
+    }
+
+    // 6. 👻 Render Ghost Rival (Personal Best / School #1 / S-Rank)
     const r = this.rival;
     const rPersp = this.getPerspective(r.y);
     const rs = rPersp.scale;
 
+    ctx.save();
+    ctx.globalAlpha = 0.58;
+    // Ghost aura ring
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.25)';
+    ctx.beginPath();
+    ctx.arc(r.x, r.y - r.z + 2 * rs, 19 * rs, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
     // Rival Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.beginPath();
     ctx.ellipse(r.x, r.y + 16 * rs, 11 * rs * Math.max(0.4, 1 - r.z / 70), 5 * rs, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const rRenderY = r.y - r.z;
 
-    // Red Backpack on back
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(r.x - 10 * rs, rRenderY + 2 * rs, 7 * rs, 13 * rs);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(r.x - 9 * rs, rRenderY + 6 * rs, 5 * rs, 4 * rs);
-
-    // Rival Body (Brown blazer & grey pants)
-    ctx.fillStyle = '#78350f'; // brown uniform jacket
+    // Rival Body (Ghost tint)
+    ctx.fillStyle = '#6366f1';
     ctx.beginPath();
-    ctx.arc(r.x, rRenderY - 2 * rs, 8 * rs, 0, Math.PI * 2); // head
+    ctx.arc(r.x, rRenderY - 2 * rs, 8 * rs, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(r.x - 6 * rs, rRenderY + 4 * rs, 13 * rs, 12 * rs); // torso
-
-    // Brown hair
-    ctx.fillStyle = '#451a03';
-    ctx.beginPath();
-    ctx.arc(r.x, rRenderY - 4 * rs, 8.5 * rs, Math.PI, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(r.x - 6 * rs, rRenderY + 4 * rs, 13 * rs, 12 * rs);
 
     // Rival Legs
     const rLegOffset = Math.sin(Date.now() / 50) * 5 * rs;
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = '#312e81';
     ctx.fillRect(r.x - 5 * rs, rRenderY + 15 * rs, 4 * rs, 8 * rs + rLegOffset);
     ctx.fillRect(r.x + 2 * rs, rRenderY + 15 * rs, 4 * rs, 8 * rs - rLegOffset);
+    ctx.restore();
 
-    // Sweat drops
-    if (Math.sin(Date.now() / 80) > 0.3) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(r.x + 9 * rs, rRenderY - 6 * rs, 2 * rs, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Rival Speech Bubble
-    if (r.bubbleTimer > 0 && r.bubbleText) {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.fillRect(r.x - 45, rRenderY - 32 * rs, 90, 18);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(r.x - 45, rRenderY - 32 * rs, 90, 18);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(r.bubbleText, r.x, rRenderY - 23 * rs);
-    }
+    // Ghost Label Badge
+    const deltaSign = this.ghostDeltaM >= 0 ? `+${this.ghostDeltaM}m` : `${this.ghostDeltaM}m`;
+    const ghostTag = `👻 ${this.ghostLabel} (${deltaSign})`;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.beginPath();
+    ctx.roundRect(r.x - 62, rRenderY - 30 * rs, 124, 17, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#818cf8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#c7d2fe';
+    ctx.font = 'bold 10.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ghostTag, r.x, rRenderY - 30 * rs + 8.5);
 
     // 7. 🦘 Render Player Character (with Jump & Shadows)
     const pPersp = this.getPerspective(this.playerY);
@@ -1677,6 +2085,34 @@ class UphillRushGame {
         const legOffset = Math.sin(Date.now() / 60) * 5 * pScale;
         ctx.fillRect(this.playerX - 6 * pScale, pRenderY + 15 * pScale, 4 * pScale, 8 * pScale + legOffset);
         ctx.fillRect(this.playerX + 2 * pScale, pRenderY + 15 * pScale, 4 * pScale, 8 * pScale - legOffset);
+      }
+
+      // Shield / Magnet / Slowed Visuals around Player
+      const nowDraw = Date.now();
+      if (this.hasShield) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.beginPath();
+        ctx.arc(this.playerX, pRenderY + 4 * pScale, 25 * pScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      if (nowDraw < this.magnetUntil) {
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(this.playerX, pRenderY + 4 * pScale, 29 * pScale, nowDraw / 180, nowDraw / 180 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (nowDraw < this.slowUntil) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(this.playerX, this.playerY + 15 * pScale, 16 * pScale, 6 * pScale, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       // Red Headband
@@ -1727,6 +2163,95 @@ class UphillRushGame {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('🔔 8시 19분... 지각 10초 전! 교문 셔터가 닫힙니다! 🏃💨', w / 2, 36);
+    }
+
+    // 10.5 Compact On-Canvas HUD (Stage, Combo, Active Buffs, Stamina Bar)
+    const nowHud = Date.now();
+    // Top-left Stage badge
+    const stageLabel = this.currentStage === 3 ? '🔔 3구간 스퍼트' : (this.currentStage === 2 ? '⛰️ 2구간 급경사' : '🌸 1구간 진입로');
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.beginPath();
+    ctx.roundRect(10, 8, 108, 22, 6);
+    ctx.fill();
+    ctx.fillStyle = this.currentStage === 3 ? '#fca5a5' : (this.currentStage === 2 ? '#fcd34d' : '#bae6fd');
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(stageLabel, 64, 19);
+
+    // Top-right Combo & Active Item Badges
+    let badgeX = w - 12;
+    if (this.combo >= 1) {
+      ctx.fillStyle = 'rgba(124, 45, 18, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(badgeX - 88, 8, 88, 22, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 11.5px sans-serif';
+      ctx.fillText(`🔥 x${this.combo} COMBO`, badgeX - 44, 19);
+      badgeX -= 94;
+    }
+    if (this.hasShield) {
+      ctx.fillStyle = 'rgba(12, 74, 110, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(badgeX - 30, 8, 30, 22, 6);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('🛡️', badgeX - 15, 19);
+      badgeX -= 35;
+    }
+    if (nowHud < this.magnetUntil) {
+      const mLeft = Math.ceil((this.magnetUntil - nowHud) / 1000);
+      ctx.fillStyle = 'rgba(112, 26, 117, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(badgeX - 46, 8, 46, 22, 6);
+      ctx.fill();
+      ctx.fillStyle = '#f5d0fe';
+      ctx.font = 'bold 11.5px sans-serif';
+      ctx.fillText(`🧲 ${mLeft}s`, badgeX - 23, 19);
+    }
+
+    // Bottom-left Stamina Bar
+    const exhausted = nowHud < this.staminaExhaustedUntil;
+    const stPct = Math.max(0, Math.min(1, this.stamina / this.maxStamina));
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(10, h - 26, 122, 18, 6);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(14, h - 22, 114, 10, 4);
+    ctx.fill();
+    ctx.fillStyle = exhausted ? '#ef4444' : (stPct > 0.35 ? '#38bdf8' : '#f59e0b');
+    if (stPct > 0) {
+      ctx.beginPath();
+      ctx.roundRect(14, h - 22, 114 * stPct, 10, 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(exhausted ? '숨차는 중...' : '⚡ 스태미나', 71, h - 17);
+
+    // Stage Transition Banner
+    if (this.stageBannerTimer > 0 && this.stageBannerText) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(45, 78, w - 90, 28, 8);
+      ctx.fill();
+      ctx.strokeStyle = this.currentStage === 3 ? '#f87171' : '#fbbf24';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.stageBannerText, w / 2, 92);
     }
 
     // 11. Render Particles & Confetti
