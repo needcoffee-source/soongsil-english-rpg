@@ -8449,3 +8449,189 @@ body.has-global-announcement .game-toast {
   25% { opacity: 0.95; }
   100% { transform: translateY(-95px) scale(1.1); opacity: 0; }
 }
+
+/* =====================================================================
+ * ⚔️ Gym 2F Open-World PVP Arena UI
+ * ===================================================================== */
+.pvp-zone-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid #4ade80;
+  color: #86efac;
+  pointer-events: none;
+  z-index: 90;
+}
+.pvp-zone-badge.pvp {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+.pvp-mini-cd-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  z-index: 90;
+}
+.pvp-cd-slot {
+  position: relative;
+  width: 118px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid #475569;
+  background: #0f172a;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  cursor: pointer;
+  user-select: none;
+}
+.pvp-cd-slot.atk { border-color: #38bdf8; }
+.pvp-cd-slot.atk.crit {
+  border-color: #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+}
+.pvp-cd-slot.guard { border-color: #60a5fa; }
+.pvp-cd-slot.guard.active {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.25);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+}
+.pvp-cd-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.pvp-cd-key {
+  position: relative;
+  z-index: 2;
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid #64748b;
+  color: #cbd5e1;
+}
+.pvp-cd-label {
+  position: relative;
+  z-index: 2;
+}
+.pvp-ko-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.74);
+  z-index: 120;
+}
+.pvp-ko-title {
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: #fde047;
+  text-shadow: 0 0 28px rgba(250, 204, 21, 0.65), 0 4px 0 #713f12;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.pvp-ko-sub {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 16px;
+}
+.pvp-ko-btn {
+  padding: 10px 22px;
+  border-radius: 10px;
+  border: 2px solid #4ade80;
+  background: linear-gradient(135deg, #166534, #15803d);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pvp-vs-hud {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 520px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.86);
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  z-index: 92;
+  pointer-events: none;
+}
+.pvp-vs-side { display: flex; flex-direction: column; gap: 3px; }
+.pvp-vs-side.p2 { text-align: right; }
+.pvp-vs-name { font-size: 11px; font-weight: 900; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvp-vs-bar { height: 9px; background: #0f172a; border-radius: 999px; border: 1px solid #475569; overflow: hidden; }
+.pvp-vs-fill { height: 100%; width: 100%; transition: width 0.14s ease; }
+.pvp-vs-side.p1 .pvp-vs-fill { background: linear-gradient(90deg, #2563eb, #38bdf8); }
+.pvp-vs-side.p2 .pvp-vs-fill { background: linear-gradient(90deg, #f87171, #dc2626); margin-left: auto; }
+.pvp-vs-mid { text-align: center; min-width: 44px; }
+.pvp-vs-time { font-size: 18px; font-weight: 900; color: #fef08a; line-height: 1; }
+.pvp-vs-tag { font-size: 9px; font-weight: 900; color: #94a3b8; letter-spacing: 1px; }
+.pvp-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 86px;
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 0 32px rgba(250, 204, 21, 0.8), 0 6px 0 #713f12;
+  pointer-events: none;
+  z-index: 115;
+}
+
+#pvp-cheer-bar {
+  left: auto;
+  right: 16px;
+  bottom: 14px;
+  transform: none;
+}
+
+.pvp-cheer-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+.pvp-cheer-btn:hover { border-color: #facc15; background: #1e293b; }
+.pvp-cheer-btn:active { transform: scale(0.92); }

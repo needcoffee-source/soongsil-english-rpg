@@ -120,6 +120,7 @@ const ALL_GAME_ITEMS = {
   // 7. Legendary Season Boss Artifacts & Rewards & New Potions
   'item_tiny_exp_potion': { name: '초소형 경험치 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치 +50 상승' } },
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
+  'item_showdown_pass': { name: '쇼다운 출전 인가증', icon: '🌑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '체육관 2층 비밀 공간 [쇼다운] 입장 인가증 (Lv.15 퀘스트 완료 보상 · 매각 불가)' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
@@ -1480,6 +1481,9 @@ class MainApp {
             }
           }
           if (e.code === 'KeyE' || lowerKey === 'e') {
+            if (window.GymPvpArena && typeof window.GymPvpArena.isCombatKeyLocked === 'function' && window.GymPvpArena.isCombatKeyLocked()) {
+              return;
+            }
             if (this.toggleShortcutMenuModal('modal-equipment', () => this.openEquipmentModal())) {
               e.preventDefault();
               return;
@@ -1571,6 +1575,9 @@ class MainApp {
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.engine.setDirectionInput('right', true);
       if (e.key === 'Shift' || e.key === 'b' || e.key === 'B') {
         if (!e.repeat) {
+          if (e.key === 'Shift' && window.GymPvpArena && typeof window.GymPvpArena.isCombatKeyLocked === 'function' && window.GymPvpArena.isCombatKeyLocked()) {
+            return;
+          }
           this.startDash();
         }
       }
@@ -1823,6 +1830,14 @@ class MainApp {
     if (target.type === 'npc') {
       const npc = target.data;
       if (!npc) return;
+
+      // ⚔️ 체육관 2층 쇼다운 관리인 NPC
+      if (npc.id === 'npc_pvp_referee_1f' || npc.id === 'npc_pvp_referee_2f' || (npc.name && npc.name.includes('쇼다운 관리인'))) {
+        if (window.GymPvpArena && typeof window.GymPvpArena.openRefereeMenu === 'function') {
+          window.GymPvpArena.openRefereeMenu(this);
+        }
+        return;
+      }
 
       // 학생 급식실 급식지도 선생님 & 학생들
       if (npc.id === 'npc_cafeteria_teacher' || (npc.name && npc.name.includes('급식지도'))) {
@@ -2298,6 +2313,32 @@ class MainApp {
         `"농구 코트 정면을 바라보는 아늑한 강연 무대입니다.\n학교 행사나 영어 발표회, 영어 특별 강연이 진행되는 숭실 체육관의 상징적인 단상입니다."`,
         '🎤'
       );
+    } else if (target.type === 'showdown_hall_of_fame') {
+      if (window.GymPvpArena && typeof window.GymPvpArena.openHallOfFame === 'function') {
+        window.GymPvpArena.openHallOfFame(this);
+      }
+    } else if (target.type === 'gym_stairs_up') {
+      const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+      const isOpen = !!(window.GymPvpArena && window.GymPvpArena.isOpen);
+      if (isTeacher) {
+        if (window.GymPvpArena && typeof window.GymPvpArena.init === 'function') {
+          window.GymPvpArena.init(this.engine, this);
+        }
+        this.engine.warpToRoom('room_gym_2f', '⚔️ 체육관 2층 쇼다운', 22 * 32, 4.8 * 32);
+      } else if (!isOpen) {
+        this.showToast('🚧 체육관 2층 쇼다운이 현재 닫혀 있습니다! (선생님이 열어주시면 입장 가능)', 'warning');
+      } else if (!this.hasShowdownLicense()) {
+        this.showGameDialog(
+          '🌑 비밀의 통로 (인가 필요)',
+          '알 수 없는 힘으로 가로막혀 있습니다.\n\n체육관 광장 입구 앞의 [👨‍🏫 쪙용환 선생님]에게 Lv.15 쇼다운 인가 퀘스트를 완료해 [🌑 쇼다운 출전 인가증]을 받아오세요!',
+          '🌑'
+        );
+      } else {
+        if (window.GymPvpArena && typeof window.GymPvpArena.init === 'function') {
+          window.GymPvpArena.init(this.engine, this);
+        }
+        this.engine.warpToRoom('room_gym_2f', '⚔️ 체육관 2층 쇼다운', 22 * 32, 4.8 * 32);
+      }
     } else if (target.type === 'gym_broadcast_storage') {
       const q2 = this.playerData && this.playerData.quests && this.playerData.quests['quest_wee_heart_signal'];
       if (q2 && q2.status === 'in_progress' && !q2.broadcastFixed) {
@@ -2388,6 +2429,8 @@ class MainApp {
       );
     } else if (target.type === 'gym_pe_teacher') {
       this.handlePETeacherInteraction();
+    } else if (target.type === 'gym_pe_grade1_teacher') {
+      this.handlePEGrade1ShowdownQuest();
     } else if (target.type === 'gym_guard_teacher') {
       this.handleGuardTeacherInteraction();
     } else if (target.type === 'gym_teacher_car') {
@@ -5042,6 +5085,132 @@ class MainApp {
   // ========================================================
   // 🏃 숭실고 체육선생님 "주차장 1분 체력장" (제자리 점프 5회)
   // ========================================================
+  hasShowdownLicense() {
+    if (!this.playerData) return false;
+    if (this.playerData.isTeacher) return true;
+    const q = this.playerData.quests && this.playerData.quests['quest_showdown_license'];
+    if (q && q.status === 'done') return true;
+    return typeof this.hasItem === 'function' && this.hasItem('item_showdown_pass');
+  }
+
+  handlePEGrade1ShowdownQuest() {
+    if (!this.playerData) return;
+    if (!this.playerData.quests) this.playerData.quests = {};
+    const isTeacher = !!this.playerData.isTeacher;
+    const q = this.playerData.quests['quest_showdown_license'];
+
+    if (q && q.status === 'done') {
+      this.showGameDialog(
+        '👨‍🏫 쪙용환 선생님',
+        '"이미 [🌑 쇼다운 출전 인가증]을 받았구나!\n\n선생님이 2층 쇼다운을 열면, 1층 체육관 강연무대 서쪽(파란 커튼)의 어둠의 통로로 입장할 수 있다!\n\n• Space: 4방향 실시간 칼질 (0.65초 쿨타임)\n• Shift / E: 가드(0.5초 · 2.6초 쿨타임) & 저스트 가드(0.1초)"',
+        '🌑'
+      );
+      return;
+    }
+
+    if (!isTeacher && (Number(this.playerData.level) || 1) < 15) {
+      this.showGameDialog(
+        '👨‍🏫 쪙용환 선생님',
+        '"어이 학생, 나는 1학년 체육을 맡고 있는 쪙용환 선생님이다!\n체육관 2층에는 아무나 못 들어가는 비밀의 공간이 있다는 소문을 들었나?\n\n아직은 조금 이르단다! [Lv.15]를 달성한 뒤에 다시 찾아오면 비밀을 알려주마!"',
+        '👨‍🏫'
+      );
+      return;
+    }
+
+    if (!isTeacher) {
+      const eq = this.playerData.equipment || {};
+      const missing = [];
+      if (!eq.weapon) missing.push('무기');
+      if (!eq.helmet) missing.push('투구');
+      if (!eq.armor) missing.push('갑옷');
+      if (!eq.shoes) missing.push('신발');
+      if (missing.length > 0) {
+        this.playerData.quests['quest_showdown_license'] = { status: 'in_progress' };
+        this.saveProgress(true);
+        this.updateQuestTracker();
+        this.showGameDialog(
+          '👨‍🏫 쪙용환 선생님',
+          `"호오, Lv.15를 넘겼구나! 나는 1학년 체육 쪙용환 선생님이다.\n좋다, 2층 비밀 공간 [쇼다운]의 입장을 시험해 보겠다!\n\n먼저 만반의 준비를 갖춰야 한다.\n• 미착용 장비: [${missing.join(', ')}]\n\n무기 · 투구 · 갑옷 · 신발 4부위를 모두 착용하고 다시 말을 걸어라!"`,
+          '🛡️'
+        );
+        return;
+      }
+    }
+
+    const startQuiz2 = () => {
+      this.openAdventureQuizModal({
+        title: '🌑 쇼다운 조작법 시험 (2/2)',
+        question: '공격을 맞기 직전 0.1초 이내에 정확히 막아내는 [저스트 가드]에 성공하면 어떤 효과가 발동할까?',
+        options: [
+          '1. 피해 0 + 상대 0.7초 경직 + 다음 칼질 1.3배 치명타',
+          '2. 체력이 100% 즉시 회복된다',
+          '3. 자동으로 1층 체육관으로 이동한다',
+          '4. 골드 500G를 즉시 얻는다'
+        ],
+        answerPrefix: '1. 피해 0 + 상대 0.7초 경직',
+        successFeedback: '⚔️ 완벽하다! 진정한 쇼다운의 자격을 증명했구나!',
+        onSolved: () => {
+          this.playerData.quests['quest_showdown_license'] = { status: 'done', completedAt: Date.now() };
+          if (!this.hasItem('item_showdown_pass')) {
+            this.addItem('item_showdown_pass', '쇼다운 출전 인가증', 1, '🌑', {
+              type: 'quest',
+              isQuestItem: true,
+              effect: '체육관 2층 비밀 공간 [쇼다운] 입장 인가증 (Lv.15 퀘스트 완료 보상 · 매각 불가)'
+            });
+          }
+          this.playerData.gold = (this.playerData.gold || 0) + 100;
+          if (typeof this.addExp === 'function') this.addExp(100);
+          if (typeof this.updateHud === 'function') this.updateHud();
+          this.saveProgress(true);
+          this.updateQuestTracker();
+          this.showGameDialog(
+            '🎉 쇼다운 비밀 공간 해금 완료!',
+            '"훌륭하다! [🌑 쇼다운 출전 인가증]을 수여한다!\n\n비밀을 알려주지. 1층 체육관 강연무대 서쪽(파란 커튼)을 봐라.\n선생님이 쇼다운을 열면 그곳에 어둠의 통로가 열린다!\n\n🎁 보상: 🌑 쇼다운 출전 인가증 · +100G · +100 EXP"',
+            '🏆'
+          );
+          this.showToast('🌑 [쇼다운 출전 인가증] 획득! (+100G, +100 EXP)', 'success');
+        }
+      });
+    };
+
+    const startQuiz1 = () => {
+      this.openAdventureQuizModal({
+        title: '🌑 쇼다운 조작법 시험 (1/2)',
+        question: '체육관 2층 쇼다운 링 안에서는 조작법이 실시간 전투로 바뀐다!\n상대의 공격을 막는 [가드]와 [저스트 가드]를 발동하는 키는 무엇인가?',
+        options: ['1. W / A / S / D', '2. Shift 또는 E', '3. M (지도)', '4. ESC'],
+        answerPrefix: '2. Shift 또는 E',
+        successFeedback: '✅ 좋다! 전투 중에는 질주/장비창 대신 방어로 바뀐다는 걸 잘 기억하거라!',
+        onSolved: () => {
+          setTimeout(startQuiz2, 180);
+        }
+      });
+    };
+
+    const briefingText =
+      '"좋다, 만반의 준비를 갖췄구나! 시험 전에 [쇼다운 전용 조작법]을 꼭 외워라!\n\n' +
+      '⚔️ 체육관 2층 쇼다운 링 안에서는 조작법이 실시간 전투로 바뀐다:\n' +
+      '• [Space] : 4방향 실시간 칼질 (쿨타임 0.65초)\n' +
+      '• [Shift] 또는 [E] : 가드 (최대 0.5초 · 피해 70% 감소 · 쿨타임 2.6초)\n' +
+      '  ※ 전투 중에는 질주(Shift)/장비창(E) 대신 방어로 전환!\n' +
+      '• [⚡ 저스트 가드] : 피격 직전 0.1초 이내에 가드 시\n' +
+      '  → 피해 0 + 상대 0.7초 경직 + 다음 칼질 1.3배 치명타!\n\n' +
+      '준비되었으면 방금 알려준 조작법 시험을 시작하자!"';
+
+    if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+      window.RPGDialog.confirm(
+        '👨‍🏫 쪙용환 선생님',
+        briefingText,
+        '⚔️',
+        () => startQuiz1(),
+        () => {},
+        '시험 시작하기 (Enter)',
+        '다시 읽고 올게요 (ESC)'
+      );
+    } else {
+      startQuiz1();
+    }
+  }
+
   handlePETeacherInteraction() {
     const dialogText = `"어이 학생! 실내 코트가 수리 중이라고 기초 체력 단련을 쉴 순 없지! 나와 함께 제자리 점프 5회 도전해볼 텐가?"`;
 
@@ -10784,6 +10953,10 @@ class MainApp {
         optionsEl.innerHTML = `
           <div class="respawn-choice-container">
             ${selfReviveBtnHtml}
+            <button id="btn-request-revive" class="btn-respawn-choice" style="background:linear-gradient(135deg,#0284c7,#0369a1); border:2px solid #7dd3fc; color:#fff;">
+              🆘 부활 요청하기
+              <span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(같은 방 친구들에게 구조 신호 전송)</span>
+            </button>
             <button id="btn-respawn-hallway" class="btn-respawn-choice btn-respawn-hallway">
               🏛️ 복도(출발지) 부활
               <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(체력 15% 회복 · 로비 귀환)</span>
@@ -10799,6 +10972,8 @@ class MainApp {
 
       const btnSelfRevive = optionsEl ? optionsEl.querySelector('[data-self-revive="1"]') : null;
       if (btnSelfRevive) btnSelfRevive.addEventListener('click', () => this.useSelfReviveScroll());
+      const btnReqRevive = document.getElementById('btn-request-revive');
+      if (btnReqRevive) btnReqRevive.addEventListener('click', () => this.sendReviveRequest(btnReqRevive));
       const btnRespawn = document.getElementById('btn-respawn-hallway');
       if (btnRespawn) btnRespawn.addEventListener('click', () => this.respawnAtHallway());
       const btnWait = document.getElementById('btn-wait-revive');
@@ -10836,28 +11011,37 @@ class MainApp {
     }
   }
 
-  _triggerBossHealEffect(bm, turnCtx) {
-    if (turnCtx && turnCtx.healCapped) {
-      return '🧪 회복 영창 발동 (누적 50% 상한 도달로 회복 없음)';
+  sendReviveRequest(btnEl) {
+    const now = Date.now();
+    if (this._reviveReqCooldownUntil && now < this._reviveReqCooldownUntil) {
+      const rem = Math.ceil((this._reviveReqCooldownUntil - now) / 1000);
+      this.showToast(`⏳ ${rem}초 후에 다시 부활 요청을 보낼 수 있습니다.`, 'warning');
+      return;
     }
-    const raidCfg = this.getActiveRaidConfig();
-    if (raidCfg && raidCfg.active && raidCfg.mode === 'coop' && this.networkManager && this.networkManager.socket) {
-      this.networkManager.socket.emit('boss_raid_heal');
-      return '🧪 저지 실패! 보스 HP 회복 영창 발동! (+2%)';
+    this._reviveReqCooldownUntil = now + 15000;
+    if (this.networkManager && this.networkManager.socket && this.networkManager.socket.connected) {
+      this.networkManager.socket.emit('request_revive', { name: (this.playerData && this.playerData.name) || '학생' });
+      this.showToast('🆘 같은 방 친구들에게 부활 요청 신호를 보냈습니다!', 'info');
+    } else {
+      this.showToast('⚠️ 서버 연결이 없어 부활 요청을 보낼 수 없습니다.', 'warning');
     }
-    const maxHp = Math.max(50, this.bossState.maxHp || raidCfg.maxHp || 2000);
-    const cap = (turnCtx && turnCtx.bossHealCap) || Math.round(maxHp * 0.50);
-    const healedSoFar = (turnCtx && turnCtx.bossHealTotal) || 0;
-    const remCap = Math.max(0, cap - healedSoFar);
-    const rawHeal = Math.max(25, Math.round(maxHp * 0.05));
-    const healAmt = Math.min(rawHeal, remCap, Math.max(0, maxHp - this.bossState.currentHp));
-    if (healAmt > 0) {
-      this.bossState.currentHp = Math.min(maxHp, this.bossState.currentHp + healAmt);
-      if (this.activeRaidConfig) this.activeRaidConfig.currentHp = this.bossState.currentHp;
-      if (bm && typeof bm.addLocalBossHeal === 'function') bm.addLocalBossHeal(healAmt);
-      return `🧪 저지 실패! 보스가 <b>+${healAmt} HP</b> 회복했습니다!`;
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.style.opacity = '0.68';
+      btnEl.innerHTML = '⏳ 부활 요청 전송됨<span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(15초 후 다시 요청 가능)</span>';
+      setTimeout(() => {
+        if (btnEl && btnEl.isConnected) {
+          btnEl.disabled = false;
+          btnEl.style.opacity = '1';
+          btnEl.innerHTML = '🆘 부활 요청하기<span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(같은 방 친구들에게 구조 신호 전송)</span>';
+        }
+      }, 15000);
     }
-    return '🧪 회복 영창 (보스 체력 최대/상한)';
+  }
+
+  _triggerBossHealEffect() {
+    // 보스 HP 회복 기믹 제거됨
+    return '';
   }
 
   _resolveBossIntentOutcome({ isCorrect, pattern, myBaseDmg, effDef, bossAtk, wAtkNote, wDefNote, comboTag, burstTag, attackVerbHtml, wrongLeadHtml, shieldBlocked = false }) {
@@ -15632,6 +15816,12 @@ class MainApp {
     else if (room === 'playground_memorial') title = '⛰️ 100주년 언덕';
     else if (room === 'room_cafeteria') title = '🍱 학생 급식실';
     else if (room === 'room_gym') title = '🏀 체육관 실내';
+    else if (room === 'room_gym_2f') {
+      title = '⚔️ 체육관 2층 쇼다운';
+      if (window.GymPvpArena && typeof window.GymPvpArena.init === 'function') {
+        window.GymPvpArena.init(this.engine, this);
+      }
+    }
     else if (room === 'playground_gym') title = '🚗 체육관 광장';
     else if (room === 'room_staff_office') title = '🏛️ 교무실';
     if (!title) return;
@@ -15652,8 +15842,8 @@ class MainApp {
   triggerRareCelebrationIfMatch(itemId, name, icon) {
     if (!itemId) return;
     let cfg = null;
-    if (itemId === 'item_unyielding_stone') {
-      cfg = { tier: 'tier-rare', kicker: '✦ RARE DROP ✦', icon: '💎', name: name || '꺾이지 않는 사명석' };
+    if (itemId === 'item_soongsil_secret_gem') {
+      cfg = { tier: 'tier-rare', kicker: '✦ RARE DROP ✦', icon: '💎', name: name || '신비한 마력 조각' };
     } else if (['equip_immortal_blade', 'equip_immortal_helmet', 'equip_immortal_armor', 'equip_immortal_shoes', 'equip_omr_wand'].includes(itemId)) {
       cfg = { tier: '', kicker: '✦ LEGENDARY CRAFT ✦', icon: icon || '⚔️', name: name || itemId };
     } else if (itemId === 'item_developer_will') {
@@ -21972,6 +22162,12 @@ class MainApp {
       questId = (!qLib || qLib.status !== 'done') ? 'quest_library_missing_books' : 'quest_mystery_letter';
     }
     if (id === 'npc_teacher_pe_grade3') questId = 'quest_jawsdong_cleanup';
+    if (id === 'npc_pvp_referee_1f' || id === 'npc_pvp_referee_2f') {
+      if (window.GymPvpArena && typeof window.GymPvpArena.openRefereeMenu === 'function') {
+        window.GymPvpArena.openRefereeMenu(this);
+      }
+      return;
+    }
     if (id === 'npc_teacher_pe_grade2') {
       const q1 = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_pe_errand'] : null;
       if (!q1 || q1.status !== 'done') {
@@ -23165,6 +23361,9 @@ class MainApp {
         window.TreasureGiftWheel.open({
           serverData: data,
           onDone: () => {
+            if (data.wonGem || (data.wheel && data.wheel.wonGem)) {
+              this.triggerRareCelebrationIfMatch('item_soongsil_secret_gem', '신비한 마력 조각', '💎');
+            }
             this.showToast(
               data.wheel && data.wheel.rewardText
                 ? `🎁 보물상자 획득 완료! (${rewardLine} · ${data.wheel.rewardText})`
@@ -23176,6 +23375,9 @@ class MainApp {
       } else {
         if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
           window.AudioManager.playFanfare();
+        }
+        if (data.wonGem || (data.wheel && data.wheel.wonGem)) {
+          this.triggerRareCelebrationIfMatch('item_soongsil_secret_gem', '신비한 마력 조각', '💎');
         }
         this.showToast(`🎁 보물상자 보상 획득! (${rewardLine})`, 'success');
       }

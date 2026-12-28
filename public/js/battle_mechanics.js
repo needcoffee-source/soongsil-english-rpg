@@ -142,9 +142,9 @@
   const BOSS_TIER_POOLS = {
     1: ['normal', 'heavy_strike'],
     2: ['normal', 'heavy_strike', 'thorn_shield'],
-    3: ['normal', 'heavy_strike', 'thorn_shield', 'heal_cast'],
-    4: ['normal', 'heavy_strike', 'thorn_shield', 'heal_cast', 'overload'],
-    5: ['normal', 'heavy_strike', 'thorn_shield', 'heal_cast', 'overload', 'potion_seal']
+    3: ['normal', 'heavy_strike', 'thorn_shield'],
+    4: ['normal', 'heavy_strike', 'thorn_shield', 'overload'],
+    5: ['normal', 'heavy_strike', 'thorn_shield', 'overload', 'potion_seal']
   };
 
   function getBossTier(bossName = '', maxHp = 0) {

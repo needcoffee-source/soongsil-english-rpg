@@ -32,6 +32,8 @@ const WORLD_DATA = {
   CAFETERIA_HEIGHT: 24,
   GYM_WIDTH: 44, // 숭실 체육관 실내 공간 (농구코트 + 좌측 절반 강연무대 + 상하 창고, 44 x 26 타일)
   GYM_HEIGHT: 26,
+  GYM_2F_WIDTH: 44, // 체육관 2층 쇼다운 (1.3배 확장 · 관람석 + 중앙 1:1 프로 링 + 1층 계단)
+  GYM_2F_HEIGHT: 28,
   MAP_HEIGHT: 20,
 
   floors: {
@@ -783,7 +785,7 @@ const WORLD_DATA = {
       { id: "cafeteria_student_tables", type: "cafeteria_student_table", x: 20, y: 10, name: "🍽️ 학생 식당 좌석", prompt: "식탁 둘러보기" },
       { id: "cafeteria_teacher_dining", type: "cafeteria_teacher_room", x: 35, y: 8, name: "📋 교사 급식실", prompt: "교사 급식실 둘러보기" },
       { id: "cafeteria_tray_return", type: "cafeteria_tray_return", x: 35, y: 17, name: "🥣 퇴식구 & 잔반 버리는 곳", prompt: "퇴식구 둘러보기" },
-      { id: "note_developer_cafeteria", type: "dev_note_7", x: 19, y: 20, name: "📜 떨어진 개발자노트 (제7편)", prompt: "개발자노트 7편 읽기" }
+      { id: "note_developer_cafeteria", type: "dev_note_7", x: 39.5, y: 21.5, name: "📜 떨어진 개발자노트 (제7편)", prompt: "개발자노트 7편 읽기" }
     ]
   },
   classroom_gym: {
@@ -915,7 +917,22 @@ const WORLD_DATA = {
       { id: "craft_potion_gym", type: "craft", category: "potion", x: 10, y: 8, name: "🧪 소비품 제작대", prompt: "소비품(포션·주문서) 제작하기" },
       { id: "gym_equipment_storage", type: "gym_equipment_storage", x: 6, y: 20, name: "📦 창고", prompt: "창고 선반 정돈·살펴보기" },
       { id: "quest_gym_team_vests", type: "quest_gym_team_vests", x: 29, y: 4.5, name: "🦺 땀에 젖은 팀 조끼 다발", prompt: "팀 조끼 다발 회수하기" },
-      { id: "note_developer_gym", type: "dev_note_5", x: 41.5, y: 3.5, name: "📜 떨어진 개발자노트 (제6편)", prompt: "개발자노트 6편 읽기" }
+      { id: "note_developer_gym", type: "dev_note_5", x: 41.5, y: 3.5, name: "📜 떨어진 개발자노트 (제6편)", prompt: "개발자노트 6편 읽기" },
+      { id: "gym_stairs_up", type: "gym_stairs_up", x: 1.5, y: 13, name: "⚔️ 2층 쇼다운 입구", prompt: "2층 쇼다운으로 올라가기" }
+    ]
+  },
+  classroom_gym_2f: {
+    name: "⚔️ 체육관 2층 쇼다운",
+    exitDoor: { x: 39.5, y: 4.5, name: "🪜 1층 출구", prompt: "1층 체육관으로 내려가기" },
+    blackboard: null,
+    teacherDesk: null,
+    gatherSpots: [],
+    desks: [],
+    npcs: [
+      { id: "npc_pvp_referee_2f", name: "쇼다운 관리인", avatar: "teacher", role: "쇼다운 관리", x: 35, y: 4.8, prompt: "대화하기" }
+    ],
+    interactive: [
+      { id: "showdown_hall_of_fame", type: "showdown_hall_of_fame", x: 3.3, y: 3.2, name: "🏆 쇼다운 명예의 전당", prompt: "쇼다운 승패 기록 보기" }
     ]
   },
   classroom_204: { name: "2학년 4반", exitDoor: { x: 15, y: 17 }, blackboard: { x: 15, y: 2, name: "칠판", prompt: "" }, teacherDesk: null, gatherSpots: [], desks: [], npcs: [], interactive: [] },
@@ -1236,6 +1253,16 @@ const WORLD_DATA = {
       y: 29,
       name: "👨‍🏫 숭실고 체육선생님",
       prompt: "체력 단련 도전하기"
+    },
+    peGrade1Teacher: {
+      id: "gym_pe_grade1_teacher",
+      type: "gym_pe_grade1_teacher",
+      x: 49.5,
+      y: 26,
+      name: "👨‍🏫 쪙용환 선생님",
+      role: "1학년 체육",
+      avatar: "teacher",
+      prompt: "대화하기"
     },
     guardTeacher: {
       id: "gym_guard_teacher",

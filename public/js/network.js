@@ -140,6 +140,57 @@ class NetworkManager {
       }
     });
 
+    this.socket.on('gym2f_pvp_state', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.syncStateFromServer === 'function') {
+        window.GymPvpArena.syncStateFromServer(data);
+      }
+    });
+    this.socket.on('gym2f_arena_reset', () => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.resetLocalArena === 'function') {
+        window.GymPvpArena.resetLocalArena(true);
+      }
+    });
+    this.socket.on('pvp_action', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.handleRemoteAction === 'function') {
+        window.GymPvpArena.handleRemoteAction(data);
+      }
+    });
+    this.socket.on('showdown_announcement', (data) => {
+      if (data && data.message) {
+        this.showGlobalAnnouncement(data.message, { title: '⚔️ 쇼다운 공지', durationMs: 10000 });
+      }
+    });
+    this.socket.on('showdown_enter_ring', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.enterRingCorner === 'function') {
+        window.GymPvpArena.enterRingCorner(data && data.corner);
+      }
+    });
+    this.socket.on('showdown_match_begin', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onMatchBegin === 'function') {
+        window.GymPvpArena.onMatchBegin(data);
+      }
+    });
+    this.socket.on('showdown_hp_update', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onHpUpdate === 'function') {
+        window.GymPvpArena.onHpUpdate(data);
+      }
+    });
+    this.socket.on('showdown_match_end', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onMatchEnd === 'function') {
+        window.GymPvpArena.onMatchEnd(data);
+      }
+    });
+    this.socket.on('showdown_force_exit', () => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onForceExit === 'function') {
+        window.GymPvpArena.onForceExit();
+      }
+    });
+    this.socket.on('showdown_cheer', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onCheer === 'function') {
+        window.GymPvpArena.onCheer(data);
+      }
+    });
+
     this.socket.on('server_state_changed', (data) => {
       if (window.MainApp && typeof window.MainApp.onServerStateChanged === 'function') {
         window.MainApp.onServerStateChanged(data);
@@ -652,6 +703,12 @@ class NetworkManager {
     this.socket.on('player_status_updated', (data) => {
       if (this.engine.otherPlayers[data.id]) {
         this.engine.otherPlayers[data.id].isFallen = data.isFallen;
+      }
+    });
+
+    this.socket.on('revive_requested', (data) => {
+      if (data && data.name && window.MainApp && typeof window.MainApp.showToast === 'function') {
+        window.MainApp.showToast(`🆘 [${data.name}]님이 쓰러져 부활을 요청하고 있습니다! (부활 주문서로 도와주세요)`, 'warning');
       }
     });
 

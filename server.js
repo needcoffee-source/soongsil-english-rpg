@@ -2327,6 +2327,8 @@ app.post('/api/save-progress', (req, res) => {
     golemRollbackV451Done: _dropGolemRollbackV451Done,
     uphillRollbackV464Done: _dropUphillRollbackV464Done,
     abuseWarningV442Pending: _dropAbuseWarningV442Pending,
+    showdownWins: _dropShowdownWins,
+    showdownLosses: _dropShowdownLosses,
     ...cleanProgress
   } = progress;
 
@@ -2560,6 +2562,8 @@ app.post('/api/save-progress', (req, res) => {
       golemRollbackV451Done: !!existingRecord.golemRollbackV451Done,
       uphillRollbackV464Done: !!existingRecord.uphillRollbackV464Done,
       abuseWarningV442Pending: !!existingRecord.abuseWarningV442Pending,
+      showdownWins: Math.max(0, Number(existingRecord.showdownWins) || 0),
+      showdownLosses: Math.max(0, Number(existingRecord.showdownLosses) || 0),
       uphillRewardDate: (() => {
         const prevD = typeof existingRecord.uphillRewardDate === 'string' ? existingRecord.uphillRewardDate : '';
         const nextD = typeof cleanProgress.uphillRewardDate === 'string' ? cleanProgress.uphillRewardDate : '';
@@ -6412,6 +6416,16 @@ io.on('connection', (socket) => {
     }
     socket.emit('boss_raid_state', bossRaidEvent);
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
+    if (!global.showdownState) {
+      global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0 };
+    }
+    if (!global.showdownHallOfFame) {
+      global.showdownHallOfFame = {};
+    }
+    socket.emit('gym2f_pvp_state', {
+      ...global.showdownState,
+      hallOfFame: Object.values(global.showdownHallOfFame).sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses)).slice(0, 10)
+    });
     socket.emit('field_monsters_state', defeatedFieldMobs);
     socket.emit('treasure_chest_update', getPublicTreasureState());
     socket.emit('memorial_midboss_sync', getMemorialMidBossSnapshot(Date.now(), verifiedStudentId));
@@ -7108,38 +7122,8 @@ io.on('connection', (socket) => {
   });
 
   socket.on('boss_raid_heal', () => {
-    if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
-    const player = players[socket.id];
-    if (!player || player.isFallen) return;
-    const expectedRoom = isSoccerFieldBoss(bossRaidEvent.name) ? 'playground' : 'room_702';
-    if (!player.isTeacher && player.room !== expectedRoom) return;
-    if (bossRaidEvent.currentHp <= 0 || bossRaidEvent.currentHp >= bossRaidEvent.maxHp) return;
-    const now = Date.now();
-    if (bossRaidEvent.lastHealAt && (now - bossRaidEvent.lastHealAt) < 3000) {
-      return; // 3초 글로벌 서버 쿨타임
-    }
-    const maxHp = Math.max(50, Number(bossRaidEvent.maxHp) || 2000);
-    const cap = Number(bossRaidEvent.maxHealCap) || Math.round(maxHp * 0.50);
-    const totalHealed = Number(bossRaidEvent.totalHealed) || 0;
-    const remCap = Math.max(0, cap - totalHealed);
-    if (remCap <= 0) return;
-
-    const rawHeal = Math.max(50, Math.round(maxHp * 0.02));
-    const healAmt = Math.min(rawHeal, remCap, bossRaidEvent.maxHp - bossRaidEvent.currentHp);
-    if (healAmt <= 0) return;
-
-    bossRaidEvent.currentHp += healAmt;
-    bossRaidEvent.totalHealed = totalHealed + healAmt;
-    bossRaidEvent.lastHealAt = now;
-
-    io.emit('boss_raid_hp_sync', {
-      currentHp: bossRaidEvent.currentHp,
-      maxHp: bossRaidEvent.maxHp,
-      healed: healAmt,
-      totalHealed: bossRaidEvent.totalHealed,
-      maxHealCap: cap,
-      bossName: bossRaidEvent.name
-    });
+    // 보스 HP 회복 기믹 제거됨 (구버전 클라이언트 호환용 no-op)
+    return;
   });
 
   // Boss Raid Knockout & Revival Sync
@@ -7149,6 +7133,16 @@ io.on('connection', (socket) => {
     p.isFallen = true;
     const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
     io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: true, name: p.name || '학생' });
+  });
+
+  socket.on('request_revive', () => {
+    const p = players[socket.id];
+    if (!p || !p.isFallen) return;
+    const now = Date.now();
+    if (p._lastReviveReqAt && (now - p._lastReviveReqAt) < 10000) return;
+    p._lastReviveReqAt = now;
+    const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
+    socket.to(currentRoom).emit('revive_requested', { id: socket.id, name: p.name || '학생' });
   });
 
   socket.on('use_revive_scroll', (rawPayload) => {
@@ -7546,6 +7540,273 @@ io.on('connection', (socket) => {
           });
         }
       }, 2500);
+    }
+  });
+
+  if (!global.showdownState) {
+    global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0 };
+  }
+  if (!global.showdownHallOfFame) {
+    global.showdownHallOfFame = {};
+  }
+  const getShowdownHallOfFameList = () => {
+    const all = getStudentsProgress() || {};
+    return Object.entries(all)
+      .filter(([sid, rec]) => rec && !rec.isTeacher && sid !== '교사' && ((Number(rec.showdownWins) || 0) > 0 || (Number(rec.showdownLosses) || 0) > 0))
+      .map(([sid, rec]) => ({
+        studentId: sid,
+        name: rec.name || sid,
+        wins: Math.max(0, Number(rec.showdownWins) || 0),
+        losses: Math.max(0, Number(rec.showdownLosses) || 0)
+      }))
+      .sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses))
+      .slice(0, 10);
+  };
+  const recordShowdownResult = (winner, loser) => {
+    const all = getStudentsProgress() || {};
+    let winStats = { wins: 1, losses: 0 };
+    if (winner && winner.studentId && all[winner.studentId]) {
+      all[winner.studentId].showdownWins = Math.max(0, Number(all[winner.studentId].showdownWins) || 0) + 1;
+      all[winner.studentId].updatedAt = Date.now();
+      winStats = { wins: all[winner.studentId].showdownWins, losses: Math.max(0, Number(all[winner.studentId].showdownLosses) || 0) };
+      if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(winner.studentId);
+    }
+    if (loser && loser.studentId && all[loser.studentId]) {
+      all[loser.studentId].showdownLosses = Math.max(0, Number(all[loser.studentId].showdownLosses) || 0) + 1;
+      all[loser.studentId].updatedAt = Date.now();
+      if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(loser.studentId);
+    }
+    saveStudentsProgress(all, false);
+    return winStats;
+  };
+  const clearShowdownMatchTimer = () => {
+    if (global.showdownMatchTimer) {
+      clearTimeout(global.showdownMatchTimer);
+      global.showdownMatchTimer = null;
+    }
+  };
+  const emitShowdownState = () => {
+    io.emit('gym2f_pvp_state', { ...global.showdownState, hallOfFame: getShowdownHallOfFameList() });
+  };
+
+  socket.on('gym2f_gate_toggle', (data) => {
+    if (!socket.isVerifiedTeacher) return;
+    global.showdownState.isOpen = !!(data && data.isOpen);
+    global.gym2fPvpOpen = global.showdownState.isOpen;
+    if (!global.showdownState.isOpen) {
+      clearShowdownMatchTimer();
+      global.showdownState.matchActive = false;
+      global.showdownState.matchEndAt = 0;
+      global.showdownState.countdownEndAt = 0;
+      global.showdownState.fighters = [];
+      global.showdownState.applicants = [];
+      for (const [sid, op] of Object.entries(players)) {
+        if (op && op.room === 'room_gym_2f' && !op.isTeacher) {
+          io.to(sid).emit('showdown_force_exit', {});
+        }
+      }
+    }
+    emitShowdownState();
+  });
+
+  socket.on('showdown_announce', () => {
+    if (!socket.isVerifiedTeacher) return;
+    io.emit('showdown_announcement', {
+      message: '⚔️ [쇼다운 개방] 체육관 2층 최강자전에 도전하세요!'
+    });
+  });
+
+  socket.on('showdown_apply', () => {
+    const p = players[socket.id];
+    if (!p || !global.showdownState.isOpen) return;
+    const st = global.showdownState;
+    if (st.fighters.some(f => f.socketId === socket.id)) return;
+    const idx = st.applicants.findIndex(a => a.socketId === socket.id);
+    if (idx >= 0) {
+      st.applicants.splice(idx, 1);
+    } else {
+      st.applicants.push({ socketId: socket.id, name: p.name || '학생', studentId: p.studentId || '' });
+    }
+    emitShowdownState();
+  });
+
+  socket.on('showdown_approve', (data) => {
+    if (!socket.isVerifiedTeacher) return;
+    const st = global.showdownState;
+    const targetId = data && data.socketId;
+    if (!targetId || st.fighters.length >= 2) return;
+    const idx = st.applicants.findIndex(a => a.socketId === targetId);
+    if (idx < 0) return;
+    const [app] = st.applicants.splice(idx, 1);
+    const corner = st.fighters.some(f => f.corner === 'blue') ? 'red' : 'blue';
+    const tp = players[targetId];
+    const maxHp = Math.max(100, Math.min(360, Number(tp && tp.maxHp) || 140));
+    st.fighters.push({ ...app, corner, hp: maxHp, maxHp });
+    io.to(targetId).emit('showdown_enter_ring', { corner });
+    emitShowdownState();
+  });
+
+  socket.on('showdown_remove_fighter', (data) => {
+    if (!socket.isVerifiedTeacher) return;
+    const st = global.showdownState;
+    const targetId = data && data.socketId;
+    if (!targetId) return;
+    st.fighters = st.fighters.filter(f => f.socketId !== targetId);
+    if (st.fighters.length < 2 && st.matchActive) {
+      clearShowdownMatchTimer();
+      st.matchActive = false;
+      st.matchEndAt = 0;
+      st.countdownEndAt = 0;
+    }
+    io.to(targetId).emit('gym2f_arena_reset', {});
+    emitShowdownState();
+  });
+
+  socket.on('showdown_start', (data) => {
+    if (!socket.isVerifiedTeacher) return;
+    const st = global.showdownState;
+    clearShowdownMatchTimer();
+    const sec = Math.max(15, Math.min(300, Math.floor(Number(data && data.roundSec) || st.roundSec || 60)));
+    st.roundSec = sec;
+    st.countdownEndAt = Date.now() + 3000;
+    st.matchActive = true;
+    st.matchEndAt = st.countdownEndAt + sec * 1000;
+    st.fighters = st.fighters.map(f => ({ ...f, hp: f.maxHp || 300, maxHp: f.maxHp || 300 }));
+    io.emit('showdown_match_begin', {
+      fighters: st.fighters,
+      countdownEndAt: st.countdownEndAt,
+      matchEndAt: st.matchEndAt,
+      roundSec: sec
+    });
+    if (st.fighters.length >= 2) {
+      global.showdownMatchTimer = setTimeout(() => {
+        global.showdownMatchTimer = null;
+        if (!st.matchActive || st.fighters.length < 2) return;
+        st.matchActive = false;
+        st.matchEndAt = 0;
+        st.countdownEndAt = 0;
+        const [f1, f2] = st.fighters;
+        const f1Pct = (Number(f1.hp) || 0) / Math.max(1, Number(f1.maxHp) || 300);
+        const f2Pct = (Number(f2.hp) || 0) / Math.max(1, Number(f2.maxHp) || 300);
+        if (Math.abs(f1Pct - f2Pct) < 0.001) {
+          for (const [sid, op] of Object.entries(players)) {
+            if (op && op.room === 'room_gym_2f') {
+              io.to(sid).emit('showdown_match_end', {
+                winnerId: null,
+                winnerName: '',
+                reason: 'TIME UP (무승부)'
+              });
+              io.to(sid).emit('showdown_announcement', {
+                message: '⏱️ 타임업! 무승부로 경기가 종료되었습니다!'
+              });
+            }
+          }
+        } else {
+          const winner = f1Pct > f2Pct ? f1 : f2;
+          const loser = f1Pct > f2Pct ? f2 : f1;
+          const winStats = recordShowdownResult(winner, loser);
+          for (const [sid, op] of Object.entries(players)) {
+            if (op && op.room === 'room_gym_2f') {
+              io.to(sid).emit('showdown_match_end', {
+                winnerId: winner.socketId,
+                winnerName: winner.name,
+                reason: 'TIME UP'
+              });
+              io.to(sid).emit('showdown_announcement', {
+                message: `🏆 ${winner.name}님이 판정승(TIME UP)으로 승리했습니다! (${winStats.wins}승 ${winStats.losses}패)`
+              });
+            }
+          }
+        }
+        emitShowdownState();
+      }, Math.max(100, st.matchEndAt - Date.now()));
+    }
+    emitShowdownState();
+  });
+
+  socket.on('showdown_stop', () => {
+    if (!socket.isVerifiedTeacher) return;
+    const st = global.showdownState;
+    clearShowdownMatchTimer();
+    st.matchActive = false;
+    st.matchEndAt = 0;
+    st.countdownEndAt = 0;
+    emitShowdownState();
+  });
+
+  socket.on('pvp_hp_sync', (data) => {
+    const st = global.showdownState;
+    if (!st.matchActive || !data) return;
+    const fighter = st.fighters.find(f => f.socketId === socket.id);
+    if (!fighter) return;
+    fighter.maxHp = Math.max(100, Math.min(400, Number(data.maxHp) || fighter.maxHp || 140));
+    fighter.hp = Math.max(0, Math.min(fighter.maxHp, Number(data.hp) || 0));
+    for (const [sid, op] of Object.entries(players)) {
+      if (op && op.room === 'room_gym_2f') {
+        io.to(sid).emit('showdown_hp_update', { fighters: st.fighters });
+      }
+    }
+    if (fighter.hp <= 0) {
+      clearShowdownMatchTimer();
+      const winner = st.fighters.find(f => f.socketId !== socket.id);
+      const winStats = winner ? recordShowdownResult(winner, fighter) : { wins: 0, losses: 0 };
+      st.matchActive = false;
+      st.matchEndAt = 0;
+      st.countdownEndAt = 0;
+      for (const [sid, op] of Object.entries(players)) {
+        if (op && op.room === 'room_gym_2f') {
+          io.to(sid).emit('showdown_match_end', {
+            winnerId: winner ? winner.socketId : null,
+            winnerName: winner ? winner.name : '',
+            reason: 'KO'
+          });
+          if (winner) {
+            io.to(sid).emit('showdown_announcement', {
+              message: `🏆 ${winner.name}님이 KO로 승리했습니다! (${winStats.wins}승 ${winStats.losses}패)`
+            });
+          }
+        }
+      }
+      emitShowdownState();
+    }
+  });
+
+  socket.on('gym2f_reset_arena', () => {
+    if (!socket.isVerifiedTeacher) return;
+    const st = global.showdownState;
+    clearShowdownMatchTimer();
+    st.applicants = [];
+    st.fighters = [];
+    st.matchActive = false;
+    st.matchEndAt = 0;
+    st.countdownEndAt = 0;
+    io.emit('gym2f_arena_reset', {});
+    emitShowdownState();
+  });
+
+  socket.on('showdown_cheer', (data) => {
+    const p = players[socket.id];
+    if (!p || p.room !== 'room_gym_2f' || !data) return;
+    const emoji = ['🔥', '👏', '😮'].includes(data.emoji) ? data.emoji : null;
+    if (!emoji) return;
+    for (const [sid, op] of Object.entries(players)) {
+      if (op && op.room === 'room_gym_2f') {
+        io.to(sid).emit('showdown_cheer', { senderId: socket.id, emoji });
+      }
+    }
+  });
+
+  socket.on('pvp_action', (data) => {
+    const p = players[socket.id];
+    if (!p || p.room !== 'room_gym_2f' || !data) return;
+    const st = global.showdownState;
+    const isApproved = st.matchActive && st.fighters.some(f => f.socketId === socket.id);
+    if (!socket.isVerifiedTeacher && !isApproved) return;
+    const payload = { ...data, senderId: socket.id };
+    for (const [sid, op] of Object.entries(players)) {
+      if (sid !== socket.id && op && op.room === 'room_gym_2f') {
+        io.to(sid).emit('pvp_action', payload);
+      }
     }
   });
 

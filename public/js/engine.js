@@ -778,9 +778,19 @@ class GameEngine {
       const voidCamX = Math.max(-12.5 * 32, this.player.x - this.width / 2);
       if (voidCamX < this.camera.x) this.camera.x = voidCamX;
     }
+    if (this.player && this.player.room === 'room_gym_2f') {
+      const targetZoom = this.player.y < 6.5 * 32
+        ? Math.max(0.62, Math.min(0.76, this.height / 760))
+        : 1.0;
+      const curZoom = Number.isFinite(this._gym2fZoom) ? this._gym2fZoom : 1.0;
+      this._gym2fZoom = Math.abs(targetZoom - curZoom) < 0.002 ? targetZoom : curZoom + (targetZoom - curZoom) * 0.12;
+    } else {
+      this._gym2fZoom = 1.0;
+    }
+    const extraCamY = (this.player && this.player.room === 'room_gym_2f' && this.player.y < 6.5 * 32) ? 160 : 0;
     this.camera.y = mapPxH <= this.height
       ? (mapPxH - this.height) / 2
-      : Math.max(0, Math.min(mapPxH - this.height, this.player.y - this.height / 2));
+      : Math.max(0, Math.min(mapPxH - this.height, (this.player.y + extraCamY) - this.height / 2));
   }
 
   getMapWidth() {
@@ -821,6 +831,9 @@ class GameEngine {
     if (this.player && this.player.room === 'room_gym') {
       return WORLD_DATA.GYM_WIDTH || 44;
     }
+    if (this.player && this.player.room === 'room_gym_2f') {
+      return WORLD_DATA.GYM_2F_WIDTH || 44;
+    }
     return WORLD_DATA.MAP_WIDTH || 30;
   }
 
@@ -857,6 +870,9 @@ class GameEngine {
     }
     if (this.player && this.player.room === 'room_gym') {
       return WORLD_DATA.GYM_HEIGHT || 26;
+    }
+    if (this.player && this.player.room === 'room_gym_2f') {
+      return WORLD_DATA.GYM_2F_HEIGHT || 28;
     }
     return WORLD_DATA.MAP_HEIGHT || 20;
   }
@@ -1199,6 +1215,20 @@ class GameEngine {
         return this.checkGymInteriorCollision(tileX, tileY);
       }
 
+      if (this.player.room === 'room_gym_2f') {
+        // 우측 상단 대기석 전용 1층 출구
+        if (tileX >= 38 && tileX <= 41 && tileY >= 3 && tileY <= 5) return false;
+        if (tileY <= 2 || tileY >= curMapHeight - 2) return true;
+        if (tileX <= 1 || tileX >= curMapWidth - 2) return true;
+        // 전폭 안전 바 (Bar): 대기석 ↔ 하단 경기장 진입 완전 차단 (승인된 참가자는 링으로 자동 이동)
+        if (tileY === 6) return true;
+        // 경기 진행/카운트다운 중에는 링 밖 이탈 차단
+        if (window.GymPvpArena && typeof window.GymPvpArena.isLockedInsideRing === 'function' && window.GymPvpArena.isLockedInsideRing()) {
+          if (tileX < 9 || tileX > 35 || tileY < 8 || tileY > 22) return true;
+        }
+        return false;
+      }
+
       // Exit Door area is ALWAYS passable
       if (Math.abs(tileX - cr.exitDoor.x) <= 1 && tileY >= cr.exitDoor.y) {
         return false;
@@ -1244,6 +1274,7 @@ class GameEngine {
   getCurrentClassroomData() {
     if (this.player.room === 'room_cafeteria' && WORLD_DATA.classroom_cafeteria) return WORLD_DATA.classroom_cafeteria;
     if (this.player.room === 'room_gym' && WORLD_DATA.classroom_gym) return WORLD_DATA.classroom_gym;
+    if (this.player.room === 'room_gym_2f' && WORLD_DATA.classroom_gym_2f) return WORLD_DATA.classroom_gym_2f;
     if (this.player.room === 'room_health' && WORLD_DATA.classroom_health) return WORLD_DATA.classroom_health;
     if (this.player.room === 'room_wee' && WORLD_DATA.classroom_wee) return WORLD_DATA.classroom_wee;
     if (this.player.room === 'room_history' && WORLD_DATA.classroom_history) return WORLD_DATA.classroom_history;
@@ -1452,6 +1483,10 @@ class GameEngine {
       this.warpToRoom('playground', '야외 운동장', 86 * 32, 5 * 32);
       return;
     }
+    if (this.player.room === 'room_gym_2f') {
+      this.warpToRoom('room_gym', '🏀 체육관 실내 농구장', 3 * 32, 13 * 32);
+      return;
+    }
     if (this.player.room === 'room_gym') {
       const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
       this.warpToRoom('playground_gym', '🏛️ 숭실 체육관 & 주차장', 46.5 * 32, (12 + gymYOff) * 32);
@@ -1522,7 +1557,7 @@ class GameEngine {
       }
     }
     this.player.room = roomId;
-    if (roomId === 'playground' || roomId === 'playground_gym' || roomId === 'playground_memorial' || roomId === 'room_cafeteria' || roomId === 'room_gym') this.player.floor = 1;
+    if (roomId === 'playground' || roomId === 'playground_gym' || roomId === 'playground_memorial' || roomId === 'room_cafeteria' || roomId === 'room_gym' || roomId === 'room_gym_2f') this.player.floor = 1;
     else if (roomId === 'room_health' || roomId === 'room_wee') this.player.floor = 3;
     else if (roomId === 'room_career') this.player.floor = 5;
     else if (roomId === 'room_staff_office') this.player.floor = 6;
@@ -1704,6 +1739,12 @@ class GameEngine {
         this.player.x = 29 * 32;
         this.player.y = 22 * 32;
         this.player.roomName = '🏀 체육관 실내 농구장';
+      } else if (room === 'room_gym_2f') {
+        this.player.floor = 1;
+        this.player.room = 'room_gym_2f';
+        this.player.x = 22 * 32;
+        this.player.y = 4.8 * 32;
+        this.player.roomName = '⚔️ 체육관 2층 쇼다운';
       } else if (room === 'room_history') {
         this.player.floor = 0;
         this.player.room = 'room_history';
@@ -2026,6 +2067,18 @@ class GameEngine {
               prompt: gymData.peTeacher.prompt || '체력 단련 도전하기'
             };
             minDist = peDist;
+          }
+        }
+        // 6-2. 1학년 체육선생님 (Lv.15 쇼다운 비밀 공간 해금 퀘스트)
+        if (gymData.peGrade1Teacher) {
+          const pe1Dist = Math.hypot(gymData.peGrade1Teacher.x * 32 - this.player.x, (gymData.peGrade1Teacher.y + 0.5) * 32 - this.player.y);
+          if (pe1Dist < 56 && pe1Dist < minDist) {
+            closest = {
+              type: 'gym_pe_grade1_teacher',
+              name: gymData.peGrade1Teacher.name || '👨‍🏫 쪙용환 선생님',
+              prompt: gymData.peGrade1Teacher.prompt || '대화하기'
+            };
+            minDist = pe1Dist;
           }
         }
         // 7. 배움터 지킴이 선생님 (정문 오른쪽 언덕길 미니게임)
@@ -2629,6 +2682,9 @@ class GameEngine {
         } else if (this.player.room === 'room_gym') {
           exitPrompt = '체육관 광장으로 나가기';
           exitName = '체육관 광장 출구';
+        } else if (this.player.room === 'room_gym_2f') {
+          exitPrompt = '1층 체육관으로 내려가기';
+          exitName = '1층 계단';
         } else if (this.player.room === 'room_secret_history') {
           exitPrompt = '숭실역사관으로 나가기';
           exitName = '숭실역사관 출구';
@@ -3008,6 +3064,9 @@ class GameEngine {
         if (gymData.peTeacher && Math.hypot(gymData.peTeacher.x * 32 - x, (gymData.peTeacher.y + 0.5) * 32 - y) < 56) {
           return { type: 'gym_pe_teacher', name: gymData.peTeacher.name, prompt: gymData.peTeacher.prompt };
         }
+        if (gymData.peGrade1Teacher && Math.hypot(gymData.peGrade1Teacher.x * 32 - x, (gymData.peGrade1Teacher.y + 0.5) * 32 - y) < 56) {
+          return { type: 'gym_pe_grade1_teacher', name: gymData.peGrade1Teacher.name, prompt: gymData.peGrade1Teacher.prompt };
+        }
         if (gymData.guardTeacher && Math.hypot(gymData.guardTeacher.x * 32 - x, (gymData.guardTeacher.y + 0.5) * 32 - y) < 56) {
           return { type: 'gym_guard_teacher', name: gymData.guardTeacher.name, prompt: gymData.guardTeacher.prompt };
         }
@@ -3317,6 +3376,19 @@ class GameEngine {
       this.ctx.translate(this.width / 2 + shakeDx, this.height / 2 + shakeDy);
       this.ctx.scale(z, z);
       this.ctx.translate(-this.telescope.x, -this.telescope.y);
+    } else if (this.player && this.player.room === 'room_gym_2f' && Math.abs((this._gym2fZoom || 1) - 1) > 0.002) {
+      const z = Math.max(0.55, Math.min(1, this._gym2fZoom || 1));
+      this.ctx.fillStyle = '#0b1220';
+      this.ctx.fillRect(0, 0, this.width, this.height);
+      const viewW = this.width / z;
+      const viewH = this.height / z;
+      const mapPxW = this.getMapWidth() * 32;
+      const mapPxH = this.getMapHeight() * 32;
+      const focusX = mapPxW <= viewW ? mapPxW / 2 : Math.max(viewW / 2, Math.min(mapPxW - viewW / 2, this.player.x));
+      const focusY = mapPxH <= viewH ? mapPxH / 2 : Math.max(viewH / 2, Math.min(mapPxH - viewH / 2, 12.5 * 32));
+      this.ctx.translate(this.width / 2 + shakeDx, this.height / 2 + shakeDy);
+      this.ctx.scale(z, z);
+      this.ctx.translate(-focusX, -focusY);
     } else {
       this.ctx.translate(-this.camera.x + shakeDx, -this.camera.y + shakeDy);
     }
@@ -3344,6 +3416,14 @@ class GameEngine {
 
     // Render NPCs
     this.renderNPCs();
+
+    // Render Gym 2F PVP effects (slash, guard, sparks, bot, floats)
+    if (this.player && this.player.room === 'room_gym_2f' && window.GymPvpArena) {
+      if (typeof window.GymPvpArena.update === 'function') window.GymPvpArena.update(this);
+      if (typeof window.GymPvpArena.renderPvpEffects === 'function') window.GymPvpArena.renderPvpEffects(this);
+    } else if (window.GymPvpArena && typeof window.GymPvpArena.update === 'function') {
+      window.GymPvpArena.update(this);
+    }
 
     // Render Secret Treasure Chest if active on current floor/room
     this.renderTreasureChest();
@@ -8545,7 +8625,7 @@ class GameEngine {
     const isHealthRoom = (this.player.room === 'room_health');
     const isWeeRoom = (this.player.room === 'room_wee');
     const isCafeteria = (this.player.room === 'room_cafeteria');
-    const isGymRoom = (this.player.room === 'room_gym');
+    const isGymRoom = (this.player.room === 'room_gym' || this.player.room === 'room_gym_2f');
     const isCostumeRoom = (this.player.room === 'room_706');
     const centerTileX = isStaffOffice ? 45 : (isCareerRoom ? 30 : ((isHealthRoom || isWeeRoom) ? 10 : 15));
     if (!isStaffOffice && !isCareerRoom && !isHistoryRoom && !isSecretHistory && !isCafeteria && !isGymRoom && !isCostumeRoom) {
@@ -8559,7 +8639,7 @@ class GameEngine {
     } else if (isCareerRoom) {
       this.drawHighResLockers(4, 17, 6);
       this.drawHighResLockers(50, 17, 6);
-    } else if (this.player.room === 'room_history' || this.player.room === 'room_705' || this.player.room === 'room_706' || this.player.room === 'room_secret_history' || this.player.room === 'room_secret_bloom' || this.player.room === 'room_health' || this.player.room === 'room_wee' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym') {
+    } else if (this.player.room === 'room_history' || this.player.room === 'room_705' || this.player.room === 'room_706' || this.player.room === 'room_secret_history' || this.player.room === 'room_secret_bloom' || this.player.room === 'room_health' || this.player.room === 'room_wee' || this.player.room === 'room_cafeteria' || this.player.room === 'room_gym' || this.player.room === 'room_gym_2f') {
       // Museum, Alchemy Lab, Health Room, Wee Class, and Cafeteria have custom atmospheric layouts without standard school lockers
     } else {
       this.drawHighResLockers(3, 17, 5);
@@ -8629,6 +8709,10 @@ class GameEngine {
     } else if (this.player.room === 'room_gym') {
       this.renderGymInterior(cr);
       this.renderGymMonsters();
+    } else if (this.player.room === 'room_gym_2f') {
+      if (window.GymPvpArena && typeof window.GymPvpArena.renderGym2fInterior === 'function') {
+        window.GymPvpArena.renderGym2fInterior(this);
+      }
     } else if (this.player.floor === 5) {
       // 5층 잠긴 교실들: 깨끗한 빈 공간 연출
     } else {
@@ -16106,6 +16190,43 @@ class GameEngine {
     this.ctx.restore();
   }
 
+  // 👨‍🏫 1학년 체육선생님 (Lv.15 쇼다운 비밀 공간 해금 퀘스트)
+  drawHighResPEGrade1Teacher(cx, cy) {
+    const px = cx;
+    const py = cy;
+    this.ctx.save();
+
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    this.ctx.beginPath();
+    this.ctx.ellipse(px + 16, py + 26, 12, 6, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    this.ctx.fillStyle = '#1e3a8a';
+    this.ctx.beginPath();
+    this.ctx.arc(px + 16, py + 12, 10, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillRect(px + 8, py + 18, 16, 14);
+
+    this.drawSharpLabel(px + 16, py + 38, '👨‍🏫 쪙용환 선생님', {
+      bgColor: 'rgba(30, 58, 138, 0.95)',
+      borderColor: '#60a5fa',
+      textColor: '#fef08a',
+      fontSize: 12,
+      paddingX: 8,
+      height: 20
+    });
+
+    const app = window.MainApp;
+    const pd = app && app.playerData;
+    const hasLicense = !!(app && typeof app.hasShowdownLicense === 'function' && app.hasShowdownLicense());
+    const canStart = !!(pd && (pd.isTeacher || (Number(pd.level) || 1) >= 15));
+    if (canStart && !hasLicense) {
+      this.drawFloatingQuestMarker(px + 16, py - 18, 'available');
+    }
+
+    this.ctx.restore();
+  }
+
   // 👮 숭실 정문 배움터 지킴이 선생님 (형태는 교사와 동일: Classic Blue Sprite)
   drawHighResGuardTeacher(cx, cy) {
     const px = cx;
@@ -21704,6 +21825,9 @@ class GameEngine {
     if (gymData && gymData.peTeacher) {
       this.drawHighResPETeacher(gymData.peTeacher.x * 32, gymData.peTeacher.y * 32);
     }
+    if (gymData && gymData.peGrade1Teacher) {
+      this.drawHighResPEGrade1Teacher(gymData.peGrade1Teacher.x * 32, gymData.peGrade1Teacher.y * 32);
+    }
     if (gymData && gymData.guardTeacher) {
       this.drawHighResGuardTeacher(gymData.guardTeacher.x * 32, gymData.guardTeacher.y * 32);
     }
@@ -24333,6 +24457,99 @@ class GameEngine {
 
     // 5. 하단 광장 연결 유리 출입문 프레임
     this.drawGymEntranceDoor();
+
+    // 6. 강연 무대 서쪽 파란색 커튼 — 2층 쇼다운 차원의 어둠의 통로 (닫힘 시 아무 표시 없음)
+    const pvpOpen = !!(window.GymPvpArena && window.GymPvpArena.isOpen);
+    if (pvpOpen) {
+      ctx.save();
+      const t = Date.now() * 0.003;
+      const gx = 1 * 32;
+      const gy = 12 * 32;
+      const gw = 32;
+      const gh = 3 * 32;
+      const cx = gx + gw / 2;
+      const cy = gy + gh / 2;
+      const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
+
+      // 1) 무대 바닥으로 번지는 심연의 어둠 & 보라빛 안개
+      const floorGlow = ctx.createRadialGradient(cx + 16, cy, 10, cx + 22, cy, 94);
+      floorGlow.addColorStop(0, `rgba(9, 4, 24, ${0.88 * pulse})`);
+      floorGlow.addColorStop(0.4, `rgba(109, 40, 217, ${0.46 * pulse})`);
+      floorGlow.addColorStop(0.75, `rgba(190, 24, 93, ${0.18 * pulse})`);
+      floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = floorGlow;
+      ctx.fillRect(gx - 18, gy - 44, 138, gh + 88);
+
+      // 2) 차원 균열(타원형 보텍스) 본체
+      ctx.save();
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 18;
+      const voidGrad = ctx.createRadialGradient(cx, cy, 3, cx, cy, 48);
+      voidGrad.addColorStop(0, '#000000');
+      voidGrad.addColorStop(0.55, '#0f0728');
+      voidGrad.addColorStop(0.88, '#581c87');
+      voidGrad.addColorStop(1, '#c084fc');
+      ctx.fillStyle = voidGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 15.5, 45.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(216, 180, 254, ${0.7 + 0.3 * Math.sin(t * 3.5)})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3) 이중 역회전 에너지 소용돌이
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(0.36, 1.0);
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, t * 2.2, t * 2.2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, -t * 3.1, -t * 3.1 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 4) 파지직거리는 차원 번개 균열 (3줄)
+      ctx.strokeStyle = '#f3e8ff';
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 10;
+      for (let b = 0; b < 3; b++) {
+        if (Math.sin(t * 9 + b * 2.7) < 0.15) continue;
+        const bx = cx + (b - 1) * 6;
+        ctx.beginPath();
+        ctx.moveTo(bx, gy + 8);
+        ctx.lineTo(bx + Math.sin(t * 17 + b) * 7, gy + 28);
+        ctx.lineTo(bx - Math.cos(t * 15 + b) * 6, gy + 52);
+        ctx.lineTo(bx + Math.sin(t * 13 + b) * 5, gy + 74);
+        ctx.lineTo(bx, gy + gh - 8);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+
+      // 5) 통로에서 흘러나오는 어둠의 불씨 & 스파크
+      for (let i = 0; i < 10; i++) {
+        const phase = (t * 0.65 + i * 0.37) % 1;
+        const wx = gx + gw - 4 + phase * 52;
+        const wy = gy + 10 + ((i * 19) % (gh - 20)) + Math.sin(t * 2.6 + i) * 8;
+        ctx.globalAlpha = (1 - phase) * 0.85;
+        ctx.fillStyle = (i % 3 === 0) ? '#f5d0fe' : (i % 3 === 1 ? '#a855f7' : '#f43f5e');
+        ctx.beginPath();
+        ctx.arc(wx, wy, 1.8 + (1 - phase) * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
 
     ctx.restore();
   }

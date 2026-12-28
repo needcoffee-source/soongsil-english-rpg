@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=468">
+  <link rel="manifest" href="/manifest.json?v=469">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=468">
+  <link rel="stylesheet" href="css/style.css?v=469">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -90,6 +90,47 @@
           </div>
           <div class="rco-hint">클릭하면 즉시 닫힘</div>
           <div class="rco-progress"></div>
+        </div>
+
+        <!-- ⚔️ Gym 2F Showdown Overlays -->
+        <div id="pvp-zone-badge" class="pvp-zone-badge hidden">🛡️ 관람석</div>
+        <div id="pvp-timer-hud" class="pvp-zone-badge hidden" style="left:50%; transform:translateX(-50%); border-color:#facc15; color:#fef08a; font-size:13px;">⏱️ 60초</div>
+        <div id="pvp-vs-hud" class="pvp-vs-hud hidden">
+          <div class="pvp-vs-side p1">
+            <div class="pvp-vs-name" id="pvp-vs-p1-name">🔵 블루</div>
+            <div class="pvp-vs-bar"><div class="pvp-vs-fill" id="pvp-vs-p1-fill"></div></div>
+          </div>
+          <div class="pvp-vs-mid">
+            <div class="pvp-vs-time" id="pvp-vs-time">60</div>
+            <div class="pvp-vs-tag">VS</div>
+          </div>
+          <div class="pvp-vs-side p2">
+            <div class="pvp-vs-name" id="pvp-vs-p2-name">🔴 레드</div>
+            <div class="pvp-vs-bar"><div class="pvp-vs-fill" id="pvp-vs-p2-fill"></div></div>
+          </div>
+        </div>
+        <div id="pvp-countdown-overlay" class="pvp-countdown-overlay hidden">3</div>
+        <div id="pvp-cheer-bar" class="pvp-mini-cd-bar hidden">
+          <button type="button" class="pvp-cheer-btn" onclick="window.GymPvpArena && window.GymPvpArena.sendCheer('🔥')">🔥 응원</button>
+          <button type="button" class="pvp-cheer-btn" onclick="window.GymPvpArena && window.GymPvpArena.sendCheer('👏')">👏 박수</button>
+          <button type="button" class="pvp-cheer-btn" onclick="window.GymPvpArena && window.GymPvpArena.sendCheer('😮')">😮 환호</button>
+        </div>
+        <div id="pvp-mini-cd-bar" class="pvp-mini-cd-bar hidden">
+          <div class="pvp-cd-slot atk" id="pvp-slot-atk">
+            <div class="pvp-cd-overlay" id="pvp-cd-atk"></div>
+            <span class="pvp-cd-key">Space</span>
+            <span class="pvp-cd-label" id="pvp-lbl-atk">⚔️ 칼질</span>
+          </div>
+          <div class="pvp-cd-slot guard" id="pvp-slot-guard">
+            <div class="pvp-cd-overlay" id="pvp-cd-guard"></div>
+            <span class="pvp-cd-key">Shift/E</span>
+            <span class="pvp-cd-label" id="pvp-lbl-guard">🛡️ 저스트 가드</span>
+          </div>
+        </div>
+        <div id="pvp-ko-overlay" class="pvp-ko-overlay hidden">
+          <div class="pvp-ko-title">KO!</div>
+          <div class="pvp-ko-sub" id="pvp-ko-sub">🏆 승리!</div>
+          <button type="button" id="pvp-ko-return-btn" class="pvp-ko-btn">🛡️ 안전 구역으로 복귀</button>
         </div>
 
         <!-- Persistent Top Notification Banner for Even-Hour Secret Treasure Chest -->
@@ -705,6 +746,7 @@
             <button type="button" class="gm-warp-btn" data-warp="0_playground_gym">🚗 체육관 광장</button>
             <button type="button" class="gm-warp-btn" data-warp="0_playground_gate">🏃 정문</button>
             <button type="button" class="gm-warp-btn" data-warp="0_room_gym">🏀 체육관 실내</button>
+            <button type="button" class="gm-warp-btn" data-warp="0_room_gym_2f">⚔️ 체육관 2층 쇼다운</button>
             <button type="button" class="gm-warp-btn" data-warp="0_playground_hilltop">🏔️ 언덕 위</button>
             <button type="button" class="gm-warp-btn" data-warp="0_playground_memorial">🏛️ 100주년 언덕길</button>
             <button type="button" class="gm-warp-btn" data-warp="0_playground_memorial_shelter">🏯 하늘쉼터</button>
@@ -3561,30 +3603,79 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=468"></script>
-  <script src="js/dialog.js?v=468"></script>
+  <script src="js/audio.js?v=469"></script>
+  <script src="js/dialog.js?v=469"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=468"></script>
-  <script src="js/engine.js?v=468"></script>
-  <script src="js/hilltop_renderer.js?v=468"></script>
-  <script src="js/memorial_renderer.js?v=468"></script>
-  <script src="js/sky_panorama.js?v=468"></script>
-  <script src="js/treasure_wheel.js?v=468"></script>
-  <script src="js/irregular_verbs.js?v=468"></script>
-<script src="js/history_subjective.js?v=468"></script>
-  <script src="js/quiz.js?v=468"></script>
-  <script src="js/crafting.js?v=468"></script>
-  <script src="js/network.js?v=468"></script>
-  <script src="js/acid_rain.js?v=468"></script>
-  <script src="js/brawl_ball.js?v=468"></script>
-  <script src="js/uphill_rush.js?v=468"></script>
-  <script src="js/codex_data.js?v=468"></script>
-  <script src="js/quests_data.js?v=468"></script>
-  <script src="js/campus_map.js?v=468"></script>
-  <script src="js/weather.js?v=468"></script>
-  <script src="js/battle_mechanics.js?v=468"></script>
-  <script src="js/main.js?v=468"></script>
+  <script src="js/world.js?v=469"></script>
+  <script src="js/engine.js?v=469"></script>
+  <script src="js/hilltop_renderer.js?v=469"></script>
+  <script src="js/memorial_renderer.js?v=469"></script>
+  <script src="js/sky_panorama.js?v=469"></script>
+  <script src="js/treasure_wheel.js?v=469"></script>
+  <script src="js/irregular_verbs.js?v=469"></script>
+<script src="js/history_subjective.js?v=469"></script>
+  <script src="js/quiz.js?v=469"></script>
+  <script src="js/crafting.js?v=469"></script>
+  <script src="js/network.js?v=469"></script>
+  <script src="js/acid_rain.js?v=469"></script>
+  <script src="js/brawl_ball.js?v=469"></script>
+  <script src="js/uphill_rush.js?v=469"></script>
+  <script src="js/codex_data.js?v=469"></script>
+  <script src="js/quests_data.js?v=469"></script>
+  <script src="js/campus_map.js?v=469"></script>
+  <script src="js/weather.js?v=469"></script>
+  <script src="js/battle_mechanics.js?v=469"></script>
+  <script src="js/gym_pvp.js?v=469"></script>
+  <script src="js/main.js?v=469"></script>
+
+  <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
+  <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">
+    <div class="modal-card" style="max-width: 400px; width: 94%; background: #0f172a; border: 2px solid #f59e0b; border-radius: 14px; overflow: hidden;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #1e293b, #0f172a); border-bottom: 1.5px solid #334155; padding: 12px 16px;">
+        <h3 style="margin:0; font-size:15px; color:#fef08a;">⚔️ 쇼다운 관리인</h3>
+        <button class="btn-modal-close" onclick="document.getElementById('modal-pvp-referee').classList.add('hidden')">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 12px 14px; display:flex; flex-direction:column; gap:8px; max-height:76vh; overflow-y:auto;">
+        <div id="pvp-ref-status" style="font-size:12.5px; font-weight:800; color:#cbd5e1; text-align:center; padding:7px; background:#1e293b; border-radius:8px;">🔒 현재 상태: 학생 입장 금지 (닫힘)</div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btn-pvp-ref-toggle-gate" class="btn-primary" style="flex:1; padding:9px; font-weight:900; font-size:12.5px;" onclick="window.GymPvpArena && window.GymPvpArena.toggleGateByTeacher()">🔓 쇼다운 열기</button>
+          <button type="button" class="btn-secondary" style="flex:1; padding:9px; font-weight:800; font-size:12px;" onclick="window.GymPvpArena && window.GymPvpArena.sendOpenAnnouncement()">📢 개방 전교 공지</button>
+        </div>
+
+        <div style="background:#1e293b; border-radius:8px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;">
+          <span style="color:#fef08a; font-weight:800;">⏱️ 라운드 시간</span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="window.GymPvpArena && window.GymPvpArena.setRoundSec(60)">60초</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="window.GymPvpArena && window.GymPvpArena.setRoundSec(90)">90초</button>
+            <input type="number" id="pvp-ref-timer-input" min="15" max="300" value="60" style="width:54px; padding:3px 5px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; text-align:center; font-size:12px;" />
+            <span style="color:#94a3b8; font-size:11px;">초</span>
+          </div>
+        </div>
+
+        <div style="background:#1e293b; border-radius:8px; padding:8px 10px;">
+          <div style="font-size:11.5px; font-weight:800; color:#38bdf8; margin-bottom:4px;">🥊 승인된 1:1 대결 참가자 (최대 2명)</div>
+          <div id="pvp-ref-fighters-list" style="display:flex; flex-direction:column; gap:4px; font-size:12px; color:#94a3b8;">아직 승인된 참가자가 없습니다.</div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btn-pvp-ref-start" class="btn-primary" style="flex:1; padding:9px; font-weight:900; font-size:12.5px; background:linear-gradient(135deg,#166534,#16a34a);" onclick="window.GymPvpArena && window.GymPvpArena.startMatchByTeacher()">▶️ 쇼다운 전투 시작!</button>
+          <button type="button" id="btn-pvp-ref-stop" class="btn-secondary" style="padding:9px 12px; font-weight:800; font-size:12px;" onclick="window.GymPvpArena && window.GymPvpArena.stopMatchByTeacher()">⏹️ 중지</button>
+        </div>
+
+        <div style="background:#1e293b; border-radius:8px; padding:8px 10px;">
+          <div style="font-size:11.5px; font-weight:800; color:#fcd34d; margin-bottom:4px;">🙋 참가 신청 대기 명단</div>
+          <div id="pvp-ref-applicants-list" style="display:flex; flex-direction:column; gap:4px; font-size:12px; color:#94a3b8;">대기 중인 신청자가 없습니다.</div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btn-pvp-ref-toggle-bot" class="btn-secondary" style="flex:1; padding:8px; font-weight:800; font-size:11.5px;" onclick="window.GymPvpArena && window.GymPvpArena.toggleBotByTeacher()">🤖 스파링 봇: OFF</button>
+          <button type="button" class="btn-secondary" style="flex:1; padding:8px; font-weight:800; font-size:11.5px;" onclick="window.GymPvpArena && window.GymPvpArena.resetArenaByTeacher()">🔄 전원 초기화</button>
+        </div>
+        <button type="button" class="btn-secondary" style="width:100%; padding:7px; font-size:12px;" onclick="document.getElementById('modal-pvp-referee').classList.add('hidden')">닫기</button>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>
