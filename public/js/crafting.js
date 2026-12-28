@@ -662,6 +662,9 @@ class CraftingManager {
       const gainedExp = data.expGained || (50 * multiplier);
       const completedSentence = (recipe.unscramble && recipe.unscramble.correct) || '';
       this.close();
+      if (window.MainApp && typeof window.MainApp.triggerRareCelebrationIfMatch === 'function') {
+        window.MainApp.triggerRareCelebrationIfMatch(recipe.result.item, itemName, recipe.result.icon || recipe.icon);
+      }
       if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
         window.AudioManager.playCorrect();
       }

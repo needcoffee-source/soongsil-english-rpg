@@ -1632,6 +1632,7 @@ class MainApp {
           ? '야외 캠퍼스'
           : (loc.floor ? `${loc.floor}층` : '캠퍼스');
       }
+      this.showCinematicZoneBanner(loc);
       this.networkManager.changeLocation(loc);
     };
 
@@ -15618,6 +15619,88 @@ class MainApp {
     return this.playerData.inventory.reduce((sum, i) => sum + ((i && i.item === itemId) ? (Number(i.count) || 0) : 0), 0);
   }
 
+  showCinematicZoneBanner(loc) {
+    if (!loc || !this.playerData) return;
+    const room = String(loc.room || '');
+    const floor = Number(loc.floor) || 0;
+    let title = '';
+    if (room === 'playground') title = '🏟️ 운동장';
+    else if (room === 'room_history') title = '🏛️ 숭실역사관';
+    else if (room === 'room_secret_history') title = '🗝️ 역사관 비밀방';
+    else if (room === 'hallway' && floor === 2) title = '📚 2층 도서관';
+    else if (room === 'room_secret_bloom') title = '🌸 만개목 비밀 정원';
+    else if (room === 'playground_memorial') title = '⛰️ 100주년 언덕';
+    else if (room === 'room_cafeteria') title = '🍱 학생 급식실';
+    else if (room === 'room_gym') title = '🏀 체육관 실내';
+    else if (room === 'playground_gym') title = '🚗 체육관 광장';
+    else if (room === 'room_staff_office') title = '🏛️ 교무실';
+    if (!title) return;
+
+    const key = `${floor}_${room}`;
+    if (this._lastZoneBannerKey === key) return;
+    this._lastZoneBannerKey = key;
+
+    const el = document.getElementById('cinematic-zone-banner');
+    const titleEl = document.getElementById('czb-title');
+    if (!el || !titleEl) return;
+    titleEl.textContent = title;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+
+  triggerRareCelebrationIfMatch(itemId, name, icon) {
+    if (!itemId) return;
+    let cfg = null;
+    if (itemId === 'item_unyielding_stone') {
+      cfg = { tier: 'tier-rare', kicker: '✦ RARE DROP ✦', icon: '💎', name: name || '꺾이지 않는 사명석' };
+    } else if (['equip_immortal_blade', 'equip_immortal_helmet', 'equip_immortal_armor', 'equip_immortal_shoes', 'equip_omr_wand'].includes(itemId)) {
+      cfg = { tier: '', kicker: '✦ LEGENDARY CRAFT ✦', icon: icon || '⚔️', name: name || itemId };
+    } else if (itemId === 'item_developer_will') {
+      cfg = { tier: 'tier-mythic', kicker: '✦ SECRET RELIC ✦', icon: '🌸', name: name || '개발자의 의지' };
+    }
+    if (!cfg) return;
+
+    const now = Date.now();
+    if (!this._lastCelebrationMap) this._lastCelebrationMap = {};
+    if (this._lastCelebrationMap[itemId] && now - this._lastCelebrationMap[itemId] < 1200) return;
+    this._lastCelebrationMap[itemId] = now;
+
+    const ov = document.getElementById('rare-celebration-overlay');
+    const iconEl = document.getElementById('rco-icon');
+    const kickerEl = document.getElementById('rco-kicker');
+    const nameEl = document.getElementById('rco-name');
+    if (!ov || !iconEl || !kickerEl || !nameEl) return;
+
+    if (!this._rareOverlayBound) {
+      this._rareOverlayBound = true;
+      ov.addEventListener('click', () => this.closeRareCelebration());
+    }
+
+    ov.className = 'rare-celebration-overlay' + (cfg.tier ? ' ' + cfg.tier : '');
+    iconEl.textContent = cfg.icon;
+    kickerEl.textContent = cfg.kicker;
+    nameEl.textContent = cfg.name;
+    ov.setAttribute('aria-hidden', 'false');
+    void ov.offsetWidth;
+    ov.classList.add('open');
+
+    if (this._rareCelebrationTimer) clearTimeout(this._rareCelebrationTimer);
+    this._rareCelebrationTimer = setTimeout(() => this.closeRareCelebration(), 2800);
+  }
+
+  closeRareCelebration() {
+    if (this._rareCelebrationTimer) {
+      clearTimeout(this._rareCelebrationTimer);
+      this._rareCelebrationTimer = null;
+    }
+    const ov = document.getElementById('rare-celebration-overlay');
+    if (ov) {
+      ov.classList.remove('open');
+      ov.setAttribute('aria-hidden', 'true');
+    }
+  }
+
   addItem(itemId, name, count = 1, icon = '📦', meta = {}) {
     const prevCount = this.getItemCount(itemId);
     const canon = (window.ALL_GAME_ITEMS && window.ALL_GAME_ITEMS[itemId]) ? window.ALL_GAME_ITEMS[itemId] : null;
@@ -15641,6 +15724,9 @@ class MainApp {
         heal: canonMeta.heal || meta.heal || 0,
         effect: resolvedEffect
       });
+    }
+    if (count > 0) {
+      this.triggerRareCelebrationIfMatch(itemId, (canon && canon.name) || name, (canon && canon.icon) || icon);
     }
     if (itemId === 'item_forsythia' && this.playerData && this.playerData.quests && this.playerData.quests['quest_kimmijin_art']) {
       const q = this.playerData.quests['quest_kimmijin_art'];

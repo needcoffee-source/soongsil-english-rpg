@@ -8212,3 +8212,240 @@ body.has-global-announcement .game-toast {
 
 
 
+
+/* =====================================================================
+ * 🎬 Cinematic Zone Title Banner (A-style, no subtitle)
+ * ===================================================================== */
+.cinematic-zone-banner {
+  position: fixed;
+  top: 68px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(90deg, transparent 0%, rgba(2, 6, 23, 0.80) 22%, rgba(2, 6, 23, 0.88) 50%, rgba(2, 6, 23, 0.80) 78%, transparent 100%);
+  padding: 10px 20px;
+  opacity: 0;
+  transform: translateY(-10px);
+  z-index: 95;
+}
+.cinematic-zone-banner.show {
+  animation: czbFlow 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.czb-line {
+  height: 1.5px;
+  width: 0;
+  background: linear-gradient(90deg, transparent, #facc15, transparent);
+}
+.cinematic-zone-banner.show .czb-line {
+  animation: czbExpandLine 2.6s ease forwards;
+}
+.czb-title {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #fef9c3;
+  text-shadow: 0 2px 14px rgba(250, 204, 21, 0.45);
+  padding: 5px 0;
+}
+@keyframes czbFlow {
+  0% { opacity: 0; transform: translateY(-10px); }
+  16% { opacity: 1; transform: translateY(0); }
+  78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes czbExpandLine {
+  0% { width: 0; opacity: 0; }
+  18% { width: 42%; opacity: 1; }
+  78% { width: 42%; opacity: 1; }
+  100% { width: 0; opacity: 0; }
+}
+
+/* =====================================================================
+ * ✨ Frameless Rare Drop / 5-Tier Craft Celebration Overlay
+ * ===================================================================== */
+.rare-celebration-overlay {
+  --rco-accent: #facc15;
+  --rco-soft: rgba(250, 204, 21, 0.28);
+  --rco-glow: rgba(250, 204, 21, 0.55);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 44%, rgba(2, 6, 23, 0.55) 0%, rgba(2, 6, 23, 0.80) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+  cursor: pointer;
+  z-index: 260;
+  overflow: hidden;
+}
+.rare-celebration-overlay.tier-rare {
+  --rco-accent: #38bdf8;
+  --rco-soft: rgba(56, 189, 248, 0.28);
+  --rco-glow: rgba(56, 189, 248, 0.60);
+}
+.rare-celebration-overlay.tier-mythic {
+  --rco-accent: #f472b6;
+  --rco-soft: rgba(244, 114, 182, 0.30);
+  --rco-glow: rgba(232, 121, 249, 0.62);
+}
+.rare-celebration-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.rco-pillar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 150px;
+  transform: translateX(-50%) scaleX(0.3);
+  background: linear-gradient(90deg, transparent 0%, var(--rco-soft) 35%, rgba(255,255,255,0.42) 50%, var(--rco-soft) 65%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.rare-celebration-overlay.open .rco-pillar {
+  animation: rcoPillarPulse 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes rcoPillarPulse {
+  0% { transform: translateX(-50%) scaleX(0.2); opacity: 0; }
+  35% { transform: translateX(-50%) scaleX(1.35); opacity: 0.9; }
+  100% { transform: translateX(-50%) scaleX(0.95); opacity: 0.45; }
+}
+.rco-emblem {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  transform: scale(0.5);
+  opacity: 0;
+}
+.rare-celebration-overlay.open .rco-emblem {
+  animation: rcoEmblemPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s forwards;
+}
+@keyframes rcoEmblemPop {
+  to { transform: scale(1); opacity: 1; }
+}
+.rco-ring {
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--rco-accent);
+  border-radius: 16px;
+  transform: rotate(45deg);
+  background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(15,23,42,0.88) 70%);
+  box-shadow: 0 0 28px var(--rco-glow), inset 0 0 18px var(--rco-soft);
+  overflow: hidden;
+}
+.rco-ring::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%);
+  transform: translateX(-100%);
+}
+.rare-celebration-overlay.open .rco-ring::after {
+  animation: rcoShineSweep 1.6s ease-in-out 0.25s infinite;
+}
+@keyframes rcoShineSweep {
+  0% { transform: translateX(-110%); }
+  55%, 100% { transform: translateX(110%); }
+}
+.rco-icon {
+  position: relative;
+  z-index: 2;
+  font-size: 46px;
+  filter: drop-shadow(0 0 12px var(--rco-glow));
+  animation: rcoFloatIcon 1.8s ease-in-out infinite;
+}
+@keyframes rcoFloatIcon {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.rco-ribbon {
+  position: relative;
+  z-index: 2;
+  width: 82%;
+  max-width: 480px;
+  text-align: center;
+  padding: 10px 18px 12px;
+  background: linear-gradient(90deg, transparent 0%, rgba(2, 6, 23, 0.86) 24%, rgba(2, 6, 23, 0.90) 50%, rgba(2, 6, 23, 0.86) 76%, transparent 100%);
+  transform: translateY(10px);
+  opacity: 0;
+}
+.rare-celebration-overlay.open .rco-ribbon {
+  animation: rcoRibbonIn 0.35s ease 0.12s forwards;
+}
+@keyframes rcoRibbonIn {
+  to { transform: translateY(0); opacity: 1; }
+}
+.rco-line {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--rco-accent), transparent);
+  margin: 5px 0;
+}
+.rco-kicker {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 2.6px;
+  color: var(--rco-accent);
+  text-shadow: 0 0 10px var(--rco-glow);
+}
+.rco-name {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fff;
+  text-shadow: 0 2px 16px var(--rco-glow);
+  margin: 2px 0;
+}
+.rco-hint {
+  position: relative;
+  z-index: 2;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: rgba(203, 213, 225, 0.72);
+  letter-spacing: 0.4px;
+}
+.rco-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2.5px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--rco-accent), transparent);
+  transform-origin: center;
+}
+.rare-celebration-overlay.open .rco-progress {
+  animation: rcoShrinkBar 2.8s linear forwards;
+}
+@keyframes rcoShrinkBar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.rco-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px var(--rco-accent), 0 0 18px var(--rco-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.rare-celebration-overlay.open .rco-mote {
+  animation: rcoRiseMote 2.2s ease-out infinite;
+}
+@keyframes rcoRiseMote {
+  0% { transform: translateY(30px) scale(0.4); opacity: 0; }
+  25% { opacity: 0.95; }
+  100% { transform: translateY(-95px) scale(1.1); opacity: 0; }
+}
