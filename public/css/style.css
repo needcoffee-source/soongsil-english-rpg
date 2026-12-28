@@ -8217,8 +8217,8 @@ body.has-global-announcement .game-toast {
  * 🎬 Cinematic Zone Title Banner (A-style, no subtitle)
  * ===================================================================== */
 .cinematic-zone-banner {
-  position: fixed;
-  top: 68px;
+  position: absolute;
+  top: 18px;
   left: 0;
   right: 0;
   pointer-events: none;
@@ -8270,7 +8270,7 @@ body.has-global-announcement .game-toast {
   --rco-accent: #facc15;
   --rco-soft: rgba(250, 204, 21, 0.28);
   --rco-glow: rgba(250, 204, 21, 0.55);
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
