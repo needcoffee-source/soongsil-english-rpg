@@ -120,7 +120,7 @@ const ALL_GAME_ITEMS = {
   // 7. Legendary Season Boss Artifacts & Rewards & New Potions
   'item_tiny_exp_potion': { name: '초소형 경험치 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치 +50 상승' } },
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
-  'item_showdown_pass': { name: '쇼다운 출전 인가증', icon: '🌑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '체육관 2층 비밀 공간 [쇼다운] 입장 인가증 (Lv.15 퀘스트 완료 보상 · 매각 불가)' } },
+  'item_showdown_pass': { name: '쇼다운 출전 인가증', icon: '🌑', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '체육관 2층 비밀 공간 [쇼다운] 입장 인가증 (Lv.16 퀘스트 완료 보상 · 매각 불가)' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '죠스동 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
   'item_perfect_exam': { name: '백점만점 시험지', icon: '💯', count: 9999, meta: { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' } },
@@ -1839,6 +1839,12 @@ class MainApp {
         return;
       }
 
+      // 👨‍🏫 1학년 체육 쪙용환 선생님 (Lv.16 쇼다운 해금 퀘스트)
+      if (npc.id === 'npc_teacher_pe_grade1') {
+        this.handlePEGrade1ShowdownQuest();
+        return;
+      }
+
       // 학생 급식실 급식지도 선생님 & 학생들
       if (npc.id === 'npc_cafeteria_teacher' || (npc.name && npc.name.includes('급식지도'))) {
         this.handleCafeteriaTeacherInteraction(npc);
@@ -2330,7 +2336,7 @@ class MainApp {
       } else if (!this.hasShowdownLicense()) {
         this.showGameDialog(
           '🌑 비밀의 통로 (인가 필요)',
-          '알 수 없는 힘으로 가로막혀 있습니다.\n\n체육관 광장 입구 앞의 [👨‍🏫 쪙용환 선생님]에게 Lv.15 쇼다운 인가 퀘스트를 완료해 [🌑 쇼다운 출전 인가증]을 받아오세요!',
+          '알 수 없는 힘으로 가로막혀 있습니다.\n\n체육관 강연 무대의 [👨‍🏫 쪙용환 선생님]에게 Lv.16 쇼다운 인가 퀘스트를 완료해 [🌑 쇼다운 출전 인가증]을 받아오세요!',
           '🌑'
         );
       } else {
@@ -5108,10 +5114,10 @@ class MainApp {
       return;
     }
 
-    if (!isTeacher && (Number(this.playerData.level) || 1) < 15) {
+    if (!isTeacher && (Number(this.playerData.level) || 1) < 16) {
       this.showGameDialog(
         '👨‍🏫 쪙용환 선생님',
-        '"어이 학생, 나는 1학년 체육을 맡고 있는 쪙용환 선생님이다!\n체육관 2층에는 아무나 못 들어가는 비밀의 공간이 있다는 소문을 들었나?\n\n아직은 조금 이르단다! [Lv.15]를 달성한 뒤에 다시 찾아오면 비밀을 알려주마!"',
+        '"어이 학생, 나는 1학년 체육을 맡고 있는 쪙용환 선생님이다!\n체육관 2층에는 아무나 못 들어가는 비밀의 공간이 있다는 소문을 들었나?\n\n아직은 조금 이르단다! [Lv.16]을 달성한 뒤에 다시 찾아오면 비밀을 알려주마!"',
         '👨‍🏫'
       );
       return;
@@ -5130,7 +5136,7 @@ class MainApp {
         this.updateQuestTracker();
         this.showGameDialog(
           '👨‍🏫 쪙용환 선생님',
-          `"호오, Lv.15를 넘겼구나! 나는 1학년 체육 쪙용환 선생님이다.\n좋다, 2층 비밀 공간 [쇼다운]의 입장을 시험해 보겠다!\n\n먼저 만반의 준비를 갖춰야 한다.\n• 미착용 장비: [${missing.join(', ')}]\n\n무기 · 투구 · 갑옷 · 신발 4부위를 모두 착용하고 다시 말을 걸어라!"`,
+          `"호오, Lv.16을 넘겼구나! 나는 1학년 체육 쪙용환 선생님이다.\n좋다, 2층 비밀 공간 [쇼다운]의 입장을 시험해 보겠다!\n\n먼저 만반의 준비를 갖춰야 한다.\n• 미착용 장비: [${missing.join(', ')}]\n\n무기 · 투구 · 갑옷 · 신발 4부위를 모두 착용하고 다시 말을 걸어라!"`,
           '🛡️'
         );
         return;
@@ -5155,7 +5161,7 @@ class MainApp {
             this.addItem('item_showdown_pass', '쇼다운 출전 인가증', 1, '🌑', {
               type: 'quest',
               isQuestItem: true,
-              effect: '체육관 2층 비밀 공간 [쇼다운] 입장 인가증 (Lv.15 퀘스트 완료 보상 · 매각 불가)'
+              effect: '체육관 2층 비밀 공간 [쇼다운] 입장 인가증 (Lv.16 퀘스트 완료 보상 · 매각 불가)'
             });
           }
           this.playerData.gold = (this.playerData.gold || 0) + 100;
@@ -20317,7 +20323,7 @@ class MainApp {
     }
 
     const noteStory =
-      "📜 [떨어진 개발자노트 — 제5편: 헐떡이는 숨소리와 전설의 등교 언덕길]\n\n" +
+      "📜 [떨어진 개발자노트 — 제6편: 헐떡이는 숨소리와 전설의 등교 언덕길]\n\n" +
       "\"매일 아침 숭실 정문 급경사 언덕길을 올려다보며,\n" +
       "가방을 질끈 메고 전력으로 질주하던 우리 학생들의 거친 숨소리가 떠오릅니다.\n\n" +
       "8시 20분, 종소리가 울리고 온 힘을 다해 몸을 날리던 그 순간의 심장 박동!\n" +
@@ -20370,7 +20376,7 @@ class MainApp {
     }
 
     const noteStory =
-      "📜 [떨어진 개발자노트 — 제6편: 코트 위의 땀방울과 뜨거운 함성]\n\n" +
+      "📜 [떨어진 개발자노트 — 제7편: 코트 위의 땀방울과 뜨거운 함성]\n\n" +
       "\"체육관 마룻바닥을 울리는 농구공의 경쾌한 바운스 소리와 운동화 마찰음,\n" +
       "그리고 관람석이 떠나가라 친구의 이름을 외치던 너희들의 뜨거운 함성이 귓가에 맴돈다.\n\n" +
       "경기에 이겨서 다 함께 부둥켜안고 기뻐하던 순간도,\n" +
@@ -20423,7 +20429,7 @@ class MainApp {
     }
 
     const noteStory =
-      "📜 [떨어진 개발자노트 — 제7편: 점심시간 급식실의 웃음소리]\n\n" +
+      "📜 [떨어진 개발자노트 — 제5편: 점심시간 급식실의 웃음소리]\n\n" +
       "\"4교시 종이 울리자마자 '오늘 메뉴 뭐야!' 외치며 급식실로 달려오던 너희들의 밝은 얼굴이 떠오른단다.\n" +
       "따뜻한 밥과 국을 식판에 가득 담고 친구들과 마주 앉아 재잘거리던 그 짧은 점심시간이,\n" +
       "사실은 학교생활에서 가장 든든하고 소중한 충전의 시간이었지.\n\n" +
@@ -20575,9 +20581,9 @@ class MainApp {
       2: !!(pd.hasReadDevNote2 || lsTrue('soongsil_dev_note_2_')),
       3: !!(pd.hasReadDevNoteLibrary || lsTrue('soongsil_dev_note_library_')),
       4: !!(pd.hasReadDevNote3 || lsTrue('soongsil_dev_note_3_')),
-      5: !!(pd.hasReadDevNote4 || lsTrue('soongsil_dev_note_4_')),
-      6: !!(pd.hasReadDevNote5 || lsTrue('soongsil_dev_note_5_')),
-      7: !!(pd.hasReadDevNote7 || lsTrue('soongsil_dev_note_7_')),
+      5: !!(pd.hasReadDevNote7 || lsTrue('soongsil_dev_note_7_')),
+      6: !!(pd.hasReadDevNote4 || lsTrue('soongsil_dev_note_4_')),
+      7: !!(pd.hasReadDevNote5 || lsTrue('soongsil_dev_note_5_')),
       8: !!(pd.hasReadDevNote8 || lsTrue('soongsil_dev_note_8_')),
       9: !!(pd.hasReadDevNote9 || lsTrue('soongsil_dev_note_9_')),
       10: !!(pd.hasReadDevNote10 || lsTrue('soongsil_dev_note_10_'))
@@ -20627,9 +20633,9 @@ class MainApp {
       2: !!(pd.hasReadDevNote2 || lsTrue('soongsil_dev_note_2_')),
       3: !!(pd.hasReadDevNoteLibrary || lsTrue('soongsil_dev_note_library_')),
       4: !!(pd.hasReadDevNote3 || lsTrue('soongsil_dev_note_3_')),
-      5: !!(pd.hasReadDevNote4 || lsTrue('soongsil_dev_note_4_')),
-      6: !!(pd.hasReadDevNote5 || lsTrue('soongsil_dev_note_5_')),
-      7: !!(pd.hasReadDevNote7 || lsTrue('soongsil_dev_note_7_')),
+      5: !!(pd.hasReadDevNote7 || lsTrue('soongsil_dev_note_7_')),
+      6: !!(pd.hasReadDevNote4 || lsTrue('soongsil_dev_note_4_')),
+      7: !!(pd.hasReadDevNote5 || lsTrue('soongsil_dev_note_5_')),
       8: !!(pd.hasReadDevNote8 || lsTrue('soongsil_dev_note_8_')),
       9: !!(pd.hasReadDevNote9 || lsTrue('soongsil_dev_note_9_'))
     };
@@ -22160,6 +22166,10 @@ class MainApp {
     if (id === 'npc_librarian') {
       const qLib = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_library_missing_books'] : null;
       questId = (!qLib || qLib.status !== 'done') ? 'quest_library_missing_books' : 'quest_mystery_letter';
+    }
+    if (id === 'npc_teacher_pe_grade1') {
+      const canStart = !!(this.playerData && (this.playerData.isTeacher || (Number(this.playerData.level) || 1) >= 16));
+      return (canStart && !this.hasShowdownLicense()) ? 'available' : null;
     }
     if (id === 'npc_teacher_pe_grade3') questId = 'quest_jawsdong_cleanup';
     if (id === 'npc_pvp_referee_1f' || id === 'npc_pvp_referee_2f') {

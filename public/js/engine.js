@@ -1977,8 +1977,8 @@ class GameEngine {
             closest = {
               type: 'dev_note_4',
               data: gymData.devNote4,
-              name: gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)',
-              prompt: gymData.devNote4.prompt || '개발자노트 5편 읽기'
+              name: gymData.devNote4.name || '📜 떨어진 개발자노트 (제6편)',
+              prompt: gymData.devNote4.prompt || '개발자노트 6편 읽기'
             };
             minDist = dn4Dist;
           }
@@ -2067,18 +2067,6 @@ class GameEngine {
               prompt: gymData.peTeacher.prompt || '체력 단련 도전하기'
             };
             minDist = peDist;
-          }
-        }
-        // 6-2. 1학년 체육선생님 (Lv.15 쇼다운 비밀 공간 해금 퀘스트)
-        if (gymData.peGrade1Teacher) {
-          const pe1Dist = Math.hypot(gymData.peGrade1Teacher.x * 32 - this.player.x, (gymData.peGrade1Teacher.y + 0.5) * 32 - this.player.y);
-          if (pe1Dist < 56 && pe1Dist < minDist) {
-            closest = {
-              type: 'gym_pe_grade1_teacher',
-              name: gymData.peGrade1Teacher.name || '👨‍🏫 쪙용환 선생님',
-              prompt: gymData.peGrade1Teacher.prompt || '대화하기'
-            };
-            minDist = pe1Dist;
           }
         }
         // 7. 배움터 지킴이 선생님 (정문 오른쪽 언덕길 미니게임)
@@ -3033,8 +3021,8 @@ class GameEngine {
             return {
               type: 'dev_note_4',
               data: gymData.devNote4,
-              name: gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)',
-              prompt: gymData.devNote4.prompt || '개발자노트 5편 읽기'
+              name: gymData.devNote4.name || '📜 떨어진 개발자노트 (제6편)',
+              prompt: gymData.devNote4.prompt || '개발자노트 6편 읽기'
             };
           }
         }
@@ -3063,9 +3051,6 @@ class GameEngine {
         }
         if (gymData.peTeacher && Math.hypot(gymData.peTeacher.x * 32 - x, (gymData.peTeacher.y + 0.5) * 32 - y) < 56) {
           return { type: 'gym_pe_teacher', name: gymData.peTeacher.name, prompt: gymData.peTeacher.prompt };
-        }
-        if (gymData.peGrade1Teacher && Math.hypot(gymData.peGrade1Teacher.x * 32 - x, (gymData.peGrade1Teacher.y + 0.5) * 32 - y) < 56) {
-          return { type: 'gym_pe_grade1_teacher', name: gymData.peGrade1Teacher.name, prompt: gymData.peGrade1Teacher.prompt };
         }
         if (gymData.guardTeacher && Math.hypot(gymData.guardTeacher.x * 32 - x, (gymData.guardTeacher.y + 0.5) * 32 - y) < 56) {
           return { type: 'gym_guard_teacher', name: gymData.guardTeacher.name, prompt: gymData.guardTeacher.prompt };
@@ -8561,7 +8546,7 @@ class GameEngine {
             this.drawSecretBloomPortal(obj.x * 32, obj.y * 32);
           }
         } else if (obj.type === 'dev_note' || obj.type === 'dev_note_2' || obj.type === 'dev_note_4') {
-          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || (obj.type === 'dev_note_4' ? '📜 떨어진 개발자노트 (제5편)' : (obj.type === 'dev_note_2' ? '📜 떨어진 개발자노트 (제2편)' : '📜 떨어진 개발자노트 (제1편)')));
+          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || (obj.type === 'dev_note_4' ? '📜 떨어진 개발자노트 (제6편)' : (obj.type === 'dev_note_2' ? '📜 떨어진 개발자노트 (제2편)' : '📜 떨어진 개발자노트 (제1편)')));
         } else if (obj.type === 'dibut_repair_box' || obj.type === 'diba_repair_box') {
           this.drawHighResDibutCabinet(obj.x * 32, obj.y * 32);
         } else if (obj.type === 'recycle_bin') {
@@ -16190,43 +16175,6 @@ class GameEngine {
     this.ctx.restore();
   }
 
-  // 👨‍🏫 1학년 체육선생님 (Lv.15 쇼다운 비밀 공간 해금 퀘스트)
-  drawHighResPEGrade1Teacher(cx, cy) {
-    const px = cx;
-    const py = cy;
-    this.ctx.save();
-
-    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    this.ctx.beginPath();
-    this.ctx.ellipse(px + 16, py + 26, 12, 6, 0, 0, Math.PI * 2);
-    this.ctx.fill();
-
-    this.ctx.fillStyle = '#1e3a8a';
-    this.ctx.beginPath();
-    this.ctx.arc(px + 16, py + 12, 10, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillRect(px + 8, py + 18, 16, 14);
-
-    this.drawSharpLabel(px + 16, py + 38, '👨‍🏫 쪙용환 선생님', {
-      bgColor: 'rgba(30, 58, 138, 0.95)',
-      borderColor: '#60a5fa',
-      textColor: '#fef08a',
-      fontSize: 12,
-      paddingX: 8,
-      height: 20
-    });
-
-    const app = window.MainApp;
-    const pd = app && app.playerData;
-    const hasLicense = !!(app && typeof app.hasShowdownLicense === 'function' && app.hasShowdownLicense());
-    const canStart = !!(pd && (pd.isTeacher || (Number(pd.level) || 1) >= 15));
-    if (canStart && !hasLicense) {
-      this.drawFloatingQuestMarker(px + 16, py - 18, 'available');
-    }
-
-    this.ctx.restore();
-  }
-
   // 👮 숭실 정문 배움터 지킴이 선생님 (형태는 교사와 동일: Classic Blue Sprite)
   drawHighResGuardTeacher(cx, cy) {
     const px = cx;
@@ -21825,9 +21773,6 @@ class GameEngine {
     if (gymData && gymData.peTeacher) {
       this.drawHighResPETeacher(gymData.peTeacher.x * 32, gymData.peTeacher.y * 32);
     }
-    if (gymData && gymData.peGrade1Teacher) {
-      this.drawHighResPEGrade1Teacher(gymData.peGrade1Teacher.x * 32, gymData.peGrade1Teacher.y * 32);
-    }
     if (gymData && gymData.guardTeacher) {
       this.drawHighResGuardTeacher(gymData.guardTeacher.x * 32, gymData.guardTeacher.y * 32);
     }
@@ -21843,7 +21788,7 @@ class GameEngine {
 
     // 7. Hilltop Uphill Crest Developer Note #5 (legacy devNote4 key)
     if (gymData && gymData.devNote4) {
-      this.drawHighResDevNote(gymData.devNote4.x * 32, gymData.devNote4.y * 32, gymData.devNote4.name || '📜 떨어진 개발자노트 (제5편)');
+      this.drawHighResDevNote(gymData.devNote4.x * 32, gymData.devNote4.y * 32, gymData.devNote4.name || '📜 떨어진 개발자노트 (제6편)');
     }
     if (gymData && gymData.leaderboardBoard) {
       this.drawHighResLeaderboard(gymData.leaderboardBoard);
@@ -23811,10 +23756,10 @@ class GameEngine {
     // 7. 🚪 출입문 (Entrance Door: 하단 중앙우측 tx: 23..25, ty: 22)
     this.drawCafeteriaEntranceDoor();
 
-    // 8. 📜 떨어진 개발자노트 (제7편 — 학생 급식실 출입문 좌측)
+    // 8. 📜 떨어진 개발자노트 (제5편 — 학생 급식실 구석)
     const cafDevNote = (cr && cr.interactive) ? cr.interactive.find(i => i.type === 'dev_note_7') : null;
     if (cafDevNote) {
-      this.drawHighResDevNote(cafDevNote.x * 32, cafDevNote.y * 32, cafDevNote.name || '📜 떨어진 개발자노트 (제7편)');
+      this.drawHighResDevNote(cafDevNote.x * 32, cafDevNote.y * 32, cafDevNote.name || '📜 떨어진 개발자노트 (제5편)');
     }
 
     ctx.restore();
@@ -24450,7 +24395,7 @@ class GameEngine {
     if (cr && cr.interactive) {
       for (const obj of cr.interactive) {
         if (obj.type === 'dev_note_5') {
-          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || '📜 떨어진 개발자노트 (제6편)');
+          this.drawHighResDevNote(obj.x * 32, obj.y * 32, obj.name || '📜 떨어진 개발자노트 (제7편)');
         }
       }
     }
@@ -24462,91 +24407,164 @@ class GameEngine {
     const pvpOpen = !!(window.GymPvpArena && window.GymPvpArena.isOpen);
     if (pvpOpen) {
       ctx.save();
-      const t = Date.now() * 0.003;
+      const t = Date.now() * 0.0028;
       const gx = 1 * 32;
       const gy = 12 * 32;
       const gw = 32;
       const gh = 3 * 32;
       const cx = gx + gw / 2;
       const cy = gy + gh / 2;
-      const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
+      const pulse = 0.78 + 0.22 * Math.sin(t * 2.2);
 
       // 1) 무대 바닥으로 번지는 심연의 어둠 & 보라빛 안개
-      const floorGlow = ctx.createRadialGradient(cx + 16, cy, 10, cx + 22, cy, 94);
-      floorGlow.addColorStop(0, `rgba(9, 4, 24, ${0.88 * pulse})`);
-      floorGlow.addColorStop(0.4, `rgba(109, 40, 217, ${0.46 * pulse})`);
-      floorGlow.addColorStop(0.75, `rgba(190, 24, 93, ${0.18 * pulse})`);
+      const floorGlow = ctx.createRadialGradient(cx + 18, cy, 8, cx + 28, cy, 108);
+      floorGlow.addColorStop(0, `rgba(6, 2, 18, ${0.92 * pulse})`);
+      floorGlow.addColorStop(0.32, `rgba(88, 28, 135, ${0.52 * pulse})`);
+      floorGlow.addColorStop(0.68, `rgba(190, 24, 93, ${0.20 * pulse})`);
       floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = floorGlow;
-      ctx.fillRect(gx - 18, gy - 44, 138, gh + 88);
+      ctx.fillRect(gx - 22, gy - 50, 154, gh + 100);
 
-      // 2) 차원 균열(타원형 보텍스) 본체
-      ctx.save();
-      ctx.shadowColor = '#a855f7';
-      ctx.shadowBlur = 18;
-      const voidGrad = ctx.createRadialGradient(cx, cy, 3, cx, cy, 48);
-      voidGrad.addColorStop(0, '#000000');
-      voidGrad.addColorStop(0.55, '#0f0728');
-      voidGrad.addColorStop(0.88, '#581c87');
-      voidGrad.addColorStop(1, '#c084fc');
-      ctx.fillStyle = voidGrad;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 15.5, 45.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(216, 180, 254, ${0.7 + 0.3 * Math.sin(t * 3.5)})`;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.restore();
-
-      // 3) 이중 역회전 에너지 소용돌이
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(0.36, 1.0);
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([12, 10]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 38, t * 2.2, t * 2.2 + Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([8, 12]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 28, -t * 3.1, -t * 3.1 + Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // 4) 파지직거리는 차원 번개 균열 (3줄)
-      ctx.strokeStyle = '#f3e8ff';
-      ctx.lineWidth = 1.6;
-      ctx.shadowColor = '#a855f7';
-      ctx.shadowBlur = 10;
-      for (let b = 0; b < 3; b++) {
-        if (Math.sin(t * 9 + b * 2.7) < 0.15) continue;
-        const bx = cx + (b - 1) * 6;
+      // 바닥으로 스며 나오는 반투명 어둠의 안개 줄기 4개
+      for (let w = 0; w < 4; w++) {
+        const wPhase = (t * 0.42 + w * 0.25) % 1;
+        const wx = cx + 8 + wPhase * 58;
+        const wy = gy + 18 + (w * 20) + Math.sin(t * 1.8 + w * 1.7) * 8;
+        const wr = 12 + wPhase * 16;
+        const wGrad = ctx.createRadialGradient(wx, wy, 1, wx, wy, wr);
+        wGrad.addColorStop(0, `rgba(147, 51, 234, ${(1 - wPhase) * 0.28})`);
+        wGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wGrad;
         ctx.beginPath();
-        ctx.moveTo(bx, gy + 8);
-        ctx.lineTo(bx + Math.sin(t * 17 + b) * 7, gy + 28);
-        ctx.lineTo(bx - Math.cos(t * 15 + b) * 6, gy + 52);
-        ctx.lineTo(bx + Math.sin(t * 13 + b) * 5, gy + 74);
-        ctx.lineTo(bx, gy + gh - 8);
-        ctx.stroke();
-      }
-      ctx.shadowBlur = 0;
-
-      // 5) 통로에서 흘러나오는 어둠의 불씨 & 스파크
-      for (let i = 0; i < 10; i++) {
-        const phase = (t * 0.65 + i * 0.37) % 1;
-        const wx = gx + gw - 4 + phase * 52;
-        const wy = gy + 10 + ((i * 19) % (gh - 20)) + Math.sin(t * 2.6 + i) * 8;
-        ctx.globalAlpha = (1 - phase) * 0.85;
-        ctx.fillStyle = (i % 3 === 0) ? '#f5d0fe' : (i % 3 === 1 ? '#a855f7' : '#f43f5e');
-        ctx.beginPath();
-        ctx.arc(wx, wy, 1.8 + (1 - phase) * 2.8, 0, Math.PI * 2);
+        ctx.arc(wx, wy, wr, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
+
+      // 뾰족한 상·하단 균열 형태 패스 (애니메이션 미세 요동)
+      const traceRiftPath = (scaleX, scaleY) => {
+        const steps = 32;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const sinA = Math.sin(a);
+          const cosA = Math.cos(a);
+          // 양 끝(상·하)이 날카롭게 좁아지는 차원 균열 실루엣
+          const pinch = Math.pow(Math.max(0.08, Math.abs(sinA)), 0.72);
+          const ripple = 1 + Math.sin(a * 5 + t * 3.1) * 0.09 + Math.cos(a * 3 - t * 2.4) * 0.06;
+          const rx = cosA * 18.5 * pinch * ripple * scaleX;
+          const ry = sinA * 48.5 * (0.98 + 0.02 * Math.sin(t * 2.5)) * scaleY;
+          if (i === 0) ctx.moveTo(cx + rx, cy + ry);
+          else ctx.lineTo(cx + rx, cy + ry);
+        }
+        ctx.closePath();
+      };
+
+      // 2) 균열 외곽 광채 (이중 글로우)
+      ctx.save();
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 22;
+      traceRiftPath(1.06, 1.03);
+      ctx.strokeStyle = `rgba(168, 85, 247, ${0.42 * pulse})`;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3) 균열 내부 클리핑 — 3D 싱귤래리티 + 소용돌이 암
+      ctx.save();
+      traceRiftPath(1.0, 1.0);
+      ctx.clip();
+
+      const voidGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 50);
+      voidGrad.addColorStop(0, '#000000');
+      voidGrad.addColorStop(0.45, '#0d0420');
+      voidGrad.addColorStop(0.78, '#3b0764');
+      voidGrad.addColorStop(1, '#9333ea');
+      ctx.fillStyle = voidGrad;
+      ctx.fillRect(cx - 32, cy - 60, 64, 120);
+
+      // 안으로 빨려드는 곡선 소용돌이 암 4개
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(0.42, 1.0);
+      for (let arm = 0; arm < 4; arm++) {
+        const baseA = t * 2.3 + (arm * Math.PI) / 2;
+        ctx.strokeStyle = arm % 2 === 0 ? 'rgba(216, 180, 254, 0.72)' : 'rgba(244, 63, 94, 0.55)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let s = 0; s <= 18; s++) {
+          const frac = s / 18;
+          const r = 44 * (1 - frac * 0.86);
+          const ang = baseA + frac * 2.15;
+          const px = Math.cos(ang) * r;
+          const py = Math.sin(ang) * r;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      // 동심원 사건의 지평선 링
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 중심 미세 백보라빛 코어 광점
+      const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 10);
+      coreGrad.addColorStop(0, `rgba(250, 245, 255, ${0.75 * pulse})`);
+      coreGrad.addColorStop(0.45, `rgba(192, 132, 252, ${0.35 * pulse})`);
+      coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // 4) 선명한 균열 림 테두리
+      ctx.save();
+      ctx.shadowColor = '#e879f9';
+      ctx.shadowBlur = 10;
+      traceRiftPath(1.0, 1.0);
+      ctx.strokeStyle = `rgba(240, 171, 252, ${0.85 + 0.15 * Math.sin(t * 3.8)})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+
+      // 5) 얇고 날카로운 차원 번개 필라멘트 (2~3줄)
+      ctx.save();
+      ctx.strokeStyle = '#faf5ff';
+      ctx.lineWidth = 1.1;
+      ctx.shadowColor = '#c084fc';
+      ctx.shadowBlur = 8;
+      for (let b = 0; b < 3; b++) {
+        if (Math.sin(t * 10 + b * 2.5) < 0.08) continue;
+        const side = (b - 1) * 8;
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 0.2, gy + 6);
+        ctx.lineTo(cx + side + Math.sin(t * 19 + b) * 5, gy + 26);
+        ctx.lineTo(cx - side * 0.6 - Math.cos(t * 16 + b) * 5, gy + 49);
+        ctx.lineTo(cx + side * 0.8 + Math.sin(t * 14 + b) * 4, gy + 72);
+        ctx.lineTo(cx + side * 0.15, gy + gh - 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 6) 다이아몬드형 미세 차원 불씨 입자 14개
+      for (let i = 0; i < 14; i++) {
+        const phase = (t * 0.58 + i * 0.29) % 1;
+        const wx = gx + gw - 6 + phase * 62;
+        const wy = gy + 8 + ((i * 13.7) % (gh - 16)) + Math.sin(t * 2.8 + i * 1.3) * 7;
+        const sz = (1.6 + (1 - phase) * 2.4);
+        ctx.save();
+        ctx.globalAlpha = (1 - phase) * 0.9;
+        ctx.fillStyle = (i % 3 === 0) ? '#f5d0fe' : (i % 3 === 1 ? '#c084fc' : '#fb7185');
+        ctx.translate(wx, wy);
+        ctx.rotate(Math.PI / 4 + t * (i % 2 === 0 ? 1.5 : -1.5));
+        ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+      }
 
       ctx.restore();
     }
