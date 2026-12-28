@@ -140,6 +140,19 @@ class UphillRushGame {
     this.canvas = document.getElementById('canvas-uphill');
     if (this.canvas) {
       this.ctx = this.canvas.getContext('2d');
+      if (this.ctx && typeof this.ctx.roundRect !== 'function') {
+        this.ctx.roundRect = function (x, y, w, h, r) {
+          const radius = Array.isArray(r) ? (Number(r[0]) || 0) : (Number(r) || 0);
+          const rr = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+          this.moveTo(x + rr, y);
+          this.arcTo(x + w, y, x + w, y + h, rr);
+          this.arcTo(x + w, y + h, x, y + h, rr);
+          this.arcTo(x, y + h, x, y, rr);
+          this.arcTo(x, y, x + w, y, rr);
+          this.closePath();
+          return this;
+        };
+      }
     }
     this.timerEl = document.getElementById('uphill-timer');
     this.distEl = document.getElementById('uphill-dist');
@@ -546,7 +559,7 @@ class UphillRushGame {
     const dc = payload && payload.dailyChampion;
     const champLine = (dc && dc.name)
       ? `🌈 오늘 무지개 오라·말풍선 챔피언: <b style="color:#c084fc;">${this.escapeHtml(dc.name)}</b> (${formatRec(dc.bestMs)})`
-      : '🌈 매일 08:30 등교 1위에게 무지개 오라·말풍선 자동 지급!';
+      : '🌈 매일 08:00 등교 1위에게 무지개 오라·말풍선 자동 지급!';
 
     return `
       <div style="background: rgba(15, 23, 42, 0.88); border: 1.5px solid #334155; border-radius: 10px; padding: 10px 10px; margin: 8px 0 12px;">
@@ -771,7 +784,7 @@ class UphillRushGame {
         this.staminaExhaustedUntil = now + 1400;
         this.addFloatingText('숨차다! 😮‍💨', this.playerX, this.playerY - 30, '#fb923c');
       }
-    } else if (!this.keys.boost || isMega) {
+    } else if (!this.keys.boost || isMega || now < this.staminaExhaustedUntil) {
       this.stamina = Math.min(this.maxStamina, this.stamina + 18 * dt);
     }
     this.isBoosting = canShiftBoost;
@@ -836,6 +849,7 @@ class UphillRushGame {
             });
           }
         } else {
+          this.megaBoostUntil = 0;
           this.slowUntil = now + 900;
           this.currentSpeed = Math.max(2.0, this.currentSpeed * 0.55);
           if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
@@ -1000,6 +1014,8 @@ class UphillRushGame {
               this.invincibleUntil = now + 800;
               this.addFloatingText('🛡️ 쉴드 방어!', this.playerX, this.playerY - 25, '#38bdf8');
             } else {
+              this.megaBoostUntil = 0;
+              this.combo = 0;
               this.slowUntil = now + 1300;
               this.currentSpeed = 2.0;
               this.slipDrift = (Math.random() < 0.5 ? -1 : 1) * 140;
@@ -1056,6 +1072,7 @@ class UphillRushGame {
             this.combo = 0;
             this.handlePlayerHit(obs);
             this.obstacles.splice(i, 1);
+            if (!this.isRunning) return;
             continue;
           }
         }
@@ -1235,6 +1252,7 @@ class UphillRushGame {
 
   handlePlayerHit(obs) {
     this.hearts--;
+    this.megaBoostUntil = 0;
     this.invincibleUntil = Date.now() + 1500;
     this.currentSpeed = 1.2;
     this.shakeTimer = 15;
@@ -1353,14 +1371,14 @@ class UphillRushGame {
       const todayKey = this.getTodayKstKey();
       const alreadyClaimedToday = this.hasClaimedDailyReward();
       if (!alreadyClaimedToday) {
-        if (typeof app.addExp === 'function') app.addExp(250);
-        if (typeof app.addGold === 'function') app.addGold(150);
         app.playerData.uphillRewardDate = todayKey;
         if (app.playerData.studentId) {
           try {
             localStorage.setItem('soongsil_uphill_reward_date_' + app.playerData.studentId, todayKey);
           } catch (e) {}
         }
+        if (typeof app.addExp === 'function') app.addExp(250);
+        if (typeof app.addGold === 'function') app.addGold(150);
         rewardGrantedToday = true;
       }
 
@@ -2023,21 +2041,23 @@ class UphillRushGame {
     ctx.fillRect(r.x + 2 * rs, rRenderY + 15 * rs, 4 * rs, 8 * rs - rLegOffset);
     ctx.restore();
 
-    // Ghost Label Badge
+    // Ghost Label Badge (dynamic width & clamped inside canvas)
     const deltaSign = this.ghostDeltaM >= 0 ? `+${this.ghostDeltaM}m` : `${this.ghostDeltaM}m`;
     const ghostTag = `👻 ${this.ghostLabel} (${deltaSign})`;
+    ctx.font = 'bold 10.5px sans-serif';
+    const ghostW = Math.max(96, ctx.measureText(ghostTag).width + 16);
+    const ghostBx = Math.max(ghostW / 2 + 4, Math.min(w - ghostW / 2 - 4, r.x));
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
     ctx.beginPath();
-    ctx.roundRect(r.x - 62, rRenderY - 30 * rs, 124, 17, 5);
+    ctx.roundRect(ghostBx - ghostW / 2, rRenderY - 30 * rs, ghostW, 17, 5);
     ctx.fill();
     ctx.strokeStyle = '#818cf8';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = '#c7d2fe';
-    ctx.font = 'bold 10.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(ghostTag, r.x, rRenderY - 30 * rs + 8.5);
+    ctx.fillText(ghostTag, ghostBx, rRenderY - 30 * rs + 8.5);
 
     // 7. 🦘 Render Player Character (with Jump & Shadows)
     const pPersp = this.getPerspective(this.playerY);
@@ -2122,7 +2142,7 @@ class UphillRushGame {
 
     // 8. 🏎️ Optical Speed Lines (Anime Streaks during Boost)
     const isMega = Date.now() < this.megaBoostUntil;
-    if (this.keys.boost || isMega) {
+    if (this.isBoosting || isMega) {
       ctx.strokeStyle = isMega ? 'rgba(56, 189, 248, 0.45)' : 'rgba(254, 240, 138, 0.35)';
       ctx.lineWidth = 2;
       for (let i = 0; i < 12; i++) {

@@ -1621,7 +1621,7 @@ class GameEngine {
         this.player.floor = 1;
         this.player.room = 'playground_gym';
         this.player.roomName = '🏃 정문 (등교 언덕길 입구)';
-        this.player.x = 8.5 * 32;
+        this.player.x = 9.5 * 32;
         this.player.y = 46.5 * 32;
       } else if (room === 'playground_memorial_shelter') {
         this.player.floor = 1;

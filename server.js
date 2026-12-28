@@ -748,6 +748,9 @@ function hasSubstantialRpgProgress(rec = {}) {
 function mergeSnapshotIntoExistingRecord(rec, snap, opts = {}) {
   if (!rec || !snap) return false;
   const forceFromSheet = !!(opts && opts.forceFromSheet);
+  if (!forceFromSheet && ((rec.uphillRollbackV464Done && !snap.uphillRollbackV464Done) || (rec.golemRollbackV451Done && !snap.golemRollbackV451Done))) {
+    return false;
+  }
   const localTs = Number(rec.updatedAt) || 0;
   const snapTs = Number(snap.updatedAt) || 0;
   const localLv = Number(rec.level) || 1;
@@ -2342,8 +2345,11 @@ app.post('/api/save-progress', (req, res) => {
         error: `⚠️ 서버에 복구된 최신 기록(Lv.${prevLv})이 있습니다. 브라우저를 새로고침(F5)해 주세요!`
       });
     }
+  }
 
-    // 🛡️ Abuse Delta Guard: 개발자 도구(F12) 등으로 단일 저장 요청에서 비정상 급등 차단
+  // 🛡️ Abuse Delta Guard: 신규 Lv.1 계정을 포함한 모든 비교사 저장 요청의 비정상 급등 차단
+  if (!isTeacherHttp && !isTeacherRecord) {
+    const prevLv = Math.max(1, Number(existingRecord.level) || 1);
     const prevExp = Math.max(0, Number(existingRecord.exp) || 0);
     const prevGold = Math.max(-999999, Number(existingRecord.gold) || 0);
     const prevTotalExp = 50 * prevLv * (prevLv - 1) + prevExp;
@@ -2553,7 +2559,12 @@ app.post('/api/save-progress', (req, res) => {
       golemRollbackV442Done: !!existingRecord.golemRollbackV442Done,
       golemRollbackV451Done: !!existingRecord.golemRollbackV451Done,
       uphillRollbackV464Done: !!existingRecord.uphillRollbackV464Done,
-      abuseWarningV442Pending: !!existingRecord.abuseWarningV442Pending
+      abuseWarningV442Pending: !!existingRecord.abuseWarningV442Pending,
+      uphillRewardDate: (() => {
+        const prevD = typeof existingRecord.uphillRewardDate === 'string' ? existingRecord.uphillRewardDate : '';
+        const nextD = typeof cleanProgress.uphillRewardDate === 'string' ? cleanProgress.uphillRewardDate : '';
+        return (prevD > nextD ? prevD : nextD) || null;
+      })()
     } : {}),
     ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
@@ -3134,7 +3145,8 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
       const localUpdatedAt = Number(rec.updatedAt) || 0;
       const snapUpdatedAt = Number(snap && snap.updatedAt) || 0;
       const sLvNum = Number(row && row.level) || 1;
-      const sheetRowIsNewer = forceFromSheet || (sLvNum > (Number(rec.level) || 1)) || (snapUpdatedAt > localUpdatedAt) || !hasSubstantialRpgProgress(rec);
+      const blockedByRollback = !forceFromSheet && ((rec.uphillRollbackV464Done && !(snap && snap.uphillRollbackV464Done)) || (rec.golemRollbackV451Done && !(snap && snap.golemRollbackV451Done)));
+      const sheetRowIsNewer = !blockedByRollback && (forceFromSheet || (sLvNum > (Number(rec.level) || 1)) || (snapUpdatedAt > localUpdatedAt) || !hasSubstantialRpgProgress(rec));
       let changed = false;
       if (mergeSnapshotIntoExistingRecord(rec, snap, { forceFromSheet })) {
         snapshotRestoredCount++;
@@ -3155,7 +3167,7 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
           changed = true;
         }
         const sGold = (row && row.gold !== undefined && row.gold !== '') ? Number(String(row.gold).replace(/,/g, '')) : NaN;
-        if (Number.isFinite(sGold) && sGold >= 0 && rec.gold !== Math.floor(sGold)) {
+        if (Number.isFinite(sGold) && sGold >= -999999 && rec.gold !== Math.floor(sGold)) {
           rec.gold = Math.floor(sGold);
           changed = true;
         }
@@ -3191,8 +3203,8 @@ async function syncAllFromGoogleSheet({ quiet = false, forceFromSheet = false, t
         level: Math.max(1, Number(row.level) || (snap && Number(snap.level)) || 1),
         exp: (snap && Number.isFinite(Number(snap.exp))) ? Number(snap.exp) : 0,
         gold: row.gold !== undefined && row.gold !== ''
-          ? Math.max(0, Number(String(row.gold).replace(/,/g, '')) || 0)
-          : ((snap && snap.gold !== undefined) ? Math.max(0, Number(snap.gold) || 0) : 10),
+          ? Math.max(-999999, Number(String(row.gold).replace(/,/g, '')) || 0)
+          : ((snap && snap.gold !== undefined) ? Math.max(-999999, Number(snap.gold) || 0) : 10),
         email: sEmail || (snap && snap.email) || '',
         authProvider: 'pin',
         registeredAt: (snap && Number(snap.registeredAt)) || now,
@@ -5185,7 +5197,6 @@ app.post('/api/costume/buy', (req, res) => {
   record.equippedCostume = nextEquipped;
   record.updatedAt = Date.now();
   saveStudentsProgress(all, false);
-  scheduleSheetStudentSync(auth.studentId);
   scheduleSheetStudentSync(auth.studentId);
 
   const activeSockets = Object.values(players).filter(p => p.studentId === auth.studentId);

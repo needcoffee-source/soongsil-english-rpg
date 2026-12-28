@@ -6708,6 +6708,7 @@ class MainApp {
           this.playerData.hasReadDevNote8 = !!(saved.hasReadDevNote8 || (studentId && localStorage.getItem('soongsil_dev_note_8_' + studentId) === 'true'));
           this.playerData.hasReadDevNote9 = !!(saved.hasReadDevNote9 || (studentId && localStorage.getItem('soongsil_dev_note_9_' + studentId) === 'true'));
           this.playerData.hasReadDevNote10 = !!(saved.hasReadDevNote10 || (studentId && localStorage.getItem('soongsil_dev_note_10_' + studentId) === 'true'));
+          this.playerData.golemRollbackV442Done = !!saved.golemRollbackV442Done;
           this.playerData.golemRollbackV451Done = !!saved.golemRollbackV451Done;
           this.playerData.uphillRollbackV464Done = !!saved.uphillRollbackV464Done;
           try { this.updateDevNotesHud(); } catch (e) {}
@@ -7345,13 +7346,22 @@ class MainApp {
       btnGmWarpOpen.addEventListener('click', () => {
         const curFloor = (this.engine && this.engine.player) ? Number(this.engine.player.floor) : 0;
         const curRoom = (this.engine && this.engine.player) ? String(this.engine.player.room || '') : '';
+        const px = (this.engine && this.engine.player) ? (this.engine.player.x / 32) : 0;
+        const py = (this.engine && this.engine.player) ? (this.engine.player.y / 32) : 0;
+        let subRoom = curRoom;
+        if (curRoom === 'playground') {
+          subRoom = (px < 50) ? 'playground_soccer' : (py < 28 ? 'playground_basketball' : 'playground_futsal');
+        } else if (curRoom === 'playground_gym') {
+          subRoom = (py < 14) ? 'playground_hilltop' : ((px < 15 && py > 42) ? 'playground_gate' : 'playground_gym');
+        } else if (curRoom === 'playground_memorial') {
+          subRoom = (px > 33 && py > 30 && py < 39) ? 'playground_memorial_shelter' : 'playground_memorial';
+        }
         modalTeacherWarp.querySelectorAll('[data-warp]').forEach(btn => {
           const val = btn.getAttribute('data-warp') || '';
           const parts = val.split('_');
           const f = parseInt(parts[0], 10);
           const r = parts.slice(1).join('_');
-          const matchRoom = (r === curRoom) || (curRoom === 'playground' && r.startsWith('playground_'));
-          const isMatch = (f === curFloor && r === curRoom) || (f === 0 && curRoom === r) || (f === 0 && matchRoom && curRoom === r);
+          const isMatch = (f === curFloor && r === subRoom) || (f === 0 && r === subRoom);
           btn.classList.toggle('is-current', isMatch);
         });
         modalTeacherWarp.classList.remove('hidden');
@@ -15451,7 +15461,6 @@ class MainApp {
     this.playerData.gold += amount;
     this.hudGold.innerText = this.playerData.gold;
     this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
-    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     if (amount > 0 && this.engine && typeof this.engine.addFloatingText === 'function') {
       const px = this.engine.player ? this.engine.player.x + 16 : undefined;
       const py = this.engine.player ? this.engine.player.y - 28 : undefined;
@@ -15464,7 +15473,6 @@ class MainApp {
   setGold(amount) {
     this.playerData.gold = amount;
     this.hudGold.innerText = this.playerData.gold;
-    this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
     this.saveProgress();
   }
@@ -17734,6 +17742,7 @@ class MainApp {
       hasReadDevNote8: !!this.playerData.hasReadDevNote8,
       hasReadDevNote9: !!this.playerData.hasReadDevNote9,
       hasReadDevNote10: !!this.playerData.hasReadDevNote10,
+      golemRollbackV442Done: !!this.playerData.golemRollbackV442Done,
       golemRollbackV451Done: !!this.playerData.golemRollbackV451Done,
       uphillRollbackV464Done: !!this.playerData.uphillRollbackV464Done,
       hasReadDevNoteLibrary: !!this.playerData.hasReadDevNoteLibrary,
@@ -17790,7 +17799,8 @@ class MainApp {
       data.isAccessory2Unlocked, (data.ownedCostumes || []).join(','), JSON.stringify(data.equippedCostume || {}), data.hasMagicGemAura, data.magicGemAuraEnabled, data.magicGemGroundAuraEnabled, JSON.stringify(data.weaponEnhancements || {}), data.hasReceivedSoongsilGift, data.hasTalkedGraduate, data.hasOpenedSecretLocker, data.hasCheckedMirror,
       data.hasOpenedLostBox, data.hasCheckedSchoolBus, data.hasShockedEVCharger, data.hasClearedPEJump,
       data.healthCabinetClaimed, data.hasReadDevNote, data.hasReadDevNote2, data.hasReadDevNote3, data.hasReadDevNote4,
-      data.hasReadDevNote5, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
+      data.hasReadDevNote5, data.hasReadDevNote7, data.hasReadDevNote8, data.hasReadDevNote9, data.hasReadDevNote10, data.hasReadDevNoteLibrary, data.hasOpenedTimeCapsule, data.timeCapsuleUnlocked, data.timeCapsuleRewardClaimed, data.timeCapsuleStarted,
+      data.golemRollbackV451Done, data.uphillRollbackV464Done,
       (data.timeCapsuleClues || []).join(','), data.virtuePhysiqueDone, data.virtueMannerDone, data.virtueWisdomDone,
       data.virtueWisdomLibrary, data.virtueWisdomMuseum, data.virtuesQuestCompleted, data.hasClearedFirstBoss,
       data.hasClearedDragonRaid, data.hasClearedCerberusRaid, data.hasClearedFinalGodRaid, data.hasClearedMemorialMidBoss, data.hasClearedClass704, data.hasCafeteriaKey, data.hasHistoryHallUnlocked,
@@ -17905,7 +17915,17 @@ class MainApp {
       if (res.ok) {
         if (dataHash) this._lastSavedDataHash = dataHash;
       } else {
-        console.warn('[Sync] Server rejected progress sync:', res.status);
+        const errData = await res.json().catch(() => null);
+        console.warn('[Sync] Server rejected progress sync:', res.status, errData && errData.error);
+        if (res.status === 409 && errData && errData.staleClient && !this._staleReloading) {
+          this._staleReloading = true;
+          if (typeof this.showToast === 'function') {
+            this.showToast(errData.error || '⚠️ 서버 데이터가 갱신되어 새로고침합니다.', 'error');
+          }
+          setTimeout(() => location.reload(), 1500);
+        } else if (res.status === 403 && errData && errData.abuseBlocked && typeof this.showToast === 'function') {
+          this.showToast(errData.error || '⚠️ 비정상적인 저장이 차단되었습니다.', 'error');
+        }
       }
     } catch (err) {
       console.warn('[Sync] Server progress sync failed:', err);
@@ -17991,6 +18011,10 @@ class MainApp {
       localStorage.removeItem('soongsil_hangangwoo_bookmark_' + studentId);
       localStorage.removeItem('soongsil_hidden_career_2_' + studentId);
       localStorage.removeItem('soongsil_uphill_cleared_' + studentId);
+      localStorage.removeItem('soongsil_uphill_reward_date_' + studentId);
+      localStorage.removeItem('soongsil_history_unlocked_' + studentId);
+      localStorage.removeItem('soongsil_talked_graduate_' + studentId);
+      localStorage.removeItem('soongsil_juncheol_guestbook_' + studentId);
       localStorage.removeItem('soongsil_juncheol_note_' + studentId);
       console.log(`[Storage] 학생(${studentId}) 로컬 브라우저 세이브 초기화 완료`);
     } catch (e) {

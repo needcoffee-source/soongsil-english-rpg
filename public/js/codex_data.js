@@ -176,7 +176,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '5티어 무기',
     tierColor: '#7e22ce',
     effect: '공격력 +60, 방어력 +5, 체력 +20',
-    source: '신비한 마력 조각 (Lv.15+)'
+    source: '2층 도서관 마력 교환소 (신비한 마력 조각 · Lv.15+)'
   },
 
   // 2. Shoes (신발 5종 - 1~5티어 순 정렬)
@@ -434,7 +434,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'material',
     tierBadge: '야외 전리품',
     tierColor: '#475569',
-    effect: '100주년 기념관 언덕길 몬스터 전리품',
+    effect: '100주년 기념관 언덕길 전리품 · 🔥 장비 강화대(+1~+9 무기 강화) 핵심 재료',
     source: '100주년 기념관 언덕길 몬스터 · 백년의 대리석 수호거상'
   },
   {
@@ -534,7 +534,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '경험치 물약',
     tierColor: '#b45309',
     effect: '경험치 +50 획득',
-    source: '확인 불가'
+    source: '체육관 실내 농구장 · 100주년 기념관 언덕길 몬스터 (25%)'
   },
   {
     id: 'item_revive_scroll',
