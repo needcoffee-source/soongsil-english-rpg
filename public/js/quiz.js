@@ -32,7 +32,13 @@ window.formatQuizQuestionHTML = function(rawText) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-  const formatInline = (s) => esc(s).replace(/_{3,}/g, '<span class="qq-blank" aria-label="빈칸">?</span>');
+  const formatInline = (s) => {
+    let out = esc(s).replace(/_{3,}/g, '<span class="qq-blank" aria-label="빈칸">?</span>');
+    if (str.includes('밑줄')) {
+      out = out.replace(/\[([^\]]+)\]/g, '<u class="qq-underline" style="text-decoration:underline;text-decoration-color:#facc15;text-underline-offset:4px;text-decoration-thickness:2px;color:#fef08a;font-weight:800;">$1</u>');
+    }
+    return out;
+  };
   const stripOuterQuotes = (s) => {
     const t = s.trim();
     if (t.length >= 2 && ((t[0] === "'" && t[t.length - 1] === "'") || (t[0] === '"' && t[t.length - 1] === '"'))) {

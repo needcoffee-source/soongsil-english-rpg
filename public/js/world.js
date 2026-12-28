@@ -525,6 +525,18 @@ const WORLD_DATA = {
         dialogue: "반갑다! 숭실 학생들의 꿈과 진로를 밝혀주는 진로 귐즨숑 선생님이란다. 🌟"
       },
       {
+        id: "npc_teacher_kkwong",
+        name: "꿩쮱웡 선생님",
+        role: "2학년 과학 · 배드민턴",
+        seatId: 1,
+        seatLabel: "1",
+        x: 10.0,
+        y: 15.0,
+        avatar: "teacher",
+        questId: "quest_kkwong_badminton",
+        dialogue: "안녕! 2학년 과학과 배드민턴 동아리를 맡고 있는 꿩쮱웡 선생님이다! 🏸🔬"
+      },
+      {
         id: "npc_teacher_vice_principal",
         name: "교감선생님",
         role: "교감",

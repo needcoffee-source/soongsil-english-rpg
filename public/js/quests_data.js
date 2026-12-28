@@ -821,5 +821,41 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       { type: 'item', itemKey: 'item_tiny_exp_potion', itemName: '초소형 경험치 물약', count: 20, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치(EXP) +50 상승' }, label: '🧪 초소형 경험치 물약 x20 (개당 EXP +50)' },
       { type: 'item', itemKey: 'item_golden_laurel', itemName: '황금 월계수 잎', count: 1, icon: '🏵️', meta: { type: 'material', effect: 'Lv.15 승리의 월계관 메달 제작 핵심 재료' }, label: '🏵️ 황금 월계수 잎 x1 (Lv.15 장신구 재료)' }
     ]
+  },
+  'quest_kkwong_badminton': {
+    id: 'quest_kkwong_badminton',
+    teacherId: 'npc_teacher_kkwong',
+    teacherName: '꿩쮱웡 선생님',
+    teacherRole: '2학년 과학 · 배드민턴',
+    teacherAvatar: '👨‍🏫',
+    teacherSeat: '6층 교무실',
+    returnLocation: '6층 교무실 1번 자리',
+    progressHint: '체육관 실내 농구장 몬스터 3마리 처치 후 교무실 1번 자리 꿩쮱웡 선생님께 퀴즈를 도전하세요.',
+    minLevel: 16,
+    title: '🏸 스매시의 과학',
+    story: '안녕! 2학년 과학과 배드민턴 동아리를 맡고 있는 꿩쮱웡 선생님이다! 🏸🔬\n\n강력한 점프 스매시의 비밀은 바로 과학과 기초 체력이지!\n1. 체육관 실내 농구장 몬스터 3마리를 처치해 기초 체력을 증명하기\n2. 나에게 돌아와 [과학 × 배드민턴 × 영어] 랠리 퀴즈 2문제를 연속 정답 맞히기\n\n통과하면 특급 포션과 골드, 경험치를 선물하마!',
+    inProgressStory: '아직 배드민턴 동아리 테스트가 끝나지 않았구나! 🏸\n\n1. 체육관 실내 농구장 몬스터 3마리 처치\n2. 처치 완료 후 나에게 말을 걸어 과학 × 배드민턴 × 영어 랠리 퀴즈 2연속 정답 맞히기!',
+    completeStory: '완벽한 랠리였다! 체력과 과학, 영어 실력까지 모두 갖춘 훌륭한 에이스구나! 🏸👏\n약속한 보상 [🪙 300G], [🌟 350 EXP], [🧪 초록 물약 x3], [🧪 맑은 물약 x3]을 수여하마!',
+    doneStory: '언제든 배드민턴 동아리에 놀러 오렴! 스매시의 과학을 잊지 마라! 🏸🔬',
+    objectives: [
+      {
+        id: 'kkwong_gym_hunt',
+        text: '체육관 실내 농구장 몬스터 3마리 처치',
+        targetCount: 3,
+        getCount: (quest) => Math.min(3, Number(quest && quest.gymKillCount) || 0)
+      },
+      {
+        id: 'kkwong_quiz',
+        text: '과학 × 배드민턴 × 영어 랠리 퀴즈 (2연속 정답)',
+        targetCount: 1,
+        getCount: (quest) => (quest && quest.quizPassed ? 1 : 0)
+      }
+    ],
+    rewards: [
+      { type: 'gold', amount: 300, label: '🪙 300 골드' },
+      { type: 'exp', amount: 350, label: '🌟 350 EXP (경험치)' },
+      { type: 'item', itemKey: 'item_green_potion', itemName: '초록 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' }, label: '🧪 초록 물약 x3' },
+      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 대량 즉시 회복' }, label: '🧪 맑은 물약 x3' }
+    ]
   }
 };

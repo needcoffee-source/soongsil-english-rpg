@@ -371,8 +371,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'D',
     stationName: '적성검사 컴퓨터',
     question: '환자의 아픔을 치료하고 생명을 살리는 고귀한 직업은 무엇일까요?\n\n💡 힌트: 영어 철자 D로 시작하는 6글자 단어입니다!',
-    options: ['Dancer (무용수)', 'Driver (운전기사)', 'Doctor (의사)', 'Dentist (치과의사)'],
-    answer: 'Doctor (의사)',
+    options: ['Dancer', 'Driver', 'Doctor', 'Dentist'],
+    answer: 'Doctor',
     clueReveal: '알파벳 [ D ]를 획득했습니다!'
   },
   {
@@ -382,8 +382,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'R',
     stationName: '과학 연구 실험대',
     question: '새로운 지식과 과학 기술을 깊이 탐색하고 발견하는 \'연구원\'을 뜻하는 영어 단어는?\n\n💡 힌트: R로 시작하며 research(연구하다)를 하는 전문가입니다!',
-    options: ['Reader (독서가)', 'Researcher (연구원)', 'Runner (달리기 선수)', 'Reporter (기자)'],
-    answer: 'Researcher (연구원)',
+    options: ['Reader', 'Researcher', 'Runner', 'Reporter'],
+    answer: 'Researcher',
     clueReveal: '알파벳 [ R ]를 획득했습니다!'
   },
   {
@@ -393,8 +393,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'E',
     stationName: '공학 코딩석',
     question: '소프트웨어, 인공지능, 첨단 기계를 설계하고 만드는 \'공학자·엔지니어\'는?\n\n💡 힌트: E로 시작하며 엔진(engine)과 기술을 다루는 사람입니다!',
-    options: ['Explorer (탐험가)', 'Editor (편집자)', 'Economist (경제학자)', 'Engineer (엔지니어)'],
-    answer: 'Engineer (엔지니어)',
+    options: ['Explorer', 'Editor', 'Economist', 'Engineer'],
+    answer: 'Engineer',
     clueReveal: '알파벳 [ E ]를 획득했습니다!'
   },
   {
@@ -404,8 +404,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'A',
     stationName: '예술 창작 이젤',
     question: '풍부한 상상력과 아름다움을 그림, 조각, 음악으로 표현하는 \'예술가\'는?\n\n💡 힌트: A로 시작하며 art(예술)를 창작하는 사람입니다!',
-    options: ['Actor (배우)', 'Artist (예술가)', 'Athlete (운동선수)', 'Author (작가)'],
-    answer: 'Artist (예술가)',
+    options: ['Actor', 'Artist', 'Athlete', 'Author'],
+    answer: 'Artist',
     clueReveal: '알파벳 [ A ]를 획득했습니다!'
   },
   {
@@ -415,8 +415,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'M',
     stationName: '멘토링 데스크',
     question: '사람들에게 지혜와 꿈을 전하고 든든한 길잡이가 되어주는 \'조언자·멘토\'는?\n\n💡 힌트: M으로 시작하는 6글자 단어입니다!',
-    options: ['Musician (음악가)', 'Magician (마술사)', 'Mechanic (정비사)', 'Mentor (멘토/조언자)'],
-    answer: 'Mentor (멘토/조언자)',
+    options: ['Musician', 'Magician', 'Mechanic', 'Mentor'],
+    answer: 'Mentor',
     clueReveal: '알파벳 [ M ]를 획득했습니다!'
   },
   {
@@ -426,8 +426,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'S',
     stationName: '우주 탐구관',
     question: '자연의 법칙과 우주의 신비를 탐구하는 \'과학자\'를 뜻하는 영어 단어는?\n\n💡 힌트: S로 시작하며 science(과학)를 연구하는 학자입니다!',
-    options: ['Sailor (항해사)', 'Soldier (군인)', 'Scientist (과학자)', 'Singer (가수)'],
-    answer: 'Scientist (과학자)',
+    options: ['Sailor', 'Soldier', 'Scientist', 'Singer'],
+    answer: 'Scientist',
     clueReveal: '알파벳 [ S ]를 획득했습니다!'
   },
   {
@@ -438,8 +438,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'P',
     stationName: '골동품 가죽 서류가방',
     question: '빛바랜 서류가방 틈새에서 수수께끼 쪽지가 발견되었습니다!\n\n\"모든 단서가 정답으로 이어지는 것은 아니다...\n어둠 속에서 반짝이는 것은 모두 금이 아니다. (All that glitters is not gold.)\"\n\n이 가방에 새겨진 악기 단어는 무엇일까요?\n💡 힌트: P로 시작하는 5글자 건반 악기입니다!',
-    options: ['Violin (바이올린)', 'Guitar (기타)', 'Piano (피아노)', 'Drum (드럼)'],
-    answer: 'Piano (피아노)',
+    options: ['Violin', 'Guitar', 'Piano', 'Drum'],
+    answer: 'Piano',
     clueReveal: '알파벳 [ P ]를 발견했습니다! ...어라? 🤔 칠판의 6자리 비밀 암호(D-R-E-A-M-S) 어디에도 \'P\'가 들어갈 자리가 없는 것 같습니다!\n\n💡 [주의]: 탈출 정답과 관련 없는 낚시 단서인 것 같습니다! 🎣'
   },
   {
@@ -450,8 +450,8 @@ const CAREER_ESCAPE_CLUES = [
     letter: 'K',
     stationName: '방송 마이크 부스',
     question: '스튜디오 마이크 콘솔에서 수상한 오디오 대본 쪽지가 발견되었습니다!\n\n"마이크를 켜고 방송을 시작하지만, 이 주파수는 탈출구로 연결되지 않는다...\n빛나는 무대 뒤에는 언제나 또 다른 함정이 도사리고 있다."\n\n임금이나 국왕을 뜻하는 영어 단어는 무엇일까요?\n💡 힌트: K로 시작하는 4글자 단어입니다!',
-    options: ['Queen (여왕)', 'Prince (왕자)', 'King (국왕)', 'Knight (기사)'],
-    answer: 'King (국왕)',
+    options: ['Queen', 'Prince', 'King', 'Knight'],
+    answer: 'King',
     clueReveal: '알파벳 [ K ]를 발견했습니다! ...어라? 🤔 칠판의 6자리 비밀 암호(D-R-E-A-M-S) 어디에도 \'K\'가 들어갈 자리가 없습니다!\n\n💡 [주의]: 탈출 정답과 관련 없는 낚시 단서인 것 같습니다! 🎣'
   }
 ];
@@ -1845,6 +1845,17 @@ class MainApp {
         return;
       }
 
+      // 🏸 2학년 과학 · 배드민턴 꿩쮱웡 선생님 (Lv.16 스매시의 과학)
+      if (npc.id === 'npc_teacher_kkwong') {
+        const qKw = this.playerData && this.playerData.quests && this.playerData.quests['quest_kkwong_badminton'];
+        if (qKw && qKw.status === 'in_progress' && (Number(qKw.gymKillCount) || 0) >= 3 && !qKw.quizPassed) {
+          this.startKkwongBadmintonQuiz();
+          return;
+        }
+        this.openQuestDispatchModal('quest_kkwong_badminton');
+        return;
+      }
+
       // 학생 급식실 급식지도 선생님 & 학생들
       if (npc.id === 'npc_cafeteria_teacher' || (npc.name && npc.name.includes('급식지도'))) {
         this.handleCafeteriaTeacherInteraction(npc);
@@ -2298,7 +2309,7 @@ class MainApp {
         this.openAdventureQuizModal({
           title: '🎤 강연 무대 — 전교생 희망 스피치',
           question: '방송 마이크가 켜졌습니다! 전교생에게 용기를 전할 핵심 영어 문장을 완성하세요!\n\n"Never lose _____, because every challenge makes you stronger!"\n(절대 희망을 잃지 마세요, 모든 도전은 여러분을 더 강하게 만드니까요!)',
-          options: ['1. Sleep (잠)', '2. Hope (희망)', '3. Homework (숙제)', '4. Doubt (의심)'],
+          options: ['1. Sleep', '2. Hope', '3. Homework', '4. Doubt'],
           answerPrefix: '2. Hope',
           successFeedback: '🎤 ✨ "Never lose HOPE!"\n전교생의 마음속에 따뜻한 희망의 종소리가 울려 퍼졌습니다!\n이제 3층 Wee클래스로 돌아가 [🫖 허브차 테이블]에서 마무리 다과를 가지세요!',
           onSolved: () => {
@@ -2351,7 +2362,7 @@ class MainApp {
         this.openAdventureQuizModal({
           title: '🎛️ 체육관 방송실 콘솔 복구',
           question: '음향 믹서 콘솔의 잠금 해제 비밀번호를 입력하세요!\n"마음을 다독이고 다시 시작하게 해주는 \'격려\'를 뜻하는 영어 단어는?"',
-          options: ['1. Criticism (비판)', '2. Encouragement (격려)', '3. Silence (침묵)', '4. Argument (다툼)'],
+          options: ['1. Criticism', '2. Encouragement', '3. Silence', '4. Argument'],
           answerPrefix: '2. Encouragement',
           successFeedback: '🎛️ ⚡ 콘솔의 녹색 신호등이 점등되며 희망 주파수가 복구되었습니다!\n전교 방송 라인이 무대 마이크와 정상 연결되었습니다!',
           onSolved: () => {
@@ -2374,7 +2385,7 @@ class MainApp {
         this.openAdventureQuizModal({
           title: '📦 체육관 창고 — 잃어버린 꿈의 메모',
           question: '공 보관 카트 구석에서 땀방울이 밴 연습공과 메모를 발견했습니다!\n메모 속 지워진 영어 단어를 채워 용기를 되찾아주세요:\n\n"Don\'t give up! Have _____ and try one more time." (포기하지 마! 용기를 내어 한 번 더 도전해 봐.)',
-          options: ['1. Fear (두려움)', '2. Regret (후회)', '3. Courage (용기)', '4. Fatigue (피로)'],
+          options: ['1. Fear', '2. Regret', '3. Courage', '4. Fatigue'],
           answerPrefix: '3. Courage',
           successFeedback: '📦 💖 메모 속 지워진 단어 [Courage(용기)]를 복원했습니다!\n누군가 숨겨뒀던 소중한 꿈의 쪽지를 회수했습니다!',
           onSolved: () => {
@@ -2768,7 +2779,7 @@ class MainApp {
       this.openAdventureQuizModal({
         title: '💊 약초 캐비닛의 낡은 처방전 해독',
         question: '캐비닛 안쪽 서랍에서 1897년부터 내려온 낡은 의학 처방전을 발견했습니다!\n질병과 피로로부터 우리 몸을 지켜주는 \'면역력\'을 뜻하는 영어 단어는 무엇일까요?',
-        options: ['1. Exhaustion (탈진)', '2. Immunity (면역력)', '3. Obstacle (장애물)', '4. Mystery (신비)'],
+        options: ['1. Exhaustion', '2. Immunity', '3. Obstacle', '4. Mystery'],
         answerPrefix: '2. Immunity',
         successFeedback: '💊 📜 "Immunity — 몸을 지키는 방패"\n처방전의 핵심 암호를 정확히 해독했습니다!\n이제 2층 도서관 [🔬 자연과학·연금 서가]에서 고대 조제법을 확인해 보세요!',
         onSolved: () => {
@@ -5097,6 +5108,39 @@ class MainApp {
     const q = this.playerData.quests && this.playerData.quests['quest_showdown_license'];
     if (q && q.status === 'done') return true;
     return typeof this.hasItem === 'function' && this.hasItem('item_showdown_pass');
+  }
+
+  startKkwongBadmintonQuiz() {
+    const startRally2 = () => {
+      this.openAdventureQuizModal({
+        title: '🏸 스매시의 과학 랠리 퀴즈 (2/2)',
+        question: '강력한 점프 스매시에서 라켓이 셔틀콕에 순간적으로 가하는\n"힘"을 뜻하는 과학 영어 단어는?',
+        options: ['1. Volume', '2. Mass', '3. Force', '4. Shadow'],
+        answerPrefix: '3. Force',
+        successFeedback: '🏸 완벽한 스매시! 2연속 정답으로 동아리 테스트를 통과했습니다!',
+        onSolved: () => {
+          if (this.playerData && this.playerData.quests && this.playerData.quests['quest_kkwong_badminton']) {
+            this.playerData.quests['quest_kkwong_badminton'].quizPassed = true;
+            this.playerData.quests['quest_kkwong_badminton'].status = 'completed';
+          }
+          this.saveProgress(true);
+          this.updateQuestTracker();
+          this.updateQuestCodexHud();
+          setTimeout(() => this.openQuestDispatchModal('quest_kkwong_badminton'), 180);
+        }
+      });
+    };
+
+    this.openAdventureQuizModal({
+      title: '🏸 스매시의 과학 랠리 퀴즈 (1/2)',
+      question: '셔틀콕의 깃털이 비행 중 속도를 줄이고 자세를 잡아주는 핵심 과학 원리!\n"공기 저항"을 뜻하는 영어 표현은?',
+      options: ['1. Air resistance', '2. Gravity', '3. Magnetism', '4. Electricity'],
+      answerPrefix: '1. Air resistance',
+      successFeedback: '✅ 정확한 리시브! 곧바로 2번째 랠리 문제로 이어갑니다!',
+      onSolved: () => {
+        setTimeout(startRally2, 180);
+      }
+    });
   }
 
   handlePEGrade1ShowdownQuest() {
@@ -12544,6 +12588,23 @@ class MainApp {
           }
         }
       }
+
+      // 7. 꿩쮱웡 선생님 (quest_kkwong_badminton) 실내 농구장 몬스터 토벌 카운트 반영
+      if (this.playerData && this.playerData.quests && this.playerData.quests['quest_kkwong_badminton']) {
+        const qKw = this.playerData.quests['quest_kkwong_badminton'];
+        if (qKw.status === 'in_progress') {
+          const prevKw = Number(qKw.gymKillCount) || 0;
+          qKw.gymKillCount = prevKw + 1;
+          this.updateQuestTracker();
+          if (qKw.gymKillCount >= 3 && prevKw < 3) {
+            setTimeout(() => {
+              this.showToast('🎉 [스매시의 과학] 실내 농구장 몬스터 3마리 처치 완료! 교무실 1번 자리 꿩쮱웡 선생님께 퀴즈를 도전하세요!', 'success');
+            }, 400);
+          } else if (qKw.gymKillCount < 3) {
+            this.showToast(`🏸 [스매시의 과학] 실내 농구장 몬스터 처치: ${qKw.gymKillCount} / 3`, 'info');
+          }
+        }
+      }
     } else if (mob.court === 'memorial') {
       const isElite = mob.type === 'elite';
       const isAdv = mob.type === 'advanced';
@@ -17720,7 +17781,7 @@ class MainApp {
       this.openAdventureQuizModal({
         title: '🔬 자연과학 서가 — 고대 활력 비약 조제법',
         question: '두툼한 연금술 실험일지 사이에서 [1897 활력 비약 조제법] 페이지를 찾아냈습니다!\n자연의 치유와 활력을 다시 회복시키는 \'생기 · 활력\'을 뜻하는 영어 단어는?',
-        options: ['1. Drowsiness (졸음)', '2. Vitality (활력)', '3. Confusion (혼란)', '4. Hunger (허기)'],
+        options: ['1. Drowsiness', '2. Vitality', '3. Confusion', '4. Hunger'],
         answerPrefix: '2. Vitality',
         successFeedback: '🔬 ✨ "Vitality — 꺼지지 않는 생명의 불꽃!"\n고대 약초 조제법을 완벽하게 기록했습니다!\n([🌿 향긋한 허브] 10개 이상을 모아 3층 보건실로 돌아가세요!)',
         onSolved: () => {
@@ -22402,6 +22463,7 @@ class MainApp {
     if (id === 'npc_teacher_kimmijin') questId = 'quest_kimmijin_art';
     if (id === 'npc_teacher_yosunyu') questId = 'quest_yosunyu_info';
     if (id === 'npc_teacher_kwimjinsyong') questId = 'quest_kwimjinsyong_career';
+    if (id === 'npc_teacher_kkwong') questId = 'quest_kkwong_badminton';
     if (id === 'npc_librarian') {
       const qLib = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_library_missing_books'] : null;
       questId = (!qLib || qLib.status !== 'done') ? 'quest_library_missing_books' : 'quest_mystery_letter';
