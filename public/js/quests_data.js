@@ -13,7 +13,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '1-1 교실 교탁과 6층 탕비실 안쪽을 조사하세요.',
     teacherAvatar: '👨‍🏫',
     category: '⭐ 입문 퀘스트',
-    title: '특별 지령: 흩어진 단어장',
+    title: '흩어진 단어장',
     story: `Hello, student! 마침 잘 왔구나. 👨‍🏫
 
 이번 3학년 단어 평가를 앞두고 핵심 영단어 메모를 검토하던 중, 그만 6층 탕비실에서 커피를 타다가 바닥 구석에 떨어뜨리고 말았지 뭐니!
@@ -65,7 +65,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '1-3 컴퓨터실 산성비 1,000점 & 교무실 인쇄실 교재를 찾으세요.',
     teacherAvatar: '👨‍🏫',
     category: '🏛️ 사회 탐구 퀘스트',
-    title: '특별 과제: 숭실 사회 탐구',
+    title: '숭실 사회 탐구',
     cleanupItem: 'item_okchohan_textbook',
     story: `반갑다! 마침 도움이 필요한 참이었단다. 👨‍🏫
 
@@ -232,7 +232,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '5층 진로상담실 안내서를 챙겨 6층 복도 동쪽 창가의 고민 학생에게 전달하세요.',
     teacherAvatar: '🌟',
     category: '🌟 숭실 진로·적성 멘토링 프로젝트',
-    title: '진로 격려: 빛나는 재능의 씨앗',
+    title: '빛나는 재능의 씨앗',
     cleanupItem: 'item_career_guidebook',
     story: `안녕! 숭실의 미래를 밝혀줄 친구구나. 여기까지 찾아와 주어 고맙단다.
 
@@ -281,7 +281,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '운동장 스탠드·6층 교무실·숭실역사관에서 분실도서 3권을 회수하세요.',
     teacherAvatar: '👩‍🏫',
     category: '📚 도서관 특별 의뢰',
-    title: '긴급 의뢰: 흩어진 3권의 도서 회수',
+    title: '흩어진 3권의 도서 회수',
     story: `안녕, 학생! 마침 급히 부탁할 일이 생겼단다. 📚
 
 하지만 지금 정말 큰일이란다... 며칠 전 대출되었던 소중한 학교 도서 3권이 제때 반납되지 않고 학교 곳곳에 흩어져 버렸어!
@@ -401,7 +401,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '배부대 앞 [반찬 더 달라는 학생]과 1:1 퀴즈 대결을 진행하세요.',
     teacherAvatar: '👨‍🏫',
     category: '🍱 급식실 질서 퀘스트 (1단계)',
-    title: '반찬 더 달라고 조르는 학생 진정시키기',
+    title: '학생 진정시키기 1',
     story: `반가워요, 학생! 마침 도움이 절실하던 참이었어요. 🍱
 
 배식대 쪽을 좀 보세요. 정량 배식이 급식실 규칙인데, 몇몇 학생들이 맛있는 소시지와 고기반찬만 잔뜩 더 달라고 떼를 쓰며 배식 줄을 멈춰 세우고 있어요!
@@ -438,7 +438,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '우측 식탁 좌석 [식탁에서 떠드는 학생]을 1:1 퀴즈로 진정시키세요.',
     teacherAvatar: '👨‍🏫',
     category: '🍽️ 급식실 예절 퀘스트 (2단계)',
-    title: '식탁에서 떠들며 먹는 학생들 진정시키기',
+    title: '학생 진정시키기 2',
     story: `배식대는 정돈되었는데 이번엔 학생 식당 좌석 쪽이 문제예요!
 
 밥을 입에 물고 큰 소리로 떠들며 장난치는 학생들이 있어요. 음식물이 튀거나 기도로 넘어가면 큰 사고로 이어질 수 있거든요.
@@ -537,7 +537,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '보건실 캐비닛·2층 도서관 자연과학 서가·향긋한 허브 10개를 모으세요.',
     teacherAvatar: '🩺',
     category: '🩺 3층 특별 모험',
-    title: '보건실 긴급 처방: 사라진 활력의 비약',
+    title: '사라진 활력의 비약',
     story: `어서 오렴, 든든하게 성장한 숭실 탐험가여! 🩺✨
 
 사실 최근 수행평가와 시험 시즌이 겹치며 교내 학생들 사이에 원인 모를 '무기력 졸음 바이러스' 징후가 번지고 있단다.
@@ -599,7 +599,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   },
   'quest_wee_heart_signal': {
     id: 'quest_wee_heart_signal',
-    minLevel: 12,
+    minLevel: 15,
     requiresDone: 'quest_health_emergency',
     teacherId: 'npc_counselor_wee',
     teacherName: 'Wee클래스 전문상담 선생님',
@@ -609,7 +609,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: 'Wee클래스 우체통·체육관 창고·체육관 방송실 콘솔을 차례로 확인하세요.',
     teacherAvatar: '🕊️',
     category: '🕊️ 3층 특별 모험',
-    title: 'Wee클래스의 비밀 쪽지와 체육관의 신호',
+    title: 'Wee클래스의 비밀 쪽지',
     story: `보건 선생님 소개로 왔구나! 정말 반갑단다. 🕊️💖
 
 보건실에서 물리적 피로를 막아주었지만, 오늘 아침 Wee클래스 익명 우체통에서 마음이 꺾여버린 친구의 찢어진 비밀 편지 조각을 발견했어.
@@ -660,7 +660,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
   },
   'quest_wee_hope_broadcast': {
     id: 'quest_wee_hope_broadcast',
-    minLevel: 12,
+    minLevel: 15,
     requiresDone: 'quest_wee_heart_signal',
     teacherId: 'npc_counselor_wee',
     teacherName: 'Wee클래스 전문상담 선생님',
@@ -670,7 +670,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '3층 보건 선생님 인증 → 체육관 강연 무대 스피치 → Wee클래스 허브차 다과 순으로 진행하세요.',
     teacherAvatar: '💖',
     category: '💖 3층 특별 모험 완결',
-    title: '희망의 종소리: 몸과 마음의 공명',
+    title: '몸과 마음의 공명',
     story: `드디어 보건실과 Wee클래스가 함께하는 대모험의 마지막 여정이란다! 💖🌟
 
 보건 선생님의 활력 비약과 우리가 복구한 체육관 방송 시스템을 하나로 연결해, 학교 전체에 희망의 종소리를 울려 퍼지게 할 시간이야!
@@ -762,7 +762,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     progressHint: '체육관 실내 농구장에서 8단원 배틀로 몬스터 3마리를 토벌하세요.',
     minLevel: 13,
     requiresDone: 'quest_pe_errand',
-    title: '🏀 실내 농구장을 점거한 폭주 농구 몬스터 토벌 & 8단원 테스트',
+    title: '🏀 실내 농구장을 점거한 폭주 농구 몬스터 토벌',
     story: '덕분에 체육관 문을 열고 무사히 들어왔는데 큰일이란다!\n실내 농구 코트를 폭주 농구 몬스터들이 점거해버려서 2학년 체육 수업을 시작할 수가 없구나.\n\n실내 농구장에서 8단원 영어 퀴즈 배틀로 폭주 농구 몬스터 3마리를 토벌하고 실력을 증명해 주렴!',
     inProgressStory: '실내 농구 코트를 배회하는 폭주 농구 몬스터(불멸의 덩크 머신, 백보드 분쇄기, 심판 골렘, 실내 코트 제왕) 중 3마리를 8단원 퀴즈 대결로 토벌하고 돌아오렴!',
     completeStory: '오오! 그 강력한 실내 농구장 몬스터들을 8단원 실력으로 단숨에 제압하다니 정말 놀랍구나!\n덕분에 코트 질서가 완전히 회복되었단다. 약속한 특급 보상으로 [🧪 초소형 경험치 물약 30개]와 [🌟 300 EXP]를 수여하마!',
@@ -790,7 +790,7 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
     returnLocation: '체육관 창고',
     progressHint: '버스 옆 농구공·관람석 팀 조끼 회수 후 창고 선반 8단원 퀴즈를 완료하세요.',
     minLevel: 14,
-    title: '🏀 흩어진 체육 용구 회수 & 창고 재정비',
+    title: '🏀 창고 재정비',
     story: '폭주 농구 몬스터들이 날뛰는 바람에 수업용 공과 팀 조끼, 라바콘이 체육관 안팎에 엉망으로 흩어졌단다!\n\n1. 체육관 야외 광장(축구부 버스 오른쪽)에 굴러간 🏀 [분실된 수업용 농구공] 주워오기\n2. 체육관 실내 코트 관람석(상단 스탠드 앞)에 흩어진 🦺 [땀에 젖은 팀 조끼 다발] 회수하기\n3. 공·체육복 창고 내부 [📦 창고 선반]과 상호작용해 8단원 퀴즈 1문제를 풀고 깔끔하게 분류·정돈하기\n\n모두 마치고 돌아오면 특급 경험치 물약과 월계수 잎, 골드·경험치를 선물하마!',
     inProgressStory: '아직 정돈이 끝나지 않았구나! 🏀🏐\n\n1. 야외 체육관 광장 축구부 버스 오른쪽에 굴러간 🏀 [분실된 수업용 농구공] 회수\n2. 실내 농구 코트 상단 관람석 앞 🦺 [땀에 젖은 팀 조끼 다발] 회수\n3. 이 창고 안쪽의 [📦 창고 선반]을 조사해 8단원 문제를 풀고 용구 분류·정돈하기\n\n세 가지를 모두 마친 뒤 나에게 보고해 주렴!',
     completeStory: '오오! 야외 광장 축구부 버스 옆까지 굴러간 농구공과 관람석의 팀 조끼까지 모두 찾아와 창고 선반에 완벽히 정돈했구나! 👏\n덕분에 3학년 체육 수업을 바로 시작할 수 있겠어. 고맙다! 약속한 정돈 보상을 수여하마!',

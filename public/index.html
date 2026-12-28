@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=470">
+  <link rel="manifest" href="/manifest.json?v=471">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=470">
+  <link rel="stylesheet" href="css/style.css?v=471">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -38,6 +38,9 @@
         <div class="header-actions-group">
           <button id="btn-dev-notes-progress" class="btn-top-quick dev-notes-pill" type="button" title="개발자노트 수집 현황 (클릭하여 확인)">
             <span>📜</span><span id="dev-notes-count-text">0/10</span>
+          </button>
+          <button id="btn-quest-codex" class="btn-top-quick quest-codex-pill" type="button" title="퀘스트 도감 (전체 완수 현황)">
+            <span>📋 퀘스트</span><span id="quest-codex-count-text">0/17</span>
           </button>
           <button id="btn-open-campus-map" class="btn-top-quick" type="button" title="숭실중학교 캠퍼스 (M)">🗺️ 지도 <kbd class="kbd-hint">M</kbd></button>
           <button id="btn-open-roadmap" class="btn-top-quick" type="button" title="진행 매뉴얼 (G)">🧭 매뉴얼 <kbd class="kbd-hint">G</kbd></button>
@@ -1064,6 +1067,23 @@
   </div>
 
   <!-- 4-H. 6층 교무실 RPG 퀘스트 의뢰서 모달 (Classic RPG Parchment Style) -->
+  <!-- 📋 퀘스트 도감 모달 -->
+  <div id="modal-quest-codex" class="modal-overlay hidden" style="z-index: 134;">
+    <div class="quest-codex-modal" role="dialog" aria-modal="true" aria-label="퀘스트 도감">
+      <div class="qc-head">
+        <div class="qc-title">📋 퀘스트 도감</div>
+        <button id="btn-close-quest-codex" class="qc-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="qc-progress-banner">
+        <span class="qc-pb-label" id="quest-codex-summary-label">전체 완수: 0 / 17</span>
+        <div class="qc-pb-track"><div class="qc-pb-fill" id="quest-codex-progress-fill" style="width:0%"></div></div>
+        <span class="qc-pb-pct" id="quest-codex-progress-pct">0%</span>
+      </div>
+      <div class="qc-filters" id="quest-codex-filters"></div>
+      <div class="qc-grid" id="quest-codex-grid"></div>
+    </div>
+  </div>
+
   <div id="modal-quest-dispatch" class="modal-overlay hidden" style="z-index: 135;">
     <div class="modal-card" style="max-width: 580px; width: 95%; background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 40%, #fde68a 100%); border: 3px solid #b45309; border-radius: 14px; box-shadow: 0 20px 45px rgba(0,0,0,0.65), inset 0 0 20px rgba(180, 83, 9, 0.15); overflow: hidden; font-family: 'Pretendard', sans-serif;">
       
@@ -3603,31 +3623,31 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=470"></script>
-  <script src="js/dialog.js?v=470"></script>
+  <script src="js/audio.js?v=471"></script>
+  <script src="js/dialog.js?v=471"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=470"></script>
-  <script src="js/engine.js?v=470"></script>
-  <script src="js/hilltop_renderer.js?v=470"></script>
-  <script src="js/memorial_renderer.js?v=470"></script>
-  <script src="js/sky_panorama.js?v=470"></script>
-  <script src="js/treasure_wheel.js?v=470"></script>
-  <script src="js/irregular_verbs.js?v=470"></script>
-<script src="js/history_subjective.js?v=470"></script>
-  <script src="js/quiz.js?v=470"></script>
-  <script src="js/crafting.js?v=470"></script>
-  <script src="js/network.js?v=470"></script>
-  <script src="js/acid_rain.js?v=470"></script>
-  <script src="js/brawl_ball.js?v=470"></script>
-  <script src="js/uphill_rush.js?v=470"></script>
-  <script src="js/codex_data.js?v=470"></script>
-  <script src="js/quests_data.js?v=470"></script>
-  <script src="js/campus_map.js?v=470"></script>
-  <script src="js/weather.js?v=470"></script>
-  <script src="js/battle_mechanics.js?v=470"></script>
-  <script src="js/gym_pvp.js?v=470"></script>
-  <script src="js/main.js?v=470"></script>
+  <script src="js/world.js?v=471"></script>
+  <script src="js/engine.js?v=471"></script>
+  <script src="js/hilltop_renderer.js?v=471"></script>
+  <script src="js/memorial_renderer.js?v=471"></script>
+  <script src="js/sky_panorama.js?v=471"></script>
+  <script src="js/treasure_wheel.js?v=471"></script>
+  <script src="js/irregular_verbs.js?v=471"></script>
+<script src="js/history_subjective.js?v=471"></script>
+  <script src="js/quiz.js?v=471"></script>
+  <script src="js/crafting.js?v=471"></script>
+  <script src="js/network.js?v=471"></script>
+  <script src="js/acid_rain.js?v=471"></script>
+  <script src="js/brawl_ball.js?v=471"></script>
+  <script src="js/uphill_rush.js?v=471"></script>
+  <script src="js/codex_data.js?v=471"></script>
+  <script src="js/quests_data.js?v=471"></script>
+  <script src="js/campus_map.js?v=471"></script>
+  <script src="js/weather.js?v=471"></script>
+  <script src="js/battle_mechanics.js?v=471"></script>
+  <script src="js/gym_pvp.js?v=471"></script>
+  <script src="js/main.js?v=471"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">

@@ -20598,14 +20598,253 @@ class MainApp {
   updateDevNotesHud() {
     const el = document.getElementById('dev-notes-count-text');
     const btn = document.getElementById('btn-dev-notes-progress');
-    if (!el || !btn) return;
-    const { count } = this.getCollectedDevNotesStatus();
-    el.textContent = `${count}/10`;
-    btn.classList.toggle('is-complete', count === 10);
-    if (!btn.dataset.devNotesBound) {
-      btn.dataset.devNotesBound = '1';
-      btn.addEventListener('click', () => this.openDevNotesStatusDialog());
+    if (el && btn) {
+      const { count } = this.getCollectedDevNotesStatus();
+      el.textContent = `${count}/10`;
+      btn.classList.toggle('is-complete', count === 10);
+      if (!btn.dataset.devNotesBound) {
+        btn.dataset.devNotesBound = '1';
+        btn.addEventListener('click', () => this.openDevNotesStatusDialog());
+      }
     }
+    this.updateQuestCodexHud();
+  }
+
+  getQuestCodexEntries() {
+    const defs = (typeof QUEST_DEFINITIONS !== 'undefined' && QUEST_DEFINITIONS) ? Object.values(QUEST_DEFINITIONS) : [];
+    const pLv = (this.playerData && Number(this.playerData.level)) || 1;
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const list = defs.map((qDef) => {
+      const st = (typeof this.getTeacherQuestStatus === 'function') ? (this.getTeacherQuestStatus(qDef.id) || 'available') : 'available';
+      return {
+        id: qDef.id,
+        minLevel: Number(qDef.minLevel) || 1,
+        title: qDef.title || qDef.id,
+        teacherName: qDef.teacherName || '',
+        location: qDef.teacherSeat || qDef.returnLocation || '',
+        status: st,
+        isCustom: false
+      };
+    });
+
+    const sdDone = (typeof this.hasShowdownLicense === 'function' && this.hasShowdownLicense() && !isTeacher)
+      || !!(this.playerData && this.playerData.quests && this.playerData.quests['quest_showdown_license'] && this.playerData.quests['quest_showdown_license'].status === 'done');
+    const sdProg = !sdDone && !!(this.playerData && this.playerData.quests && this.playerData.quests['quest_showdown_license'] && this.playerData.quests['quest_showdown_license'].status === 'in_progress');
+    const sdStatus = sdDone ? 'done' : (sdProg ? 'in_progress' : ((isTeacher || pLv >= 16) ? 'available' : 'locked'));
+    list.push({
+      id: 'quest_showdown_license',
+      minLevel: 16,
+      title: '쇼다운',
+      teacherName: '쪙용환 선생님',
+      location: '체육관 강연 무대',
+      status: sdStatus,
+      isCustom: true
+    });
+
+    list.sort((a, b) => (a.minLevel - b.minLevel) || a.title.localeCompare(b.title, 'ko'));
+    return list;
+  }
+
+  updateQuestCodexHud() {
+    const el = document.getElementById('quest-codex-count-text');
+    const btn = document.getElementById('btn-quest-codex');
+    if (el && btn) {
+      const entries = this.getQuestCodexEntries();
+      const doneCnt = entries.filter(e => e.status === 'done').length;
+      const total = entries.length;
+      el.textContent = `${doneCnt}/${total}`;
+      btn.classList.toggle('is-complete', total > 0 && doneCnt === total);
+      if (!btn.dataset.qcBound) {
+        btn.dataset.qcBound = '1';
+        btn.addEventListener('click', () => this.openQuestCodexModal(this._qcFilter || 'all'));
+      }
+    }
+    const modal = document.getElementById('modal-quest-codex');
+    if (modal && !modal.classList.contains('hidden')) {
+      this._renderQuestCodex(this._qcFilter || 'all');
+    }
+  }
+
+  openQuestCodexModal(filter = 'all') {
+    const modal = document.getElementById('modal-quest-codex');
+    if (!modal) return;
+    if (!modal.dataset.qcBound) {
+      modal.dataset.qcBound = '1';
+      const closeBtn = document.getElementById('btn-close-quest-codex');
+      if (closeBtn) closeBtn.addEventListener('click', () => this.closeQuestCodexModal());
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) this.closeQuestCodexModal();
+      });
+    }
+    this._qcFilter = filter;
+    this._renderQuestCodex(filter);
+    modal.classList.remove('hidden');
+  }
+
+  closeQuestCodexModal() {
+    const modal = document.getElementById('modal-quest-codex');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  _renderQuestCodex(filter = 'all') {
+    this._qcFilter = filter;
+    const entries = this.getQuestCodexEntries();
+    const total = entries.length;
+    const done = entries.filter(q => q.status === 'done').length;
+    const prog = entries.filter(q => q.status === 'in_progress' || q.status === 'completed').length;
+    const avail = entries.filter(q => q.status === 'available').length;
+    const locked = entries.filter(q => q.status === 'locked').length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    const lbl = document.getElementById('quest-codex-summary-label');
+    const fill = document.getElementById('quest-codex-progress-fill');
+    const pctEl = document.getElementById('quest-codex-progress-pct');
+    if (lbl) lbl.textContent = `전체 완수: ${done} / ${total}`;
+    if (fill) fill.style.width = `${pct}%`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+
+    const fBar = document.getElementById('quest-codex-filters');
+    if (fBar) {
+      const chips = [
+        ['all', `전체 (${total})`],
+        ['done', `✅ 완료 (${done})`],
+        ['in_progress', `⏳ 진행 중 (${prog})`],
+        ['available', `⭐ 수락 가능 (${avail})`],
+        ['locked', `🔒 미개방 (${locked})`]
+      ];
+      fBar.innerHTML = '';
+      chips.forEach(([k, text]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `qc-chip ${filter === k ? 'active' : ''}`;
+        b.textContent = text;
+        b.addEventListener('click', () => this._renderQuestCodex(k));
+        fBar.appendChild(b);
+      });
+    }
+
+    const grid = document.getElementById('quest-codex-grid');
+    if (!grid) return;
+    const filtered = filter === 'all'
+      ? entries
+      : (filter === 'in_progress'
+        ? entries.filter(q => q.status === 'in_progress' || q.status === 'completed')
+        : entries.filter(q => q.status === filter));
+
+    grid.innerHTML = '';
+    if (!filtered.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px 10px;color:#64748b;font-size:13px;">해당 조건의 퀘스트가 없습니다.</div>';
+      return;
+    }
+
+    const badgeMap = {
+      done: ['qc-b-done', '✅ 완료'],
+      completed: ['qc-b-comp', '🎉 보고 가능'],
+      in_progress: ['qc-b-prog', '⏳ 진행 중'],
+      available: ['qc-b-avail', '⭐ 수락 가능'],
+      locked: ['qc-b-lock', '🔒 미개방']
+    };
+
+    filtered.forEach((q) => {
+      const [bc, bt] = badgeMap[q.status] || badgeMap.locked;
+      const card = document.createElement('div');
+      card.className = `qc-card ${q.status}`;
+
+      const top = document.createElement('div');
+      top.className = 'qc-c-top';
+      const tEl = document.createElement('div');
+      tEl.className = 'qc-c-title';
+      tEl.textContent = `Lv.${q.minLevel} · ${q.title}`;
+      const bEl = document.createElement('span');
+      bEl.className = `qc-badge ${bc}`;
+      bEl.textContent = bt;
+      top.appendChild(tEl);
+      top.appendChild(bEl);
+      card.appendChild(top);
+
+      const meta = document.createElement('div');
+      meta.className = 'qc-c-meta';
+      meta.textContent = `👤 ${q.teacherName}${q.location ? ` · 📍 ${q.location}` : ''}`;
+      card.appendChild(meta);
+
+      const foot = document.createElement('div');
+      foot.className = 'qc-c-foot';
+      const hint = document.createElement('span');
+      hint.style.cssText = 'font-size:10.5px;color:#64748b;';
+      hint.textContent = q.status === 'locked' ? `Lv.${q.minLevel} 달성 또는 선행 완료 필요` : '';
+      foot.appendChild(hint);
+
+      if (q.status === 'in_progress' || q.status === 'completed') {
+        const btns = document.createElement('div');
+        btns.className = 'qc-btns';
+        if (q.status === 'in_progress') {
+          const ab = document.createElement('button');
+          ab.type = 'button';
+          ab.className = 'qc-btn-abandon';
+          ab.textContent = '🚫 포기';
+          ab.addEventListener('click', () => this.abandonQuest(q.id));
+          btns.appendChild(ab);
+        }
+        if (!q.isCustom) {
+          const dt = document.createElement('button');
+          dt.type = 'button';
+          dt.className = 'qc-btn-detail';
+          dt.textContent = '상세';
+          dt.addEventListener('click', () => {
+            this.closeQuestCodexModal();
+            this.openQuestDispatchModal(q.id, { readOnly: true });
+          });
+          btns.appendChild(dt);
+        }
+        foot.appendChild(btns);
+      }
+      if (q.status === 'locked') {
+        const lockOv = document.createElement('div');
+        lockOv.className = 'qc-lock-overlay';
+        lockOv.innerHTML =
+          '<svg class="qc-lock-x" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">' +
+            '<defs>' +
+              '<linearGradient id="qcBandGold" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="rgba(254,240,138,0.55)"/>' +
+                '<stop offset="50%" stop-color="rgba(202,138,4,0.32)"/>' +
+                '<stop offset="100%" stop-color="rgba(254,240,138,0.55)"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<line x1="0" y1="0" x2="200" y2="100" stroke="rgba(2,6,23,0.72)" stroke-width="11"/>' +
+            '<line x1="200" y1="0" x2="0" y2="100" stroke="rgba(2,6,23,0.72)" stroke-width="11"/>' +
+            '<line x1="0" y1="0" x2="200" y2="100" stroke="rgba(30,41,59,0.92)" stroke-width="7"/>' +
+            '<line x1="200" y1="0" x2="0" y2="100" stroke="rgba(30,41,59,0.92)" stroke-width="7"/>' +
+            '<line x1="0" y1="0" x2="200" y2="100" stroke="url(#qcBandGold)" stroke-width="1.2"/>' +
+            '<line x1="200" y1="0" x2="0" y2="100" stroke="url(#qcBandGold)" stroke-width="1.2"/>' +
+          '</svg>' +
+          '<div class="qc-lock-emblem" aria-hidden="true">' +
+            '<div class="qc-lock-emblem-inner">' +
+              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none">' +
+                '<defs>' +
+                  '<linearGradient id="qcGoldBody" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#fef08a"/>' +
+                    '<stop offset="50%" stop-color="#eab308"/>' +
+                    '<stop offset="100%" stop-color="#854d0e"/>' +
+                  '</linearGradient>' +
+                  '<linearGradient id="qcSteelShackle" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#f1f5f9"/>' +
+                    '<stop offset="100%" stop-color="#64748b"/>' +
+                  '</linearGradient>' +
+                '</defs>' +
+                '<path d="M7.5 11V7.6a4.5 4.5 0 0 1 9 0V11" stroke="url(#qcSteelShackle)" stroke-width="2.6" stroke-linecap="round"/>' +
+                '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6" fill="url(#qcGoldBody)" stroke="#451a03" stroke-width="1.1"/>' +
+                '<rect x="6" y="12" width="12" height="2" rx="1" fill="rgba(255,255,255,0.35)"/>' +
+                '<circle cx="12" cy="15.3" r="1.5" fill="#451a03"/>' +
+                '<path d="M12 16.5v2" stroke="#451a03" stroke-width="1.6" stroke-linecap="round"/>' +
+              '</svg>' +
+            '</div>' +
+          '</div>' +
+          `<span class="qc-lock-lv-tag">Lv.${q.minLevel}</span>`;
+        card.appendChild(lockOv);
+      }
+      card.appendChild(foot);
+      grid.appendChild(card);
+    });
   }
 
   openDevNotesStatusDialog() {
@@ -22741,6 +22980,13 @@ class MainApp {
         }
 
       } else if (status === 'in_progress') {
+        const btnAbandon = document.createElement('button');
+        btnAbandon.className = 'btn-secondary';
+        btnAbandon.style.cssText = 'padding: 8px 16px; font-size: 13px; font-weight: 800; background: #450a0a; border: 1.5px solid #f87171; color: #fecaca; border-radius: 8px; cursor: pointer;';
+        btnAbandon.innerText = '🚫 퀘스트 포기';
+        btnAbandon.addEventListener('click', () => this.abandonQuest(qDef.id));
+        actContainer.appendChild(btnAbandon);
+
         const btnClose = document.createElement('button');
         btnClose.className = 'btn-primary';
         btnClose.style.cssText = 'padding: 8px 22px; font-size: 13.5px; font-weight: 900; background: linear-gradient(135deg, #0369a1, #0284c7); border: 2px solid #7dd3fc; color: #fff; border-radius: 8px; cursor: pointer;';
@@ -22800,6 +23046,33 @@ class MainApp {
   closeQuestDispatchModal() {
     const modal = document.getElementById('modal-quest-dispatch');
     if (modal) modal.classList.add('hidden');
+  }
+
+  abandonQuest(questId) {
+    if (!questId || !this.playerData || !this.playerData.quests) return;
+    const qDef = QUEST_DEFINITIONS[questId];
+    const title = (qDef && qDef.title) || questId;
+    const doAbandon = () => {
+      delete this.playerData.quests[questId];
+      this.saveProgress(true);
+      this.updateQuestTracker();
+      this.updateQuestCodexHud();
+      this.closeQuestDispatchModal();
+      this.showToast(`🗑️ [${title}] 퀘스트를 포기했습니다. (해당 NPC에게서 다시 수락 가능)`, 'info');
+    };
+    if (window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+      window.RPGDialog.confirm(
+        '🚫 퀘스트 포기',
+        `[${title}]\n\n정말 이 퀘스트를 포기하시겠습니까?\n(진행 기록은 초기화되며, 해당 NPC에게서 다시 수락할 수 있습니다.)`,
+        '🚫',
+        doAbandon,
+        () => {},
+        '포기하기',
+        '취소'
+      );
+    } else {
+      doAbandon();
+    }
   }
 
   acceptQuest(questId) {
@@ -22935,7 +23208,7 @@ class MainApp {
     if (questId === 'quest_library_missing_books') {
       this.showToast('📚 [도서관 의뢰 완료] 분실도서 3권을 모두 반납하고 보상을 획득했습니다!', 'success');
     } else if (questId === 'quest_health_emergency') {
-      this.showToast('🩺 [사라진 활력의 비약 완수!] 복도 맞은편 [🕊️ Wee클래스 전문상담 선생님]에게 이야기가 이어집니다!', 'success');
+      this.showToast('🩺 [사라진 활력의 비약 완수!] Lv.15 달성 후 복도 맞은편 [🕊️ Wee클래스 전문상담 선생님]에게 이야기가 이어집니다!', 'success');
     } else if (questId === 'quest_wee_heart_signal') {
       this.showToast('🕊️ [체육관의 신호 완수!] 상담 선생님과 대화를 이어 마지막 여정을 시작해 보세요!', 'success');
     } else if (questId === 'quest_wee_hope_broadcast') {
