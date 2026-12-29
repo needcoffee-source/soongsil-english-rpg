@@ -1490,6 +1490,16 @@
       ctx.fillStyle = '#0ea5e9';
       ctx.beginPath(); ctx.arc(12, 0, 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+      if (typeof this.drawSharpLabel === 'function') {
+        this.drawSharpLabel(tx, ty + 28, '🔭 캠퍼스 망원경', {
+          bgColor: 'rgba(15, 23, 42, 0.94)',
+          borderColor: '#f59e0b',
+          textColor: '#fef08a',
+          fontSize: 11.5,
+          paddingX: 9,
+          height: 20
+        });
+      }
     }
 
     // Point #4: Compact LED Campus Info Board at Open Courtyard Apron (tx 70.1, ty 5.95)

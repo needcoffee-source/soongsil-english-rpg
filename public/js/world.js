@@ -1358,9 +1358,9 @@ const WORLD_DATA = {
         x: 60.9,
         y: 10.0,
         icon: "🔭",
-        name: "언덕 전망대 망원경",
-        prompt: "망원경으로 캠퍼스 조망하기",
-        dialogTitle: "🔭 숭실 언덕 전망대 망원경",
+        name: "캠퍼스 망원경",
+        prompt: "캠퍼스 망원경으로 조망하기",
+        dialogTitle: "🔭 캠퍼스 망원경",
         dialogBody: "맑은 렌즈 너머로 숭실 종합체육관과 푸른 천연잔디 축구장이 한눈에 펼쳐집니다!\n\n“Every hill you climb gives you a wider view.”\n(오르는 언덕마다 더 넓은 시야가 열립니다.)"
       },
       {
