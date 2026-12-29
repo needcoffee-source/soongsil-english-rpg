@@ -185,6 +185,26 @@ class NetworkManager {
         window.GymPvpArena.onForceExit();
       }
     });
+    this.socket.on('showdown_crates_sync', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onCratesSync === 'function') {
+        window.GymPvpArena.onCratesSync(data);
+      }
+    });
+    this.socket.on('showdown_crate_quiz', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onCrateQuiz === 'function') {
+        window.GymPvpArena.onCrateQuiz(data);
+      }
+    });
+    this.socket.on('showdown_crate_steal', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onCrateSteal === 'function') {
+        window.GymPvpArena.onCrateSteal(data);
+      }
+    });
+    this.socket.on('showdown_crate_resolved', (data) => {
+      if (window.GymPvpArena && typeof window.GymPvpArena.onCrateResolved === 'function') {
+        window.GymPvpArena.onCrateResolved(data);
+      }
+    });
     this.socket.on('showdown_cheer', (data) => {
       if (window.GymPvpArena && typeof window.GymPvpArena.onCheer === 'function') {
         window.GymPvpArena.onCheer(data);

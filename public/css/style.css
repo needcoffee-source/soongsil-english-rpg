@@ -8802,3 +8802,118 @@ body.has-global-announcement .game-toast {
   padding: 3px 8px; border-radius: 6px; background: #0c4a6e; border: 1px solid #38bdf8;
   color: #e0f2fe; font-size: 10.5px; font-weight: 800; cursor: pointer;
 }
+
+/* 🎁 쇼다운 황금 보급 상자 우선권 퀴즈 오버레이 */
+.pvp-crate-quiz-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 118;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.pvp-cq-card {
+  width: min(92%, 440px);
+  border-radius: 16px;
+  background: linear-gradient(160deg, #1e293b, #0f172a);
+  border: 2px solid #facc15;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 28px rgba(250, 204, 21, 0.28);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.pvp-cq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pvp-cq-badge {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fef08a;
+}
+.pvp-cq-timer {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid #f87171;
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 900;
+}
+.pvp-cq-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #020617;
+  overflow: hidden;
+}
+.pvp-cq-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #facc15, #f97316);
+  transition: width 0.08s linear;
+}
+.pvp-cq-status {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+.pvp-cq-status.wait {
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+}
+.pvp-cq-status.steal {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: #facc15;
+  color: #fef08a;
+}
+.pvp-cq-question {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid #334155;
+  white-space: pre-line;
+}
+.pvp-cq-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.pvp-cq-opt {
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #475569;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.pvp-cq-opt:hover:not(:disabled) {
+  border-color: #facc15;
+  background: #334155;
+}
+.pvp-cq-opt:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.pvp-cq-opt:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

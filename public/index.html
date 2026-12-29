@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="숭실 RPG">
   <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json?v=473">
+  <link rel="manifest" href="/manifest.json?v=474">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=473">
+  <link rel="stylesheet" href="css/style.css?v=474">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -134,6 +134,20 @@
           <div class="pvp-ko-title">KO!</div>
           <div class="pvp-ko-sub" id="pvp-ko-sub">🏆 승리!</div>
           <button type="button" id="pvp-ko-return-btn" class="pvp-ko-btn">🛡️ 안전 구역으로 복귀</button>
+        </div>
+
+        <!-- 🎁 쇼다운 황금 보급 상자 우선권 퀴즈 오버레이 -->
+        <div id="pvp-crate-quiz-overlay" class="pvp-crate-quiz-overlay hidden">
+          <div class="pvp-cq-card">
+            <div class="pvp-cq-head">
+              <span class="pvp-cq-badge" id="pvp-cq-badge">🎁 황금 보급 상자 · 우선권!</span>
+              <span class="pvp-cq-timer" id="pvp-cq-timer">6.0s</span>
+            </div>
+            <div class="pvp-cq-bar"><div class="pvp-cq-bar-fill" id="pvp-cq-bar-fill"></div></div>
+            <div class="pvp-cq-status" id="pvp-cq-status">⚡ 우선권 획득! 6초 안에 정답을 고르세요!</div>
+            <div class="pvp-cq-question" id="pvp-cq-question"></div>
+            <div class="pvp-cq-options" id="pvp-cq-options"></div>
+          </div>
         </div>
 
         <!-- Persistent Top Notification Banner for Even-Hour Secret Treasure Chest -->
@@ -3623,31 +3637,31 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=473"></script>
-  <script src="js/dialog.js?v=473"></script>
+  <script src="js/audio.js?v=474"></script>
+  <script src="js/dialog.js?v=474"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=473"></script>
-  <script src="js/engine.js?v=473"></script>
-  <script src="js/hilltop_renderer.js?v=473"></script>
-  <script src="js/memorial_renderer.js?v=473"></script>
-  <script src="js/sky_panorama.js?v=473"></script>
-  <script src="js/treasure_wheel.js?v=473"></script>
-  <script src="js/irregular_verbs.js?v=473"></script>
-<script src="js/history_subjective.js?v=473"></script>
-  <script src="js/quiz.js?v=473"></script>
-  <script src="js/crafting.js?v=473"></script>
-  <script src="js/network.js?v=473"></script>
-  <script src="js/acid_rain.js?v=473"></script>
-  <script src="js/brawl_ball.js?v=473"></script>
-  <script src="js/uphill_rush.js?v=473"></script>
-  <script src="js/codex_data.js?v=473"></script>
-  <script src="js/quests_data.js?v=473"></script>
-  <script src="js/campus_map.js?v=473"></script>
-  <script src="js/weather.js?v=473"></script>
-  <script src="js/battle_mechanics.js?v=473"></script>
-  <script src="js/gym_pvp.js?v=473"></script>
-  <script src="js/main.js?v=473"></script>
+  <script src="js/world.js?v=474"></script>
+  <script src="js/engine.js?v=474"></script>
+  <script src="js/hilltop_renderer.js?v=474"></script>
+  <script src="js/memorial_renderer.js?v=474"></script>
+  <script src="js/sky_panorama.js?v=474"></script>
+  <script src="js/treasure_wheel.js?v=474"></script>
+  <script src="js/irregular_verbs.js?v=474"></script>
+<script src="js/history_subjective.js?v=474"></script>
+  <script src="js/quiz.js?v=474"></script>
+  <script src="js/crafting.js?v=474"></script>
+  <script src="js/network.js?v=474"></script>
+  <script src="js/acid_rain.js?v=474"></script>
+  <script src="js/brawl_ball.js?v=474"></script>
+  <script src="js/uphill_rush.js?v=474"></script>
+  <script src="js/codex_data.js?v=474"></script>
+  <script src="js/quests_data.js?v=474"></script>
+  <script src="js/campus_map.js?v=474"></script>
+  <script src="js/weather.js?v=474"></script>
+  <script src="js/battle_mechanics.js?v=474"></script>
+  <script src="js/gym_pvp.js?v=474"></script>
+  <script src="js/main.js?v=474"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">

@@ -681,10 +681,13 @@ class GameEngine {
       }
 
       const brawlSpeed = (window.BrawlBall && Date.now() < window.BrawlBall.speedBuffUntil) ? 1.35 : 1.0;
+      const pvpSpeed = (this.player.room === 'room_gym_2f' && window.GymPvpArena && typeof window.GymPvpArena.getSpeedMultiplier === 'function')
+        ? window.GymPvpArena.getSpeedMultiplier()
+        : 1.0;
       const weatherSpeed = (window.CampusWeather && typeof window.CampusWeather.getSpeedMult === 'function') ? window.CampusWeather.getSpeedMult() : 1.0;
       const aftereffectSpeed = hasAftereffect ? 0.75 : 1.0;
       const memorialHillSpeed = (this.player.room === 'playground_memorial' && !isTeacherNoclip && window.MemorialHillRenderer && window.MemorialHillRenderer.isOnHillSlope(this.player.x, this.player.y)) ? 0.60 : 1.0;
-      const speedMult = brawlSpeed * weatherSpeed * aftereffectSpeed * memorialHillSpeed;
+      const speedMult = brawlSpeed * pvpSpeed * weatherSpeed * aftereffectSpeed * memorialHillSpeed;
       const nextX = this.player.x + dx * this.player.speed * speedMult * stepScale;
       const nextY = this.player.y + dy * this.player.speed * speedMult * stepScale;
 

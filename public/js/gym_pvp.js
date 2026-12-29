@@ -63,6 +63,17 @@
     _touchSynced: false,
     remoteStates: {},
 
+    // 🎁 Golden Supply Crates & Buffs
+    crates: [],
+    crateQuiz: null,
+    atkBuffUntil: 0,
+    hasteBuffUntil: 0,
+    shieldCharges: 0,
+    remoteBuffs: {},
+    soloCrateNextAt: 0,
+    _soloCrateTurnTimer: null,
+    _crateTouchLockUntil: 0,
+
     // Optional solo sparring bot (teacher test용)
     bot: {
       x: 31 * 32,
@@ -121,6 +132,7 @@
       if (!data) return;
       this.botEnabled = false;
       this.soloMatchActive = false;
+      this._resetCrateAndBuffState();
       if (Array.isArray(data.fighters)) this.fighters = data.fighters;
       this.countdownEndAt = Number(data.countdownEndAt) || (Date.now() + 3000);
       this.matchEndAt = Number(data.matchEndAt) || (this.countdownEndAt + 60000);
@@ -143,6 +155,11 @@
     onHpUpdate(data) {
       if (data && Array.isArray(data.fighters)) {
         this.fighters = data.fighters;
+        const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
+        const me = myId ? this.fighters.find(f => f.socketId === myId) : null;
+        if (me && Number.isFinite(Number(me.hp)) && Number(me.hp) > this.hp) {
+          this.hp = Math.min(this.maxHp, Number(me.hp));
+        }
       }
     },
 
@@ -150,6 +167,7 @@
       this.matchActive = false;
       this.countdownEndAt = 0;
       this._lastCountdownSpoken = null;
+      this._resetCrateAndBuffState();
       this.playSfx('ko_bell');
       const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
       const isWin = !!(data && data.winnerId && myId && data.winnerId === myId);
@@ -457,12 +475,329 @@
 
     getMyAtk() {
       const pd = this.app && this.app.playerData;
-      return pd ? Math.max(10, Math.min(160, Number(pd.atk) || 35)) : 35;
+      const base = pd ? Math.max(10, Math.min(160, Number(pd.atk) || 35)) : 35;
+      return Date.now() < this.atkBuffUntil ? Math.round(base * 1.25) : base;
     },
 
     getMyDef() {
       const pd = this.app && this.app.playerData;
       return pd ? Math.max(0, Math.min(120, Number(pd.def) || 10)) : 10;
+    },
+
+    getSpeedMultiplier() {
+      if (!this.isActiveIn2F()) return 1.0;
+      const p = this.engine && this.engine.player;
+      if (this.crateQuiz && p && this.isInRing(p.x, p.y)) return 0;
+      return Date.now() < this.hasteBuffUntil ? 1.25 : 1.0;
+    },
+
+    _resetCrateAndBuffState() {
+      this.crates = [];
+      this.crateQuiz = null;
+      this.atkBuffUntil = 0;
+      this.hasteBuffUntil = 0;
+      this.shieldCharges = 0;
+      this.remoteBuffs = {};
+      this.soloCrateNextAt = 0;
+      if (this._soloCrateTurnTimer) {
+        clearTimeout(this._soloCrateTurnTimer);
+        this._soloCrateTurnTimer = null;
+      }
+      const cqOv = document.getElementById('pvp-crate-quiz-overlay');
+      if (cqOv) cqOv.classList.add('hidden');
+    },
+
+    onCratesSync(data) {
+      this.crates = (data && Array.isArray(data.crates)) ? data.crates : [];
+    },
+
+    onCrateQuiz(data) {
+      if (!data) return;
+      this.guarding = false;
+      this.crateQuiz = {
+        priorityId: data.priorityId,
+        priorityName: data.priorityName || '참가자',
+        otherId: data.otherId || null,
+        otherName: data.otherName || '',
+        deadlineAt: Number(data.deadlineAt) || (Date.now() + 6000),
+        question: data.question || '',
+        options: Array.isArray(data.options) ? data.options : [],
+        stolen: false,
+        answered: false,
+        isSolo: !!data.isSolo,
+        answer: data.answer || null,
+        pausedAt: data.pausedAt || Date.now()
+      };
+      this.playSfx('countdown_tick');
+      this._renderCrateQuizOverlay();
+    },
+
+    onCrateSteal(data) {
+      if (!data) return;
+      if (!this.crateQuiz) {
+        this.onCrateQuiz(data);
+        return;
+      }
+      this.crateQuiz.priorityId = data.priorityId;
+      this.crateQuiz.priorityName = data.priorityName || '상대';
+      this.crateQuiz.deadlineAt = Number(data.deadlineAt) || (Date.now() + 6000);
+      this.crateQuiz.stolen = true;
+      this.crateQuiz.answered = false;
+      this.playSfx('parry');
+      this._renderCrateQuizOverlay(data.reason || '오답');
+    },
+
+    onCrateResolved(data) {
+      if (this._soloCrateTurnTimer) {
+        clearTimeout(this._soloCrateTurnTimer);
+        this._soloCrateTurnTimer = null;
+      }
+      this.crateQuiz = null;
+      const cqOv = document.getElementById('pvp-crate-quiz-overlay');
+      if (cqOv) cqOv.classList.add('hidden');
+      if (data && Number(data.matchEndAt) > 0) {
+        if (this.soloMatchActive) this.soloMatchEndAt = Number(data.matchEndAt);
+        else this.matchEndAt = Number(data.matchEndAt);
+      }
+      const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
+      const buffLabels = {
+        heal: '💖 체력 30% 즉시 회복!',
+        atk: '🔥 8초간 공격력 +25%!',
+        haste: '⚡ 8초간 이속·공속 UP!',
+        shield: '🛡️ 1회 무적 보호막!'
+      };
+      if (data && data.winnerId && data.buff) {
+        const isMe = (data.winnerId === 'local') || (myId && data.winnerId === myId);
+        const now = Date.now();
+        if (isMe) {
+          this.playSfx('fight_bell');
+          const p = this.engine && this.engine.player;
+          if (data.buff === 'heal') {
+            const healAmt = Math.max(15, Math.round(this.maxHp * 0.3));
+            this.hp = Math.min(this.maxHp, this.hp + healAmt);
+            if (p) {
+              this.addSparks(p.x, p.y, '#4ade80', 14);
+              this.addFloat(`💖 +${healAmt} HP!`, p.x, p.y - 44, '#4ade80', true);
+            }
+          } else if (data.buff === 'atk') {
+            this.atkBuffUntil = now + 8000;
+            if (p) {
+              this.addSparks(p.x, p.y, '#f87171', 14);
+              this.addFloat('🔥 ATK +25%!', p.x, p.y - 44, '#f87171', true);
+            }
+          } else if (data.buff === 'haste') {
+            this.hasteBuffUntil = now + 8000;
+            if (p) {
+              this.addSparks(p.x, p.y, '#38bdf8', 14);
+              this.addFloat('⚡ HASTE!', p.x, p.y - 44, '#38bdf8', true);
+            }
+          } else if (data.buff === 'shield') {
+            this.shieldCharges = 1;
+            if (p) {
+              this.addSparks(p.x, p.y, '#facc15', 14);
+              this.addFloat('🛡️ 1회 보호막!', p.x, p.y - 44, '#facc15', true);
+            }
+          }
+        } else {
+          if (!this.remoteBuffs[data.winnerId]) {
+            this.remoteBuffs[data.winnerId] = { atkUntil: 0, hasteUntil: 0, shield: 0 };
+          }
+          const rb = this.remoteBuffs[data.winnerId];
+          if (data.buff === 'atk') rb.atkUntil = now + 8000;
+          else if (data.buff === 'haste') rb.hasteUntil = now + 8000;
+          else if (data.buff === 'shield') rb.shield = 1;
+          else if (data.buff === 'heal' && data.winnerId === 'bot') {
+            this.bot.hp = Math.min(this.bot.maxHp, this.bot.hp + Math.round(this.bot.maxHp * 0.3));
+          }
+        }
+        if (this.app && typeof this.app.showToast === 'function') {
+          this.app.showToast(`🎁 ${data.winnerName || '참가자'} 보급 획득! ${buffLabels[data.buff] || ''}`, 'success');
+        }
+      } else if (this.app && typeof this.app.showToast === 'function') {
+        const ans = data && data.correctAnswer ? ` (정답: ${data.correctAnswer})` : '';
+        this.app.showToast(`🎁 보급 상자 소멸!${ans}`, 'info');
+      }
+    },
+
+    _renderCrateQuizOverlay(failReason = '') {
+      const cq = this.crateQuiz;
+      const ov = document.getElementById('pvp-crate-quiz-overlay');
+      if (!ov || !cq) return;
+      const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
+      const isMyTurn = cq.isSolo ? (cq.priorityId === 'local') : !!(myId && cq.priorityId === myId);
+      const isSpectator = !cq.isSolo && !this.isLocalApprovedFighter();
+
+      const badgeEl = document.getElementById('pvp-cq-badge');
+      const statusEl = document.getElementById('pvp-cq-status');
+      const qEl = document.getElementById('pvp-cq-question');
+      const optsEl = document.getElementById('pvp-cq-options');
+
+      if (badgeEl) {
+        badgeEl.textContent = cq.stolen ? '🔄 황금 보급 상자 · 찬스 전환!' : '🎁 황금 보급 상자 · 우선권 퀴즈!';
+      }
+      if (statusEl) {
+        statusEl.className = 'pvp-cq-status' + (cq.stolen ? ' steal' : (!isMyTurn ? ' wait' : ''));
+        if (isMyTurn) {
+          statusEl.textContent = cq.stolen
+            ? `🔄 상대 ${failReason}! 역전 찬스 — 6초 안에 정답을 고르세요!`
+            : '⚡ 우선권 획득! 6초 안에 정답을 고르세요!';
+        } else if (isSpectator) {
+          statusEl.textContent = `👀 관전 중: ${cq.priorityName}님이 보급 퀴즈를 푸는 중...`;
+        } else {
+          statusEl.textContent = cq.stolen
+            ? `⏳ ${cq.priorityName}님에게 찬스가 넘어갔습니다...`
+            : `⏳ ${cq.priorityName}님 우선 풀이 중... 틀리면 나에게 찬스!`;
+        }
+      }
+      if (qEl) {
+        if (window.QuizSystem && typeof window.QuizSystem.formatQuizQuestionHTML === 'function') {
+          qEl.innerHTML = window.QuizSystem.formatQuizQuestionHTML(cq.question);
+        } else {
+          qEl.textContent = cq.question;
+        }
+      }
+      if (optsEl) {
+        optsEl.innerHTML = '';
+        (cq.options || []).forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pvp-cq-opt';
+          btn.disabled = !isMyTurn || cq.answered;
+          btn.textContent = `${idx + 1}. ${opt}`;
+          btn.addEventListener('click', () => this.submitCrateAnswer(opt));
+          optsEl.appendChild(btn);
+        });
+      }
+      ov.classList.remove('hidden');
+      this._updateCrateQuizBar(Date.now());
+    },
+
+    _updateCrateQuizBar(now) {
+      const cq = this.crateQuiz;
+      if (!cq) return;
+      const rem = Math.max(0, cq.deadlineAt - now);
+      const timerEl = document.getElementById('pvp-cq-timer');
+      const fillEl = document.getElementById('pvp-cq-bar-fill');
+      if (timerEl) timerEl.textContent = `${(rem / 1000).toFixed(1)}s`;
+      if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, (rem / 6000) * 100))}%`;
+    },
+
+    submitCrateAnswer(opt) {
+      const cq = this.crateQuiz;
+      if (!cq || cq.answered) return;
+      const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
+      const isMyTurn = cq.isSolo ? (cq.priorityId === 'local') : !!(myId && cq.priorityId === myId);
+      if (!isMyTurn) return;
+      cq.answered = true;
+      const optsEl = document.getElementById('pvp-cq-options');
+      if (optsEl) optsEl.querySelectorAll('button').forEach(b => { b.disabled = true; });
+
+      if (cq.isSolo) {
+        if (this._soloCrateTurnTimer) {
+          clearTimeout(this._soloCrateTurnTimer);
+          this._soloCrateTurnTimer = null;
+        }
+        const ok = String(opt).trim() === String(cq.answer || '').trim();
+        const pauseMs = Math.max(0, Date.now() - (cq.pausedAt || Date.now()));
+        if (ok) {
+          const buffs = ['heal', 'atk', 'haste', 'shield'];
+          const buff = buffs[Math.floor(Math.random() * buffs.length)];
+          this.onCrateResolved({
+            winnerId: 'local',
+            winnerName: (this.app && this.app.playerData && this.app.playerData.name) || '선생님',
+            buff,
+            correctAnswer: cq.answer,
+            matchEndAt: this.soloMatchEndAt + pauseMs
+          });
+        } else {
+          this._triggerSoloBotSteal('오답');
+        }
+        return;
+      }
+
+      const nm = window.networkManager;
+      if (nm && nm.socket && nm.socket.connected) {
+        nm.socket.emit('showdown_crate_answer', { answer: opt });
+      }
+    },
+
+    _spawnSoloCrate(now) {
+      if (this.crates.length >= 2 || this.crateQuiz) return;
+      let x = 22 * 32, y = 15 * 32;
+      for (let tries = 0; tries < 14; tries++) {
+        const tx = 11 + Math.floor(Math.random() * 23);
+        const ty = 10 + Math.floor(Math.random() * 11);
+        const cx = tx * 32 + 16, cy = ty * 32 + 16;
+        if (!this.crates.some(c => Math.hypot(c.x - cx, c.y - cy) < 128)) { x = cx; y = cy; break; }
+      }
+      this.crates.push({ id: `solo_crate_${now}`, x, y, spawnedAt: now });
+      if (this.app && typeof this.app.showToast === 'function') {
+        this.app.showToast('🎁 황금 보급 상자가 링에 나타났습니다! 터치해서 퀴즈를 풀어보세요!', 'info');
+      }
+    },
+
+    _startSoloCrateQuiz(crateId) {
+      const idx = this.crates.findIndex(c => c.id === crateId);
+      if (idx < 0) return;
+      this.crates.splice(idx, 1);
+      const qBank = (window.QuizSystem && Array.isArray(window.QuizSystem.questions)) ? window.QuizSystem.questions : [];
+      const pool = qBank.filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && q.answer && !q.isListening);
+      const picked = pool.length > 0
+        ? pool[Math.floor(Math.random() * pool.length)]
+        : { question: 'She ___ English every morning.', options: ['study', 'studies', 'studying', 'studied'], answer: 'studies' };
+      const now = Date.now();
+      this.onCrateQuiz({
+        priorityId: 'local',
+        priorityName: (this.app && this.app.playerData && this.app.playerData.name) || '선생님',
+        otherId: 'bot',
+        otherName: '훈련용 봇',
+        deadlineAt: now + 6000,
+        question: picked.question,
+        options: picked.options,
+        answer: picked.answer,
+        isSolo: true,
+        pausedAt: now
+      });
+      this._soloCrateTurnTimer = setTimeout(() => {
+        this._triggerSoloBotSteal('시간 초과');
+      }, 6000);
+    },
+
+    _triggerSoloBotSteal(reason) {
+      const cq = this.crateQuiz;
+      if (!cq || !cq.isSolo) return;
+      this.onCrateSteal({
+        priorityId: 'bot',
+        priorityName: '훈련용 봇',
+        deadlineAt: Date.now() + 2000,
+        reason,
+        question: cq.question,
+        options: cq.options
+      });
+      this._soloCrateTurnTimer = setTimeout(() => {
+        const cur = this.crateQuiz;
+        if (!cur) return;
+        const pauseMs = Math.max(0, Date.now() - (cur.pausedAt || Date.now()));
+        const botWins = Math.random() < 0.5;
+        if (botWins) {
+          const buffs = ['heal', 'atk', 'haste', 'shield'];
+          this.onCrateResolved({
+            winnerId: 'bot',
+            winnerName: '훈련용 봇',
+            buff: buffs[Math.floor(Math.random() * buffs.length)],
+            correctAnswer: cur.answer,
+            matchEndAt: this.soloMatchEndAt + pauseMs
+          });
+        } else {
+          this.onCrateResolved({
+            winnerId: null,
+            winnerName: '',
+            buff: null,
+            correctAnswer: cur.answer,
+            matchEndAt: this.soloMatchEndAt + pauseMs
+          });
+        }
+      }, 1800);
     },
 
     computePvpDamage(attackerAtk, defenderDef, isCrit = false) {
@@ -514,7 +849,7 @@
     },
 
     startGuard() {
-      if (!this.isActiveIn2F() || this.koState || !this.canFightNow()) return;
+      if (!this.isActiveIn2F() || this.koState || !this.canFightNow() || this.crateQuiz) return;
       const now = Date.now();
       if (this.guarding || now < this.guardCdUntil || now < this.stunUntil) return;
       this.guarding = true;
@@ -530,13 +865,14 @@
     },
 
     swingSword() {
-      if (!this.isActiveIn2F() || this.koState || !this.canFightNow()) return;
+      if (!this.isActiveIn2F() || this.koState || !this.canFightNow() || this.crateQuiz) return;
       const p = this.engine.player;
       if (!this.isInRing(p.x, p.y)) return;
       const now = Date.now();
       if (now < this.swingCdUntil || this.guarding || now < this.stunUntil) return;
 
-      this.swingCdUntil = now + SWING_CD_MS;
+      const curSwingCd = now < this.hasteBuffUntil ? 600 : SWING_CD_MS;
+      this.swingCdUntil = now + curSwingCd;
       this.swingFx = 13;
       const isCrit = this.parryCritReady;
       this.lastSwingCrit = isCrit;
@@ -630,8 +966,19 @@
     },
 
     receiveHit(attackerAtk, isCrit, ax, ay, attackerId = null) {
+      if (this.crateQuiz) return;
       const now = Date.now();
       const p = this.engine.player;
+      if (this.shieldCharges > 0) {
+        this.shieldCharges = 0;
+        this.playSfx('parry');
+        this.hitstopUntil = now + 35;
+        this.shakeMag = 4;
+        this.addSparks(p.x, p.y, '#facc15', 14);
+        this.addShockwave(p.x, p.y, '#facc15', 68);
+        this.addFloat('🛡️ 보호막 방어!', p.x, p.y - 44, '#facc15', true);
+        return;
+      }
       const baseDmg = this.computePvpDamage(attackerAtk, this.getMyDef(), isCrit);
 
       if (this.guarding) {
@@ -704,6 +1051,7 @@
       this.soloMatchEndAt = 0;
       this.countdownEndAt = 0;
       this._lastCountdownSpoken = null;
+      this._resetCrateAndBuffState();
       this.syncMaxHpFromStats();
       this.hp = this.maxHp;
       this.parryCritReady = false;
@@ -828,10 +1176,11 @@
         if (p1Fill) p1Fill.style.width = `${Math.round(f1Pct * 100)}%`;
         if (p2Fill) p2Fill.style.width = `${Math.round(f2Pct * 100)}%`;
 
-        if (now >= this.countdownEndAt && leftSec <= 0 && !this.koState) {
+        if (now >= this.countdownEndAt && leftSec <= 0 && !this.koState && !this.crateQuiz) {
           if (this.soloMatchActive || (now - activeEndAt > 1500)) {
             this.matchActive = false;
             this.soloMatchActive = false;
+            this._resetCrateAndBuffState();
             this.koState = true;
             this.playSfx('ko_bell');
             const ov = document.getElementById('pvp-ko-overlay');
@@ -848,11 +1197,39 @@
         if (timerHud) timerHud.classList.add('hidden');
       }
 
+      if (this.crateQuiz) {
+        this._updateCrateQuizBar(now);
+      }
+
+      // 🎁 황금 보급 상자 스폰(교사 솔로 테스트) & 터치 감지
+      if (this.soloMatchActive && !this.koState && !this.isInCountdown() && !this.crateQuiz) {
+        if (this.soloCrateNextAt > 0 && now >= this.soloCrateNextAt) {
+          this._spawnSoloCrate(now);
+          this.soloCrateNextAt = now + 20000;
+        }
+      }
+      if (!this.koState && !this.isInCountdown() && !this.crateQuiz && this.canFightNow() && inRing && this.crates.length > 0 && now >= this._crateTouchLockUntil) {
+        for (const cr of this.crates) {
+          if (Math.hypot(p.x - cr.x, p.y - cr.y) < 36) {
+            this._crateTouchLockUntil = now + 1000;
+            if (this.soloMatchActive) {
+              this._startSoloCrateQuiz(cr.id);
+            } else {
+              const nm = window.networkManager;
+              if (nm && nm.socket && nm.socket.connected) {
+                nm.socket.emit('showdown_crate_touch', { crateId: cr.id });
+              }
+            }
+            break;
+          }
+        }
+      }
+
       if (this.guarding && now - this.guardStartAt >= GUARD_MAX_MS) {
         this.endGuard();
       }
 
-      const frozen = now < this.hitstopUntil;
+      const frozen = (now < this.hitstopUntil) || !!this.crateQuiz;
       if (!frozen) {
         if (this.swingFx > 0) this.swingFx--;
         if (this.hitFx > 0) this.hitFx--;
@@ -1409,7 +1786,83 @@
         ctx.restore();
       };
 
-      // Local player guard/slash/HP bar
+      // 0) 🎁 황금 보급 상자 & 황금 빛기둥 렌더링
+      for (const cr of (this.crates || [])) {
+        const bob = Math.sin(now / 260) * 4;
+        const pulse = 0.65 + 0.35 * Math.sin(now / 190);
+        ctx.save();
+        // 수직 황금 빛기둥
+        const beamGrad = ctx.createLinearGradient(cr.x, cr.y - 170, cr.x, cr.y + 18);
+        beamGrad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+        beamGrad.addColorStop(0.55, `rgba(250, 204, 21, ${0.22 * pulse})`);
+        beamGrad.addColorStop(1, `rgba(254, 240, 138, ${0.42 * pulse})`);
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(cr.x - 18, cr.y - 170, 36, 188);
+
+        // 바닥 발광 링
+        ctx.strokeStyle = `rgba(250, 204, 21, ${0.85 * pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cr.x, cr.y + 12, 22 + pulse * 4, 10 + pulse * 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 상자 본체 (글로우 + 아이콘)
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+        ctx.beginPath();
+        ctx.arc(cr.x, cr.y - 4 + bob, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.font = '21px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎁', cr.x, cr.y - 3 + bob);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.fillText('황금 보급!', cr.x, cr.y - 28 + bob);
+        ctx.restore();
+      }
+
+      // 0.5) 버프 오라 (공격력 UP 빨강 / 가속 청록 / 1회 보호막 황금)
+      const drawBuffAura = (x, y, atkOn, hasteOn, shieldOn) => {
+        if (!atkOn && !hasteOn && !shieldOn) return;
+        ctx.save();
+        if (atkOn) {
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x, y, 24 + Math.sin(now / 120) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (hasteOn) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(x, y, 30, (now / 200) % (Math.PI * 2), (now / 200) % (Math.PI * 2) + Math.PI * 1.6);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        if (shieldOn) {
+          ctx.strokeStyle = '#facc15';
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x, y, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      // Local player buff aura / guard / slash / HP bar
+      drawBuffAura(p.x, p.y, now < this.atkBuffUntil, now < this.hasteBuffUntil, this.shieldCharges > 0);
       if (this.guarding) {
         const isParryWin = (now - this.guardStartAt) <= PARRY_WIN_MS;
         ctx.strokeStyle = isParryWin ? '#fde047' : '#38bdf8';
@@ -1427,9 +1880,11 @@
         drawStunStars(p.x, p.y);
       }
 
-      // Remote players slash/guard/stun
+      // Remote players slash/guard/stun/buffs
       for (const [sid, op] of Object.entries(engine.otherPlayers || {})) {
         if (!op || op.room !== 'room_gym_2f') continue;
+        const rb = this.remoteBuffs[sid];
+        if (rb) drawBuffAura(op.x, op.y, now < rb.atkUntil, now < rb.hasteUntil, rb.shield > 0);
         const st = this.remoteStates[sid];
         if (!st) continue;
         if (st.guarding) {
@@ -1673,6 +2128,7 @@
         }
       } else {
         // Teacher Solo Match Test vs Sparring Bot
+        this._resetCrateAndBuffState();
         this.botEnabled = true;
         this.koState = false;
         this.parryCritReady = false;
@@ -1698,6 +2154,7 @@
         this.soloMatchActive = true;
         this._lastCountdownSpoken = null;
         this.soloMatchEndAt = this.countdownEndAt + sec * 1000;
+        this.soloCrateNextAt = this.countdownEndAt + 10000; // 테스트용 첫 보급 10초 후, 이후 20초마다 (최대 2개)
         if (this.app && typeof this.app.showToast === 'function') {
           this.app.showToast(`🤖 교사 단독 테스트 경기 시작! (${sec}초)`, 'success');
         }
