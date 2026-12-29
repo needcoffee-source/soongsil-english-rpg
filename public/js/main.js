@@ -5772,14 +5772,21 @@ class MainApp {
     const curFloor = this.engine.player.floor;
     const curRoom = this.engine.player.room;
 
+    const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
+
     const floorButtons = modal.querySelectorAll('.btn-elevator-floor');
     floorButtons.forEach(btn => {
       const target = btn.dataset.target;
       const tag = btn.querySelector('.elevator-tag');
 
+      if (target === 'floor_4') {
+        btn.style.display = isTeacher ? 'flex' : 'none';
+      }
+
       let isCurrent = false;
       if (target === 'floor_6' && curRoom === 'hallway' && curFloor === 6) isCurrent = true;
       if (target === 'floor_5' && curRoom === 'hallway' && curFloor === 5) isCurrent = true;
+      if (target === 'floor_4' && curRoom === 'hallway' && curFloor === 4) isCurrent = true;
       if (target === 'floor_3' && curRoom === 'hallway' && curFloor === 3) isCurrent = true;
       if (target === 'floor_2' && curRoom === 'hallway' && curFloor === 2) isCurrent = true;
       if ((target === 'floor_7' || target === 'floor_1') && curRoom === 'hallway' && curFloor === 7) isCurrent = true;
@@ -5828,6 +5835,11 @@ class MainApp {
     this._isElevatorTraveling = true;
     setTimeout(() => { this._isElevatorTraveling = false; }, 800);
 
+    if (target === 'floor_4' && !(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'))) {
+      this.showToast('🔒 4층은 현재 출입이 제한되어 있습니다.', 'warning');
+      return;
+    }
+
     // 엘리베이터 이용료 (무조건 1회 이용 시 15G 지출, 0G 이하여도 마이너스 외상 탑승 허용 / 교사는 무료)
     if (!this.playerData.isTeacher) {
       this.addGold(-15);
@@ -5857,6 +5869,13 @@ class MainApp {
       this.engine.triggerFadeWarp(() => {
         this.engine.player.floor = 5;
         this.engine.warpToRoom('hallway', '5층 복도 (진로 & 선배 구역)', 56 * 32, 6 * 32);
+        this.saveProgress();
+      });
+    } else if (target === 'floor_4') {
+      if (window.AudioManager) window.AudioManager.playSelect();
+      this.engine.triggerFadeWarp(() => {
+        this.engine.player.floor = 4;
+        this.engine.warpToRoom('hallway', '4층 복도 (교사 전용)', 56 * 32, 6 * 32);
         this.saveProgress();
       });
     } else if (target === 'floor_3') {

@@ -84,6 +84,16 @@ const WORLD_DATA = {
       npcs: []
     },
 
+    // 4층: 준비 중 복도 (교사 전용 · 학생 입장 불가, 60 x 20 표준 복도)
+    4: {
+      name: "4층 복도",
+      teacherOnly: true,
+      rooms: [],
+      elevator: { x: 56, y: 3 },
+      interactive: [],
+      npcs: []
+    },
+
     // 5층: 테스트 구역 (교실 제외한 순수 복도 공간)
     5: {
       name: "5층 복도",

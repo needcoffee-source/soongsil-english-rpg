@@ -10,39 +10,39 @@
     { id: 'sc_u1_4', unit: '1단원', ko: '여기서 만나서 정말 반가워요.', chunks: ['Nice', 'to meet', 'you', 'here.'], full: 'Nice to meet you here.' },
     // 2단원 (L2. I Love My School — 현재진행형 be + -ing)
     { id: 'sc_u2_1', unit: '2단원', ko: '나는 지금 영어 책을 읽고 있어요.', chunks: ['I am', 'reading', 'an English', 'book now.'], full: 'I am reading an English book now.' },
-    { id: 'sc_u2_2', unit: '2단원', ko: '그녀는 음악실에서 피아노를 치고 있어요.', chunks: ['She is', 'playing', 'the piano', 'now.'], full: 'She is playing the piano now.' },
+    { id: 'sc_u2_2', unit: '2단원', ko: '그녀는 지금 피아노를 치고 있어요.', chunks: ['She is', 'playing', 'the piano', 'now.'], full: 'She is playing the piano now.' },
     { id: 'sc_u2_3', unit: '2단원', ko: '우리는 교실에서 점심을 먹고 있어요.', chunks: ['We are', 'eating', 'lunch', 'in class.'], full: 'We are eating lunch in class.' },
     { id: 'sc_u2_4', unit: '2단원', ko: '그는 운동장에서 달리고 있지 않아요.', chunks: ['He is', 'not running', 'on the', 'field.'], full: 'He is not running on the field.' },
     // 3단원 (L3. Let's Go Green! — 환경 보호, 명령문, can/will)
     { id: 'sc_u3_1', unit: '3단원', ko: '우리는 플라스틱 병을 재활용해야 해요.', chunks: ['We should', 'recycle', 'plastic', 'bottles.'], full: 'We should recycle plastic bottles.' },
-    { id: 'sc_u3_2', unit: '3단원', ko: '교실을 나갈 때 불을 끄세요.', chunks: ['Turn off', 'the lights', 'when you', 'leave.'], full: 'Turn off the lights when you leave.' },
-    { id: 'sc_u3_3', unit: '3단원', ko: '일회용 컵을 사용하지 마세요.', chunks: ['Do not', 'use', 'plastic', 'cups.'], full: 'Do not use plastic cups.' },
+    { id: 'sc_u3_2', unit: '3단원', ko: '나갈 때 불을 끄세요.', chunks: ['Turn off', 'the lights', 'when you', 'leave.'], full: 'Turn off the lights when you leave.' },
+    { id: 'sc_u3_3', unit: '3단원', ko: '플라스틱 컵을 사용하지 마세요.', chunks: ['Do not', 'use', 'plastic', 'cups.'], full: 'Do not use plastic cups.' },
     { id: 'sc_u3_4', unit: '3단원', ko: '우리는 함께 지구를 구할 수 있어요.', chunks: ['We can', 'save', 'the Earth', 'together.'], full: 'We can save the Earth together.' },
     // 4단원
     { id: 'sc_u4_1', unit: '4단원', ko: '네가 얼마나 정직한지!', chunks: ['How', 'honest', 'you', 'are!'], full: 'How honest you are!' },
     { id: 'sc_u4_2', unit: '4단원', ko: '그 왕은 백성들과 쌀을 나누었어요.', chunks: ['The king', 'shared', 'his rice', 'with people.'], full: 'The king shared his rice with people.' },
-    { id: 'sc_u4_3', unit: '4단원', ko: '라니는 정말 지혜로운 소녀였어요!', chunks: ['What', 'a wise', 'girl', 'she was!'], full: 'What a wise girl she was!' },
+    { id: 'sc_u4_3', unit: '4단원', ko: '그녀는 정말 지혜로운 소녀였어요!', chunks: ['What', 'a wise', 'girl', 'she was!'], full: 'What a wise girl she was!' },
     { id: 'sc_u4_4', unit: '4단원', ko: '우리는 서로를 존중해야 해요.', chunks: ['We', 'should', 'respect', 'each other.'], full: 'We should respect each other.' },
     // 5단원 (L5. Walk into Korea — There is/are, be going to, 동명사)
-    { id: 'sc_u5_1', unit: '5단원', ko: '서울에는 아름다운 궁전이 많이 있어요.', chunks: ['There are', 'many', 'palaces', 'in Seoul.'], full: 'There are many palaces in Seoul.' },
-    { id: 'sc_u5_2', unit: '5단원', ko: '나는 이번 주말에 경주에 갈 거예요.', chunks: ['I am', 'going to', 'visit', 'Gyeongju.'], full: 'I am going to visit Gyeongju.' },
-    { id: 'sc_u5_3', unit: '5단원', ko: '전통 음식을 맛보는 것은 즐거워요.', chunks: ['Tasting', 'Korean food', 'is', 'fun.'], full: 'Tasting Korean food is fun.' },
-    { id: 'sc_u5_4', unit: '5단원', ko: '나는 내년에 한옥 마을에 가고 싶어요.', chunks: ['We are', 'going to', 'walk into', 'Korea.'], full: 'We are going to walk into Korea.' },
+    { id: 'sc_u5_1', unit: '5단원', ko: '서울에는 많은 궁전이 있어요.', chunks: ['There are', 'many', 'palaces', 'in Seoul.'], full: 'There are many palaces in Seoul.' },
+    { id: 'sc_u5_2', unit: '5단원', ko: '나는 경주를 방문할 거예요.', chunks: ['I am', 'going to', 'visit', 'Gyeongju.'], full: 'I am going to visit Gyeongju.' },
+    { id: 'sc_u5_3', unit: '5단원', ko: '한국 음식을 맛보는 것은 즐거워요.', chunks: ['Tasting', 'Korean food', 'is', 'fun.'], full: 'Tasting Korean food is fun.' },
+    { id: 'sc_u5_4', unit: '5단원', ko: '우리는 한국 속으로 걸어 들어갈 거예요.', chunks: ['We are', 'going to', 'walk into', 'Korea.'], full: 'We are going to walk into Korea.' },
     // 6단원 (L6. The Beauty of Art — 접속사 that, to부정사)
-    { id: 'sc_u6_1', unit: '6단원', ko: '나는 네가 어제 캠핑 갔다는 것을 알아요.', chunks: ['I know', 'that you', 'went', 'camping.'], full: 'I know that you went camping.' },
+    { id: 'sc_u6_1', unit: '6단원', ko: '나는 네가 캠핑 갔다는 것을 알아요.', chunks: ['I know', 'that you', 'went', 'camping.'], full: 'I know that you went camping.' },
     { id: 'sc_u6_2', unit: '6단원', ko: '그녀는 유명한 화가가 되기를 바라요.', chunks: ['She hopes', 'to be', 'a famous', 'painter.'], full: 'She hopes to be a famous painter.' },
-    { id: 'sc_u6_3', unit: '6단원', ko: '이 미술관에는 많은 작품이 있어요.', chunks: ['I want', 'to see', 'his cool', 'artworks.'], full: 'I want to see his cool artworks.' },
+    { id: 'sc_u6_3', unit: '6단원', ko: '나는 그의 멋진 예술 작품들을 보고 싶어요.', chunks: ['I want', 'to see', 'his cool', 'artworks.'], full: 'I want to see his cool artworks.' },
     { id: 'sc_u6_4', unit: '6단원', ko: '그녀는 꿈을 포기하지 않기로 결심했어요.', chunks: ['She decided', 'not to', 'give up', 'her dream.'], full: 'She decided not to give up her dream.' },
     // 7단원
     { id: 'sc_u7_1', unit: '7단원', ko: '점심 메뉴로 비빔밥은 어때요?', chunks: ['How about', 'bibimbap', 'for', 'lunch?'], full: 'How about bibimbap for lunch?' },
     { id: 'sc_u7_2', unit: '7단원', ko: '이 수프는 정말 맛있어 보여요.', chunks: ['This', 'soup', 'looks', 'delicious.'], full: 'This soup looks delicious.' },
     { id: 'sc_u7_3', unit: '7단원', ko: '급식을 감사한 마음으로 먹어요.', chunks: ['Eat', 'your meal', 'with', 'thanks.'], full: 'Eat your meal with thanks.' },
-    { id: 'sc_u7_4', unit: '7단원', ko: '과일과 채소는 우리 몸에 좋아요.', chunks: ['Fruits', 'are', 'good for', 'your health.'], full: 'Fruits are good for your health.' },
+    { id: 'sc_u7_4', unit: '7단원', ko: '과일은 여러분의 건강에 좋아요.', chunks: ['Fruits', 'are', 'good for', 'your health.'], full: 'Fruits are good for your health.' },
     // 8단원
-    { id: 'sc_u8_1', unit: '8단원', ko: '그녀의 무거운 가방을 옮기는 걸 도와주자.', chunks: ['Let us', 'help', 'carry', 'her bag.'], full: 'Let us help carry her bag.' },
+    { id: 'sc_u8_1', unit: '8단원', ko: '그녀의 가방을 옮기는 걸 도와주자.', chunks: ['Let us', 'help', 'carry', 'her bag.'], full: 'Let us help carry her bag.' },
     { id: 'sc_u8_2', unit: '8단원', ko: '친절한 말 한마디가 친구들을 웃게 해요.', chunks: ['Kind words', 'make', 'our friends', 'smile.'], full: 'Kind words make our friends smile.' },
     { id: 'sc_u8_3', unit: '8단원', ko: '네가 우리를 도와주어서 정말 고마워.', chunks: ['Thank you', 'for', 'helping', 'us.'], full: 'Thank you for helping us.' },
-    { id: 'sc_u8_4', unit: '8단원', ko: '누군가를 돕기 위해 지금 손을 내밀어요.', chunks: ['Give', 'a warm', 'hand', 'today.'], full: 'Give a warm hand today.' }
+    { id: 'sc_u8_4', unit: '8단원', ko: '오늘 따뜻한 도움의 손길을 내밀어요.', chunks: ['Give', 'a warm', 'hand', 'today.'], full: 'Give a warm hand today.' }
   ];
 
   const OX_PARRY_POOL = [

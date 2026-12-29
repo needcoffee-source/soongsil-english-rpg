@@ -644,6 +644,15 @@ class GameEngine {
       this.keys.right = false;
     }
 
+    if (this.player.room === 'hallway' && this.player.floor === 4 && window.MainApp && window.MainApp.playerData && !this.player.isTeacher && !window.MainApp.playerData.isTeacher && window.MainApp.playerData.studentId !== '교사') {
+      this.player.floor = 7;
+      this.warpToRoom('hallway', '7층 복도 (1학년 구역)', 56 * 32, 6 * 32);
+      if (typeof window.MainApp.showToast === 'function') {
+        window.MainApp.showToast('🔒 4층은 현재 출입이 제한되어 있습니다.', 'warning');
+      }
+      return;
+    }
+
     if (this.player.room === 'playground_memorial' && window.MainApp && window.MainApp.playerData && !this.canEnterMemorialHill()) {
       this.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
       if (typeof window.MainApp.showGameDialog === 'function' && (!this._memorialEvictNoticeAt || Date.now() - this._memorialEvictNoticeAt > 5000)) {
@@ -8380,6 +8389,12 @@ class GameEngine {
       ledText: '[ 5F ]',
       ledColor: '#38bdf8',
       name: '중앙 엘리베이터 (5층)',
+      prompt: '엘리베이터 층 선택'
+    } : (currentFloor === 4) ? {
+      state: 'ready',
+      ledText: '[ 4F ]',
+      ledColor: '#fbbf24',
+      name: '중앙 엘리베이터 (4층)',
       prompt: '엘리베이터 층 선택'
     } : (currentFloor === 3) ? {
       state: 'ready',

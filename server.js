@@ -7741,7 +7741,7 @@ io.on('connection', (socket) => {
   };
 
   socket.on('gym2f_gate_toggle', (data) => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     global.showdownState.isOpen = !!(data && data.isOpen);
     global.gym2fPvpOpen = global.showdownState.isOpen;
     if (!global.showdownState.isOpen) {
@@ -7764,7 +7764,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('showdown_announce', () => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     io.emit('showdown_announcement', {
       message: '⚔️ [쇼다운 개방] 체육관 2층 최강자전에 도전하세요!'
     });
@@ -7785,7 +7785,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('showdown_approve', (data) => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     const st = global.showdownState;
     const targetId = data && data.socketId;
     if (!targetId || st.fighters.length >= 2) return;
@@ -7801,7 +7801,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('showdown_remove_fighter', (data) => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     const st = global.showdownState;
     const targetId = data && data.socketId;
     if (!targetId) return;
@@ -7820,7 +7820,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('showdown_start', (data) => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     const st = global.showdownState;
     clearAllShowdownTimers();
     const sec = Math.max(15, Math.min(300, Math.floor(Number(data && data.roundSec) || st.roundSec || 60)));
@@ -7930,7 +7930,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('showdown_stop', () => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     const st = global.showdownState;
     clearAllShowdownTimers();
     st.matchActive = false;
@@ -7983,7 +7983,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('gym2f_reset_arena', () => {
-    if (!socket.isVerifiedTeacher) return;
+    if (!socket.isTeacher) return;
     const st = global.showdownState;
     clearAllShowdownTimers();
     st.applicants = [];
@@ -8015,7 +8015,7 @@ io.on('connection', (socket) => {
     if (!p || p.room !== 'room_gym_2f' || !data) return;
     const st = global.showdownState;
     const isApproved = st.matchActive && st.fighters.some(f => f.socketId === socket.id);
-    if (!socket.isVerifiedTeacher && !isApproved) return;
+    if (!socket.isTeacher && !isApproved) return;
     const payload = { ...data, senderId: socket.id };
     for (const [sid, op] of Object.entries(players)) {
       if (sid !== socket.id && op && op.room === 'room_gym_2f') {
