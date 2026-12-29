@@ -1400,16 +1400,20 @@ class GameEngine {
       }
     } else if (this.player.room === 'playground_gym') {
       const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
-      // Stepping on west hilltop portal leading up to 100th Anniversary Memorial Hill (tx <= 2, ty 6..8, Lv.15+)
+      // Stepping on west hilltop portal leading up to 100th Anniversary Memorial Hill (tx <= 2, ty 6..8, Lv.15+ & Cerberus & Final God)
       if (tileX <= 2 && tileY >= 6 && tileY <= 8 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
-        const pLv = Number((window.MainApp && window.MainApp.playerData && window.MainApp.playerData.level) || this.player.level) || 1;
-        const isTeacher = !!(this.player.isTeacher || (window.MainApp && window.MainApp.playerData && (window.MainApp.playerData.isTeacher || window.MainApp.playerData.studentId === '교사')));
-        if (pLv < 15 && !isTeacher) {
+        const pd = window.MainApp && window.MainApp.playerData;
+        const pLv = Number((pd && pd.level) || this.player.level) || 1;
+        const isTeacher = !!(this.player.isTeacher || (pd && (pd.isTeacher || pd.studentId === '교사')));
+        const hasLv = pLv >= 15;
+        const hasCerberus = !!(pd && pd.hasClearedCerberusRaid);
+        const hasFinalGod = !!(pd && pd.hasClearedFinalGodRaid);
+        if (!isTeacher && !(hasLv && hasCerberus && hasFinalGod)) {
           this.player.x = 3.2 * 32;
           if (window.MainApp && typeof window.MainApp.showGameDialog === 'function') {
             window.MainApp.showGameDialog(
               '🔒 100주년 기념관 언덕길 입장 제한',
-              `100주년 기념관 언덕길은 상급 모험가 전용 구역입니다!\n\n입장 조건: Lv.15 이상 (현재 Lv.${pLv})\n체육관이나 역사관에서 레벨 15를 달성한 뒤 다시 도전해 보세요!`,
+              `100주년 기념관 언덕길은 상급 모험가 전용 구역입니다!\n아래 3가지 조건을 모두 달성해야 입장할 수 있습니다.\n\n• ${hasLv ? '✅' : '⬜'} 레벨 Lv.15 이상 (현재 Lv.${pLv})\n• ${hasCerberus ? '✅' : '⬜'} 🐕 케르베로스 협동 레이드 토벌\n• ${hasFinalGod ? '✅' : '⬜'} 💀 기말고사 파멸신 협동 레이드 토벌`,
               '🔒'
             );
           }
