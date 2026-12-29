@@ -9710,23 +9710,7 @@ class MainApp {
       const pickWeighted25 = () => { const r = Math.random(); return r < 0.35 ? 2 : (r < 0.70 ? 3 : (r < 0.90 ? 4 : 5)); }; // 2(35%) / 3(35%) / 4(20%) / 5(10%)
 
       if (!isSlothBoss && !isRepeatGolemClear) {
-        // 1. 체력회복 포션 (2~3개 확정 드랍: 빨간물약/주홍물약 랜덤 조합)
-        const potCount = Math.floor(Math.random() * 2) + 2; // 2 or 3
-        let droppedRed = 0, droppedOrange = 0;
-        for (let i = 0; i < potCount; i++) {
-          if (Math.random() < 0.5) {
-            droppedRed++;
-            this.addItem('item_red_potion', '빨간 물약', 1, '🧪', { type: 'consumable', heal: 10, effect: '체력 +10 회복' });
-          } else {
-            droppedOrange++;
-            this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', heal: 25, effect: '체력 +25 회복' });
-          }
-        }
-
-        if (droppedRed > 0) rewardItemsList.push(`🧪 빨간 물약 x${droppedRed}`);
-        if (droppedOrange > 0) rewardItemsList.push(`🧪 주홍 물약 x${droppedOrange}`);
-
-        // 2. 개나리 반지 (15% 확률)
+        // 개나리 반지 (15% 확률)
         if (Math.random() * 100 < 15) {
           this.addItem('equip_forsythia_ring', '성실의 개나리 반지', 1, '🌼', {
             type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 10 }, effect: '공격력 +10, 방어력 +5, 체력 +10 (Lv.5 이상)'
@@ -9759,8 +9743,14 @@ class MainApp {
         this.addItem('item_boss_leather', '질긴 보스의 가죽', bossLeatherCount, '🥋', { type: 'material', effect: '2티어 가죽 장비 핵심 제작 재료' });
         rewardItemsList.push(`🥋 질긴 보스의 가죽 x${bossLeatherCount}`);
 
-        // 👟 신발 특별 드랍 및 나무 장비 드랍은 최초 1회 토벌 시에만 지급 (재토벌 시 가죽만 드랍)
+        // 👟 신발 특별 드랍 및 나무 장비·물약 드랍은 최초 1회 토벌 시에만 지급 (재토벌 시 가죽만 드랍)
         if (!isRepeatGolemClear) {
+          this.addItem('item_red_potion', '빨간 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
+          rewardItemsList.push('🧪 빨간 물약 x2');
+
+          this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+          rewardItemsList.push('🧪 주홍 물약 x1');
+
           const shoesRoll = Math.random() * 100;
           if (shoesRoll < 5) {
             this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
@@ -9902,25 +9892,25 @@ class MainApp {
         this.addItem('item_unyielding_stone', '꺾이지 않는 사명석', cerbStoneCount, '💎', { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료' });
         rewardItemsList.push(`💎 꺾이지 않는 사명석 x${cerbStoneCount}`);
 
-        // 👟 신발 특별 드랍: 가죽운동화 (15% 확률), 삼디다스 실내화 (20% 확률)
+        // 👟 신발 특별 드랍: 4티어 1897 헤리티지 부츠 (10% 확률), 2티어 가죽운동화 (20% 확률)
         const beastShoesRoll = Math.random() * 100;
-        if (beastShoesRoll < 15) {
+        if (beastShoesRoll < 10) {
+          this.addItem('equip_heritage_boots', '1897 숭실 헤리티지 부츠', 1, '👟', {
+            type: 'equipment', slot: 'shoes', requiredLevel: 10, stats: { atk: 6, def: 6, hp: 15 }, effect: '4티어 신발 (Lv.10 이상)'
+          });
+          rewardItemsList.push('👟 1897 숭실 헤리티지 부츠 (4티어 희귀 신발 획득!)');
+        } else if (beastShoesRoll < 30) {
           this.addItem('equip_leather_shoes', '날렵한 가죽 운동화', 1, '👟', {
             type: 'equipment', slot: 'shoes', requiredLevel: 3, stats: { atk: 3, def: 3, hp: 10 }, effect: '2티어 고급 신발 (Lv.3 이상)'
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
-        } else if (beastShoesRoll < 35) {
-          this.addItem('equip_shoes_samdidas', '삼디다스 실내화', 1, '👟', {
-            type: 'equipment', slot: 'shoes', stats: { atk: 2, def: 2, hp: 10 }, effect: '누구나 한 번쯤 사 신어봤다는 전설의 국민 실내화. 뒤축을 살짝 꺾어 신으면 복도 끝까지 쏜살같이 질주할 수 있을 것만 같다. [특수 효과] Shift 키를 누르면 질주가 가능합니다.'
-          });
-          rewardItemsList.push('👟 삼디다스 실내화 (특별 신발 획득!)');
         }
       }
 
       // 7. 기말고사 파멸신 전용 드랍 테이블 — 5티어 급식실 전용 파밍 보스:
       // • 순간이동 주문서 1~3개 (100% 가중치)
       // • 황금 은행잎 1개 (100%)
-      // • 정제된 영양의 정수 4~8개 (100% 가중치) & 특수 강화 스텐 조각 3~6개 (100% 가중치)
+      // • 정제된 영양의 정수 3~7개 (100% 가중치) & 특수 강화 스텐 조각 2~5개 (100% 가중치)
       // • 4티어 헤리티지 부츠 (15% 확률)
       // • 합심의 황금 은행잎 부적 (10% 확률)
       if (bName.includes('파멸신') || bName.includes('기말고사')) {
@@ -9940,12 +9930,16 @@ class MainApp {
         this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
         rewardItemsList.push('🍂 황금 은행잎 x1');
 
-        // 급식실 제작 재료 드랍 (100% 가중치 랜덤: 영양의 정수 4~8개, 스텐 조각 3~6개)
-        const finalNutritionCount = pickWeighted15() + 3;
+        const finalClearPotCount = pickWeighted13() + 2; // 3(45%) / 4(38%) / 5(17%)
+        this.addItem('item_clear_potion', '맑은 물약', finalClearPotCount, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push(`🧪 맑은 물약 x${finalClearPotCount}`);
+
+        // 급식실 제작 재료 드랍 (100% 가중치 랜덤: 영양의 정수 3~7개, 스텐 조각 2~5개)
+        const finalNutritionCount = pickWeighted15() + 2;
         this.addItem('item_nutrition_essence', '정제된 영양의 정수', finalNutritionCount, '🍱', { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 필수 재료' });
         rewardItemsList.push(`🍱 정제된 영양의 정수 x${finalNutritionCount}`);
 
-        const finalShardCount = pickWeighted25() + 1;
+        const finalShardCount = pickWeighted25();
         this.addItem('item_stainless_shard', '특수 강화 스텐 조각', finalShardCount, '✨', { type: 'material', effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료' });
         rewardItemsList.push(`✨ 특수 강화 스텐 조각 x${finalShardCount}`);
 
@@ -12497,8 +12491,8 @@ class MainApp {
           dropsList.push(`🍱 정제된 영양의 정수 x${essenceCount}개`);
         }
 
-        // 2. 특수 강화 스텐 조각 (35% 확률)
-        if (Math.random() * 100 < 35) {
+        // 2. 특수 강화 스텐 조각 (40% 확률)
+        if (Math.random() * 100 < 40) {
           this.addItem('item_stainless_shard', '특수 강화 스텐 조각', 1, '✨', {
             type: 'material',
             effect: '급식실 몬스터 전리품 · 5티어 최고급 장비 제작 핵심 재료'
@@ -12801,8 +12795,8 @@ class MainApp {
           type: 'equipment',
           slot: 'helmet',
           requiredLevel: 3,
-          stats: { atk: 0, def: 12, hp: 28 },
-          effect: '방어력 +12, 체력 +28'
+          stats: { atk: 0, def: 12, hp: 16 },
+          effect: '방어력 +12, 체력 +16'
         });
         dropsList.push('⛑️ 가죽투구 (희귀 장비 획득!)');
       }
@@ -12878,8 +12872,8 @@ class MainApp {
           type: 'equipment',
           slot: 'armor',
           requiredLevel: 3,
-          stats: { atk: 0, def: 15, hp: 20 },
-          effect: '방어력 +15, 체력 +20'
+          stats: { atk: 0, def: 15, hp: 14 },
+          effect: '방어력 +15, 체력 +14'
         });
         dropsList.push('🥋 가죽갑옷 (희귀 장비 획득!)');
       }
