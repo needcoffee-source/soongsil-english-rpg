@@ -1514,6 +1514,72 @@ body, html {
   border: 2px solid #16a34a;
 }
 
+/* Classroom General Quiz Modal Renewal */
+.classroom-quiz-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(17, 24, 39, 0.98));
+  border: 1.5px solid #334155;
+  border-left: 4px solid #38bdf8;
+  border-radius: 10px;
+  padding: 15px 18px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.classroom-quiz-card .listening-bar {
+  margin: 0 !important;
+  padding: 0 0 8px 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.28) !important;
+  border-radius: 0 !important;
+}
+
+#modal-quiz .quiz-question-text {
+  font-size: clamp(19px, 2.2vw, 22.5px);
+  line-height: 1.55;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+#modal-quiz .quiz-feedback {
+  padding: 12px 15px;
+  border-radius: 10px;
+}
+
+#feedback-explanation {
+  font-size: 14.5px;
+  line-height: 1.58;
+}
+
+.quiz-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1.5px solid #f59e0b;
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+.quiz-streak-badge.is-hot {
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.92), rgba(202, 138, 4, 0.92));
+  border-color: #fde047;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+}
+
+.quiz-streak-badge.hidden {
+  display: none !important;
+}
+
 /* Crafting Modal */
 .crafting-card {
   max-width: 980px;
@@ -7924,6 +7990,38 @@ body.has-global-announcement .game-toast {
 
 #modal-field-battle .battle-quiz-card {
   border-left-color: #f97316;
+}
+
+#battle-mob-status-box .boss-hp-header {
+  color: #fdba74;
+}
+
+#battle-mob-hp-text {
+  color: #fb923c;
+}
+
+#battle-mob-hp-fill {
+  background: linear-gradient(90deg, #ea580c, #f97316);
+}
+
+.field-action-log {
+  border-left-color: #ea580c;
+}
+
+.field-battle-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.field-battle-footer:not(:has(button:not(.hidden))) {
+  display: none;
+}
+
+#btn-battle-next-turn {
+  background: #ea580c;
+  color: #fff;
+  font-weight: 800;
 }
 
 .battle-quiz-card .listening-bar {

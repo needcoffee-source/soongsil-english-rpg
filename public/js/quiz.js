@@ -690,6 +690,8 @@ class QuizManager {
     this.btnClose = document.getElementById('btn-close-quiz');
     this.btnNext = document.getElementById('btn-next-quiz');
     this.btnCloseX = document.getElementById('btn-close-quiz-x');
+    this.streakBadgeEl = document.getElementById('quiz-streak-badge');
+    this.quizStreak = 0;
 
     if (this.btnClose) {
       this.btnClose.addEventListener('click', () => this.closeQuiz());
@@ -1125,6 +1127,8 @@ class QuizManager {
           app.saveProgress();
         }
 
+        this.quizStreak = (this.quizStreak || 0) + 1;
+        this.updateStreakBadge();
         const solvedCount = (app && app.playerData && app.playerData.solvedMoralQuestionIds ? app.playerData.solvedMoralQuestionIds.length : 0);
 
         if (solvedCount >= 20) {
@@ -1145,6 +1149,8 @@ class QuizManager {
           }
         }
       } else {
+        this.quizStreak = 0;
+        this.updateStreakBadge();
         const penalty = Math.floor(Math.random() * 2) + 1;
         let currentHp = 100;
         let maxHp = 100;
@@ -1204,6 +1210,8 @@ class QuizManager {
     delete this._unansweredBySource[this.currentSourceType || 'board'];
 
     if (isCorrect) {
+      this.quizStreak = (this.quizStreak || 0) + 1;
+      this.updateStreakBadge();
       this.wrongCooldownUntil = 0;
       this._clearNextCooldownTimer();
       if (this.btnNext) {
@@ -1329,6 +1337,8 @@ class QuizManager {
 
       this.feedbackExp.innerText = `${this.currentQuestion.explanation || ''}\n\n${rewardMsg}`;
     } else {
+      this.quizStreak = 0;
+      this.updateStreakBadge();
       const penalty = Math.floor(Math.random() * 2) + 1; // 1 or 2 HP penalty
       let currentHp = 100;
       let maxHp = 100;
@@ -1387,7 +1397,22 @@ class QuizManager {
     }
   }
 
+  updateStreakBadge() {
+    if (!this.streakBadgeEl) return;
+    const s = this.quizStreak || 0;
+    if (s < 1) {
+      this.streakBadgeEl.classList.add('hidden');
+      this.streakBadgeEl.classList.remove('is-hot');
+      return;
+    }
+    this.streakBadgeEl.textContent = `🔥 ${s}연속 정답`;
+    this.streakBadgeEl.classList.remove('hidden');
+    this.streakBadgeEl.classList.toggle('is-hot', s >= 3);
+  }
+
   closeQuiz() {
+    this.quizStreak = 0;
+    this.updateStreakBadge();
     this._clearNextCooldownTimer();
     if (this._debounceTimer) {
       clearTimeout(this._debounceTimer);

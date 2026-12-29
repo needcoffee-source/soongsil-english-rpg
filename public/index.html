@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.json?v=474">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=494">
+  <link rel="stylesheet" href="css/style.css?v=497">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -590,17 +590,20 @@
 
   <!-- 2. Word Quiz Modal (Resource Gathering) -->
   <div id="modal-quiz" class="modal-overlay hidden">
-    <div class="modal-card quiz-card">
+    <div class="modal-card quiz-card classroom-quiz-modal-card">
       <div class="modal-header quiz-header">
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="quiz-unit-badge" id="quiz-unit">1단원</span>
           <h3 id="quiz-title">영단어 퀴즈</h3>
+          <span id="quiz-streak-badge" class="quiz-streak-badge hidden">🔥 1연속</span>
         </div>
         <button class="btn-modal-close" id="btn-close-quiz-x">✕</button>
       </div>
       <div class="modal-body">
-        <div id="quiz-listening-bar" class="listening-bar hidden"></div>
-        <p class="quiz-question-text" id="quiz-question">문제가 여기에 표시됩니다.</p>
+        <div class="classroom-quiz-card">
+          <div id="quiz-listening-bar" class="listening-bar hidden"></div>
+          <p class="quiz-question-text" id="quiz-question">문제가 여기에 표시됩니다.</p>
+        </div>
         <div class="quiz-options-grid" id="quiz-options"></div>
         <div id="quiz-feedback" class="quiz-feedback hidden">
           <div id="feedback-icon">🎉</div>
@@ -1756,33 +1759,33 @@
   <div id="modal-field-battle" class="modal-overlay hidden">
     <div id="battle-modal-card" class="modal-card quiz-card field-battle-card" style="border: 2.5px solid #f97316;">
       <div id="battle-modal-header" class="modal-header field-battle-header" style="background: linear-gradient(135deg, #7c2d12, #c2410c); border-bottom: 2px solid #ea580c;">
-        <span id="battle-quiz-unit-badge" class="quiz-unit-badge combat-slim-badge" style="background:#ea580c; color:#fff;">🏀 농구장 1:1 배틀 · 5단원 (L5. Walk into Korea)</span>
+        <span id="battle-quiz-unit-badge" class="quiz-unit-badge combat-slim-badge" style="background:#ea580c; color:#fff;">🏀 농구장 · 5단원</span>
         <button class="btn-modal-close" id="btn-close-battle-x">✕</button>
       </div>
       <div class="modal-body battle-split-body">
         <div class="battle-pane-left">
           <div class="battle-hp-pair">
             <!-- Monster HP Bar -->
-            <div class="boss-status-box" id="battle-mob-status-box" style="background: rgba(15, 23, 42, 0.7); padding: 10px; border-radius: 8px; border: 1px solid #475569;">
-              <div class="boss-hp-header" style="display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
-                <span id="battle-mob-name-label" style="color: #fdba74;">🏀 덩크 고블린</span>
-                <span id="battle-mob-hp-text" style="color: #f97316;">HP 60 / 60</span>
+            <div class="boss-status-box field-mob-box" id="battle-mob-status-box">
+              <div class="boss-hp-header">
+                <span id="battle-mob-name-label">🏀 덩크 고블린</span>
+                <span id="battle-mob-hp-text">HP 60 / 60</span>
               </div>
-              <div class="boss-hp-track" style="height: 12px; background: #334155; border-radius: 6px; overflow: hidden;">
+              <div class="boss-hp-track">
                 <div id="battle-mob-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
-                <div id="battle-mob-hp-fill" class="boss-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #ea580c, #f97316); transition: width 0.22s ease;"></div>
+                <div id="battle-mob-hp-fill" class="boss-hp-fill" style="width: 100%;"></div>
               </div>
             </div>
 
             <!-- Player HP Bar & Potion Bar -->
-            <div class="player-status-box" id="battle-player-status-box" style="background: rgba(15, 23, 42, 0.7); padding: 10px; border-radius: 8px; border: 1px solid #475569;">
-              <div class="player-hp-header" style="display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
-                <span>🛡️ <b id="battle-player-name-label">내 체력</b> <span class="player-substat-pill" style="font-size: 11px; color: #94a3b8; font-weight: 600;">(⚔️ <b id="battle-player-atk" style="color:#f87171;">22</b> · 🛡️ <b id="battle-player-def" style="color:#60a5fa;">25</b>)</span></span>
+            <div class="player-status-box" id="battle-player-status-box">
+              <div class="player-hp-header">
+                <span>🛡️ <b id="battle-player-name-label">내 체력</b> <span class="player-substat-pill">(⚔️ <b id="battle-player-atk" style="color:#f87171;">22</b> · 🛡️ <b id="battle-player-def" style="color:#60a5fa;">25</b>)</span></span>
                 <span id="battle-player-hp" style="font-weight:900; color:#34d399;">HP 135 / 135</span>
               </div>
-              <div class="player-hp-track" style="height: 12px; background: #334155; border-radius: 6px; overflow: hidden;">
+              <div class="player-hp-track">
                 <div id="battle-player-hp-trail" class="hp-trail-fill" style="width: 100%;"></div>
-                <div id="battle-player-hp-fill" class="player-hp-fill" style="width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.22s ease;"></div>
+                <div id="battle-player-hp-fill" class="player-hp-fill" style="width: 100%;"></div>
               </div>
               <div class="combat-split-wrap" id="battle-item-wrap">
                 <div class="combat-split-row">
@@ -1812,7 +1815,7 @@
 
           <!-- Battle Action Log -->
           <div id="battle-combo-bar" class="battle-combo-bar"></div>
-          <div id="battle-action-log" class="raid-battle-log" style="background:#0f172a; padding:8px 12px; border-radius:6px; font-size:12.5px; line-height:1.4; border-left:4px solid #ea580c; color:#e2e8f0; display:none;"></div>
+          <div id="battle-action-log" class="raid-battle-log field-action-log" style="display:none;"></div>
         </div>
 
         <div class="battle-pane-right">
@@ -1823,9 +1826,8 @@
           <div class="quiz-options-grid" id="battle-quiz-options"></div>
         </div>
       </div>
-      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#1e293b; border-top:1px solid #334155;">
-        <button id="btn-battle-flee" class="btn-secondary" style="padding:8px 16px; font-size:13px; font-weight:700; border-radius:6px; background:#475569; color:#fff; border:none; cursor:pointer;">🏃 도망치기 (전투 이탈)</button>
-        <button id="btn-battle-next-turn" class="btn-primary hidden" style="padding:8px 16px; font-size:13px; font-weight:800; border-radius:6px; background:#ea580c; color:#fff; border:none; cursor:pointer;">다음 문제 풀기 ⚔️</button>
+      <div class="modal-footer field-battle-footer">
+        <button id="btn-battle-next-turn" class="btn-primary hidden">다음 문제 풀기 ⚔️</button>
       </div>
     </div>
   </div>
@@ -3706,25 +3708,26 @@
   <!-- Game Scripts -->
   <script src="js/world.js?v=478"></script>
   <script src="js/engine.js?v=495"></script>
-  <script src="js/hilltop_renderer.js?v=475"></script>
-  <script src="js/memorial_renderer.js?v=474"></script>
+  <script src="js/hilltop_renderer.js?v=497"></script>
+  <script src="js/memorial_renderer.js?v=497"></script>
   <script src="js/sky_panorama.js?v=474"></script>
   <script src="js/treasure_wheel.js?v=474"></script>
   <script src="js/irregular_verbs.js?v=491"></script>
 <script src="js/history_subjective.js?v=474"></script>
-  <script src="js/quiz.js?v=491"></script>
+  <script src="js/quiz.js?v=497"></script>
   <script src="js/crafting.js?v=491"></script>
   <script src="js/network.js?v=491"></script>
   <script src="js/acid_rain.js?v=474"></script>
   <script src="js/brawl_ball.js?v=474"></script>
   <script src="js/uphill_rush.js?v=474"></script>
+  <script src="js/items_catalog.js?v=497"></script>
   <script src="js/codex_data.js?v=490"></script>
   <script src="js/quests_data.js?v=474"></script>
   <script src="js/campus_map.js?v=491"></script>
   <script src="js/weather.js?v=492"></script>
   <script src="js/battle_mechanics.js?v=478"></script>
   <script src="js/gym_pvp.js?v=492"></script>
-  <script src="js/main.js?v=494"></script>
+  <script src="js/main.js?v=497"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">

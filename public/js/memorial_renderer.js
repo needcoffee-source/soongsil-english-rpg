@@ -308,11 +308,9 @@
     }
   }
 
-  function render(engine) {
-    const ctx = engine.ctx;
-    const now = Date.now();
-    const mapW = engine.getMapWidth() * 32;
-    const mapH = engine.getMapHeight() * 32;
+  let _memorialStaticCache = null;
+
+  function drawStaticMemorialBase(ctx, mapW, mapH) {
 
     // 1. Hillside layered greenery terrain
     ctx.fillStyle = '#1b4332';
@@ -573,7 +571,6 @@
     const pavW = 224, deckH = 74;
     const baseY = gcy + 58;
     const px0 = gcx - pavW / 2, py0 = baseY - deckH;
-    const lanternPulse = 0.65 + 0.35 * Math.sin(now * 0.003);
 
     ctx.save();
     // 1. 좌측 화단 관목 & 개나리 꽃송이 장식
@@ -675,13 +672,9 @@
       ctx.fillRect(colX - 2, colY, 12, 4);
     });
 
-    // 6. 앞처마 양옆 따뜻한 호박색 매달린 등불 2개
+    // 6. 앞처마 양옆 등불 고정 외형 (부드러운 발광은 render()에서 실시간 합성)
     [px0 + 36, px0 + pavW - 36].forEach(lx => {
       const ly = roofBottomY + 11;
-      const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 24);
-      g.addColorStop(0, `rgba(254, 240, 138, ${(0.52 * lanternPulse).toFixed(2)})`);
-      g.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#78350f'; ctx.fillRect(lx - 4, ly - 6, 8, 2);
       ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.roundRect(lx - 4, ly - 4, 8, 9, 3); ctx.fill();
       ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1; ctx.stroke();
@@ -745,72 +738,21 @@
     ctx.fillText('하 늘 쉼 터', gcx, rBotY + 12.5);
     ctx.restore();
 
-    engine.drawSharpLabel(gcx, baseY + 36, '🏯 하늘쉼터', {
-      bgColor: 'rgba(15, 23, 42, 0.94)',
-      borderColor: '#4ade80',
-      textColor: '#bbf7d0',
-      fontSize: 13,
-      paddingX: 11,
-      height: 23
-    });
-
-    // 4B. 🧭 하늘쉼터 7층 복도 순간이동 NPC (이름 추후 확정 가능)
-    const memNpc = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.teleportNpc;
-    if (memNpc) {
-      const nx = memNpc.x * 32;
-      const ny = memNpc.y * 32;
-      const nbob = Math.sin(now / 360) * 1.8;
-      // Soft azure portal aura under NPC feet
-      const pAura = ctx.createRadialGradient(nx, ny + 14, 3, nx, ny + 14, 24);
-      pAura.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
-      pAura.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = pAura;
-      ctx.beginPath(); ctx.arc(nx, ny + 14, 24, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,0.34)';
-      ctx.beginPath(); ctx.ellipse(nx, ny + 15, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
-      // Traveler cloak & scarf
-      ctx.fillStyle = '#0369a1';
-      ctx.fillRect(nx - 9, ny - 1 + nbob, 18, 15);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(nx - 8, ny - 1 + nbob, 16, 3);
-      // Head, hair & cap
-      ctx.fillStyle = '#fde6c8';
-      ctx.fillRect(nx - 8, ny - 14 + nbob, 16, 13);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(nx - 9, ny - 17 + nbob, 18, 6);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(nx - 10, ny - 18 + nbob, 20, 3);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(nx - 4, ny - 9 + nbob, 2.2, 2.2);
-      ctx.fillRect(nx + 2, ny - 9 + nbob, 2.2, 2.2);
-      engine.drawSharpLabel(nx, ny + 28, `${memNpc.name || '🧭 쉼터 안내인'}`, {
-        bgColor: 'rgba(12, 74, 110, 0.94)',
-        borderColor: '#38bdf8',
-        textColor: '#e0f2fe',
-        fontSize: 11.5,
-        paddingX: 9,
-        height: 20
-      });
-    }
-
-    // 4C. 🔭 하늘쉼터 전망 망원경 (서쪽 → 동쪽 캠퍼스 자동 전경 감상)
-    const skyScope = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.skyTelescope;
-    if (skyScope) {
-      const tx = skyScope.x * 32;
-      const ty = skyScope.y * 32;
-      // Stone overlook circular base platform
+    // Static crafting tables & telescope base cached inside offscreen base
+    const memRoot = window.WORLD_DATA && window.WORLD_DATA.playground_memorial;
+    if (memRoot && memRoot.skyTelescope) {
+      const tx = memRoot.skyTelescope.x * 32;
+      const ty = memRoot.skyTelescope.y * 32;
       ctx.fillStyle = '#475569';
       ctx.beginPath(); ctx.ellipse(tx, ty + 8, 22, 12, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath(); ctx.ellipse(tx, ty + 6, 17, 9, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
       ctx.beginPath(); ctx.ellipse(tx + 2, ty + 7, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Pedestal stand
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(tx - 3, ty - 11, 6, 17);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(tx - 5, ty + 3, 10, 4);
-      // Brass telescope barrel pointing EAST (right) with gentle glint
       ctx.save();
       ctx.translate(tx, ty - 13);
       ctx.rotate(-0.10);
@@ -821,24 +763,7 @@
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.arc(13, 0, 3.6, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      engine.drawSharpLabel(tx, ty + 28, '🔭 전경 망원경', {
-        bgColor: 'rgba(15, 23, 42, 0.94)',
-        borderColor: '#f59e0b',
-        textColor: '#fef08a',
-        fontSize: 11.5,
-        paddingX: 9,
-        height: 20
-      });
     }
-
-    // 4C-2. 📜 떨어진 개발자노트 (제8편 — 100주년 기념관 언덕 하늘쉼터 옆)
-    const memDevNote8 = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.devNote8;
-    if (memDevNote8 && typeof engine.drawHighResDevNote === 'function') {
-      engine.drawHighResDevNote(memDevNote8.x * 32, memDevNote8.y * 32, memDevNote8.name || '📜 떨어진 개발자노트 (제8편)');
-    }
-
-    // 4D. 🔥 5티어 무기 강화대 (1안: 백년 대리석 모루 + 천체 룬 + 검 홀로그램) & 🧪 소비품 제작대 & 💍 장신구 세공대
-    const memRoot = window.WORLD_DATA && window.WORLD_DATA.playground_memorial;
     if (memRoot && memRoot.craftPotion) {
       const px = memRoot.craftPotion.x * 32;
       const py = memRoot.craftPotion.y * 32;
@@ -852,91 +777,12 @@
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.4;
       ctx.strokeRect(px - 22, py - 6, 44, 6);
-      // 물약 플라스크 3종
       ctx.fillStyle = '#ef4444'; ctx.fillRect(px - 15, py - 14, 6, 8);
       ctx.fillStyle = '#38bdf8'; ctx.fillRect(px - 4, py - 16, 7, 10);
       ctx.fillStyle = '#a855f7'; ctx.fillRect(px + 9, py - 13, 6, 7);
       ctx.fillStyle = '#fef08a'; ctx.fillRect(px - 2, py - 18, 3, 2);
       ctx.restore();
-      engine.drawSharpLabel(px, py + 30, '🧪 소비품 제작대', {
-        bgColor: 'rgba(15, 23, 42, 0.94)',
-        borderColor: '#38bdf8',
-        textColor: '#e0f2fe',
-        fontSize: 11.5,
-        paddingX: 9,
-        height: 20
-      });
     }
-
-    if (memRoot && memRoot.weaponForge) {
-      const fx = memRoot.weaponForge.x * 32;
-      const fy = memRoot.weaponForge.y * 32;
-      const t = now * 0.001;
-      ctx.save();
-      // 천체 룬 바닥 마법진
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.78)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(fx, fy + 16, 38, 13, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.ellipse(fx, fy + 16, 30, 9, t * 0.6, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // 백년 대리석 기단 & 모루
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(fx - 26, fy + 4, 52, 13);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(fx - 26, fy + 13, 52, 4);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(fx - 26, fy + 4, 52, 13);
-
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(fx - 11, fy - 4, 22, 8);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(fx - 16, fy - 11, 32, 7);
-      ctx.fillRect(fx + 14, fy - 11, 9, 4);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(fx - 14, fy - 11, 28, 2);
-
-      // 부유하는 검 홀로그램
-      const bob = Math.sin(t * 3) * 3;
-      const swY = fy - 28 + bob;
-      const g = ctx.createRadialGradient(fx, swY, 2, fx, swY, 20);
-      g.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-      g.addColorStop(0.55, 'rgba(168, 85, 247, 0.25)');
-      g.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(fx, swY, 20, 0, Math.PI * 2); ctx.fill();
-
-      ctx.save();
-      ctx.translate(fx, swY);
-      ctx.rotate(Math.sin(t * 2) * 0.08);
-      ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-2, -14, 4, 18);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1, -12, 2, 15);
-      ctx.fillStyle = '#fbbf24'; ctx.fillRect(-6, 3, 12, 3);
-      ctx.fillStyle = '#78350f'; ctx.fillRect(-1.5, 6, 3, 5);
-      ctx.restore();
-
-      // 상승 마력 불꽃
-      for (let i = 0; i < 6; i++) {
-        const ph = (t * 0.8 + i / 6) % 1;
-        const sx = fx + Math.sin(i * 2.1 + t * 2.5) * 20;
-        const sy = fy + 4 - ph * 38;
-        ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${1 - ph})` : `rgba(192, 132, 252, ${1 - ph})`;
-        ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
-      }
-      ctx.restore();
-      engine.drawSharpLabel(fx, fy + 33, '🔥 장비 강화대', {
-        bgColor: 'rgba(15, 23, 42, 0.96)',
-        borderColor: '#fbbf24',
-        textColor: '#fef08a',
-        fontSize: 12.5,
-        paddingX: 11,
-        height: 22
-      });
-    }
-
     if (memRoot && memRoot.craftAccessory) {
       const ax = memRoot.craftAccessory.x * 32;
       const ay = memRoot.craftAccessory.y * 32;
@@ -950,20 +796,11 @@
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 1.4;
       ctx.strokeRect(ax - 22, ay - 6, 44, 6);
-      // 벨벳 패드 & 황금 반지/보석
       ctx.fillStyle = '#581c87'; ctx.fillRect(ax - 14, ay - 10, 28, 5);
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(ax - 5, ay - 11, 4, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = '#67e8f9'; ctx.fillRect(ax + 4, ay - 14, 5, 5);
       ctx.restore();
-      engine.drawSharpLabel(ax, ay + 30, '💍 장신구 세공대', {
-        bgColor: 'rgba(15, 23, 42, 0.94)',
-        borderColor: '#f59e0b',
-        textColor: '#fef08a',
-        fontSize: 11.5,
-        paddingX: 9,
-        height: 20
-      });
     }
 
     // Right-Side 5-Stall Parking Lot next to 하늘쉼터
@@ -1033,15 +870,6 @@
     ctx.restore();
     ctx.restore();
 
-    engine.drawSharpLabel(endMid.x, endMid.y - 36, '🔒 특별관 3층 입구', {
-      bgColor: 'rgba(15, 23, 42, 0.90)',
-      borderColor: '#fbbf24',
-      textColor: '#fde68a',
-      fontSize: 11.5,
-      paddingX: 9,
-      height: 20
-    });
-
     // 6. Tone-Matched Skybridge 9F (Far-Right Entrance, No Mini Tag!)
     const sbx = 18 * S, sby = 20 * S, sbw = 258 * S, sbh = 64 * S;
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
@@ -1075,14 +903,6 @@
     ctx.fillRect(ex, sby + sbh, ew, 4 * S);
     ctx.fillStyle = '#334155';
     ctx.fillRect(ex, sby + sbh + 4 * S, ew, 3 * S);
-    engine.drawSharpLabel(sbx + 107 * S, sby + 32 * S, '🌉 구름다리 · 특별관 9층', {
-      bgColor: 'rgba(15, 23, 42, 0.92)',
-      borderColor: '#38bdf8',
-      textColor: '#e0f2fe',
-      fontSize: 13,
-      paddingX: 11,
-      height: 23
-    });
 
     // 7. Sky-Piercing Modern White Marble 100th Anniversary Hall (y = 0..botY)
     const bx = 296 * S, bw = 484 * S, botY = 114 * S;
@@ -1196,6 +1016,218 @@
       ctx.fillStyle = '#166534';
       ctx.fillRect(px + 8, botY + 3, 112 * S - 16, 4 * S);
     });
+
+    // 8. Hillside Trees (cached statically before crisp labels)
+    trees.forEach(tr => drawTree(ctx, tr.x, tr.y, tr.r));
+
+    return { gcx, baseY, px0, pavW, roofBottomY: py0 - 16, endMid, sbx, sby, hcx, botY };
+  }
+
+  function render(engine) {
+    const ctx = engine.ctx;
+    const now = Date.now();
+    const mapW = engine.getMapWidth() * 32;
+    const mapH = engine.getMapHeight() * 32;
+    const cacheKey = `${mapW}x${mapH}`;
+
+    if (!_memorialStaticCache || _memorialStaticCache.key !== cacheKey) {
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = mapW;
+      offCanvas.height = mapH;
+      const offCtx = offCanvas.getContext('2d');
+      if (offCtx) {
+        const anchors = drawStaticMemorialBase(offCtx, mapW, mapH);
+        _memorialStaticCache = { key: cacheKey, canvas: offCanvas, anchors };
+      }
+    }
+
+    let anchors = null;
+    if (_memorialStaticCache && _memorialStaticCache.canvas) {
+      ctx.drawImage(_memorialStaticCache.canvas, 0, 0);
+      anchors = _memorialStaticCache.anchors;
+    } else {
+      anchors = drawStaticMemorialBase(ctx, mapW, mapH);
+    }
+
+    const { gcx, baseY, px0, pavW, roofBottomY, endMid, sbx, sby, hcx, botY } = anchors;
+
+    // Dynamic Hanok lantern glow pulse
+    const lanternPulse = 0.65 + 0.35 * Math.sin(now * 0.003);
+    [px0 + 36, px0 + pavW - 36].forEach(lx => {
+      const ly = roofBottomY + 11;
+      const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 24);
+      g.addColorStop(0, `rgba(254, 240, 138, ${(0.52 * lanternPulse).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(lx, ly, 24, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Crisp live labels (always sharp across DPR/zoom)
+    engine.drawSharpLabel(gcx, baseY + 36, '🏯 하늘쉼터', {
+      bgColor: 'rgba(15, 23, 42, 0.94)',
+      borderColor: '#4ade80',
+      textColor: '#bbf7d0',
+      fontSize: 13,
+      paddingX: 11,
+      height: 23
+    });
+
+    // 4B. 🧭 하늘쉼터 7층 복도 순간이동 NPC (animated bob/aura)
+    const memNpc = window.WORLD_DATA && window.WORLD_DATA.playground_memorial && window.WORLD_DATA.playground_memorial.teleportNpc;
+    if (memNpc) {
+      const nx = memNpc.x * 32;
+      const ny = memNpc.y * 32;
+      const nbob = Math.sin(now / 360) * 1.8;
+      const pAura = ctx.createRadialGradient(nx, ny + 14, 3, nx, ny + 14, 24);
+      pAura.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
+      pAura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = pAura;
+      ctx.beginPath(); ctx.arc(nx, ny + 14, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath(); ctx.ellipse(nx, ny + 15, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(nx - 9, ny - 1 + nbob, 18, 15);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(nx - 8, ny - 1 + nbob, 16, 3);
+      ctx.fillStyle = '#fde6c8';
+      ctx.fillRect(nx - 8, ny - 14 + nbob, 16, 13);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(nx - 9, ny - 17 + nbob, 18, 6);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(nx - 10, ny - 18 + nbob, 20, 3);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(nx - 4, ny - 9 + nbob, 2.2, 2.2);
+      ctx.fillRect(nx + 2, ny - 9 + nbob, 2.2, 2.2);
+      engine.drawSharpLabel(nx, ny + 28, `${memNpc.name || '🧭 쉼터 안내인'}`, {
+        bgColor: 'rgba(12, 74, 110, 0.94)',
+        borderColor: '#38bdf8',
+        textColor: '#e0f2fe',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    const memRoot = window.WORLD_DATA && window.WORLD_DATA.playground_memorial;
+    if (memRoot && memRoot.skyTelescope) {
+      engine.drawSharpLabel(memRoot.skyTelescope.x * 32, memRoot.skyTelescope.y * 32 + 28, '🔭 전경 망원경', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#f59e0b',
+        textColor: '#fef08a',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    const memDevNote8 = memRoot && memRoot.devNote8;
+    if (memDevNote8 && typeof engine.drawHighResDevNote === 'function') {
+      engine.drawHighResDevNote(memDevNote8.x * 32, memDevNote8.y * 32, memDevNote8.name || '📜 떨어진 개발자노트 (제8편)');
+    }
+
+    if (memRoot && memRoot.craftPotion) {
+      engine.drawSharpLabel(memRoot.craftPotion.x * 32, memRoot.craftPotion.y * 32 + 30, '🧪 소비품 제작대', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#38bdf8',
+        textColor: '#e0f2fe',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    if (memRoot && memRoot.weaponForge) {
+      const fx = memRoot.weaponForge.x * 32;
+      const fy = memRoot.weaponForge.y * 32;
+      const t = now * 0.001;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.78)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(fx, fy + 16, 38, 13, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.ellipse(fx, fy + 16, 30, 9, t * 0.6, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(fx - 26, fy + 4, 52, 13);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(fx - 26, fy + 13, 52, 4);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(fx - 26, fy + 4, 52, 13);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(fx - 11, fy - 4, 22, 8);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(fx - 16, fy - 11, 32, 7);
+      ctx.fillRect(fx + 14, fy - 11, 9, 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(fx - 14, fy - 11, 28, 2);
+
+      const bob = Math.sin(t * 3) * 3;
+      const swY = fy - 28 + bob;
+      const g = ctx.createRadialGradient(fx, swY, 2, fx, swY, 20);
+      g.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+      g.addColorStop(0.55, 'rgba(168, 85, 247, 0.25)');
+      g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(fx, swY, 20, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.translate(fx, swY);
+      ctx.rotate(Math.sin(t * 2) * 0.08);
+      ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-2, -14, 4, 18);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1, -12, 2, 15);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(-6, 3, 12, 3);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(-1.5, 6, 3, 5);
+      ctx.restore();
+
+      for (let i = 0; i < 6; i++) {
+        const ph = (t * 0.8 + i / 6) % 1;
+        const sx = fx + Math.sin(i * 2.1 + t * 2.5) * 20;
+        const sy = fy + 4 - ph * 38;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${1 - ph})` : `rgba(192, 132, 252, ${1 - ph})`;
+        ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+      }
+      ctx.restore();
+      engine.drawSharpLabel(fx, fy + 33, '🔥 장비 강화대', {
+        bgColor: 'rgba(15, 23, 42, 0.96)',
+        borderColor: '#fbbf24',
+        textColor: '#fef08a',
+        fontSize: 12.5,
+        paddingX: 11,
+        height: 22
+      });
+    }
+
+    if (memRoot && memRoot.craftAccessory) {
+      engine.drawSharpLabel(memRoot.craftAccessory.x * 32, memRoot.craftAccessory.y * 32 + 30, '💍 장신구 세공대', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#f59e0b',
+        textColor: '#fef08a',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    engine.drawSharpLabel(endMid.x, endMid.y - 36, '🔒 특별관 3층 입구', {
+      bgColor: 'rgba(15, 23, 42, 0.90)',
+      borderColor: '#fbbf24',
+      textColor: '#fde68a',
+      fontSize: 11.5,
+      paddingX: 9,
+      height: 20
+    });
+    engine.drawSharpLabel(sbx + 107 * S, sby + 32 * S, '🌉 구름다리 · 특별관 9층', {
+      bgColor: 'rgba(15, 23, 42, 0.92)',
+      borderColor: '#38bdf8',
+      textColor: '#e0f2fe',
+      fontSize: 13,
+      paddingX: 11,
+      height: 23
+    });
     engine.drawSharpLabel(hcx, botY + 42, '🏛️ 숭실 100주년 기념관', {
       bgColor: 'rgba(15, 23, 42, 0.92)',
       borderColor: '#d4af37',
@@ -1204,8 +1236,6 @@
       paddingX: 12,
       height: 24
     });
-
-    // Return Portal Label at Bottom of Uphill Road
     engine.drawSharpLabel(362 * S, 646 * S, '⬇️ 내려가는 길', {
       bgColor: 'rgba(15, 23, 42, 0.94)',
       borderColor: '#4ade80',
@@ -1214,9 +1244,6 @@
       paddingX: 12,
       height: 24
     });
-
-    // 8. Hillside Trees
-    trees.forEach(tr => drawTree(ctx, tr.x, tr.y, tr.r));
 
     // 9. Roaming Mixed-Theme Monsters (Lv.15 ~ Lv.20)
     const memData = window.WORLD_DATA && window.WORLD_DATA.playground_memorial;

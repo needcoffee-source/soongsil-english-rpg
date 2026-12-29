@@ -1085,14 +1085,86 @@
     const cw = window.CampusWeather;
     const wId = (cw && typeof cw.getCurrent === 'function' ? cw.getCurrent().id : null) || 'sunny';
     const winLit = (wId === 'sunset' || wId === 'starry' || wId === 'meteor' || wId === 'aurora' || wId === 'thunder' || wId === 'snow');
-    const seasonTheme = (wId === 'forsythia')
+    const seasonKey = (wId === 'forsythia' || wId === 'autumn' || wId === 'snow') ? wId : 'default';
+    const seasonTheme = (seasonKey === 'forsythia')
       ? { leafDark: '#854d0e', leafMid: '#eab308', leafTop: '#fde047', leafHi: '#fef9c3', lawnTop: '#166534', lawnBot: '#064e3b', snowRoof: false }
-      : (wId === 'autumn')
+      : (seasonKey === 'autumn')
         ? { leafDark: '#9a3412', leafMid: '#ea580c', leafTop: '#f59e0b', leafHi: '#fde047', lawnTop: '#3f6212', lawnBot: '#365314', snowRoof: false }
-        : (wId === 'snow')
+        : (seasonKey === 'snow')
           ? { leafDark: '#0f766e', leafMid: '#1e3a5f', leafTop: '#cbd5e1', leafHi: '#f8fafc', lawnTop: '#cbd5e1', lawnBot: '#94a3b8', snowRoof: true }
           : { leafDark: '#064e3b', leafMid: '#15803d', leafTop: '#22c55e', leafHi: '#4ade80', lawnTop: '#166534', lawnBot: '#064e3b', snowRoof: false };
 
+    const cacheKey = `${mapW}x${mapH}_${yOffTiles}_${winLit ? 1 : 0}_${seasonKey}`;
+    const cacheW = Math.ceil(mapW * TILE);
+    const cacheH = Math.ceil((yOffTiles + 1.6) * TILE);
+    if (!this._hilltopStaticCache || this._hilltopStaticCache.key !== cacheKey) {
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = cacheW;
+      offCanvas.height = cacheH;
+      const offCtx = offCanvas.getContext('2d');
+      if (offCtx) {
+        const prevCtx = this.ctx;
+        this.ctx = offCtx;
+        try {
+          this._renderHilltopStaticLayer(offCtx, mapW, mapH, yOffTiles, roadW, TILE, winLit, seasonTheme);
+        } finally {
+          this.ctx = prevCtx;
+        }
+        this._hilltopStaticCache = { key: cacheKey, canvas: offCanvas };
+      }
+    }
+
+    if (this._hilltopStaticCache && this._hilltopStaticCache.canvas) {
+      ctx.drawImage(this._hilltopStaticCache.canvas, 0, 0);
+    } else {
+      this._renderHilltopStaticLayer(ctx, mapW, mapH, yOffTiles, roadW, TILE, winLit, seasonTheme);
+    }
+
+    // Dynamic per-frame elements (kept live for animation & crisp DPR text)
+    ctx.save();
+    // 1. Open welcoming green/gold chevron arrows leading west into playground_memorial
+    const portalPulse = 0.55 + Math.sin(Date.now() / 320) * 0.3;
+    ctx.strokeStyle = `rgba(74, 222, 128, ${portalPulse.toFixed(2)})`;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    [1.42, 0.92].forEach(cxOff => {
+      ctx.beginPath();
+      ctx.moveTo((cxOff + 0.22) * TILE, 7.35 * TILE);
+      ctx.lineTo(cxOff * TILE, 7.90 * TILE);
+      ctx.lineTo((cxOff + 0.22) * TILE, 8.45 * TILE);
+      ctx.stroke();
+    });
+
+    // 2. Telescope sharp label
+    if (typeof this.drawSharpLabel === 'function') {
+      this.drawSharpLabel(60.9 * TILE, 10.25 * TILE + 28, '🔭 캠퍼스 망원경', {
+        bgColor: 'rgba(15, 23, 42, 0.94)',
+        borderColor: '#f59e0b',
+        textColor: '#fef08a',
+        fontSize: 11.5,
+        paddingX: 9,
+        height: 20
+      });
+    }
+
+    // 3. Dynamic LED Campus Info Board weather readout & pulse
+    const lx = 70.1 * TILE;
+    const ly = 5.95 * TILE;
+    const cwMeta = (cw && typeof cw.getMeta === 'function') ? cw.getMeta() : null;
+    const wTopText = cwMeta ? `${cwMeta.icon || '☀️'} ${(cwMeta.name || '맑음').slice(0, 4)}` : '☀️ 맑음';
+    const pulse = 0.78 + Math.sin(Date.now() / 420) * 0.18;
+    ctx.fillStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
+    ctx.font = '800 7.5px "Pretendard", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(wTopText, lx, ly - 12);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = '800 7px "Pretendard", sans-serif';
+    ctx.fillText('오늘의 영어 ✦', lx, ly - 4.5);
+    ctx.restore();
+  }
+
+  _renderHilltopStaticLayer(ctx, mapW, mapH, yOffTiles, roadW, TILE, winLit, seasonTheme) {
     ctx.save();
 
     // 1. Steep Retaining Cliff Wall separating elevated hilltop road (ty <= 11.25) from lower Gym & Playground (ty >= 14)
@@ -1179,27 +1251,12 @@
     ctx.fillStyle = '#94a3b8';
     ctx.fillText('기념관 진입로', 2.4 * TILE, 3.85 * TILE);
 
-    // 5. [OPEN PORTAL UPPER-LEFT] 100주년 기념관 언덕길 입구 (Open threshold + glowing emerald-gold chevron arrows!)
+    // 5. [OPEN PORTAL UPPER-LEFT] 100주년 기념관 언덕길 입구 (Static threshold bar)
     ctx.fillStyle = '#334155';
     ctx.fillRect(1.82 * TILE, 6.45 * TILE, 0.42 * TILE, 2.9 * TILE);
     ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(1.82 * TILE, 6.45 * TILE, 0.42 * TILE, 2.9 * TILE);
-    // Open welcoming green/gold chevron arrows leading west into playground_memorial
-    const portalPulse = 0.55 + Math.sin(Date.now() / 320) * 0.3;
-    ctx.save();
-    ctx.strokeStyle = `rgba(74, 222, 128, ${portalPulse.toFixed(2)})`;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    [1.42, 0.92].forEach(cxOff => {
-      ctx.beginPath();
-      ctx.moveTo((cxOff + 0.22) * TILE, 7.35 * TILE);
-      ctx.lineTo(cxOff * TILE, 7.90 * TILE);
-      ctx.lineTo((cxOff + 0.22) * TILE, 8.45 * TILE);
-      ctx.stroke();
-    });
-    ctx.restore();
 
     // 6. [v15 BOTTOM-LEFT] Enlarged Granite Traffic-Island Triangle + Slightly Separated -45° SW 특별관 3층 가는 길
     ctx.save();
@@ -1439,7 +1496,7 @@
       ctx.fillRect(71.62 * TILE, py, 8, 5);
     }
 
-    // 11. Scenic Benches, Overlook Telescope, LED Info Board & Street Lamps
+    // 11. Scenic Benches, Overlook Telescope, LED Info Board Housing & Street Lamps
     [14.5 * TILE, 26.0 * TILE, 39.5 * TILE, 55.5 * TILE, 64.5 * TILE].forEach(bx => {
       ctx.fillStyle = '#92400e';
       ctx.fillRect(bx, 10.2 * TILE, 2.0 * TILE, 10);
@@ -1490,19 +1547,9 @@
       ctx.fillStyle = '#0ea5e9';
       ctx.beginPath(); ctx.arc(12, 0, 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      if (typeof this.drawSharpLabel === 'function') {
-        this.drawSharpLabel(tx, ty + 28, '🔭 캠퍼스 망원경', {
-          bgColor: 'rgba(15, 23, 42, 0.94)',
-          borderColor: '#f59e0b',
-          textColor: '#fef08a',
-          fontSize: 11.5,
-          paddingX: 9,
-          height: 20
-        });
-      }
     }
 
-    // Point #4: Compact LED Campus Info Board at Open Courtyard Apron (tx 70.1, ty 5.95)
+    // Point #4: Compact LED Campus Info Board Housing at Open Courtyard Apron (tx 70.1, ty 5.95)
     {
       const lx = 70.1 * TILE;
       const ly = 5.95 * TILE;
@@ -1518,19 +1565,6 @@
       ctx.strokeRect(lx - 26, ly - 24, 52, 26);
       ctx.fillStyle = '#020617';
       ctx.fillRect(lx - 22, ly - 20, 44, 18);
-
-      const cwMeta = (window.CampusWeather && typeof window.CampusWeather.getMeta === 'function')
-        ? window.CampusWeather.getMeta()
-        : null;
-      const wTopText = cwMeta ? `${cwMeta.icon || '☀️'} ${(cwMeta.name || '맑음').slice(0, 4)}` : '☀️ 맑음';
-      const pulse = 0.78 + Math.sin(Date.now() / 420) * 0.18;
-      ctx.fillStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
-      ctx.font = '800 7.5px "Pretendard", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(wTopText, lx, ly - 12);
-      ctx.fillStyle = '#4ade80';
-      ctx.font = '800 7px "Pretendard", sans-serif';
-      ctx.fillText('오늘의 영어 ✦', lx, ly - 4.5);
     }
 
     ctx.restore();
