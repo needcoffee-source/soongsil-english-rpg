@@ -7,9 +7,9 @@
  * - HP 0 도달 시 KO! 연출 + [안전 구역으로 복귀] 버튼
  */
 (function () {
-  const SWING_CD_MS = 650;
+  const SWING_CD_MS = 900;
   const GUARD_MAX_MS = 500;
-  const GUARD_CD_MS = 2600;
+  const GUARD_CD_MS = 3000;
   const PARRY_WIN_MS = 100;
   const PARRY_STUN_MS = 700;
   const PARRY_CRIT_MULT = 1.3;
@@ -58,6 +58,9 @@
     shakeMag: 0,
     sparks: [],
     floats: [],
+    shockwaves: [],
+    lastSwingCrit: false,
+    _touchSynced: false,
     remoteStates: {},
 
     // Optional solo sparring bot (teacher test용)
@@ -395,6 +398,51 @@
       if (retBtn) {
         retBtn.addEventListener('click', () => this.returnToSafeZone());
       }
+
+      // 모바일·태블릿 대형 터치 버튼(A/B) 쇼다운 전투 연동 (캡처 단계 가로채기)
+      const isRingCombat = () => {
+        if (!this.isActiveIn2F() || this.koState || !this.canFightNow()) return false;
+        const p = this.engine && this.engine.player;
+        return !!(p && this.isInRing(p.x, p.y));
+      };
+      ['btn-action-a', 'btn-mobile-a'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const onAtk = (e) => {
+          if (!isRingCombat()) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.swingSword();
+        };
+        el.addEventListener('pointerdown', onAtk, true);
+        el.addEventListener('click', (e) => {
+          if (!isRingCombat()) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }, true);
+      });
+      ['btn-action-b', 'btn-mobile-b'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const onGuardDown = (e) => {
+          if (!isRingCombat()) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.startGuard();
+        };
+        const onGuardUp = () => {
+          if (this.guarding) this.endGuard();
+        };
+        el.addEventListener('pointerdown', onGuardDown, true);
+        el.addEventListener('pointerup', onGuardUp, true);
+        el.addEventListener('pointercancel', onGuardUp, true);
+        el.addEventListener('mouseleave', onGuardUp, true);
+        el.addEventListener('click', (e) => {
+          if (!isRingCombat()) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }, true);
+      });
     },
 
     syncMaxHpFromStats() {
@@ -454,6 +502,10 @@
       }
     },
 
+    addShockwave(x, y, color = '#fde047', maxR = 76) {
+      this.shockwaves.push({ x, y, r: 10, maxR, a: 1, color });
+    },
+
     emitPvpAction(payload) {
       const nm = window.networkManager;
       if (nm && nm.socket && nm.socket.connected) {
@@ -485,9 +537,16 @@
       if (now < this.swingCdUntil || this.guarding || now < this.stunUntil) return;
 
       this.swingCdUntil = now + SWING_CD_MS;
-      this.swingFx = 11;
+      this.swingFx = 13;
       const isCrit = this.parryCritReady;
+      this.lastSwingCrit = isCrit;
       if (isCrit) this.parryCritReady = false;
+
+      // 공격 시 미세 전진 스텝 (+12px, 링 경계 내부 유지)
+      const stepX = p.direction === 'right' ? 12 : (p.direction === 'left' ? -12 : 0);
+      const stepY = p.direction === 'down' ? 12 : (p.direction === 'up' ? -12 : 0);
+      p.x = Math.max(RING.minX * 32 + 18, Math.min(RING.maxX * 32 - 18, p.x + stepX));
+      p.y = Math.max(RING.minY * 32 + 18, Math.min(RING.maxY * 32 - 18, p.y + stepY));
 
       this.playSfx('swing');
 
@@ -519,8 +578,8 @@
           this.bot.hp = Math.max(0, this.bot.hp - dmg);
           this.bot.hitFx = 10;
           const len = Math.max(1, Math.hypot(this.bot.x - p.x, this.bot.y - p.y));
-          this.bot.vx = ((this.bot.x - p.x) / len) * (isCrit ? 8 : 5.5);
-          this.bot.vy = ((this.bot.y - p.y) / len) * (isCrit ? 8 : 5.5);
+          this.bot.vx = ((this.bot.x - p.x) / len) * (isCrit ? 14.5 : 9.5);
+          this.bot.vy = ((this.bot.y - p.y) / len) * (isCrit ? 14.5 : 9.5);
           if (this.bot.hp <= 0) {
             this.triggerKo(true);
           }
@@ -539,7 +598,8 @@
         st.guarding = !!data.active;
         if (st.guarding) st.guardStartAt = now;
       } else if (data.type === 'swing') {
-        st.swingFx = 11;
+        st.swingFx = 13;
+        st.isCrit = !!data.isCrit;
         st.dir = data.dir || st.dir;
         if (!this.isActiveIn2F() || this.koState) return;
         const p = this.engine.player;
@@ -552,12 +612,19 @@
         }
       } else if (data.type === 'parried') {
         const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
+        const op = this.engine && this.engine.otherPlayers && this.engine.otherPlayers[data.senderId];
+        if (op) this.addShockwave(op.x, op.y, '#fde047', 82);
         if (data.attackerId === myId) {
           this.playSfx('parry');
           this.stunUntil = now + PARRY_STUN_MS;
           this.hitstopUntil = now + 45;
           this.shakeMag = 7;
           this.addFloat('💫 저스트 가드 당함!', this.engine.player.x, this.engine.player.y - 44, '#f87171', true);
+        } else if (data.attackerId) {
+          if (!this.remoteStates[data.attackerId]) {
+            this.remoteStates[data.attackerId] = { swingFx: 0, guarding: false, guardStartAt: 0, dir: 'down', stunUntil: 0, hitFx: 0 };
+          }
+          this.remoteStates[data.attackerId].stunUntil = now + PARRY_STUN_MS;
         }
       }
     },
@@ -577,6 +644,7 @@
           this.guarding = false;
           this.guardCdUntil = now + Math.round(GUARD_CD_MS * 0.5);
           this.addSparks(p.x, p.y, '#fde047', 16);
+          this.addShockwave(p.x, p.y, '#fde047', 84);
           this.addFloat('⚡ JUST GUARD!', p.x, p.y - 46, '#fde047', true);
           if (attackerId === 'bot') {
             this.bot.stunUntil = now + PARRY_STUN_MS;
@@ -589,17 +657,20 @@
         this.playSfx('guard');
         this.hp = Math.max(0, this.hp - gDmg);
         this.hitFx = 6;
-        this.shakeMag = 2;
+        this.shakeMag = 2.5;
+        const glen = Math.max(1, Math.hypot(p.x - ax, p.y - ay));
+        this.vx = ((p.x - ax) / glen) * 4.0;
+        this.vy = ((p.y - ay) / glen) * 4.0;
         this.addSparks(p.x, p.y, '#60a5fa', 6);
         this.addFloat(`🛡️ GUARD -${gDmg}`, p.x, p.y - 38, '#93c5fd', false);
       } else {
         this.playSfx(isCrit ? 'crit' : 'hit');
         this.hp = Math.max(0, this.hp - baseDmg);
         this.hitFx = 10;
-        this.shakeMag = isCrit ? 7 : 4;
+        this.shakeMag = isCrit ? 8 : 4.5;
         const len = Math.max(1, Math.hypot(p.x - ax, p.y - ay));
-        this.vx = ((p.x - ax) / len) * (isCrit ? 8 : 5.5);
-        this.vy = ((p.y - ay) / len) * (isCrit ? 8 : 5.5);
+        this.vx = ((p.x - ax) / len) * (isCrit ? 14.5 : 9.5);
+        this.vy = ((p.y - ay) / len) * (isCrit ? 14.5 : 9.5);
         this.addSparks(p.x, p.y, isCrit ? '#fde047' : '#f87171', isCrit ? 12 : 6);
         this.addFloat(isCrit ? `CRIT! -${baseDmg}` : `-${baseDmg}`, p.x, p.y - 38, isCrit ? '#fde047' : '#f87171', isCrit);
       }
@@ -675,6 +746,7 @@
         const ov = document.getElementById('pvp-ko-overlay');
         if (ov) ov.classList.add('hidden');
         if (this.guarding) this.endGuard();
+        this.syncTouchButtons(false, Date.now());
         return;
       }
 
@@ -841,12 +913,18 @@
           fl.y -= 1.0; fl.a -= 0.022;
           if (fl.a <= 0) this.floats.splice(i, 1);
         }
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+          const sw = this.shockwaves[i];
+          sw.r += (sw.maxR - sw.r) * 0.24 + 2.2;
+          sw.a -= 0.055;
+          if (sw.a <= 0) this.shockwaves.splice(i, 1);
+        }
       }
 
       if (this.shakeMag > 0.2) this.shakeMag *= 0.78;
       else this.shakeMag = 0;
 
-      // Update mini cooldown bar UI
+      // Update mini cooldown bar UI & mobile/tablet touch buttons
       const atkRem = Math.max(0, this.swingCdUntil - now);
       const cdAtk = document.getElementById('pvp-cd-atk');
       const slotAtk = document.getElementById('pvp-slot-atk');
@@ -867,6 +945,81 @@
         const gRem = Math.max(0, this.guardCdUntil - now);
         if (cdG) cdG.style.transform = `scaleX(${gRem / GUARD_CD_MS})`;
         if (lblG) lblG.textContent = gRem > 0 ? `${(gRem / 1000).toFixed(1)}s` : '🛡️ 저스트 가드';
+      }
+
+      this.syncTouchButtons(inRing && this.canFightNow() && !this.koState, now);
+    },
+
+    syncTouchButtons(inCombat, now) {
+      const btnA = document.getElementById('btn-action-a');
+      const btnB = document.getElementById('btn-action-b');
+      const mobA = document.getElementById('btn-mobile-a');
+      const mobB = document.getElementById('btn-mobile-b');
+
+      if (!inCombat) {
+        if (!this._touchSynced) return;
+        this._touchSynced = false;
+        if (btnA) {
+          const l = btnA.querySelector('.btn-letter');
+          const s = btnA.querySelector('.btn-sub');
+          if (l) l.textContent = 'SPACE';
+          if (s) s.textContent = '조사 / 대화';
+          btnA.style.opacity = '';
+        }
+        if (mobA) {
+          const l = mobA.querySelector('.mobile-btn-label');
+          if (l) l.textContent = 'A';
+          mobA.style.opacity = '';
+        }
+        if (btnB) {
+          const l = btnB.querySelector('.btn-letter');
+          if (l) l.textContent = 'SHIFT';
+          btnB.style.opacity = '';
+        }
+        if (mobB) {
+          const l = mobB.querySelector('.mobile-btn-label');
+          if (l) l.textContent = 'B';
+          mobB.style.opacity = '';
+        }
+        if (this.app && typeof this.app.updateDashButtonUI === 'function') {
+          this.app.updateDashButtonUI();
+        }
+        return;
+      }
+
+      this._touchSynced = true;
+      const atkRem = Math.max(0, this.swingCdUntil - now);
+      const atkSub = atkRem > 0 ? `${(atkRem / 1000).toFixed(1)}s` : (this.parryCritReady ? '⚡ 치명타!' : '칼질');
+      if (btnA) {
+        const l = btnA.querySelector('.btn-letter');
+        const s = btnA.querySelector('.btn-sub');
+        if (l) l.textContent = '⚔️ 칼질';
+        if (s) s.textContent = atkSub;
+        btnA.style.opacity = atkRem > 0 ? '0.68' : '1';
+      }
+      if (mobA) {
+        const l = mobA.querySelector('.mobile-btn-label');
+        if (l) l.textContent = atkRem > 0 ? `${(atkRem / 1000).toFixed(1)}s` : '⚔️';
+        mobA.style.opacity = atkRem > 0 ? '0.68' : '1';
+      }
+
+      const gRem = this.guarding ? 0 : Math.max(0, this.guardCdUntil - now);
+      const gSub = this.guarding
+        ? ((now - this.guardStartAt <= PARRY_WIN_MS) ? '⚡ 저스트!' : '가드 중')
+        : (gRem > 0 ? `${(gRem / 1000).toFixed(1)}s` : '저스트 가드');
+      if (btnB) {
+        btnB.classList.remove('btn-b-locked');
+        const l = btnB.querySelector('.btn-letter');
+        const s = btnB.querySelector('.btn-sub');
+        if (l) l.textContent = '🛡️ 가드';
+        if (s) s.textContent = gSub;
+        btnB.style.opacity = gRem > 0 ? '0.68' : '1';
+      }
+      if (mobB) {
+        mobB.classList.remove('btn-b-locked');
+        const l = mobB.querySelector('.mobile-btn-label');
+        if (l) l.textContent = gRem > 0 ? `${(gRem / 1000).toFixed(1)}s` : '🛡️';
+        mobB.style.opacity = gRem > 0 ? '0.68' : '1';
       }
     },
 
@@ -1154,17 +1307,105 @@
       const now = Date.now();
       const p = engine.player;
 
-      const drawSlash = (x, y, dir, color) => {
+      // 1) 다이나믹 스윕 초승달 검기 (애니메이션 궤적 + 외곽 오라 + 검끝 섬광 + 풍압선)
+      const drawSlash = (x, y, dir, color, fxFrames = 10, isCrit = false) => {
         let ang = 0;
         if (dir === 'left') ang = Math.PI;
         else if (dir === 'up') ang = -Math.PI / 2;
         else if (dir === 'down') ang = Math.PI / 2;
+        const life = Math.max(0, Math.min(1, fxFrames / 13)); // 1 -> 0
+        const sweep = 1 - life; // 0 -> 1
+        const r = (isCrit ? 54 : 44) + sweep * 6;
+        const headA = -1.35 + sweep * 2.55;
+        const tailA = Math.max(-1.42, headA - (isCrit ? 2.15 : 1.85));
+        const mainColor = isCrit ? '#facc15' : (color.includes('248, 113') ? '#f87171' : '#38bdf8');
+        const softAura = isCrit ? 'rgba(250, 204, 21, 0.30)' : (color.includes('248, 113') ? 'rgba(248, 113, 113, 0.28)' : 'rgba(56, 189, 248, 0.28)');
+
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(ang);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.arc(16, 0, 34, -0.9, 0.9); ctx.stroke();
+        ctx.globalAlpha = Math.min(1, life * 1.65);
+
+        // Layer A: 넓은 외곽 오라 검기
+        ctx.save();
+        ctx.shadowColor = mainColor;
+        ctx.shadowBlur = isCrit ? 26 : 16;
+        ctx.fillStyle = softAura;
+        ctx.beginPath();
+        ctx.arc(12, 0, r + 6, tailA, headA, false);
+        ctx.arc(2, 0, r * 0.56, headA, tailA, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Layer B: 메인 플라즈마 초승달 본체
+        ctx.save();
+        ctx.shadowColor = mainColor;
+        ctx.shadowBlur = isCrit ? 18 : 12;
+        const slashGrad = ctx.createLinearGradient(0, -r, 0, r);
+        slashGrad.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+        slashGrad.addColorStop(0.55, mainColor);
+        slashGrad.addColorStop(1, '#ffffff');
+        ctx.fillStyle = slashGrad;
+        ctx.beginPath();
+        ctx.arc(14, 0, r, tailA, headA, false);
+        ctx.arc(5, 0, r * 0.70, headA, tailA, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Layer C: 선명한 백색 검기 날(Leading Edge) + 내측 풍압선
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = isCrit ? 3.5 : 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(14, 0, r - 0.5, Math.max(tailA, headA - 1.25), headA);
+        ctx.stroke();
+
+        ctx.strokeStyle = isCrit ? 'rgba(254, 240, 138, 0.7)' : 'rgba(224, 242, 254, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(10, 0, r * 0.80, tailA + 0.15, headA - 0.15);
+        ctx.stroke();
+
+        // Layer D: 검기 선단 섬광 별(Tip Flare)
+        const tipX = 14 + Math.cos(headA) * r;
+        const tipY = Math.sin(headA) * r;
+        const flareR = (isCrit ? 11 : 7.5) * life;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = mainColor;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY - flareR);
+        ctx.lineTo(tipX + flareR * 0.3, tipY - flareR * 0.3);
+        ctx.lineTo(tipX + flareR, tipY);
+        ctx.lineTo(tipX + flareR * 0.3, tipY + flareR * 0.3);
+        ctx.lineTo(tipX, tipY + flareR);
+        ctx.lineTo(tipX - flareR * 0.3, tipY + flareR * 0.3);
+        ctx.lineTo(tipX - flareR, tipY);
+        ctx.lineTo(tipX - flareR * 0.3, tipY - flareR * 0.3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      };
+
+      // 2) 0.7초 경직 중 머리 위 회전 별 이펙트 (💫 3개 공전)
+      const drawStunStars = (x, y) => {
+        const t = now * 0.011;
+        ctx.save();
+        for (let i = 0; i < 3; i++) {
+          const a = t + (i * Math.PI * 2) / 3;
+          const sx = x + Math.cos(a) * 18;
+          const sy = (y - 38) + Math.sin(a) * 6;
+          ctx.fillStyle = i === 0 ? '#fef08a' : '#facc15';
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 8;
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✦', sx, sy);
+        }
         ctx.restore();
       };
 
@@ -1172,31 +1413,31 @@
       if (this.guarding) {
         const isParryWin = (now - this.guardStartAt) <= PARRY_WIN_MS;
         ctx.strokeStyle = isParryWin ? '#fde047' : '#38bdf8';
-        ctx.lineWidth = isParryWin ? 4 : 3;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = isParryWin ? 'rgba(250,204,21,0.22)' : 'rgba(56,189,248,0.18)';
+        ctx.lineWidth = isParryWin ? 4.5 : 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = isParryWin ? 'rgba(250,204,21,0.26)' : 'rgba(56,189,248,0.18)';
         ctx.fill();
       }
-      if (this.swingFx > 0) drawSlash(p.x, p.y, p.direction, '#fef08a');
+      if (this.swingFx > 0) drawSlash(p.x, p.y, p.direction, 'rgba(56, 189, 248, 0.82)', this.swingFx, this.lastSwingCrit);
       if (this.isInRing(p.x, p.y)) {
         ctx.fillStyle = '#020617'; ctx.fillRect(p.x - 20, p.y - 34, 40, 6);
         ctx.fillStyle = '#38bdf8'; ctx.fillRect(p.x - 19, p.y - 33, 38 * Math.max(0, this.hp / this.maxHp), 4);
       }
       if (now < this.stunUntil) {
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('💫 경직!', p.x, p.y - 44);
+        drawStunStars(p.x, p.y);
       }
 
-      // Remote players slash/guard
+      // Remote players slash/guard/stun
       for (const [sid, op] of Object.entries(engine.otherPlayers || {})) {
         if (!op || op.room !== 'room_gym_2f') continue;
         const st = this.remoteStates[sid];
         if (!st) continue;
         if (st.guarding) {
           ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(op.x, op.y, 26, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(op.x, op.y, 28, 0, Math.PI * 2); ctx.stroke();
         }
-        if (st.swingFx > 0) drawSlash(op.x, op.y, st.dir || op.direction || 'down', '#f87171');
+        if (st.swingFx > 0) drawSlash(op.x, op.y, st.dir || op.direction || 'down', 'rgba(248, 113, 113, 0.85)', st.swingFx, !!st.isCrit);
+        if (now < (st.stunUntil || 0)) drawStunStars(op.x, op.y);
       }
 
       // Sparring Bot
@@ -1213,13 +1454,31 @@
         ctx.fillStyle = '#fff'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(b.name, b.x, b.y - 40);
         if (now < b.stunUntil) {
-          ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif';
-          ctx.fillText('💫 경직!', b.x, b.y - 54);
+          drawStunStars(b.x, b.y - 8);
         } else if (now < b.telegraphUntil) {
           ctx.fillStyle = '#f87171'; ctx.font = 'bold 15px sans-serif';
           ctx.fillText('⚠️', b.x, b.y - 54);
         }
-        if (b.swingFx > 0) drawSlash(b.x, b.y, b.dir, '#f87171');
+        if (b.swingFx > 0) drawSlash(b.x, b.y, b.dir, 'rgba(248, 113, 113, 0.85)', b.swingFx, false);
+      }
+
+      // 3) 저스트 가드 성공 시 황금 충격파 링 (이중 확산)
+      for (const sw of this.shockwaves) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.a);
+        ctx.strokeStyle = sw.color;
+        ctx.shadowColor = sw.color;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 4.5 * Math.max(0.25, sw.a);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, Math.max(4, sw.r * 0.72), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Sparks
