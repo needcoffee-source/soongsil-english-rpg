@@ -584,9 +584,11 @@
       submitBtn.classList.add('hidden');
 
       let allCorrect = true;
+      const answers = {};
       q.fields.forEach((f, idx) => {
         const inp = inputEls[idx];
         const val = normalizeAns(inp.value);
+        answers[f.key] = val;
         const ok = f.accepted.includes(val);
         inp.disabled = true;
         inp.blur();
@@ -601,7 +603,7 @@
         : `❌ <b>오답!</b> 정답: <b>${esc(q.verbSummary)}</b>`;
 
       if (typeof onResolve === 'function') {
-        onResolve({ isCorrect: allCorrect, q });
+        onResolve({ isCorrect: allCorrect, q, answers });
       }
     };
 

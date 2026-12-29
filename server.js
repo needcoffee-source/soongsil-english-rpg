@@ -7,6 +7,7 @@ const { Server } = require('socket.io');
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
+require('./public/js/irregular_verbs.js');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -1209,11 +1210,24 @@ async function pullSingleStudentFromSheet(studentId) {
   }
 }
 
-async function pushSingleStudentToSheet(studentId, opts = {}) {
+function clearPendingSheetSync(studentId) {
   if (pendingSheetSyncTimers.has(studentId)) {
     clearTimeout(pendingSheetSyncTimers.get(studentId));
     pendingSheetSyncTimers.delete(studentId);
   }
+  pendingSheetSyncOpts.delete(studentId);
+}
+
+function clearAllPendingSheetSyncs() {
+  for (const [, t] of pendingSheetSyncTimers.entries()) {
+    try { clearTimeout(t); } catch (_) {}
+  }
+  pendingSheetSyncTimers.clear();
+  pendingSheetSyncOpts.clear();
+}
+
+async function pushSingleStudentToSheet(studentId, opts = {}) {
+  clearPendingSheetSync(studentId);
   if (!isGoogleSheetsReady()) return false;
   const all = getStudentsProgress() || {};
   const rec = all[studentId];
@@ -1413,10 +1427,7 @@ async function pushAllStudentsToGoogleSheet({ reason = '전체 시트 반영', t
   }
   flushProgressOnExit();
   // 개별 지연 타이머 정리 (전체 일괄 반영으로 통합)
-  for (const [, t] of pendingSheetSyncTimers.entries()) {
-    try { clearTimeout(t); } catch (_) {}
-  }
-  pendingSheetSyncTimers.clear();
+  clearAllPendingSheetSyncs();
 
   const all = getStudentsProgress() || {};
   const rows = Object.keys(all)
@@ -2684,8 +2695,7 @@ app.post('/api/admin/restore-progress', requireTeacherHttp, (req, res) => {
       cleanAllData[k] = v;
     }
   }
-  for (const [, timer] of pendingSheetSyncTimers.entries()) clearTimeout(timer);
-  pendingSheetSyncTimers.clear();
+  clearAllPendingSheetSyncs();
   revokedStudentBefore.set('*', Date.now());
   activeStudentSessions.clear();
   suppressAutoSheetHydrate = false;
@@ -2818,10 +2828,7 @@ app.post('/api/admin/rename-student-id', requireTeacherHttp, (req, res) => {
     return res.status(409).json({ success: false, error: `이미 [${newStudentId}] 학번 데이터가 존재합니다.` });
   }
 
-  if (pendingSheetSyncTimers.has(oldStudentId)) {
-    clearTimeout(pendingSheetSyncTimers.get(oldStudentId));
-    pendingSheetSyncTimers.delete(oldStudentId);
-  }
+  clearPendingSheetSync(oldStudentId);
 
   const record = {
     ...all[oldStudentId],
@@ -3306,11 +3313,7 @@ app.post('/api/admin/delete-students-by-grade', requireTeacherHttp, (req, res) =
     const revokeTs = Date.now();
     deletedIds.forEach(sid => {
       revokedStudentBefore.set(sid, revokeTs);
-      if (pendingSheetSyncTimers.has(sid)) {
-        clearTimeout(pendingSheetSyncTimers.get(sid));
-        pendingSheetSyncTimers.delete(sid);
-      }
-      pendingSheetSyncOpts.delete(sid);
+      clearPendingSheetSync(sid);
     });
     for (const [tok, sess] of activeStudentSessions.entries()) {
       if (deletedIds.includes(sess.studentId)) activeStudentSessions.delete(tok);
@@ -3377,8 +3380,7 @@ app.post('/api/admin/clear-all-students-progress', requireTeacherHttp, (req, res
   Object.keys(prevAll).forEach(sid => revokedStudentBefore.set(sid, revokeTs));
   revokedStudentBefore.set('*', revokeTs);
   activeStudentSessions.clear();
-  for (const [, timer] of pendingSheetSyncTimers.entries()) clearTimeout(timer);
-  pendingSheetSyncTimers.clear();
+  clearAllPendingSheetSyncs();
   suppressAutoSheetHydrate = true;
   const deletedMap = getDeletedStudents();
   Object.keys(prevAll).forEach(sid => { deletedMap[sid] = revokeTs; });
@@ -3404,10 +3406,7 @@ app.post('/api/admin/delete-student-progress', requireTeacherHttp, (req, res) =>
   const studentId = String((body && body.studentId) || '').trim();
   if (!isValidStudentIdKey(studentId)) return res.status(400).json({ error: 'Invalid studentId' });
   const all = getStudentsProgress();
-  if (pendingSheetSyncTimers.has(studentId)) {
-    clearTimeout(pendingSheetSyncTimers.get(studentId));
-    pendingSheetSyncTimers.delete(studentId);
-  }
+  clearPendingSheetSync(studentId);
   if (hasOwn(all, studentId)) {
     delete all[studentId];
     saveStudentsProgress(all, true);
@@ -4972,7 +4971,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_wee_heart_signal': {
-    minLevel: 12,
+    minLevel: 15,
     requiresDone: 'quest_health_emergency',
     isComplete: (q) => (!!q.mailboxChecked && !!q.storageClueFound && !!q.broadcastFixed),
     cleanupItems: [],
@@ -4983,7 +4982,7 @@ const SERVER_QUEST_DEFINITIONS = {
     ]
   },
   'quest_wee_hope_broadcast': {
-    minLevel: 12,
+    minLevel: 15,
     requiresDone: 'quest_wee_heart_signal',
     isComplete: (q) => (!!q.nurseCoopConfirmed && !!q.stageSpeechDone && !!q.teaCeremonyDone),
     cleanupItems: [],
@@ -5022,6 +5021,17 @@ const SERVER_QUEST_DEFINITIONS = {
       { type: 'gold', amount: 200 },
       { type: 'item', itemKey: 'item_tiny_exp_potion', itemName: '초소형 경험치 물약', count: 20, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', expGain: 50, effect: '사용 시 경험치(EXP) +50 상승' } },
       { type: 'item', itemKey: 'item_golden_laurel', itemName: '황금 월계수 잎', count: 1, icon: '🏵️', meta: { type: 'material', effect: '체육관 실내 농구장 몬스터 전리품 · [승리의 월계관 메달] 제작 핵심 재료' } }
+    ]
+  },
+  'quest_kkwong_badminton': {
+    minLevel: 16,
+    isComplete: (q) => ((Number(q.gymKillCount) || 0) >= 3 && !!q.quizPassed),
+    cleanupItems: [],
+    rewards: [
+      { type: 'gold', amount: 300 },
+      { type: 'exp', amount: 350 },
+      { type: 'item', itemKey: 'item_green_potion', itemName: '초록 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
+      { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' } }
     ]
   }
 };
@@ -5375,13 +5385,103 @@ app.post('/api/magic-gem/exchange', (req, res) => {
 });
 
 // 🔥 100주년 언덕길 5티어 무기 강화대 (불규칙동사 주관식 + 하드코어 절충안 100->10%)
+const weaponEnhanceChallenges = new Map();
+const soloBossSessions = new Map();
+
+function normalizeVerbAnswer(v) {
+  return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+app.post('/api/boss-raid/solo-start', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+  const bossName = String(body.bossName || '').slice(0, 60);
+  soloBossSessions.set(auth.studentId, { bossName, startedAt: Date.now() });
+  return res.json({ success: true });
+});
+
+app.post('/api/boss-raid/solo-clear', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+  const sid = auth.studentId;
+  const sess = soloBossSessions.get(sid);
+  const now = Date.now();
+  if (!auth.isTeacher) {
+    if (!sess || (now - sess.startedAt) < 4000) {
+      return res.status(400).json({ success: false, error: '⚠️ 유효한 솔로 보스 전투 기록이 없습니다.' });
+    }
+  }
+  const bossName = String((sess && sess.bossName) || body.bossName || '').toLowerCase();
+  soloBossSessions.delete(sid);
+
+  const all = getStudentsProgress() || {};
+  const rec = all[sid];
+  if (!rec) return res.status(404).json({ success: false, error: '학생 기록을 찾을 수 없습니다.' });
+
+  if (bossName.includes('골렘') || bossName.includes('golem')) {
+    rec.hasClearedFirstBoss = true;
+  } else if (bossName.includes('드래곤') || bossName.includes('dragon')) {
+    rec.hasClearedDragonRaid = true;
+  } else if (bossName.includes('케르베로스') || bossName.includes('cerberus')) {
+    rec.hasClearedCerberusRaid = true;
+  } else if (bossName.includes('파멸신') || bossName.includes('기말고사') || bossName.includes('final')) {
+    rec.hasClearedFinalGodRaid = true;
+  }
+  rec.updatedAt = now;
+  saveStudentsProgress(all, false);
+  scheduleSheetStudentSync(sid);
+  broadcastStudentList();
+  return res.json({
+    success: true,
+    hasClearedFirstBoss: !!rec.hasClearedFirstBoss,
+    hasClearedDragonRaid: !!rec.hasClearedDragonRaid,
+    hasClearedCerberusRaid: !!rec.hasClearedCerberusRaid,
+    hasClearedFinalGodRaid: !!rec.hasClearedFinalGodRaid
+  });
+});
+
+app.post('/api/weapon/enhance-challenge', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+  const weaponId = String(body.weaponId || '');
+  if (!ENHANCEABLE_WEAPONS.includes(weaponId)) {
+    return res.status(400).json({ success: false, error: '강화할 수 없는 무기입니다.' });
+  }
+  if (!globalThis.IrregularVerbQuiz || typeof globalThis.IrregularVerbQuiz.pickQuestion !== 'function') {
+    return res.status(500).json({ success: false, error: '퀴즈 엔진을 불러올 수 없습니다.' });
+  }
+  const q = globalThis.IrregularVerbQuiz.pickQuestion({ mobId: 'mem_boss_guardian', mode: 'subjective' });
+  const token = crypto.randomBytes(12).toString('hex');
+  weaponEnhanceChallenges.set(auth.studentId, {
+    token,
+    weaponId,
+    fields: q.fields.map(f => ({ key: f.key, accepted: f.accepted.map(normalizeVerbAnswer) })),
+    expiresAt: Date.now() + 180000
+  });
+  return res.json({ success: true, token, q });
+});
+
 app.post('/api/weapon/enhance', (req, res) => {
   const body = parseJsonBody(req.body);
   const auth = authorizeStudentAction(req, res, body.studentId);
   if (!auth) return;
   const sid = auth.studentId;
   const weaponId = String(body.weaponId || '');
-  const quizPassed = !!body.quizPassed;
+  let quizPassed = false;
+  if (auth.isTeacher) {
+    quizPassed = !!body.quizPassed;
+  } else {
+    const ch = weaponEnhanceChallenges.get(sid);
+    weaponEnhanceChallenges.delete(sid);
+    if (!ch || ch.token !== String(body.challengeToken || '') || ch.weaponId !== weaponId || Date.now() > ch.expiresAt) {
+      return res.status(400).json({ error: '⚠️ 유효한 강화 퀴즈 도전권이 없습니다. 문제를 다시 풀어주세요.' });
+    }
+    const answers = asPlainObject(body.answers);
+    quizPassed = ch.fields.length > 0 && ch.fields.every(f => f.accepted.includes(normalizeVerbAnswer(answers[f.key])));
+  }
   if (!ENHANCEABLE_WEAPONS.includes(weaponId)) {
     return res.status(400).json({ error: '강화할 수 없는 무기입니다.' });
   }
@@ -5803,14 +5903,24 @@ app.post('/api/quest/complete', (req, res) => {
   if (prevQuest && prevQuest.status === 'done') {
     return res.status(400).json({ success: false, error: '이미 완료하여 보상을 수령한 의뢰입니다.' });
   }
+  if (!auth.isTeacher && (!prevQuest || (prevQuest.status !== 'in_progress' && prevQuest.status !== 'completed'))) {
+    return res.status(400).json({ success: false, error: '먼저 NPC에게서 퀘스트를 수락해 진행해야 완료할 수 있습니다.' });
+  }
   const incomingQuestState = (body.questState && typeof body.questState === 'object' && !Array.isArray(body.questState))
     ? body.questState
     : null;
-  let quest = prevQuest ? { ...prevQuest } : null;
-  if (incomingQuestState) {
-    const merged = quest ? { ...quest } : { status: 'in_progress' };
+  let quest = prevQuest ? { ...prevQuest } : (auth.isTeacher ? { status: 'in_progress' } : null);
+  if (incomingQuestState && quest) {
+    const merged = { ...quest };
     for (const [k, v] of Object.entries(incomingQuestState)) {
       if (k === 'status' || k === 'completedAt' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      if (k === 'acidRainBestScore' && !auth.isTeacher) {
+        const cap = Number(record.acidRainBestScore) || 0;
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          merged[k] = Math.min(cap, Math.max(Number(merged[k]) || 0, Math.floor(v)));
+        }
+        continue;
+      }
       if (typeof v === 'boolean') {
         merged[k] = Boolean(merged[k] || v);
       } else if (typeof v === 'number' && Number.isFinite(v)) {
@@ -6105,12 +6215,20 @@ function broadcastStudentList() {
     .filter(p => !p.isTeacher)
     .map(p => {
       const saved = (p.studentId && allSaved[p.studentId]) ? allSaved[p.studentId] : {};
-      const invObj = (saved && saved.inventory && typeof saved.inventory === 'object') ? saved.inventory : {};
-      const bagSummary = Object.entries(invObj)
-        .filter(([, cnt]) => Number(cnt) > 0)
-        .sort((a, b) => Number(b[1]) - Number(a[1]))
+      const invArr = Array.isArray(saved && saved.inventory) ? saved.inventory : [];
+      const bagSummary = invArr
+        .filter(it => it && it.item && (Number(it.count) || 0) > 0)
+        .sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0))
         .slice(0, 12)
-        .map(([itemId, count]) => ({ id: itemId, count: Number(count) || 0 }));
+        .map(it => ({ id: it.item, count: Number(it.count) || 0 }));
+      const rawEq = (p.gear && typeof p.gear === 'object' && Object.values(p.gear).some(Boolean))
+        ? p.gear
+        : ((p.equipment && typeof p.equipment === 'object') ? p.equipment : (saved.equipment || {}));
+      const equipped = {};
+      ['weapon', 'helmet', 'armor', 'shoes', 'accessory', 'accessory2'].forEach(slot => {
+        const v = rawEq[slot];
+        equipped[slot] = (v && typeof v === 'object') ? (v.item || null) : (typeof v === 'string' ? v : null);
+      });
       const questsObj = (saved && saved.quests && typeof saved.quests === 'object') ? saved.quests : {};
       const questsDone = Object.values(questsObj).filter(q => q && q.status === 'done').length;
       return {
@@ -6128,11 +6246,11 @@ function broadcastStudentList() {
         def: Number(p.def || saved.def) || 2,
         hp: Number(p.hp !== undefined ? p.hp : saved.hp) || 100,
         maxHp: Number(p.maxHp || saved.maxHp) || 100,
-        equipped: (p.equipped && typeof p.equipped === 'object') ? p.equipped : (saved.equipped || {}),
+        equipped,
         bagSummary,
         questsDone,
         bossClears: {
-          golem: !!(saved.hasClearedGolemRaid || saved.golemCleared),
+          golem: !!(saved.hasClearedFirstBoss || saved.hasClearedGolemRaid || saved.golemCleared),
           dragon: !!(saved.hasClearedDragonRaid || saved.dragonCleared),
           cerberus: !!saved.hasClearedCerberusRaid,
           finalGod: !!saved.hasClearedFinalGodRaid
@@ -6157,11 +6275,252 @@ function sanitizeGear(g) {
 // Normalize floor for singleton rooms (playground, career, staff_office, history, health/wee)
 function normalizeSingletonRoomFloor(room, floor) {
   if (room === 'playground' || room === 'playground_gym' || room === 'playground_memorial' || room === 'room_cafeteria' || room === 'room_gym') return 1;
+  if (room === 'room_gym_2f') return 2;
   if (room === 'room_health' || room === 'room_wee') return 3;
   if (room === 'room_career') return 5;
   if (room === 'room_staff_office') return 6;
-  if (room === 'room_history' || room === 'room_secret_history') return 0;
+  if (room === 'room_history' || room === 'room_secret_history' || room === 'room_secret_bloom') return 0;
   return floor;
+}
+
+function emitToPlayground(event, payload, excludeSocketId = null) {
+  for (const [sid, op] of Object.entries(players)) {
+    if (sid !== excludeSocketId && op && op.room === 'playground') {
+      io.to(sid).emit(event, payload);
+    }
+  }
+}
+
+// Hoisted Showdown 2F helpers (shared by player_join, change_location, disconnect)
+function ensureShowdownState() {
+  if (!global.showdownState) {
+    global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0, crates: [], crateQuiz: null };
+  }
+  if (!Array.isArray(global.showdownState.crates)) global.showdownState.crates = [];
+  if (!global.showdownHallOfFame) global.showdownHallOfFame = {};
+  return global.showdownState;
+}
+function getShowdownHallOfFameList() {
+  const all = getStudentsProgress() || {};
+  return Object.entries(all)
+    .filter(([sid, rec]) => rec && !rec.isTeacher && sid !== '교사' && ((Number(rec.showdownWins) || 0) > 0 || (Number(rec.showdownLosses) || 0) > 0))
+    .map(([sid, rec]) => ({
+      studentId: sid,
+      name: rec.name || sid,
+      wins: Math.max(0, Number(rec.showdownWins) || 0),
+      losses: Math.max(0, Number(rec.showdownLosses) || 0)
+    }))
+    .sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses))
+    .slice(0, 10);
+}
+function recordShowdownResult(winner, loser) {
+  const all = getStudentsProgress() || {};
+  let winStats = { wins: 1, losses: 0 };
+  if (winner && winner.studentId && all[winner.studentId]) {
+    all[winner.studentId].showdownWins = Math.max(0, Number(all[winner.studentId].showdownWins) || 0) + 1;
+    all[winner.studentId].updatedAt = Date.now();
+    winStats = { wins: all[winner.studentId].showdownWins, losses: Math.max(0, Number(all[winner.studentId].showdownLosses) || 0) };
+    if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(winner.studentId);
+  }
+  if (loser && loser.studentId && all[loser.studentId]) {
+    all[loser.studentId].showdownLosses = Math.max(0, Number(all[loser.studentId].showdownLosses) || 0) + 1;
+    all[loser.studentId].updatedAt = Date.now();
+    if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(loser.studentId);
+  }
+  saveStudentsProgress(all, false);
+  return winStats;
+}
+function clearShowdownMatchTimer() {
+  if (global.showdownMatchTimer) {
+    clearTimeout(global.showdownMatchTimer);
+    global.showdownMatchTimer = null;
+  }
+}
+function clearShowdownCrateTimers() {
+  if (global.showdownCrateSpawnDelayTimer) {
+    clearTimeout(global.showdownCrateSpawnDelayTimer);
+    global.showdownCrateSpawnDelayTimer = null;
+  }
+  if (global.showdownCrateSpawnInterval) {
+    clearInterval(global.showdownCrateSpawnInterval);
+    global.showdownCrateSpawnInterval = null;
+  }
+  if (global.showdownCrateTurnTimer) {
+    clearTimeout(global.showdownCrateTurnTimer);
+    global.showdownCrateTurnTimer = null;
+  }
+}
+function clearAllShowdownTimers() {
+  clearShowdownMatchTimer();
+  clearShowdownCrateTimers();
+}
+function emitToGym2f(event, payload) {
+  for (const [sid, op] of Object.entries(players)) {
+    if (op && op.room === 'room_gym_2f') {
+      io.to(sid).emit(event, payload);
+    }
+  }
+}
+function emitShowdownCrates() {
+  emitToGym2f('showdown_crates_sync', { crates: ensureShowdownState().crates || [] });
+}
+function emitShowdownState() {
+  const { crateQuiz, ...pubState } = ensureShowdownState();
+  io.emit('gym2f_pvp_state', { ...pubState, hallOfFame: getShowdownHallOfFameList() });
+}
+function pickShowdownCrateQuestion() {
+  const pool = (Array.isArray(g1Questions) ? g1Questions : []).filter(
+    q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && q.answer && !q.isListening
+  );
+  if (pool.length > 0) {
+    const q = pool[Math.floor(Math.random() * pool.length)];
+    return { question: String(q.question), options: q.options.map(String), answer: String(q.answer) };
+  }
+  return {
+    question: 'Choose the correct word: She ___ to school every day.',
+    options: ['go', 'goes', 'going', 'gone'],
+    answer: 'goes'
+  };
+}
+function scheduleShowdownMatchEndTimer() {
+  clearShowdownMatchTimer();
+  const st = ensureShowdownState();
+  if (!st.matchActive || st.fighters.length < 2) return;
+  global.showdownMatchTimer = setTimeout(() => {
+    global.showdownMatchTimer = null;
+    if (!st.matchActive || st.fighters.length < 2) return;
+    clearShowdownCrateTimers();
+    st.matchActive = false;
+    st.matchEndAt = 0;
+    st.countdownEndAt = 0;
+    st.crates = [];
+    st.crateQuiz = null;
+    emitShowdownCrates();
+    const [f1, f2] = st.fighters;
+    const f1Pct = (Number(f1.hp) || 0) / Math.max(1, Number(f1.maxHp) || 300);
+    const f2Pct = (Number(f2.hp) || 0) / Math.max(1, Number(f2.maxHp) || 300);
+    if (Math.abs(f1Pct - f2Pct) < 0.001) {
+      emitToGym2f('showdown_match_end', { winnerId: null, winnerName: '', reason: 'TIME UP (무승부)' });
+      emitToGym2f('showdown_announcement', { message: '⏱️ 타임업! 무승부로 경기가 종료되었습니다!' });
+    } else {
+      const winner = f1Pct > f2Pct ? f1 : f2;
+      const loser = f1Pct > f2Pct ? f2 : f1;
+      const winStats = recordShowdownResult(winner, loser);
+      emitToGym2f('showdown_match_end', { winnerId: winner.socketId, winnerName: winner.name, reason: 'TIME UP' });
+      emitToGym2f('showdown_announcement', {
+        message: `🏆 ${winner.name}님이 판정승(TIME UP)으로 승리했습니다! (${winStats.wins}승 ${winStats.losses}패)`
+      });
+    }
+    emitShowdownState();
+  }, Math.max(100, st.matchEndAt - Date.now()));
+}
+function spawnShowdownCrate() {
+  const st = ensureShowdownState();
+  if (!st.matchActive || st.crateQuiz) return;
+  if (!Array.isArray(st.crates)) st.crates = [];
+  if (st.crates.length >= 2) return;
+  let x = 22 * 32, y = 15 * 32;
+  for (let tries = 0; tries < 14; tries++) {
+    const tx = 11 + Math.floor(Math.random() * 23);
+    const ty = 10 + Math.floor(Math.random() * 11);
+    const cx = tx * 32 + 16;
+    const cy = ty * 32 + 16;
+    const tooClose = st.crates.some(c => Math.hypot(c.x - cx, c.y - cy) < 128);
+    if (!tooClose) { x = cx; y = cy; break; }
+  }
+  st.crates.push({
+    id: `crate_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    x,
+    y,
+    spawnedAt: Date.now()
+  });
+  emitShowdownCrates();
+  emitToGym2f('showdown_announcement', {
+    message: '🎁 황금 보급 상자가 링에 나타났습니다! 먼저 터치해 영어 퀴즈를 풀어보세요!'
+  });
+}
+function resumeShowdownAfterCrateQuiz(pausedAt) {
+  const st = ensureShowdownState();
+  const pauseMs = Math.max(0, Date.now() - (pausedAt || Date.now()));
+  if (st.matchActive && st.matchEndAt > 0) {
+    st.matchEndAt += pauseMs;
+  }
+  st.crateQuiz = null;
+  if (st.matchActive && st.fighters.length >= 2) {
+    scheduleShowdownMatchEndTimer();
+  }
+  emitShowdownState();
+}
+function handleShowdownCrateTurnFail(reason = '시간 초과') {
+  const st = ensureShowdownState();
+  if (!st.crateQuiz || !st.matchActive) return;
+  if (global.showdownCrateTurnTimer) {
+    clearTimeout(global.showdownCrateTurnTimer);
+    global.showdownCrateTurnTimer = null;
+  }
+  const cq = st.crateQuiz;
+  if (!cq.stolen && cq.otherId) {
+    cq.stolen = true;
+    cq.priorityId = cq.otherId;
+    cq.priorityName = cq.otherName;
+    cq.deadlineAt = Date.now() + 6000;
+    emitToGym2f('showdown_crate_steal', {
+      priorityId: cq.priorityId,
+      priorityName: cq.priorityName,
+      deadlineAt: cq.deadlineAt,
+      reason,
+      question: cq.question,
+      options: cq.options
+    });
+    global.showdownCrateTurnTimer = setTimeout(() => {
+      handleShowdownCrateTurnFail('시간 초과');
+    }, 6000);
+  } else {
+    const pausedAt = cq.pausedAt;
+    const correctAnswer = cq.answer;
+    resumeShowdownAfterCrateQuiz(pausedAt);
+    emitToGym2f('showdown_crate_resolved', {
+      winnerId: null,
+      winnerName: '',
+      buff: null,
+      correctAnswer,
+      matchEndAt: st.matchEndAt,
+      reason
+    });
+  }
+}
+function cleanupShowdownSocket(sockId) {
+  const st = ensureShowdownState();
+  let changed = false;
+  const appLen = st.applicants.length;
+  st.applicants = st.applicants.filter(a => a && a.socketId !== sockId);
+  if (st.applicants.length !== appLen) changed = true;
+
+  const fighter = st.fighters.find(f => f && f.socketId === sockId);
+  if (fighter) {
+    changed = true;
+    if (st.matchActive) {
+      clearAllShowdownTimers();
+      const opponent = st.fighters.find(f => f && f.socketId !== sockId);
+      st.matchActive = false;
+      st.matchEndAt = 0;
+      st.countdownEndAt = 0;
+      st.crates = [];
+      st.crateQuiz = null;
+      emitShowdownCrates();
+      if (opponent) {
+        const winStats = recordShowdownResult(opponent, fighter);
+        emitToGym2f('showdown_match_end', { winnerId: opponent.socketId, winnerName: opponent.name, reason: '기권 (상대 이탈)' });
+        emitToGym2f('showdown_announcement', {
+          message: `⚠️ ${fighter.name}님이 퇴장하여 ${opponent.name}님이 기권승을 거뒀습니다! (${winStats.wins}승 ${winStats.losses}패)`
+        });
+      } else {
+        emitToGym2f('showdown_match_end', { winnerId: null, winnerName: '', reason: '상대 이탈' });
+      }
+    }
+    st.fighters = st.fighters.filter(f => f && f.socketId !== sockId);
+  }
+  if (changed) emitShowdownState();
 }
 
 function isAuthorizedTeacherSocket(socket, rawPayload = {}) {
@@ -6447,15 +6806,11 @@ io.on('connection', (socket) => {
     }
     socket.emit('boss_raid_state', bossRaidEvent);
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
-    if (!global.showdownState) {
-      global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0 };
-    }
-    if (!global.showdownHallOfFame) {
-      global.showdownHallOfFame = {};
-    }
+    ensureShowdownState();
+    const { crateQuiz: _stripCrateQuiz, ...pubShowdownJoin } = global.showdownState;
     socket.emit('gym2f_pvp_state', {
-      ...global.showdownState,
-      hallOfFame: Object.values(global.showdownHallOfFame).sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses)).slice(0, 10)
+      ...pubShowdownJoin,
+      hallOfFame: getShowdownHallOfFameList()
     });
     if (Array.isArray(global.serverNoticeHistory) && global.serverNoticeHistory.length > 0) {
       socket.emit('notice_history_sync', global.serverNoticeHistory.slice(-20));
@@ -6659,6 +7014,9 @@ io.on('connection', (socket) => {
     }
     if (player.room !== 'playground') {
       cleanupMiniGameStateForLeave(socket.id, { keepAcidRain: true });
+    }
+    if (player.room !== 'room_gym_2f') {
+      cleanupShowdownSocket(socket.id);
     }
 
     const newRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
@@ -7484,25 +7842,25 @@ io.on('connection', (socket) => {
         carrierTeam: null
       };
     }
-    io.emit('brawl_ball_kicked', { ...data, playerId: socket.id });
+    emitToPlayground('brawl_ball_kicked', { ...data, playerId: socket.id });
   });
 
   socket.on('brawl_player_tackle', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
-    io.emit('brawl_player_tackled', { ...data, playerId: socket.id });
+    emitToPlayground('brawl_player_tackled', { ...data, playerId: socket.id });
   });
 
   socket.on('brawl_tackle_hit', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
-    io.emit('brawl_tackle_hit_event', data);
+    emitToPlayground('brawl_tackle_hit_event', data);
   });
 
   socket.on('brawl_shield_deflect', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
-    io.emit('brawl_shield_deflect_event', { ...data, victimId: socket.id });
+    emitToPlayground('brawl_shield_deflect_event', { ...data, victimId: socket.id });
   });
 
   socket.on('brawl_super_shot', (rawData) => {
@@ -7520,19 +7878,19 @@ io.on('connection', (socket) => {
         carrierTeam: null
       };
     }
-    io.emit('brawl_super_shot_event', { ...data, playerId: socket.id });
+    emitToPlayground('brawl_super_shot_event', { ...data, playerId: socket.id });
   });
 
   socket.on('brawl_mega_tackle', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
-    io.emit('brawl_mega_tackle_event', { ...data, playerId: socket.id });
+    emitToPlayground('brawl_mega_tackle_event', { ...data, playerId: socket.id });
   });
 
   socket.on('brawl_obstacle_break', (rawData) => {
     const data = asPlainObject(rawData);
     if (!players[socket.id] || !isBrawlParticipant(socket.id)) return;
-    io.emit('brawl_obstacle_break_event', data);
+    emitToPlayground('brawl_obstacle_break_event', data);
   });
 
   socket.on('brawl_powerup_collected', (rawData) => {
@@ -7543,7 +7901,7 @@ io.on('connection', (socket) => {
       if (idx === -1) return;
       brawlMatch.powerups.splice(idx, 1);
     }
-    io.emit('brawl_powerup_collected_event', data);
+    emitToPlayground('brawl_powerup_collected_event', data);
   });
 
   socket.on('brawl_ball_sync', (rawData) => {
@@ -7562,7 +7920,7 @@ io.on('connection', (socket) => {
         carrierTeam: (data.carrierTeam === 'blue' || data.carrierTeam === 'red') ? data.carrierTeam : null
       };
     }
-    socket.broadcast.emit('brawl_ball_synced', data);
+    emitToPlayground('brawl_ball_synced', data, socket.id);
   });
 
   socket.on('brawl_goal_scored', (rawData) => {
@@ -7635,202 +7993,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  if (!global.showdownState) {
-    global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0, crates: [], crateQuiz: null };
-  }
-  if (!Array.isArray(global.showdownState.crates)) global.showdownState.crates = [];
-  if (!global.showdownHallOfFame) {
-    global.showdownHallOfFame = {};
-  }
-  const getShowdownHallOfFameList = () => {
-    const all = getStudentsProgress() || {};
-    return Object.entries(all)
-      .filter(([sid, rec]) => rec && !rec.isTeacher && sid !== '교사' && ((Number(rec.showdownWins) || 0) > 0 || (Number(rec.showdownLosses) || 0) > 0))
-      .map(([sid, rec]) => ({
-        studentId: sid,
-        name: rec.name || sid,
-        wins: Math.max(0, Number(rec.showdownWins) || 0),
-        losses: Math.max(0, Number(rec.showdownLosses) || 0)
-      }))
-      .sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses))
-      .slice(0, 10);
-  };
-  const recordShowdownResult = (winner, loser) => {
-    const all = getStudentsProgress() || {};
-    let winStats = { wins: 1, losses: 0 };
-    if (winner && winner.studentId && all[winner.studentId]) {
-      all[winner.studentId].showdownWins = Math.max(0, Number(all[winner.studentId].showdownWins) || 0) + 1;
-      all[winner.studentId].updatedAt = Date.now();
-      winStats = { wins: all[winner.studentId].showdownWins, losses: Math.max(0, Number(all[winner.studentId].showdownLosses) || 0) };
-      if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(winner.studentId);
-    }
-    if (loser && loser.studentId && all[loser.studentId]) {
-      all[loser.studentId].showdownLosses = Math.max(0, Number(all[loser.studentId].showdownLosses) || 0) + 1;
-      all[loser.studentId].updatedAt = Date.now();
-      if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(loser.studentId);
-    }
-    saveStudentsProgress(all, false);
-    return winStats;
-  };
-  const clearShowdownMatchTimer = () => {
-    if (global.showdownMatchTimer) {
-      clearTimeout(global.showdownMatchTimer);
-      global.showdownMatchTimer = null;
-    }
-  };
-  const clearShowdownCrateTimers = () => {
-    if (global.showdownCrateSpawnDelayTimer) {
-      clearTimeout(global.showdownCrateSpawnDelayTimer);
-      global.showdownCrateSpawnDelayTimer = null;
-    }
-    if (global.showdownCrateSpawnInterval) {
-      clearInterval(global.showdownCrateSpawnInterval);
-      global.showdownCrateSpawnInterval = null;
-    }
-    if (global.showdownCrateTurnTimer) {
-      clearTimeout(global.showdownCrateTurnTimer);
-      global.showdownCrateTurnTimer = null;
-    }
-  };
-  const clearAllShowdownTimers = () => {
-    clearShowdownMatchTimer();
-    clearShowdownCrateTimers();
-  };
-  const emitToGym2f = (event, payload) => {
-    for (const [sid, op] of Object.entries(players)) {
-      if (op && op.room === 'room_gym_2f') {
-        io.to(sid).emit(event, payload);
-      }
-    }
-  };
-  const emitShowdownCrates = () => {
-    emitToGym2f('showdown_crates_sync', { crates: global.showdownState.crates || [] });
-  };
-  const emitShowdownState = () => {
-    const { crateQuiz, ...pubState } = global.showdownState;
-    io.emit('gym2f_pvp_state', { ...pubState, hallOfFame: getShowdownHallOfFameList() });
-  };
-  const pickShowdownCrateQuestion = () => {
-    const pool = (Array.isArray(g1Questions) ? g1Questions : []).filter(
-      q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && q.answer && !q.isListening
-    );
-    if (pool.length > 0) {
-      const q = pool[Math.floor(Math.random() * pool.length)];
-      return { question: String(q.question), options: q.options.map(String), answer: String(q.answer) };
-    }
-    return {
-      question: 'Choose the correct word: She ___ to school every day.',
-      options: ['go', 'goes', 'going', 'gone'],
-      answer: 'goes'
-    };
-  };
-  const scheduleShowdownMatchEndTimer = () => {
-    clearShowdownMatchTimer();
-    const st = global.showdownState;
-    if (!st.matchActive || st.fighters.length < 2) return;
-    global.showdownMatchTimer = setTimeout(() => {
-      global.showdownMatchTimer = null;
-      if (!st.matchActive || st.fighters.length < 2) return;
-      clearShowdownCrateTimers();
-      st.matchActive = false;
-      st.matchEndAt = 0;
-      st.countdownEndAt = 0;
-      st.crates = [];
-      st.crateQuiz = null;
-      emitShowdownCrates();
-      const [f1, f2] = st.fighters;
-      const f1Pct = (Number(f1.hp) || 0) / Math.max(1, Number(f1.maxHp) || 300);
-      const f2Pct = (Number(f2.hp) || 0) / Math.max(1, Number(f2.maxHp) || 300);
-      if (Math.abs(f1Pct - f2Pct) < 0.001) {
-        emitToGym2f('showdown_match_end', { winnerId: null, winnerName: '', reason: 'TIME UP (무승부)' });
-        emitToGym2f('showdown_announcement', { message: '⏱️ 타임업! 무승부로 경기가 종료되었습니다!' });
-      } else {
-        const winner = f1Pct > f2Pct ? f1 : f2;
-        const loser = f1Pct > f2Pct ? f2 : f1;
-        const winStats = recordShowdownResult(winner, loser);
-        emitToGym2f('showdown_match_end', { winnerId: winner.socketId, winnerName: winner.name, reason: 'TIME UP' });
-        emitToGym2f('showdown_announcement', {
-          message: `🏆 ${winner.name}님이 판정승(TIME UP)으로 승리했습니다! (${winStats.wins}승 ${winStats.losses}패)`
-        });
-      }
-      emitShowdownState();
-    }, Math.max(100, st.matchEndAt - Date.now()));
-  };
-  const spawnShowdownCrate = () => {
-    const st = global.showdownState;
-    if (!st.matchActive || st.crateQuiz) return;
-    if (!Array.isArray(st.crates)) st.crates = [];
-    if (st.crates.length >= 2) return; // 최대 2개 유지 (2개 미수집 시 리스폰 안 함)
-    let x = 22 * 32, y = 15 * 32;
-    for (let tries = 0; tries < 14; tries++) {
-      const tx = 11 + Math.floor(Math.random() * 23); // 11..33
-      const ty = 10 + Math.floor(Math.random() * 11); // 10..20
-      const cx = tx * 32 + 16;
-      const cy = ty * 32 + 16;
-      const tooClose = st.crates.some(c => Math.hypot(c.x - cx, c.y - cy) < 128);
-      if (!tooClose) { x = cx; y = cy; break; }
-    }
-    st.crates.push({
-      id: `crate_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-      x,
-      y,
-      spawnedAt: Date.now()
-    });
-    emitShowdownCrates();
-    emitToGym2f('showdown_announcement', {
-      message: '🎁 황금 보급 상자가 링에 나타났습니다! 먼저 터치해 영어 퀴즈를 풀어보세요!'
-    });
-  };
-  const resumeShowdownAfterCrateQuiz = (pausedAt) => {
-    const st = global.showdownState;
-    const pauseMs = Math.max(0, Date.now() - (pausedAt || Date.now()));
-    if (st.matchActive && st.matchEndAt > 0) {
-      st.matchEndAt += pauseMs;
-    }
-    st.crateQuiz = null;
-    if (st.matchActive && st.fighters.length >= 2) {
-      scheduleShowdownMatchEndTimer();
-    }
-    emitShowdownState();
-  };
-  const handleShowdownCrateTurnFail = (reason = '시간 초과') => {
-    const st = global.showdownState;
-    if (!st.crateQuiz || !st.matchActive) return;
-    if (global.showdownCrateTurnTimer) {
-      clearTimeout(global.showdownCrateTurnTimer);
-      global.showdownCrateTurnTimer = null;
-    }
-    const cq = st.crateQuiz;
-    if (!cq.stolen && cq.otherId) {
-      cq.stolen = true;
-      cq.priorityId = cq.otherId;
-      cq.priorityName = cq.otherName;
-      cq.deadlineAt = Date.now() + 6000;
-      emitToGym2f('showdown_crate_steal', {
-        priorityId: cq.priorityId,
-        priorityName: cq.priorityName,
-        deadlineAt: cq.deadlineAt,
-        reason,
-        question: cq.question,
-        options: cq.options
-      });
-      global.showdownCrateTurnTimer = setTimeout(() => {
-        handleShowdownCrateTurnFail('시간 초과');
-      }, 6000);
-    } else {
-      const pausedAt = cq.pausedAt;
-      const correctAnswer = cq.answer;
-      resumeShowdownAfterCrateQuiz(pausedAt);
-      emitToGym2f('showdown_crate_resolved', {
-        winnerId: null,
-        winnerName: '',
-        buff: null,
-        correctAnswer,
-        matchEndAt: st.matchEndAt,
-        reason
-      });
-    }
-  };
+  ensureShowdownState();
 
   socket.on('gym2f_gate_toggle', (data) => {
     if (!socket.isTeacher) return;
@@ -8120,6 +8283,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     cleanupMiniGameStateForLeave(socket.id);
+    cleanupShowdownSocket(socket.id);
 
     const player = players[socket.id];
     if (player) {
@@ -8502,6 +8666,13 @@ app.post('/api/memorial-midboss/claim', (req, res) => {
     return res.status(403).json({
       success: false,
       error: '⚠️ 정상적인 수호거상 전투 입장 기록이 없습니다.',
+      state: snap
+    });
+  }
+  if ((now - enteredAt) < 12000) {
+    return res.status(400).json({
+      success: false,
+      error: '⚠️ 전투 시간이 너무 짧습니다. 문제를 정상적으로 풀어 토벌해 주세요.',
       state: snap
     });
   }

@@ -208,8 +208,21 @@ class GameEngine {
       const localX = e.clientX - rect.left - offX;
       const localY = e.clientY - rect.top - offY;
       if (localX < 0 || localY < 0 || localX > drawW || localY > drawH) return;
-      const clickX = localX * (this.width / drawW) + this.camera.x;
-      const clickY = localY * (this.height / drawH) + this.camera.y;
+      const canvasX = localX * (this.width / drawW);
+      const canvasY = localY * (this.height / drawH);
+      let clickX = canvasX + this.camera.x;
+      let clickY = canvasY + this.camera.y;
+      if (this.player && this.player.room === 'room_gym_2f' && Math.abs((this._gym2fZoom || 1) - 1) > 0.002) {
+        const z = Math.max(0.55, Math.min(1, this._gym2fZoom || 1));
+        const viewW = this.width / z;
+        const viewH = this.height / z;
+        const mapPxW = this.getMapWidth() * 32;
+        const mapPxH = this.getMapHeight() * 32;
+        const focusX = mapPxW <= viewW ? mapPxW / 2 : Math.max(viewW / 2, Math.min(mapPxW - viewW / 2, this.player.x));
+        const focusY = mapPxH <= viewH ? mapPxH / 2 : Math.max(viewH / 2, Math.min(mapPxH - viewH / 2, 12.5 * 32));
+        clickX = (canvasX - this.width / 2) / z + focusX;
+        clickY = (canvasY - this.height / 2) / z + focusY;
+      }
 
       // Enforce player proximity for canvas clicks (prevents clicking through walls or across the map)
       if (Math.hypot(clickX - this.player.x, clickY - this.player.y) > 136) {
@@ -232,7 +245,7 @@ class GameEngine {
       const nearby = this.getInteractableAt(clickX, clickY);
       if (nearby) {
         if (nearby.type === 'exit') {
-          this.triggerFadeWarp(() => this.exitClassroom());
+          this.triggerFadeWarp(() => this.exitClassroom(nearby.doorType));
         } else if (this.onInteractCallback) {
           this.onInteractCallback(nearby);
         }
@@ -358,30 +371,32 @@ class GameEngine {
     }
   }
 
+  getBaseWalkSpeed() {
+    const hasSuperSpeedBuff = !!(window.MainApp && window.MainApp.isBuffActive && window.MainApp.isBuffActive('super_speed_boost'));
+    const hasSpeedBuff = !!(window.MainApp && window.MainApp.isBuffActive && window.MainApp.isBuffActive('speed_boost'));
+    const speedBuffMult = hasSuperSpeedBuff ? 1.15 : (hasSpeedBuff ? 1.10 : 1.0);
+    if (this.player && this.player.isTeacher) return 4.0 * speedBuffMult;
+    const isSpeedJob = !!(window.MainApp && window.MainApp.playerData && (window.MainApp.playerData.job === 'engineer' || window.MainApp.playerData.job === 'runner'));
+    const runnerMult = isSpeedJob ? 1.10 : 1.0;
+    return 3.2 * speedBuffMult * runnerMult;
+  }
+
   setDashing(isDashing) {
     // 5번 구현: 2층 도서관 정숙 이스터에그 (대시 1번이라도 시도 시 즉시 해제 + 사서 선생님 정숙 팝업)
     if (isDashing && this.player && this.player.room === 'hallway' && this.player.floor === 2) {
       this.player.isDashing = false;
-      this.player.speed = this.player.isTeacher ? 4.0 : 3.2;
+      this.player.speed = this.getBaseWalkSpeed();
       this.triggerLibraryShh();
       return;
     }
 
-    // 초록 물약(+10%) / 강화 초록 물약(+15%) 버프: 1분간 기본 이동속도 증가 (중첩 불가, 상위 버프 우선)
-    const hasSuperSpeedBuff = !!(window.MainApp && window.MainApp.isBuffActive && window.MainApp.isBuffActive('super_speed_boost'));
-    const hasSpeedBuff = !!(window.MainApp && window.MainApp.isBuffActive && window.MainApp.isBuffActive('speed_boost'));
-    const speedBuffMult = hasSuperSpeedBuff ? 1.15 : (hasSpeedBuff ? 1.10 : 1.0);
+    const baseWalkSpeed = this.getBaseWalkSpeed();
 
     if (this.player.isTeacher) {
       this.player.isDashing = isDashing;
-      this.player.speed = isDashing ? 7.2 : 4.0 * speedBuffMult; // 교사: 기본 이동속도 4.0(버프 시 4.4), Shift 누르면 7.2
+      this.player.speed = isDashing ? 7.2 : baseWalkSpeed; // 교사: 기본 이동속도 4.0(버프 시 4.4/4.6), Shift 누르면 7.2
       return;
     }
-    const isSpeedJob = (window.MainApp && window.MainApp.playerData && (window.MainApp.playerData.job === 'engineer' || window.MainApp.playerData.job === 'runner'));
-    const runnerMult = isSpeedJob ? 1.10 : 1.0; // 러너: 기본 걷기 속도 +10% 상시 증가
-
-    // 기본 이동속도: 기본 3.2에 초록물약 버프(+10%) 및 러너 직업 효과(+10%) 적용
-    const baseWalkSpeed = 3.2 * speedBuffMult * runnerMult;
 
     if (!this.player.hasRunningShoes) {
       this.player.isDashing = false;
@@ -677,7 +692,7 @@ class GameEngine {
         window.MainApp.stopDash(false, { skipCooldown: true });
       }
       this.player.isDashing = false;
-      this.player.speed = this.player.isTeacher ? 4.0 : 3.2;
+      this.player.speed = this.getBaseWalkSpeed();
       this.triggerLibraryShh();
     }
 
@@ -687,7 +702,7 @@ class GameEngine {
         window.MainApp.stopDash(false, { skipCooldown: true });
       }
       this.player.isDashing = false;
-      this.player.speed = 3.2;
+      this.player.speed = this.getBaseWalkSpeed();
     }
 
     let dx = 0;
@@ -1487,6 +1502,12 @@ class GameEngine {
             this.exitClassroom();
           });
         }
+      } else if (this.player.room === 'room_gym_2f') {
+        if (tileX >= 39 && tileX <= 41 && tileY >= 3 && tileY <= 4) {
+          this.triggerFadeWarp(() => {
+            this.exitClassroom();
+          });
+        }
       } else {
         const cr = this.getCurrentClassroomData();
         const exit = (cr && cr.exitDoor) || WORLD_DATA.classroom.exitDoor;
@@ -1667,7 +1688,7 @@ class GameEngine {
     this.triggerFadeWarp(() => {
       this.player.floor = parseInt(floor) || 7;
       if (this.player.isTeacher) {
-        this.player.speed = this.player.isDashing ? 7.6 : 4.0; // 교사 기본 이동속도 4.0 유지 (Shift 시 7.6)
+        this.player.speed = this.player.isDashing ? 7.2 : this.getBaseWalkSpeed();
       }
       if (customX !== null && customY !== null) {
         this.player.room = room || 'hallway';
@@ -8639,30 +8660,32 @@ class GameEngine {
     const maxTx = Math.min(curW - 1, Math.ceil((this.camera.x + this.width) / 32) + 1);
     const minTy = Math.max(0, Math.floor(this.camera.y / 32) - 1);
     const maxTy = Math.min(curH - 1, Math.ceil((this.camera.y + this.height) / 32) + 1);
-    for (let tx = minTx; tx <= maxTx; tx++) {
-      for (let ty = minTy; ty <= maxTy; ty++) {
-        if (ty <= 2 || tx === 0 || tx === curW - 1 || ty >= curH - 2) {
-          this.drawHighResWall(tx, ty, true);
-        } else if (this.player.room === 'room_health') {
-          this.drawHealthRoomFloorTile(tx, ty);
-        } else if (this.player.room === 'room_wee') {
-          this.drawWeeRoomFloorTile(tx, ty);
-        } else if (this.player.room === 'room_staff_office') {
-          this.drawStaffOfficeFloorTile(tx, ty);
-        } else if (this.player.room === 'room_history') {
-          this.drawHighResMarbleFloor(tx, ty);
-        } else if (this.player.room === 'room_705') {
-          this.drawHighResAlchemyFloor(tx, ty);
-        } else if (this.player.room === 'room_706') {
-          this.drawCostumeBoutiqueFloor(tx, ty);
-        } else if (this.player.room === 'room_cafeteria') {
-          this.drawCafeteriaFloorTile(tx, ty);
-        } else if (this.player.room === 'room_gym') {
-          this.drawGymFloorTile(tx, ty);
-        } else if (this.player.room === 'room_career') {
-          this.drawCareerRoomFloorTile(tx, ty);
-        } else {
-          this.drawHighResWoodPlankFloor(tx, ty);
+    if (this.player.room !== 'room_gym_2f') {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          if (ty <= 2 || tx === 0 || tx === curW - 1 || ty >= curH - 2) {
+            this.drawHighResWall(tx, ty, true);
+          } else if (this.player.room === 'room_health') {
+            this.drawHealthRoomFloorTile(tx, ty);
+          } else if (this.player.room === 'room_wee') {
+            this.drawWeeRoomFloorTile(tx, ty);
+          } else if (this.player.room === 'room_staff_office') {
+            this.drawStaffOfficeFloorTile(tx, ty);
+          } else if (this.player.room === 'room_history') {
+            this.drawHighResMarbleFloor(tx, ty);
+          } else if (this.player.room === 'room_705') {
+            this.drawHighResAlchemyFloor(tx, ty);
+          } else if (this.player.room === 'room_706') {
+            this.drawCostumeBoutiqueFloor(tx, ty);
+          } else if (this.player.room === 'room_cafeteria') {
+            this.drawCafeteriaFloorTile(tx, ty);
+          } else if (this.player.room === 'room_gym') {
+            this.drawGymFloorTile(tx, ty);
+          } else if (this.player.room === 'room_career') {
+            this.drawCareerRoomFloorTile(tx, ty);
+          } else {
+            this.drawHighResWoodPlankFloor(tx, ty);
+          }
         }
       }
     }
@@ -8887,6 +8910,8 @@ class GameEngine {
         exitText = '🚪 ▼ 운동장으로 나가기';
       } else if (this.player.room === 'room_gym') {
         exitText = '🚪 ▼ 체육관 광장으로';
+      } else if (this.player.room === 'room_gym_2f') {
+        exitText = '🪜 1층 체육관으로';
       } else if (this.player.room === 'room_secret_history') {
         exitText = '🚪 ▼ 숭실역사관';
       } else if (this.player.room === 'room_secret_bloom') {
@@ -22270,11 +22295,11 @@ class GameEngine {
 
     // 체육관 열쇠 / Lv.12 / 체육부 심부름 미완료 시 잠금 철창 & 자물쇠 표시
     const pd = window.MainApp && window.MainApp.playerData;
+    const hasGymKey = !!(window.MainApp && typeof window.MainApp.hasItem === 'function' && window.MainApp.hasItem('item_gym_key'));
+    const isErrandDone = !!(pd && pd.quests && pd.quests.quest_pe_errand && pd.quests.quest_pe_errand.status === 'done');
     const isGymUnlocked = !!(pd && (
       pd.isTeacher ||
-      (pd.level || 1) >= 12 ||
-      (Array.isArray(pd.inventory) && pd.inventory.some(i => i && i.item === 'item_gym_key')) ||
-      (pd.quests && pd.quests.quest_pe_errand && pd.quests.quest_pe_errand.completed)
+      ((Number(pd.level) || 1) >= 12 && (hasGymKey || isErrandDone))
     ));
     if (!isGymUnlocked) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';

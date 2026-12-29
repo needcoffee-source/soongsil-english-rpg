@@ -130,6 +130,9 @@ class NetworkManager {
           window.BrawlBall.inQueue = false;
         }
       }
+      if (window.GymPvpArena && typeof window.GymPvpArena.resetOnDisconnect === 'function') {
+        window.GymPvpArena.resetOnDisconnect();
+      }
       if (window.MainApp && typeof window.MainApp.setServerStatus === 'function') {
         window.MainApp.setServerStatus(false);
       }

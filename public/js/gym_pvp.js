@@ -155,11 +155,6 @@
     onHpUpdate(data) {
       if (data && Array.isArray(data.fighters)) {
         this.fighters = data.fighters;
-        const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
-        const me = myId ? this.fighters.find(f => f.socketId === myId) : null;
-        if (me && Number.isFinite(Number(me.hp)) && Number(me.hp) > this.hp) {
-          this.hp = Math.min(this.maxHp, Number(me.hp));
-        }
       }
     },
 
@@ -338,12 +333,29 @@
       this.cheerBubbles[key] = { emoji: data.emoji, until: Date.now() + 2000 };
     },
 
-    onForceExit() {
-      const isTeacher = !!(this.app && this.app.playerData && this.app.playerData.isTeacher);
-      if (isTeacher || !this.isActiveIn2F()) return;
+    hideShowdownOverlays() {
+      ['pvp-vs-hud', 'pvp-cheer-bar', 'pvp-countdown-overlay', 'pvp-timer-hud', 'pvp-ko-overlay', 'pvp-zone-badge', 'pvp-mini-cd-bar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    },
+
+    resetOnDisconnect() {
       this.koState = false;
       this.matchActive = false;
       this.soloMatchActive = false;
+      this.countdownEndAt = 0;
+      this._lastCountdownSpoken = null;
+      if (this.guarding) this.endGuard();
+      if (typeof this._resetCrateAndBuffState === 'function') this._resetCrateAndBuffState();
+      this.hideShowdownOverlays();
+      this.syncTouchButtons(false, Date.now());
+    },
+
+    onForceExit() {
+      const isTeacher = !!(this.app && this.app.playerData && this.app.playerData.isTeacher);
+      if (isTeacher || !this.isActiveIn2F()) return;
+      this.resetOnDisconnect();
       this.engine.warpToRoom('room_gym', '🏀 체육관 실내 농구장', 3 * 32, 13 * 32);
       if (this.app && typeof this.app.showToast === 'function') {
         this.app.showToast('🔒 선생님이 쇼다운을 닫아 1층 체육관으로 이동했습니다.', 'info');
@@ -382,7 +394,7 @@
 
         if (e.key === ' ') {
           // 링 안에서 NPC/계단 상호작용 대상이 없을 때만 칼질
-          if (this.isInRing(this.engine.player.x, this.engine.player.y) && !this.engine.nearbyInteract) {
+          if (this.isInRing(this.engine.player.x, this.engine.player.y) && !this.engine.activeInteractable) {
             e.preventDefault();
             this.swingSword();
           }
@@ -801,7 +813,7 @@
     },
 
     computePvpDamage(attackerAtk, defenderDef, isCrit = false) {
-      const effAtk = Math.max(10, Math.min(160, Number(attackerAtk) || 35));
+      const effAtk = Math.max(10, Math.min(200, Number(attackerAtk) || 35));
       const effDef = Math.max(0, Math.min(120, Number(defenderDef) || 10));
       let dmg = Math.max(10, Math.round(effAtk - effDef));
       if (isCrit) dmg = Math.round(dmg * PARRY_CRIT_MULT);
@@ -818,7 +830,13 @@
       if (typeof data.isOpen === 'boolean') this.isOpen = data.isOpen;
       if (Array.isArray(data.applicants)) this.applicants = data.applicants;
       if (Array.isArray(data.fighters)) this.fighters = data.fighters;
-      if (typeof data.matchActive === 'boolean') this.matchActive = data.matchActive;
+      if (typeof data.matchActive === 'boolean') {
+        this.matchActive = data.matchActive;
+        if (!data.matchActive && !this.soloMatchActive) {
+          this.countdownEndAt = 0;
+          if (typeof this._resetCrateAndBuffState === 'function') this._resetCrateAndBuffState();
+        }
+      }
       if (Number(data.roundSec) > 0) this.roundSec = Number(data.roundSec);
       if (Number.isFinite(Number(data.matchEndAt))) this.matchEndAt = Number(data.matchEndAt);
       if (Array.isArray(data.hallOfFame)) this.hallOfFame = data.hallOfFame;
@@ -1089,10 +1107,12 @@
       const active = this.isActiveIn2F(engine);
 
       if (!active) {
-        if (badge) badge.classList.add('hidden');
-        if (bar) bar.classList.add('hidden');
-        const ov = document.getElementById('pvp-ko-overlay');
-        if (ov) ov.classList.add('hidden');
+        this.hideShowdownOverlays();
+        if (this.soloMatchActive || this.crateQuiz) {
+          this.soloMatchActive = false;
+          this.countdownEndAt = 0;
+          if (typeof this._resetCrateAndBuffState === 'function') this._resetCrateAndBuffState();
+        }
         if (this.guarding) this.endGuard();
         this.syncTouchButtons(false, Date.now());
         return;

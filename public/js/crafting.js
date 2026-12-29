@@ -132,7 +132,7 @@ class CraftingManager {
     }
   }
 
-  open(category = null) {
+  async open(category = null) {
     this.currentCategory = category;
     this.currentPotionSubTab = 'all';
     if (this.potionSubtabsEl) {
@@ -156,7 +156,11 @@ class CraftingManager {
       }
     }
 
-    const available = this.getFilteredRecipes();
+    let available = this.getFilteredRecipes();
+    if ((!available || available.length === 0) && (!this.recipes || this.recipes.length === 0)) {
+      await this.loadRecipes(this.grade || 1);
+      available = this.getFilteredRecipes();
+    }
     if (!available || available.length === 0) {
       this.showNotice('제작대 안내', '해당 제작대에서 제작 가능한 레시피가 없습니다.', '🔨');
       return;
@@ -272,6 +276,7 @@ class CraftingManager {
   }
 
   selectRecipe(recipe) {
+    if (this._craftBusy) return;
     this.selectedRecipe = recipe;
     this.renderRecipeList();
 
@@ -581,17 +586,9 @@ class CraftingManager {
       );
       return;
     }
-    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
-      if (window.AudioManager) window.AudioManager.playWrong();
-      return;
-    }
 
     if (window.MainApp && typeof window.MainApp.canUseAuthoritativeServerApi === 'function' && window.MainApp.canUseAuthoritativeServerApi()) {
       this._attemptCraftOnServer(this.selectedRecipe, multiplier, assembled);
-      return;
-    }
-    if (this.isRecipeElevatorLocked(this.selectedRecipe)) {
-      if (window.AudioManager) window.AudioManager.playWrong();
       return;
     }
 
@@ -683,8 +680,9 @@ class CraftingManager {
       this.showNotice('연결 오류', '잠시 연결이 불안정해 제작을 완료하지 못했습니다. 다시 시도해 주세요.', '⚠️');
     } finally {
       this._craftBusy = false;
-      if (this.btnCheckCraft) this.btnCheckCraft.disabled = false;
-      if (this.btnCheckCraftBulk) this.btnCheckCraftBulk.disabled = false;
+      const lockedNow = this.isRecipeElevatorLocked(this.selectedRecipe);
+      if (this.btnCheckCraft) this.btnCheckCraft.disabled = lockedNow;
+      if (this.btnCheckCraftBulk) this.btnCheckCraftBulk.disabled = lockedNow;
     }
   }
 }

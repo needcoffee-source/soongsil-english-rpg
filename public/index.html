@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.json?v=474">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=490">
+  <link rel="stylesheet" href="css/style.css?v=491">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@
             <span>📜</span><span id="dev-notes-count-text">0/10</span>
           </button>
           <button id="btn-quest-codex" class="btn-top-quick quest-codex-pill" type="button" title="퀘스트 도감 (전체 완수 현황)">
-            <span>📋 퀘스트</span><span id="quest-codex-count-text">0/17</span>
+            <span>📋 퀘스트</span><span id="quest-codex-count-text">0/18</span>
           </button>
           <button id="btn-open-campus-map" class="btn-top-quick" type="button" title="숭실중학교 캠퍼스 (M)">🗺️ 지도 <kbd class="kbd-hint">M</kbd></button>
           <button id="btn-open-roadmap" class="btn-top-quick" type="button" title="진행 매뉴얼 (G)">🧭 매뉴얼 <kbd class="kbd-hint">G</kbd></button>
@@ -690,7 +690,7 @@
           <span id="weapon-forge-marble-balance" style="font-size:15px; font-weight:900; color:#fef08a;">0개</span>
         </div>
         <div style="font-size:12.5px; color:#d4d4d8; line-height:1.4; background:#27272a; border:1px solid #3f3f46; border-radius:10px; padding:7px 12px; text-align:center; font-weight:700;">
-          ⚔️ <b style="color:#fef08a;">+9강까지</b> (단계당 <b style="color:#4ade80;">ATK +1</b>) · 📘 <b style="color:#60a5fa;">정답 시 강화</b> / ❌ <b style="color:#f87171;">오답 시 재료 소모</b>
+          ⚔️ <b style="color:#fef08a;">+9강까지</b> (단계당 <b style="color:#4ade80;">ATK +1</b>) · 📘 <b style="color:#60a5fa;">정답 시 확률 강화</b> (실패·오답 시 대리석·골드 소모)
         </div>
         <div id="weapon-forge-weapon-list" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:8px;"></div>
         <div id="weapon-forge-stage" style="display:none; flex-direction:column; gap:8px; background:#27272a; border:1px solid #3f3f46; border-radius:12px; padding:10px 12px;"></div>
@@ -846,7 +846,7 @@
               <div style="font-size: 36px; margin-bottom: 4px;">🛡️</div>
               <div style="font-weight: 900; font-size: 15px; color: #0f172a;">나무갑옷</div>
               <div style="font-size: 11px; color: #64748b; margin: 2px 0;">[갑옷 슬롯]</div>
-              <div style="font-size: 11.5px; color: #2563eb; font-weight: 900; margin: 6px 0 10px; background: #dbeafe; padding: 3px 4px; border-radius: 6px;">방어력 +12 · 체력 +15</div>
+              <div style="font-size: 11.5px; color: #2563eb; font-weight: 900; margin: 6px 0 10px; background: #dbeafe; padding: 3px 4px; border-radius: 6px;">방어력 +12 · 체력 +10</div>
             </div>
             <button id="btn-claim-armor" class="btn-primary" style="width: 100%; font-size: 12.5px; font-weight: 800; padding: 7px 0; background: #2563eb; border-color: #1d4ed8;">나무갑옷 받기</button>
           </div>
@@ -857,7 +857,7 @@
               <div style="font-size: 36px; margin-bottom: 4px;">🪖</div>
               <div style="font-weight: 900; font-size: 15px; color: #0f172a;">나무투구</div>
               <div style="font-size: 11px; color: #64748b; margin: 2px 0;">[투구 슬롯]</div>
-              <div style="font-size: 11.5px; color: #16a34a; font-weight: 900; margin: 6px 0 10px; background: #dcfce7; padding: 3px 4px; border-radius: 6px;">방어력 +8 · 체력 +25</div>
+              <div style="font-size: 11.5px; color: #16a34a; font-weight: 900; margin: 6px 0 10px; background: #dcfce7; padding: 3px 4px; border-radius: 6px;">방어력 +8 · 체력 +12</div>
             </div>
             <button id="btn-claim-helmet" class="btn-primary" style="width: 100%; font-size: 12.5px; font-weight: 800; padding: 7px 0; background: #16a34a; border-color: #15803d;">나무투구 받기</button>
           </div>
@@ -1097,7 +1097,7 @@
         <button id="btn-close-quest-codex" class="qc-close" type="button" aria-label="닫기">✕</button>
       </div>
       <div class="qc-progress-banner">
-        <span class="qc-pb-label" id="quest-codex-summary-label">전체 완수: 0 / 17</span>
+        <span class="qc-pb-label" id="quest-codex-summary-label">전체 완수: 0 / 18</span>
         <div class="qc-pb-track"><div class="qc-pb-fill" id="quest-codex-progress-fill" style="width:0%"></div></div>
         <span class="qc-pb-pct" id="quest-codex-progress-pct">0%</span>
       </div>
@@ -1834,7 +1834,7 @@
           <span id="revive-offer-sender" style="color: #60a5fa;">친구</span> 님이 [📜 부활 주문서]를 사용했습니다!
         </p>
         <p style="font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 0;">
-          부활을 수락하고 <b>체력 50%</b> 상태로<br>현재 위치에 즉시 복귀하시겠습니까?
+          부활을 수락하고 <b>체력 75%</b> 상태로<br>현재 위치에 즉시 복귀하시겠습니까?
         </p>
       </div>
       <div class="modal-footer" style="display: flex; gap: 10px; justify-content: center; padding: 14px 16px;">
@@ -2634,7 +2634,7 @@
 
               <div class="input-row">
                 <label style="flex:1; font-size:12px; color:#38bdf8;">레벨 (Level)
-                  <input type="number" id="admin-edit-student-level" min="1" max="99">
+                  <input type="number" id="admin-edit-student-level" min="1" max="100">
                 </label>
                 <label style="flex:1; font-size:12px; color:#fbbf24;">골드 (Gold)
                   <input type="number" id="admin-edit-student-gold" min="0" max="999999">
@@ -3692,31 +3692,31 @@
   </div>
 
   <!-- Audio & In-Game Dialogue Engine -->
-  <script src="js/audio.js?v=474"></script>
+  <script src="js/audio.js?v=491"></script>
   <script src="js/dialog.js?v=474"></script>
 
   <!-- Game Scripts -->
   <script src="js/world.js?v=478"></script>
-  <script src="js/engine.js?v=490"></script>
+  <script src="js/engine.js?v=491"></script>
   <script src="js/hilltop_renderer.js?v=475"></script>
   <script src="js/memorial_renderer.js?v=474"></script>
   <script src="js/sky_panorama.js?v=474"></script>
   <script src="js/treasure_wheel.js?v=474"></script>
-  <script src="js/irregular_verbs.js?v=474"></script>
+  <script src="js/irregular_verbs.js?v=491"></script>
 <script src="js/history_subjective.js?v=474"></script>
-  <script src="js/quiz.js?v=474"></script>
-  <script src="js/crafting.js?v=490"></script>
-  <script src="js/network.js?v=481"></script>
+  <script src="js/quiz.js?v=491"></script>
+  <script src="js/crafting.js?v=491"></script>
+  <script src="js/network.js?v=491"></script>
   <script src="js/acid_rain.js?v=474"></script>
   <script src="js/brawl_ball.js?v=474"></script>
   <script src="js/uphill_rush.js?v=474"></script>
   <script src="js/codex_data.js?v=490"></script>
   <script src="js/quests_data.js?v=474"></script>
-  <script src="js/campus_map.js?v=474"></script>
+  <script src="js/campus_map.js?v=491"></script>
   <script src="js/weather.js?v=474"></script>
   <script src="js/battle_mechanics.js?v=478"></script>
-  <script src="js/gym_pvp.js?v=474"></script>
-  <script src="js/main.js?v=490"></script>
+  <script src="js/gym_pvp.js?v=491"></script>
+  <script src="js/main.js?v=491"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">

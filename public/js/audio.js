@@ -17,18 +17,29 @@ class AudioManager {
       }
     } catch (e) {}
 
-    // Unlock AudioContext on first user interaction (browser policy)
-    const unlockAudio = () => {
+    // Unlock / resume AudioContext on user gesture & tab return (iOS/iPadOS safe)
+    const resumeAudio = () => {
       this.init();
       if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume();
+        this.ctx.resume().catch(() => {});
       }
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
     };
 
-    window.addEventListener('pointerdown', unlockAudio, { passive: true });
-    window.addEventListener('keydown', unlockAudio, { passive: true });
+    window.addEventListener('pointerdown', resumeAudio, { passive: true });
+    window.addEventListener('keydown', resumeAudio, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) resumeAudio();
+    });
+  }
+
+  ensureReady() {
+    if (this.muted) return false;
+    this.init();
+    if (!this.ctx) return false;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return true;
   }
 
   init() {
@@ -78,9 +89,7 @@ class AudioManager {
    * Play a clean retro square/triangle pulse note
    */
   playTone(freq, duration, type = 'square', startGain = 0.15, endGain = 0.001) {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -105,9 +114,7 @@ class AudioManager {
    * 8-Bit Menu Select / Button Tap Blip
    */
   playSelect() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -133,9 +140,7 @@ class AudioManager {
    * Retro Pokemon Dialogue Typewriter Chirp (Soft click)
    */
   playTextBlip() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -160,9 +165,7 @@ class AudioManager {
    * 8-Bit Dialogue Open Chime
    */
   playDialogOpen() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -193,9 +196,7 @@ class AudioManager {
    * Quiz Correct Fanfare! (Bright 8-bit Arpeggio)
    */
   playCorrect() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -229,9 +230,7 @@ class AudioManager {
    * Quiz Wrong / Error Buzzer (Low 8-bit Thud)
    */
   playWrong() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -257,9 +256,7 @@ class AudioManager {
    * Potion Drink / Gulp Sound (Liquid frequency bend)
    */
   playPotion() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -291,9 +288,7 @@ class AudioManager {
   }
 
   playFanfare() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -329,9 +324,7 @@ class AudioManager {
    * Combat Hit / Damage Sound (Punchy Retro 8-Bit Hit)
    */
   playHit() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -357,9 +350,7 @@ class AudioManager {
    * Revival / Divine Light Sound (Glittering Chimes)
    */
   playRevive() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -396,9 +387,7 @@ class AudioManager {
    * Spatial Warp / Teleport Sound Effect (Ascending high-speed shimmer)
    */
   playWarp() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -485,9 +474,7 @@ class AudioManager {
    * - tier === 'mythic' (+6~+9강, 4.10s): Cathedral Drone + 3 FM Steel Anvil Strikes (0.95/1.80/2.55s) + 1.27s Riser & 6 Heartbeats + 0.18s silence
    */
   playForgeBuildup(tier = 'mythic') {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
 
     try {
@@ -703,9 +690,7 @@ class AudioManager {
    * Weapon Forge v4 Success Climax (Sub Boom + Lush Brass/String Fanfare + Celestial Crystal Harp Cascade)
    */
   playForgeSuccess() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
 
     try {
@@ -797,9 +782,7 @@ class AudioManager {
    * Weapon Forge v4 Failure Climax (Crystal Shatter + Hollow Bass Collapse + Hot Metal Steam Quench + Minor Brass)
    */
   playForgeFail() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
 
     try {
@@ -898,9 +881,7 @@ class AudioManager {
   }
 
   playWhistle() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -933,9 +914,7 @@ class AudioManager {
    * 🦘 Jump sound (rising pitch 160Hz -> 380Hz)
    */
   playJump() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -956,9 +935,7 @@ class AudioManager {
    * 🔔 Westminster School Bell Chime (Ding-Dong-Dang-Dong)
    */
   playSchoolBell() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const notes = [
@@ -986,9 +963,7 @@ class AudioManager {
    * Soccer Ball Kick / Shoot Sound (Deep Punchy Thump)
    */
   playBallKick() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -1017,9 +992,7 @@ class AudioManager {
    * Super Gauge Ready Jingle
    */
   playSuperReady() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -1042,9 +1015,7 @@ class AudioManager {
    * Blazing Hyper Super Shot Sound (Explosive Roar & Thunder)
    */
   playSuperShot() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -1068,9 +1039,7 @@ class AudioManager {
    * Power-up Drink Pickup Chime
    */
   playPowerup() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -1101,9 +1070,7 @@ class AudioManager {
    * Play realistic double-honk bus horn sound ("빵! 빵~!")
    */
   playBusHorn() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       // Dual-tone bus horn: F#4 (370Hz) & A4 (440Hz)
@@ -1132,9 +1099,7 @@ class AudioManager {
    * Play comic electric zap / static shock sound ("⚡ BZZZZT-ZAP!")
    */
   playElectricShock() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1159,9 +1124,7 @@ class AudioManager {
   }
 
   playTackleHit() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;
@@ -1187,9 +1150,7 @@ class AudioManager {
    * Authentic 8-Bit Drum Kit Synthesizer (Rock Drum Beat)
    */
   playDrumBeat() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       this._playKick(now);
@@ -1274,9 +1235,7 @@ class AudioManager {
    * 🐲 Ancient Bronze Dragon Heavy Landing Impact SFX
    */
   playDragonLanding() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1297,9 +1256,7 @@ class AudioManager {
    * 🐲 Ancient Bronze Dragon Fierce Roar SFX
    */
   playDragonRoar() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1321,9 +1278,7 @@ class AudioManager {
    * 🐲 Ancient Bronze Dragon Flame Breath SFX
    */
   playDragonBreath() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const bufferSize = Math.floor(this.ctx.sampleRate * 0.65);
@@ -1353,9 +1308,7 @@ class AudioManager {
    * 😈 Midterm Exam Archdemon Dark Thunder Impact SFX
    */
   playDemonThunder() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1376,9 +1329,7 @@ class AudioManager {
    * 😈 Midterm Exam Archdemon Red Scoring Spear Slash SFX
    */
   playDemonSlash() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1399,9 +1350,7 @@ class AudioManager {
    * 🐕 3-Headed Cerberus Triple Roar & Hellfire SFX
    */
   playCerberusRoar() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       [190, 240, 145].forEach((f, idx) => {
@@ -1424,9 +1373,7 @@ class AudioManager {
    * 💀 Final Exam Oblivion God: Eerie 4-Note School Bell Chime (딩-동-댕-동—)
    */
   playFinalGodSchoolBell() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const notes = [369.99, 293.66, 329.63, 220.0];
@@ -1456,9 +1403,7 @@ class AudioManager {
    * 💀 Final Exam Oblivion God: Spatial Glass-Shatter Rift + OMR Optical Scanner Sweep
    */
   playFinalGodRiftAndScan() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       // 1. Glass shatter noise burst
@@ -1500,9 +1445,7 @@ class AudioManager {
    * 💀 Final Exam Oblivion God: Screen-Splitting Dimension Slash + Giant 'F' Seal Stamp
    */
   playFinalGodDimensionSlash() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       // 1. Razor-sharp spatial slice
@@ -1537,9 +1480,7 @@ class AudioManager {
    * 🦥 Sloth Titan (Season 1 Final Boss): 07:50 School Alarm Ring + Giant Hand Smash
    */
   playSlothAlarmAndSmash() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       for (let i = 0; i < 6; i++) {
@@ -1574,9 +1515,7 @@ class AudioManager {
    * 🦥 Sloth Titan: Waterpark Tsunami Wave Sweep + Mega Cannonball Splash
    */
   playSlothTsunamiAndSplash() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const bufferSize = Math.floor(this.ctx.sampleRate * 1.0);
@@ -1621,9 +1560,7 @@ class AudioManager {
    * 🦥 Sloth Titan: Drowsy Yawn + Dopamine Shorts Prism Beam + Golden Tube Slam
    */
   playSlothHypnosisAndDopamine() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       const yawn = this.ctx.createOscillator();
@@ -1672,9 +1609,7 @@ class AudioManager {
    * 🎆 Season 1 Grand Finale: Fireworks Fanfare & Confetti Celebration
    */
   playSlothGrandFinale() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
     try {
       const now = this.ctx.currentTime;
       // 1. Victory Fanfare Arpeggio
@@ -1715,9 +1650,7 @@ class AudioManager {
    * 8-Bit KO / Fainting Descending Sound (기절 순간 효과음)
    */
   playKO() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this.ensureReady()) return;
 
     try {
       const now = this.ctx.currentTime;

@@ -4325,10 +4325,10 @@ class MainApp {
             🎉 탈출 도어락이 열려 있습니다!
           </p>
           <p style="font-size: 12px; color: #475569; margin: 0 0 10px;">
-            6대 직업 중 원하는 직업을 선택하여 고유 패시브 스킬을 습득/변경하세요!
+            5대 직업 중 원하는 직업을 선택하여 고유 패시브 스킬을 습득/변경하세요!
           </p>
           <button id="btn-open-job-select" class="btn-primary" style="width: 100%; font-size: 14px; font-weight: 900; padding: 10px 0; background: linear-gradient(135deg, #16a34a, #15803d); border-color: #14532d;">
-            🔓 6대 직업 전직하기 ➔
+            🔓 5대 직업 전직하기 ➔
           </button>
         `;
         const btnOpenJob = document.getElementById('btn-open-job-select');
@@ -6295,31 +6295,21 @@ class MainApp {
   }
 
   claimSoongsilGift(type) {
-    let chosenItem = null;
-    if (type === 'sword') {
-      chosenItem = {
-        id: 'equip_wood_sword',
-        name: '나무검',
-        icon: '🗡️',
-        meta: { type: 'equipment', slot: 'weapon', stats: { atk: 15, def: 0, hp: 0 }, effect: '공격력 +15' }
-      };
-    } else if (type === 'armor') {
-      chosenItem = {
-        id: 'equip_wood_armor',
-        name: '나무갑옷',
-        icon: '🛡️',
-        meta: { type: 'equipment', slot: 'armor', stats: { atk: 0, def: 12, hp: 15 }, effect: '방어력 +12, 체력 +15' }
-      };
-    } else if (type === 'helmet') {
-      chosenItem = {
-        id: 'equip_wood_helmet',
-        name: '나무투구',
-        icon: '🪖',
-        meta: { type: 'equipment', slot: 'helmet', stats: { atk: 0, def: 8, hp: 25 }, effect: '방어력 +8, 체력 +25' }
-      };
-    }
-
-    if (!chosenItem) return;
+    if (this.playerData && this.playerData.hasReceivedSoongsilGift) return;
+    const itemIdMap = {
+      sword: 'equip_wood_sword',
+      armor: 'equip_wood_armor',
+      helmet: 'equip_wood_helmet'
+    };
+    const itemId = itemIdMap[type];
+    const canon = itemId && ALL_GAME_ITEMS[itemId];
+    if (!canon) return;
+    const chosenItem = {
+      id: itemId,
+      name: canon.name,
+      icon: canon.icon,
+      meta: canon.meta
+    };
 
     this.addItem(chosenItem.id, chosenItem.name, 1, chosenItem.icon, chosenItem.meta);
     this.playerData.hasReceivedSoongsilGift = true;
@@ -9253,6 +9243,13 @@ class MainApp {
 
         const badgeEl = document.getElementById('boss-raid-badge');
         if (badgeEl) badgeEl.innerText = '⚔️ 보스 레이드 · 🪵 가죽 골렘';
+        if (this.canUseAuthoritativeServerApi()) {
+          fetch('/api/boss-raid/solo-start', {
+            method: 'POST',
+            headers: this.getStudentAuthHeaders(),
+            body: JSON.stringify({ studentId: this.playerData.studentId, bossName: '🪵 가죽 골렘' })
+          }).catch(() => {});
+        }
         document.getElementById('boss-name-label').innerText = '🪵 가죽 골렘';
         this.closeCombatItemPicker('raid');
 
@@ -10053,6 +10050,13 @@ class MainApp {
       }
 
       this.saveProgress(true);
+      if (data && data.isSoloClear && this.canUseAuthoritativeServerApi()) {
+        fetch('/api/boss-raid/solo-clear', {
+          method: 'POST',
+          headers: this.getStudentAuthHeaders(),
+          body: JSON.stringify({ studentId: this.playerData.studentId, bossName: data.bossName || bName })
+        }).catch(() => {});
+      }
       this.modalBossRaid.classList.add('hidden');
       const raidIcon = (bName.includes('나태') || bName.includes('거인') || bName.includes('sloth')) ? '🎆' : '🏆';
       const weatherNote = (wGoldMult !== 1 || wExpMult !== 1) && cw ? ` (${cw.getMeta().icon} 날씨 적용!)` : '';
@@ -10438,6 +10442,7 @@ class MainApp {
     this.updateCombatTeaButtons(prefix);
     try {
       if (this.canUseAuthoritativeServerApi()) {
+        await this.flushProgressSync();
         const res = await fetch('/api/item/use-battle-tea', {
           method: 'POST',
           headers: this.getStudentAuthHeaders(),
@@ -13780,6 +13785,7 @@ class MainApp {
     this._selfReviveBusy = true;
     try {
       if (this.canUseAuthoritativeServerApi()) {
+        await this.flushProgressSync();
         const res = await fetch('/api/item/use-battle-tea', {
           method: 'POST',
           headers: this.getStudentAuthHeaders(),
@@ -13962,11 +13968,11 @@ class MainApp {
           expEl.value = 400;
         } else if (val === 'demon') {
           nameEl.value = '😈 중간고사 대마왕';
-          hpEl.value = 4800;
-          atkEl.value = 72;
-          defEl.value = 20;
-          goldEl.value = 550;
-          expEl.value = 400;
+          hpEl.value = 6000;
+          atkEl.value = 86;
+          defEl.value = 28;
+          goldEl.value = 450;
+          expEl.value = 750;
         } else if (val === 'cerberus') {
           nameEl.value = '🐕 수행평가 3두마수 케르베로스';
           hpEl.value = 8000;
@@ -15725,7 +15731,7 @@ class MainApp {
 
     const itemNameOf = (key) => {
       if (!key) return '미착용';
-      const meta = (typeof ITEM_DATABASE !== 'undefined' && ITEM_DATABASE[key]) ? ITEM_DATABASE[key] : null;
+      const meta = (typeof ALL_GAME_ITEMS !== 'undefined' && ALL_GAME_ITEMS[key]) ? ALL_GAME_ITEMS[key] : null;
       return meta ? `${meta.icon || ''} ${meta.name || key}`.trim() : key;
     };
 
@@ -16344,11 +16350,13 @@ class MainApp {
     const modal = document.getElementById('modal-magic-gem-exchange');
     if (!modal) return;
     const closeModal = () => {
-      if (this._forgeRitualRaf) {
+      if (typeof this._forgeRitualAbort === 'function') {
+        this._forgeRitualAbort();
+      } else if (this._forgeRitualRaf) {
         cancelAnimationFrame(this._forgeRitualRaf);
         this._forgeRitualRaf = null;
+        this._forgeRitualRunning = false;
       }
-      this._forgeRitualRunning = false;
       modal.classList.add('hidden');
       modal.style.display = 'none';
     };
@@ -16489,11 +16497,13 @@ class MainApp {
     const modal = document.getElementById('modal-weapon-forge');
     if (!modal) return;
     const closeModal = () => {
-      if (this._forgeRitualRaf) {
+      if (typeof this._forgeRitualAbort === 'function') {
+        this._forgeRitualAbort();
+      } else if (this._forgeRitualRaf) {
         cancelAnimationFrame(this._forgeRitualRaf);
         this._forgeRitualRaf = null;
+        this._forgeRitualRunning = false;
       }
-      this._forgeRitualRunning = false;
       modal.classList.add('hidden');
       modal.style.display = 'none';
     };
@@ -16558,7 +16568,7 @@ class MainApp {
         ? '<span style="color:#a1a1aa;">미보유 무기</span>'
         : isMax
           ? `<span style="color:#4ade80;">최고 강화 달성! (ATK ${w.baseAtk + 9})</span>`
-          : `+${curLv} → <b style="color:#fef08a;">+${curLv + 1}</b> · ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 🏛️ ${needMarble}개 · <span style="color:${goldColor}; font-weight:800;">🪙 ${needGold.toLocaleString()}G</span>`;
+          : `+${curLv} → <b style="color:#fef08a;">+${curLv + 1}</b> · ATK ${w.baseAtk + curLv} → <b style="color:#4ade80;">${w.baseAtk + curLv + 1}</b> · 성공 <b style="color:${rate >= 60 ? '#4ade80' : (rate >= 35 ? '#fbbf24' : '#f87171')};">${rate}%</b> · 🏛️ ${needMarble}개 · <span style="color:${goldColor}; font-weight:800;">🪙 ${needGold.toLocaleString()}G</span>`;
 
       card.innerHTML = `
         <div>
@@ -16585,7 +16595,7 @@ class MainApp {
     }
   }
 
-  startWeaponForgeQuiz(weaponId) {
+  async startWeaponForgeQuiz(weaponId) {
     const stageEl = document.getElementById('weapon-forge-stage');
     if (!stageEl || !window.IrregularVerbQuiz) return;
 
@@ -16595,10 +16605,29 @@ class MainApp {
     const needMarble = curLv + 1;
 
     if (!this._activeForgeQuiz || this._activeForgeQuiz.weaponId !== weaponId) {
-      const q = window.IrregularVerbQuiz.pickQuestion({ mobId: 'mem_boss_guardian', mode: 'subjective' });
-      this._activeForgeQuiz = { weaponId, q };
+      if (this.canUseAuthoritativeServerApi()) {
+        try {
+          const res = await fetch('/api/weapon/enhance-challenge', {
+            method: 'POST',
+            headers: this.getAuthoritativeApiHeaders(),
+            body: JSON.stringify({ studentId: this.playerData.studentId, weaponId })
+          });
+          const data = await res.json();
+          if (!res.ok || !data || !data.success || !data.q) {
+            this.showToast((data && data.error) || '강화 퀴즈를 불러오지 못했습니다.');
+            return;
+          }
+          this._activeForgeQuiz = { weaponId, q: data.q, challengeToken: data.token };
+        } catch (err) {
+          this.showToast('⚠️ 서버 통신 오류로 강화 퀴즈를 불러오지 못했습니다.');
+          return;
+        }
+      } else {
+        const q = window.IrregularVerbQuiz.pickQuestion({ mobId: 'mem_boss_guardian', mode: 'subjective' });
+        this._activeForgeQuiz = { weaponId, q, challengeToken: null };
+      }
     }
-    const { q } = this._activeForgeQuiz;
+    const { q, challengeToken } = this._activeForgeQuiz;
 
     stageEl.style.display = 'flex';
     stageEl.innerHTML = `
@@ -16613,13 +16642,13 @@ class MainApp {
       ctx: this,
       q,
       optionsEl: optsEl,
-      onResolve: ({ isCorrect }) => {
+      onResolve: ({ isCorrect, answers }) => {
         if (!isCorrect) {
           if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
             window.AudioManager.playWrong();
           }
           this._activeForgeQuiz = null;
-          this.submitWeaponForgeAttempt(weaponId, false);
+          this.submitWeaponForgeAttempt(weaponId, false, challengeToken, answers);
           return;
         }
         if (window.AudioManager && typeof window.AudioManager.playCorrect === 'function') {
@@ -16630,11 +16659,11 @@ class MainApp {
           const goBtn = document.createElement('button');
           goBtn.className = 'btn-primary';
           goBtn.style.cssText = 'width:100%; font-size:14px; font-weight:800; padding:11px 14px;';
-          goBtn.innerText = `🔥 정답! 즉시 강화 시도하기 (+${curLv} → +${curLv + 1})`;
+          goBtn.innerText = `🔥 정답! 확률 강화 시도하기 (+${curLv} → +${curLv + 1} · 성공 ${rate}%)`;
           goBtn.onclick = () => {
             goBtn.disabled = true;
             this._activeForgeQuiz = null;
-            this.submitWeaponForgeAttempt(weaponId, true);
+            this.submitWeaponForgeAttempt(weaponId, true, challengeToken, answers);
           };
           actEl.appendChild(goBtn);
         }
@@ -17004,7 +17033,22 @@ class MainApp {
     };
 
     return new Promise((done) => {
+      let settled = false;
+      const finish = (val) => {
+        if (settled) return;
+        settled = true;
+        this._forgeRitualAbort = null;
+        this._forgeRitualRaf = null;
+        this._forgeRitualRunning = false;
+        done(val);
+      };
+      this._forgeRitualAbort = () => {
+        if (this._forgeRitualRaf) cancelAnimationFrame(this._forgeRitualRaf);
+        this._forgeRitualRaf = null;
+        Promise.resolve(resultPromise).then(finish).catch(() => finish({ outcome: 'error', error: '강화 요청이 중단되었습니다.' }));
+      };
       const frame = (now) => {
+        if (settled) return;
         const dtSec = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
         prevNow = now;
         const elapsed = now - startAt;
@@ -17730,9 +17774,7 @@ class MainApp {
         ctx.restore();
 
         if (revealStart !== null && rProg >= 1) {
-          this._forgeRitualRaf = null;
-          this._forgeRitualRunning = false;
-          done(resolved);
+          finish(resolved);
           return;
         }
         this._forgeRitualRaf = requestAnimationFrame(frame);
@@ -17741,7 +17783,7 @@ class MainApp {
     });
   }
 
-  async submitWeaponForgeAttempt(weaponId, quizPassed) {
+  async submitWeaponForgeAttempt(weaponId, quizPassed, challengeToken = null, answers = null) {
     const rates = [100, 90, 80, 70, 60, 50, 35, 20, 10];
     if (this.playerData && this.playerData.isTeacher) {
       const curLv = this.getWeaponEnhanceLevel(weaponId);
@@ -17774,12 +17816,13 @@ class MainApp {
       this.showToast('⚠️ 서버 연결 및 로그인 후 이용할 수 있습니다.');
       return;
     }
+    await this.flushProgressSync();
     if (!quizPassed) {
       try {
         const res = await fetch('/api/weapon/enhance', {
           method: 'POST',
           headers: this.getAuthoritativeApiHeaders(),
-          body: JSON.stringify({ studentId: this.playerData.studentId, weaponId, quizPassed: false })
+          body: JSON.stringify({ studentId: this.playerData.studentId, weaponId, challengeToken, answers: answers || {} })
         });
         const data = await res.json();
         if (res.ok && data && data.success) {
@@ -17799,12 +17842,14 @@ class MainApp {
     const reqPromise = fetch('/api/weapon/enhance', {
       method: 'POST',
       headers: this.getAuthoritativeApiHeaders(),
-      body: JSON.stringify({ studentId: this.playerData.studentId, weaponId, quizPassed: true })
+      body: JSON.stringify({ studentId: this.playerData.studentId, weaponId, challengeToken, answers: answers || {} })
     }).then(async res => {
       const data = await res.json();
       if (!res.ok || !data || !data.success) {
         return { outcome: 'error', error: (data && data.error) || '강화 요청에 실패했습니다.' };
       }
+      // 서버 응답 즉시 반영 (애니메이션 도중 모달을 닫아도 상태 불일치 방지)
+      this.applyAuthoritativeServerState(data);
       return data;
     });
 
@@ -17814,7 +17859,6 @@ class MainApp {
       this.renderWeaponForgeModal();
       return;
     }
-    this.applyAuthoritativeServerState(data);
     if (data.outcome === 'enhanced') {
       this.renderWeaponForgeModal({ text: data.message, color: '#4ade80', bg: 'rgba(20,83,45,0.65)' }, true);
     } else {
@@ -17837,6 +17881,7 @@ class MainApp {
       return;
     }
     try {
+      await this.flushProgressSync();
       const res = await fetch('/api/magic-gem/exchange', {
         method: 'POST',
         headers: this.getAuthoritativeApiHeaders(),
@@ -18271,12 +18316,10 @@ class MainApp {
       // 무료 서버 트래픽 최소화: 데이터 변경 감지 (Dirty Check)
       // 인벤토리 개별 수량(item:count) 변경도 정확히 감지해 누적 재료 파밍 누락을 방지합니다.
       const dataHash = this.computeProgressDataHash(saveData);
-      if (!forceServerSync && (this._lastSavedDataHash === dataHash || this._inFlightSyncHash === dataHash)) {
+      if (!forceServerSync && (this._lastSavedDataHash === dataHash || this._inFlightSyncHash === dataHash || this._queuedSaveHash === dataHash)) {
         return;
       }
-      this._inFlightSyncHash = dataHash;
-
-      this._pendingSyncPromise = this.syncProgressToServer(saveData, dataHash);
+      this._enqueueProgressSync(saveData, dataHash);
     } catch (e) {
       console.warn('LocalStorage save failed:', e);
     }
@@ -18427,13 +18470,35 @@ class MainApp {
     );
   }
 
+  _enqueueProgressSync(saveData, dataHash) {
+    this._queuedSaveData = saveData;
+    this._queuedSaveHash = dataHash;
+    if (this._syncDraining) return this._pendingSyncPromise;
+    this._syncDraining = true;
+    const drain = async () => {
+      try {
+        while (this._queuedSaveData) {
+          const nextData = this._queuedSaveData;
+          const nextHash = this._queuedSaveHash;
+          this._queuedSaveData = null;
+          this._queuedSaveHash = null;
+          this._inFlightSyncHash = nextHash;
+          await this.syncProgressToServer(nextData, nextHash);
+        }
+      } finally {
+        this._syncDraining = false;
+      }
+    };
+    this._pendingSyncPromise = drain();
+    return this._pendingSyncPromise;
+  }
+
   async flushProgressSync() {
-    if (this._pendingSyncPromise) {
-      try { await this._pendingSyncPromise; } catch (e) {}
-    }
     this.saveProgress(true);
-    if (this._pendingSyncPromise) {
-      try { await this._pendingSyncPromise; } catch (e) {}
+    while (this._pendingSyncPromise) {
+      const p = this._pendingSyncPromise;
+      try { await p; } catch (e) {}
+      if (!this._syncDraining && !this._queuedSaveData) break;
     }
   }
 
@@ -23358,7 +23423,7 @@ class MainApp {
   abandonQuest(questId) {
     if (!questId || !this.playerData || !this.playerData.quests) return;
     const qDef = QUEST_DEFINITIONS[questId];
-    const title = (qDef && qDef.title) || questId;
+    const title = (qDef && qDef.title) || (questId === 'quest_showdown_license' ? '쇼다운' : questId);
     const doAbandon = () => {
       delete this.playerData.quests[questId];
       this.saveProgress(true);

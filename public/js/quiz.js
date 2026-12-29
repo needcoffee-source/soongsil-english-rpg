@@ -321,9 +321,26 @@ function shuffleArray(arr) {
 
 window.ListeningTTS = {
   _voices: [],
+  _activeUtter: null,
+  _voicesBound: false,
+  _ensureVoicesListener() {
+    if (this._voicesBound || !('speechSynthesis' in window)) return;
+    this._voicesBound = true;
+    const refresh = () => {
+      try {
+        const list = window.speechSynthesis.getVoices() || [];
+        if (list.length) this._voices = list;
+      } catch (e) {}
+    };
+    refresh();
+    try {
+      window.speechSynthesis.addEventListener('voiceschanged', refresh);
+    } catch (e) {}
+  },
   _pickVoice() {
     if (!('speechSynthesis' in window)) return null;
-    const all = window.speechSynthesis.getVoices() || [];
+    this._ensureVoicesListener();
+    const all = (this._voices && this._voices.length) ? this._voices : (window.speechSynthesis.getVoices() || []);
     if (!all.length) return null;
     const rank = (v) => {
       const l = (v.lang || '').toLowerCase();
@@ -346,6 +363,11 @@ window.ListeningTTS = {
       clearTimeout(this._autoPlayTimer);
       this._autoPlayTimer = null;
     }
+    if (this._speakDelayTimer) {
+      clearTimeout(this._speakDelayTimer);
+      this._speakDelayTimer = null;
+    }
+    this._activeUtter = null;
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
@@ -357,6 +379,11 @@ window.ListeningTTS = {
       return;
     }
     try {
+      if (this._speakDelayTimer) {
+        clearTimeout(this._speakDelayTimer);
+        this._speakDelayTimer = null;
+      }
+      const wasBusy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(String(text));
       utter.lang = 'en-US';
@@ -371,12 +398,22 @@ window.ListeningTTS = {
         if (onStatus) onStatus(rate < 1 ? '🐢 천천히 발음 재생 중...' : '🔊 원어민 발음 재생 중...');
       };
       utter.onend = () => {
+        if (this._activeUtter === utter) this._activeUtter = null;
         if (onStatus) onStatus('재생 완료 (버튼을 눌러 다시 듣기)');
       };
       utter.onerror = () => {
+        if (this._activeUtter === utter) this._activeUtter = null;
         if (onStatus) onStatus('버튼을 눌러 다시 들어보세요');
       };
-      window.speechSynthesis.speak(utter);
+      this._activeUtter = utter;
+      if (wasBusy) {
+        this._speakDelayTimer = setTimeout(() => {
+          this._speakDelayTimer = null;
+          if (this._activeUtter === utter) window.speechSynthesis.speak(utter);
+        }, 40);
+      } else {
+        window.speechSynthesis.speak(utter);
+      }
     } catch (e) {
       if (onStatus) onStatus('음성 재생 오류');
     }

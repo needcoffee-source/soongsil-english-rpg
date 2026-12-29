@@ -189,7 +189,7 @@
     const p = app && app.engine && app.engine.player;
     if (!p) return 'f7';
     const r = p.room || '';
-    if (r === 'room_gym') return 'gym';
+    if (r === 'room_gym' || r === 'room_gym_2f') return 'gym';
     if (r === 'playground_memorial') return 'memorial';
     if (r === 'playground_gym') {
       const ty = (p.y || 0) / 32;
