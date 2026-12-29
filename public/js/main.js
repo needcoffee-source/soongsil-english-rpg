@@ -9191,6 +9191,8 @@ class MainApp {
     if (this.modalBossRaid) {
       this.saveProgress(true);
       this.modalBossRaid.classList.add('hidden');
+      const bossBox = document.getElementById('raid-boss-status-box');
+      if (bossBox) bossBox.classList.remove('is-enraged');
     }
     if (this.bossTimerInterval) {
       clearInterval(this.bossTimerInterval);
@@ -9242,7 +9244,7 @@ class MainApp {
         this.bossState.correctHits = 0;
 
         const badgeEl = document.getElementById('boss-raid-badge');
-        if (badgeEl) badgeEl.innerText = '⚔️ 보스 레이드 · 🪵 가죽 골렘';
+        if (badgeEl) badgeEl.innerText = '🪵 가죽 골렘';
         if (this.canUseAuthoritativeServerApi()) {
           fetch('/api/boss-raid/solo-start', {
             method: 'POST',
@@ -9386,7 +9388,7 @@ class MainApp {
     this.bossState.correctHits = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
-    if (badgeEl) badgeEl.innerText = `⚔️ 보스 레이드 · ${raidCfg.name}`;
+    if (badgeEl) badgeEl.innerText = raidCfg.name || '보스';
     document.getElementById('boss-name-label').innerText = raidCfg.name || '❤️ 보스 체력';
     this.closeCombatItemPicker('raid');
 
@@ -10108,6 +10110,24 @@ class MainApp {
     if (bossHpFill) bossHpFill.style.width = `${bossPct}%`;
     const bossHpTrail = document.getElementById('boss-hp-trail');
     if (bossHpTrail) bossHpTrail.style.width = `${bossPct}%`;
+
+    // 50% 광폭화 페이즈 배지 & 보스 HP 박스 붉은 테두리 일렁임 효과
+    const isEnragedPhase = (this.bossState.currentHp > 0 && bossPct <= 50);
+    const bossStatusBoxEl = document.getElementById('raid-boss-status-box');
+    if (bossStatusBoxEl) bossStatusBoxEl.classList.toggle('is-enraged', isEnragedPhase);
+    const phaseBadgeEl = document.getElementById('boss-phase-badge');
+    if (phaseBadgeEl) {
+      phaseBadgeEl.textContent = isEnragedPhase ? '🔥 2페이즈 광폭화' : '1페이즈';
+      phaseBadgeEl.classList.toggle('is-enraged', isEnragedPhase);
+    }
+    const portraitEl = document.getElementById('boss-raid-portrait');
+    if (portraitEl) {
+      const bTitle = (raidCfg && raidCfg.name) || document.getElementById('boss-name-label')?.innerText || '';
+      if (this._lastBossPortraitName !== bTitle) {
+        this._lastBossPortraitName = bTitle;
+        portraitEl.innerHTML = this.getBossPortraitSvg(bTitle);
+      }
+    }
     this.renderBossRaidDpsStrip();
 
     const playerNameLabel = document.getElementById('raid-player-name-label');
@@ -10898,8 +10918,65 @@ class MainApp {
     }
   }
 
+  getBossPortraitSvg(bossName) {
+    const b = String(bossName || '').toLowerCase();
+    if (b.includes('케르베로스') || b.includes('3두') || b.includes('cerberus')) {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M22 22 L26 8 L32 16 L38 8 L42 22 Z" fill="#dc2626"/>
+        <path d="M7 31 L14 20 L21 27 L19 42 L10 42 Z" fill="#26323f" stroke="#38bdf8" stroke-width="1.8"/>
+        <circle cx="14" cy="31" r="2" fill="#38bdf8"/>
+        <path d="M57 31 L50 20 L43 27 L45 42 L54 42 Z" fill="#2e2722" stroke="#f59e0b" stroke-width="1.8"/>
+        <circle cx="50" cy="31" r="2" fill="#fbbf24"/>
+        <path d="M20 26 L26 16 L38 16 L44 26 L42 46 L32 52 L22 46 Z" fill="#362d28" stroke="#f97316" stroke-width="2.2"/>
+        <path d="M24 30 L29 32 L26 35 Z M40 30 L35 32 L38 35 Z" fill="#fde047"/>
+        <rect x="20" y="42" width="24" height="3.5" rx="1.5" fill="#0f172a" stroke="#fbbf24" stroke-width="1"/>
+        <path d="M44 41.5 L51 43.7 L44 46 Z" fill="#fbbf24"/>
+      </svg>`;
+    }
+    if (b.includes('드래곤') || b.includes('dragon')) {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M18 22 L8 10 L24 14 M46 22 L56 10 L40 14" fill="#d97706" stroke="#fef08a" stroke-width="1.6"/>
+        <path d="M14 44 L18 20 L32 12 L46 20 L50 44 L38 52 L26 52 Z" fill="#78350f" stroke="#fbbf24" stroke-width="2.2"/>
+        <path d="M22 29 L28 31 L24 34 Z M42 29 L36 31 L40 34 Z" fill="#fef08a"/>
+        <path d="M23 41 Q32 47 41 41" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (b.includes('파멸신') || b.includes('기말고사') || b.includes('final')) {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M14 30 C14 14, 50 14, 50 30 C50 41, 44 45, 42 52 L22 52 C20 45, 14 41, 14 30 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/>
+        <circle cx="24" cy="30" r="4.2" fill="#ef4444"/>
+        <circle cx="40" cy="30" r="4.2" fill="#ef4444"/>
+        <path d="M26 44 V50 M32 44 V50 M38 44 V50" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (b.includes('대마왕') || b.includes('중간고사') || b.includes('demon')) {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M18 22 L12 8 L26 16 M46 22 L52 8 L38 16" fill="#581c87" stroke="#c084fc" stroke-width="1.8"/>
+        <path d="M16 44 L18 20 L32 14 L46 20 L48 44 L32 52 Z" fill="#3b0764" stroke="#a855f7" stroke-width="2.2"/>
+        <circle cx="25" cy="30" r="3.2" fill="#f43f5e"/>
+        <circle cx="39" cy="30" r="3.2" fill="#f43f5e"/>
+        <path d="M24 41 L32 45 L40 41" fill="none" stroke="#e9d5ff" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (b.includes('수호거상') || b.includes('거상')) {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="16" y="14" width="32" height="36" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="2.4"/>
+        <rect x="22" y="25" width="7" height="5" rx="1" fill="#38bdf8"/>
+        <rect x="35" y="25" width="7" height="5" rx="1" fill="#38bdf8"/>
+        <path d="M22 40 H42" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="15" y="16" width="34" height="34" rx="7" fill="#78350f" stroke="#d97706" stroke-width="2.4"/>
+      <rect x="22" y="27" width="6" height="5" rx="1" fill="#fde047"/>
+      <rect x="36" y="27" width="6" height="5" rx="1" fill="#fde047"/>
+      <path d="M23 41 H41" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+    </svg>`;
+  }
+
   renderBossRaidDpsStrip() {
     const strip = document.getElementById('raid-dps-strip');
+    const partyEl = document.getElementById('raid-party-status');
     const ranksEl = document.getElementById('raid-dps-ranks');
     const meEl = document.getElementById('raid-dps-me');
     if (!strip || !ranksEl || !meEl) return;
@@ -10907,7 +10984,32 @@ class MainApp {
     const raidCfg = this.getActiveRaidConfig();
     if (!raidCfg || raidCfg.mode !== 'coop' || !raidCfg.active) {
       strip.classList.add('hidden');
+      if (partyEl) partyEl.innerHTML = '';
       return;
+    }
+
+    if (partyEl) {
+      const members = [];
+      if (this.playerData && !this.playerData.isTeacher) {
+        members.push({ isFallen: !!(this.playerData.isFallen || (Number(this.playerData.hp) || 0) <= 0) });
+      }
+      const myRoom = this.engine && this.engine.player && this.engine.player.room;
+      if (this.engine && this.engine.otherPlayers) {
+        Object.values(this.engine.otherPlayers).forEach(op => {
+          if (!op || op.isTeacher) return;
+          if (!myRoom || op.room === myRoom) {
+            members.push({ isFallen: !!op.isFallen });
+          }
+        });
+      }
+      const total = members.length;
+      const fallen = members.filter(m => m.isFallen).length;
+      const alive = Math.max(0, total - fallen);
+      partyEl.innerHTML = `
+        <span class="raid-party-chip">👥 참여 ${total}</span>
+        <span class="raid-party-chip alive">💚 생존 ${alive}</span>
+        <span class="raid-party-chip fallen">💀 기절 ${fallen}</span>
+      `;
     }
 
     let list = Array.isArray(window.BOSS_CONFIG && window.BOSS_CONFIG.leaderboard)
@@ -24705,7 +24807,7 @@ class MainApp {
     this.bossState.correctHits = 0;
 
     const badgeEl = document.getElementById('boss-raid-badge');
-    if (badgeEl) badgeEl.innerText = '🏛️ 중간 보스 · 🗿 백년의 대리석 수호거상';
+    if (badgeEl) badgeEl.innerText = '🗿 백년의 대리석 수호거상';
     const nameEl = document.getElementById('boss-name-label');
     if (nameEl) nameEl.innerText = '🗿 백년의 대리석 수호거상';
     this.closeCombatItemPicker('raid');

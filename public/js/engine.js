@@ -7321,166 +7321,559 @@ class GameEngine {
     const px = boss.x * 32 + 16;
     const py = boss.y * 32 + 16;
     const now = Date.now();
-    const bob = Math.sin(now / 240) * 3;
-    const tailWag = Math.sin(now / 150) * 8;
-    const breathL = Math.sin(now / 200) * 2;
-    const breathR = Math.cos(now / 200) * 2;
+    const bob = Math.sin(now / 230) * 3;
+    const tailWag = Math.sin(now / 145) * 9;
+    const breathL = Math.sin(now / 190) * 2.4;
+    const breathR = Math.cos(now / 190) * 2.4;
+    const pulse = 0.65 + Math.sin(now / 260) * 0.35;
+    const ctx = this.ctx;
 
-    this.ctx.save();
+    ctx.save();
 
-    // 1. Fiery Lava & Evaluation Ring on Floor
-    this.ctx.strokeStyle = 'rgba(234, 88, 12, 0.85)';
-    this.ctx.lineWidth = 3.5;
-    this.ctx.beginPath();
-    this.ctx.ellipse(px, py + 26, 60, 24, 0, 0, Math.PI * 2);
-    this.ctx.stroke();
+    // 1. Pulsing Molten Lava & Evaluation Seal on Floor
+    const lavaGlow = ctx.createRadialGradient(px, py + 26, 8, px, py + 26, 68);
+    lavaGlow.addColorStop(0, `rgba(251, 146, 60, ${(0.34 * pulse).toFixed(3)})`);
+    lavaGlow.addColorStop(0.6, `rgba(234, 88, 12, ${(0.24 * pulse).toFixed(3)})`);
+    lavaGlow.addColorStop(1, 'rgba(124, 45, 18, 0)');
+    ctx.fillStyle = lavaGlow;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 26, 70, 29, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    this.ctx.fillStyle = 'rgba(194, 65, 12, 0.25)';
-    this.ctx.fill();
+    ctx.strokeStyle = `rgba(249, 115, 22, ${(0.65 + 0.3 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 26, 62, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
 
-    this.ctx.fillStyle = '#fdba74';
-    this.ctx.font = 'bold 9px monospace';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('SPEAK', px - 38, py + 28);
-    this.ctx.fillText('WRITE', px, py + 38);
-    this.ctx.fillText('LISTEN', px + 38, py + 28);
+    ctx.strokeStyle = `rgba(253, 224, 71, ${(0.45 + 0.35 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.ellipse(px, py + 26, 51, 18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // ① 케르베로스 강림 연출: 끓어오르는 용암 그림자 & 하늘에서 강하 오프셋
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 9.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(234, 88, 12, 0.9)';
+    ctx.shadowBlur = 4;
+    ctx.fillText('SPEAK', px - 40, py + 28);
+    ctx.fillText('WRITE', px, py + 41);
+    ctx.fillText('LISTEN', px + 40, py + 28);
+    ctx.shadowBlur = 0;
+
+    // ① 케르베로스 강림 연출: 끓어오르는 용암 그림자 & 하늘에서 강하 오프셋 + 착지 용암진 방사형 불기둥 폭발
     let dropOffsetY = 0;
+    let landingImpProg = -1;
     const fx = this.dragonFx;
     if (fx && fx.landingActive && fx.bossKind === 'cerberus') {
       const elapsed = now - fx.landingStartTime;
       const progress = Math.min(1, elapsed / fx.landingDuration);
       if (progress < 0.36) {
         const sProg = progress / 0.36;
-        this.ctx.fillStyle = `rgba(234, 88, 12, ${0.28 + sProg * 0.5})`;
-        this.ctx.beginPath();
-        this.ctx.ellipse(px, py + 26, 20 + sProg * 52, 8 + sProg * 20, 0, 0, Math.PI * 2);
-        this.ctx.fill();
+        ctx.fillStyle = `rgba(234, 88, 12, ${0.28 + sProg * 0.5})`;
+        ctx.beginPath();
+        ctx.ellipse(px, py + 26, 20 + sProg * 52, 8 + sProg * 20, 0, 0, Math.PI * 2);
+        ctx.fill();
         dropOffsetY = -(1 - sProg) * 190;
+      } else {
+        landingImpProg = (progress - 0.36) / 0.64;
       }
     }
 
+    // Helper: 착지 시 용암진 둘레 12방향 3중 화염 폭발 (front/back 분리로 케르베로스가 불길 한가운데 서 있도록 연출)
+    const drawLavaRingFireBurst = (isFront) => {
+      if (landingImpProg < 0 || landingImpProg >= 1) return;
+      const p = landingImpProg;
+      const fade = Math.max(0, 1 - Math.pow(p, 1.45));
+      const rx = 56 + p * 46;
+      const ry = 22 + p * 19;
+
+      ctx.save();
+      if (!isFront) {
+        // 바닥 팽창 용암 충격파 타원 2중 링
+        const sr1 = 62 + p * 74;
+        const sy1 = 24 + p * 30;
+        ctx.strokeStyle = `rgba(249, 115, 22, ${(fade * 0.9).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1, 5.5 * fade);
+        ctx.beginPath();
+        ctx.ellipse(px, py + 26, sr1, sy1, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const sr2 = 46 + p * 54;
+        const sy2 = 18 + p * 22;
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(fade * 0.85).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1, 2.8 * fade);
+        ctx.beginPath();
+        ctx.ellipse(px, py + 26, sr2, sy2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      const count = 12;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2;
+        const isFrontJet = Math.sin(ang) >= 0;
+        if (isFrontJet !== isFront) continue;
+
+        const waveH = Math.sin(Math.min(1, p * 1.18) * Math.PI);
+        const jetH = (26 + (i % 3) * 11) * waveH;
+        const jetW = (8 + (i % 2) * 2.5) * (0.55 + 0.45 * fade);
+        const jx = px + Math.cos(ang) * rx;
+        const jy = py + 26 + Math.sin(ang) * ry;
+        const tiltX = Math.cos(ang) * (10 + p * 20);
+        const flick = Math.sin(now / 55 + i * 1.7) * 3;
+
+        ctx.globalAlpha = fade;
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 10;
+
+        // 외곽 붉은 화염
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(jx - jetW, jy + 2);
+        ctx.quadraticCurveTo(jx - jetW * 0.45 + tiltX * 0.4, jy - jetH * 0.55, jx + tiltX + flick, jy - jetH);
+        ctx.quadraticCurveTo(jx + jetW * 0.5 + tiltX * 0.4, jy - jetH * 0.5, jx + jetW, jy + 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 중간 주황 화염
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(jx - jetW * 0.65, jy + 1);
+        ctx.quadraticCurveTo(jx - jetW * 0.2 + tiltX * 0.35, jy - jetH * 0.45, jx + tiltX * 0.85 + flick * 0.6, jy - jetH * 0.78);
+        ctx.quadraticCurveTo(jx + jetW * 0.3 + tiltX * 0.35, jy - jetH * 0.4, jx + jetW * 0.65, jy + 1);
+        ctx.closePath();
+        ctx.fill();
+
+        // 중심 노란 백열 코어
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(jx - jetW * 0.34, jy);
+        ctx.quadraticCurveTo(jx + tiltX * 0.25, jy - jetH * 0.35, jx + tiltX * 0.55, jy - jetH * 0.48);
+        ctx.quadraticCurveTo(jx + jetW * 0.2 + tiltX * 0.25, jy - jetH * 0.28, jx + jetW * 0.34, jy);
+        ctx.closePath();
+        ctx.fill();
+
+        // 외곽으로 튀어나가는 불꽃 스파크
+        ctx.shadowBlur = 0;
+        const spDist = rx + 8 + p * 34;
+        const sx = px + Math.cos(ang) * spDist;
+        const sy = py + 22 + Math.sin(ang) * (spDist * 0.42) - Math.sin(p * Math.PI) * (18 + (i % 3) * 8);
+        ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#fb923c';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.8, 3.2 * fade), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    // 착지 불기둥 (뒤쪽 반원 — 케르베로스 몸체 뒤)
+    drawLavaRingFireBurst(false);
+
     const by = py + bob + dropOffsetY;
 
-    // 2. Cerberus Hound Body
-    this.ctx.fillStyle = '#1c1917';
-    this.ctx.fillRect(px - 28, by - 16, 56, 34);
-    this.ctx.fillStyle = '#44403c';
-    this.ctx.fillRect(px - 24, by - 12, 48, 26);
+    // Helper: sculpted angular wolf/hellhound head
+    const drawWolfHead = (hx, hy, opts = {}) => {
+      const s = opts.scale || 1;
+      const tilt = opts.tilt || 0;
+      const eyeColor = opts.eyeColor || '#fbbf24';
+      const furDark = opts.furDark || '#1c1917';
+      const furMid = opts.furMid || '#292524';
+      const furHi = opts.furHi || '#44403c';
+      const glowColor = opts.glowColor || eyeColor;
 
-    this.ctx.fillStyle = '#78350f';
-    this.ctx.fillRect(px - 32, by - 14, 64, 5);
-    this.ctx.fillStyle = '#f59e0b';
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(tilt);
+      ctx.scale(s, s);
+
+      // Neck mane shadow
+      ctx.fillStyle = furDark;
+      ctx.beginPath();
+      ctx.moveTo(-13, 12);
+      ctx.lineTo(-10, -4);
+      ctx.lineTo(10, -4);
+      ctx.lineTo(13, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ears (tall sharp wolf ears)
+      ctx.fillStyle = furDark;
+      ctx.beginPath();
+      ctx.moveTo(-11, -7);
+      ctx.lineTo(-15, -22);
+      ctx.lineTo(-3, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(11, -7);
+      ctx.lineTo(15, -22);
+      ctx.lineTo(3, -12);
+      ctx.closePath();
+      ctx.fill();
+      // Inner ear glow accent
+      ctx.fillStyle = glowColor;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(-10, -9);
+      ctx.lineTo(-13, -18);
+      ctx.lineTo(-5, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(10, -9);
+      ctx.lineTo(13, -18);
+      ctx.lineTo(5, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Angular cranium & cheek fur
+      ctx.fillStyle = furMid;
+      ctx.strokeStyle = '#0c0a09';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(11, -10);
+      ctx.lineTo(14, -1);
+      ctx.lineTo(11, 7);
+      ctx.lineTo(0, 11);
+      ctx.lineTo(-11, 7);
+      ctx.lineTo(-14, -1);
+      ctx.lineTo(-11, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cheek & forehead fur highlights
+      ctx.fillStyle = furHi;
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.lineTo(7, -8);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(-5, 0);
+      ctx.lineTo(-7, -8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fierce glowing slit eyes
+      ctx.shadowColor = eyeColor;
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = eyeColor;
+      ctx.beginPath();
+      ctx.moveTo(-9, -5);
+      ctx.lineTo(-2.5, -2.5);
+      ctx.lineTo(-4.5, -0.5);
+      ctx.lineTo(-8.5, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(9, -5);
+      ctx.lineTo(2.5, -2.5);
+      ctx.lineTo(4.5, -0.5);
+      ctx.lineTo(8.5, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Sculpted snout & dark jaw
+      ctx.fillStyle = furDark;
+      ctx.beginPath();
+      ctx.moveTo(-6, 1);
+      ctx.lineTo(6, 1);
+      ctx.lineTo(8, 8);
+      ctx.lineTo(0, 11.5);
+      ctx.lineTo(-8, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Nose tip
+      ctx.fillStyle = '#0c0a09';
+      ctx.beginPath();
+      ctx.moveTo(-2.6, 2.2);
+      ctx.lineTo(2.6, 2.2);
+      ctx.lineTo(0, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Snarling mouth & bared fangs
+      ctx.fillStyle = '#450a0a';
+      ctx.fillRect(-5.5, 6.2, 11, 2.8);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(-4.8, 6.2); ctx.lineTo(-3.4, 9.4); ctx.lineTo(-2, 6.2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(4.8, 6.2); ctx.lineTo(3.4, 9.4); ctx.lineTo(2, 6.2); ctx.fill();
+      ctx.fillRect(-1.4, 6.2, 1, 1.4);
+      ctx.fillRect(0.4, 6.2, 1, 1.4);
+
+      ctx.restore();
+    };
+
+    // 2. Back Haunches & Flaming Tail (behind torso)
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px + 22, by + 6);
+    ctx.quadraticCurveTo(px + 42 + tailWag * 0.6, by + 10, px + 46 + tailWag, by - 7);
+    ctx.stroke();
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(px + 24, by + 5);
+    ctx.quadraticCurveTo(px + 41 + tailWag * 0.6, by + 8, px + 45 + tailWag, by - 7);
+    ctx.stroke();
+
+    // 3-layer flickering flame tip on tail
+    const fxTip = px + 46 + tailWag;
+    const fyTip = by - 9;
+    const flick = Math.sin(now / 90) * 3;
+    ctx.shadowColor = '#f97316';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(fxTip - 7, fyTip + 3);
+    ctx.quadraticCurveTo(fxTip - 4, fyTip - 13 + flick, fxTip + flick * 0.5, fyTip - 18);
+    ctx.quadraticCurveTo(fxTip + 8, fyTip - 10 - flick * 0.5, fxTip + 7, fyTip + 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.arc(fxTip, fyTip - 3, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(fxTip, fyTip - 2, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // 3. Muscular Obsidian Hellhound Torso & Glowing Magma Veins
+    const bodyGrad = ctx.createLinearGradient(px, by - 22, px, by + 22);
+    bodyGrad.addColorStop(0, '#3f3b37');
+    bodyGrad.addColorStop(0.5, '#221f1c');
+    bodyGrad.addColorStop(1, '#0c0a09');
+
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#0c0a09';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px - 31, by - 11);
+    ctx.quadraticCurveTo(px - 18, by - 21, px, by - 18);
+    ctx.quadraticCurveTo(px + 20, by - 21, px + 31, by - 11);
+    ctx.lineTo(px + 34, by + 7);
+    ctx.quadraticCurveTo(px + 22, by + 20, px, by + 18);
+    ctx.quadraticCurveTo(px - 22, by + 20, px - 34, by + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rib/shoulder muscle plating
+    ctx.fillStyle = 'rgba(87, 83, 78, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(px - 15, by - 3, 12, 9, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(px + 15, by - 3, 12, 9, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing magma fissures across chest
+    ctx.strokeStyle = `rgba(251, 146, 60, ${(0.55 + 0.4 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px - 12, by - 8);
+    ctx.lineTo(px - 4, by + 1);
+    ctx.lineTo(px, by + 10);
+    ctx.lineTo(px + 5, by + 2);
+    ctx.lineTo(px + 13, by - 7);
+    ctx.moveTo(px - 4, by + 1);
+    ctx.lineTo(px - 10, by + 9);
+    ctx.moveTo(px + 5, by + 2);
+    ctx.lineTo(px + 11, by + 9);
+    ctx.stroke();
+
+    // Heavy Bronze Spiked Collar
+    ctx.fillStyle = '#78350f';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(px - 33, by - 16, 66, 7, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
     for (let sp = 0; sp < 6; sp++) {
-      this.ctx.fillRect(px - 28 + sp * 10, by - 17, 3, 3);
+      const sx = px - 26 + sp * 10.4;
+      ctx.beginPath();
+      ctx.moveTo(sx - 3, by - 15);
+      ctx.lineTo(sx, by - 22);
+      ctx.lineTo(sx + 3, by - 15);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Center bronze pendant ring
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, by - 6, 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 4. Sculpted Muscular Paws & Glowing Molten Claws
+    const drawPaw = (lx) => {
+      ctx.fillStyle = '#1c1917';
+      ctx.strokeStyle = '#0c0a09';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(lx - 7, by + 10);
+      ctx.lineTo(lx + 7, by + 10);
+      ctx.lineTo(lx + 9, by + 26);
+      ctx.lineTo(lx - 9, by + 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fb923c';
+      for (let c = -5; c <= 5; c += 5) {
+        ctx.beginPath();
+        ctx.moveTo(lx + c - 1.5, by + 23);
+        ctx.lineTo(lx + c, by + 29);
+        ctx.lineTo(lx + c + 1.5, by + 23);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+    drawPaw(px - 20);
+    drawPaw(px + 20);
+
+    // 5. Left Head (Speaking - Cyan Headset & Mic + Soundwaves)
+    const h1X = px - 26;
+    const h1Y = by - 27 + breathL;
+    drawWolfHead(h1X, h1Y, {
+      scale: 0.96,
+      tilt: -0.14,
+      eyeColor: '#38bdf8',
+      glowColor: '#0ea5e9',
+      furDark: '#17202a',
+      furMid: '#26323f',
+      furHi: '#3d4f63'
+    });
+    // Sleek headset arch + glowing earcups + boom mic
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(h1X, h1Y - 6, 13.5, Math.PI * 0.95, Math.PI * 0.05);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.roundRect(h1X - 16, h1Y - 8, 5, 9, 2);
+    ctx.roundRect(h1X + 11, h1Y - 8, 5, 9, 2);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(h1X - 13, h1Y);
+    ctx.quadraticCurveTo(h1X - 11, h1Y + 8, h1X - 4, h1Y + 8);
+    ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(h1X - 4, h1Y + 8, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 6. Right Head (Listening - Perked Radar Ears & Golden Soundwaves)
+    const h3X = px + 26;
+    const h3Y = by - 27 + breathR;
+    drawWolfHead(h3X, h3Y, {
+      scale: 0.96,
+      tilt: 0.14,
+      eyeColor: '#fbbf24',
+      glowColor: '#f59e0b',
+      furDark: '#1c1917',
+      furMid: '#2e2722',
+      furHi: '#4f4338'
+    });
+    const waveAlpha = 0.35 + 0.5 * pulse;
+    ctx.strokeStyle = `rgba(251, 191, 36, ${waveAlpha.toFixed(3)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(h3X + 14, h3Y - 19, 6 + pulse * 1.5, -Math.PI * 0.38, Math.PI * 0.38);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(h3X + 14, h3Y - 19, 11 + pulse * 2, -Math.PI * 0.38, Math.PI * 0.38);
+    ctx.stroke();
+
+    // 7. Center Alpha Head (Writing - Fiery Crimson Mane & Golden Fountain Pen)
+    const h2X = px;
+    const h2Y = by - 36;
+    // Blazing mane spikes behind center head
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(h2X - 18, h2Y - 4);
+    ctx.lineTo(h2X - 15, h2Y - 22);
+    ctx.lineTo(h2X - 6, h2Y - 16);
+    ctx.lineTo(h2X, h2Y - 30 - pulse * 2);
+    ctx.lineTo(h2X + 6, h2Y - 16);
+    ctx.lineTo(h2X + 15, h2Y - 22);
+    ctx.lineTo(h2X + 18, h2Y - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(h2X - 11, h2Y - 6);
+    ctx.lineTo(h2X - 6, h2Y - 19);
+    ctx.lineTo(h2X, h2Y - 24 - pulse * 1.5);
+    ctx.lineTo(h2X + 6, h2Y - 19);
+    ctx.lineTo(h2X + 11, h2Y - 6);
+    ctx.closePath();
+    ctx.fill();
+
+    drawWolfHead(h2X, h2Y, {
+      scale: 1.15,
+      tilt: 0,
+      eyeColor: '#fde047',
+      glowColor: '#ef4444',
+      furDark: '#1c1917',
+      furMid: '#362d28',
+      furHi: '#5c4638'
+    });
+
+    // Ornate golden-nibbed fountain pen gripped in jaws
+    ctx.save();
+    ctx.translate(h2X, h2Y + 9);
+    ctx.rotate(-0.08);
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1;
+    ctx.fillRect(-19, -2.5, 34, 5);
+    ctx.strokeRect(-19, -2.5, 34, 5);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.moveTo(15, -3.2);
+    ctx.lineTo(25, 0);
+    ctx.lineTo(15, 3.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(24, 0, 2.2 * pulse + 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 8. Rising Ambient Embers
+    for (let i = 0; i < 6; i++) {
+      const phase = ((now / 950) + i * 0.19) % 1;
+      const ex = px + Math.sin(i * 2.1 + now / 500) * 42;
+      const ey = by + 22 - phase * 76;
+      const ea = (1 - phase) * 0.85;
+      ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${ea.toFixed(3)})` : `rgba(249, 115, 22, ${ea.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 1.5 + (1 - phase) * 1.4, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // 3. Tail
-    this.ctx.strokeStyle = '#292524';
-    this.ctx.lineWidth = 4;
-    this.ctx.beginPath();
-    this.ctx.moveTo(px + 24, by + 8);
-    this.ctx.quadraticCurveTo(px + 40 + tailWag, by + 12, px + 44 + tailWag, by - 4);
-    this.ctx.stroke();
+    // 착지 불기둥 (앞쪽 반원 — 앞발/용암진 앞)
+    drawLavaRingFireBurst(true);
 
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.beginPath();
-    this.ctx.arc(px + 44 + tailWag, by - 4, 5, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#fbbf24';
-    this.ctx.beginPath();
-    this.ctx.arc(px + 44 + tailWag, by - 4, 2.5, 0, Math.PI * 2);
-    this.ctx.fill();
-
-    // 4. Head 1 (Left): Speaking Head (말하기 머리 - 파란 헤드셋 & 마이크)
-    const h1X = px - 22;
-    const h1Y = by - 26 + breathL;
-    this.ctx.fillStyle = '#292524';
-    this.ctx.fillRect(h1X - 9, h1Y - 12, 18, 20);
-    this.ctx.fillStyle = '#1c1917';
-    this.ctx.beginPath();
-    this.ctx.moveTo(h1X - 9, h1Y - 12);
-    this.ctx.lineTo(h1X - 14, h1Y - 20);
-    this.ctx.lineTo(h1X - 4, h1Y - 12);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#38bdf8';
-    this.ctx.fillRect(h1X - 6, h1Y - 6, 4, 4);
-    this.ctx.fillRect(h1X + 2, h1Y - 6, 4, 4);
-    this.ctx.strokeStyle = '#0284c7';
-    this.ctx.lineWidth = 2.5;
-    this.ctx.beginPath();
-    this.ctx.arc(h1X, h1Y - 6, 12, Math.PI, 0);
-    this.ctx.stroke();
-    this.ctx.fillStyle = '#38bdf8';
-    this.ctx.fillRect(h1X - 14, h1Y - 8, 4, 8);
-    this.ctx.fillRect(h1X + 10, h1Y - 8, 4, 8);
-    this.ctx.strokeStyle = '#0284c7';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.moveTo(h1X - 12, h1Y);
-    this.ctx.lineTo(h1X - 4, h1Y + 7);
-    this.ctx.stroke();
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.beginPath();
-    this.ctx.arc(h1X - 4, h1Y + 7, 2, 0, Math.PI * 2);
-    this.ctx.fill();
-
-    // 5. Head 2 (Center): Writing Head (쓰기 머리 - 황금 만년필 문 머리)
-    const h2X = px;
-    const h2Y = by - 32;
-    this.ctx.fillStyle = '#44403c';
-    this.ctx.fillRect(h2X - 11, h2Y - 14, 22, 22);
-    this.ctx.fillStyle = '#ea580c';
-    this.ctx.beginPath();
-    this.ctx.moveTo(h2X - 9, h2Y - 14);
-    this.ctx.lineTo(h2X - 5, h2Y - 24);
-    this.ctx.lineTo(h2X, h2Y - 15);
-    this.ctx.lineTo(h2X + 5, h2Y - 24);
-    this.ctx.lineTo(h2X + 9, h2Y - 14);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#ef4444';
-    this.ctx.fillRect(h2X - 7, h2Y - 6, 5, 4);
-    this.ctx.fillRect(h2X + 2, h2Y - 6, 5, 4);
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(h2X - 16, h2Y + 4, 32, 4);
-    this.ctx.fillStyle = '#f59e0b';
-    this.ctx.fillRect(h2X - 18, h2Y + 3, 5, 6);
-    this.ctx.fillStyle = '#fbbf24';
-    this.ctx.fillRect(h2X + 8, h2Y + 4, 4, 4);
-
-    // 6. Head 3 (Right): Listening Head (듣기 머리 - 쫑긋 솟은 귀 & 음파)
-    const h3X = px + 22;
-    const h3Y = by - 26 + breathR;
-    this.ctx.fillStyle = '#292524';
-    this.ctx.fillRect(h3X - 9, h3Y - 12, 18, 20);
-    this.ctx.fillStyle = '#f59e0b';
-    this.ctx.beginPath();
-    this.ctx.moveTo(h3X + 9, h3Y - 12);
-    this.ctx.lineTo(h3X + 16, h3Y - 24);
-    this.ctx.lineTo(h3X + 3, h3Y - 12);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#fbbf24';
-    this.ctx.fillRect(h3X - 6, h3Y - 6, 4, 4);
-    this.ctx.fillRect(h3X + 2, h3Y - 6, 4, 4);
-    this.ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.arc(h3X + 16, h3Y - 20, 6, -Math.PI / 3, Math.PI / 3);
-    this.ctx.stroke();
-    this.ctx.beginPath();
-    this.ctx.arc(h3X + 16, h3Y - 20, 10, -Math.PI / 3, Math.PI / 3);
-    this.ctx.stroke();
-
-    // 7. Paws
-    this.ctx.fillStyle = '#1c1917';
-    this.ctx.fillRect(px - 26, by + 16, 14, 12);
-    this.ctx.fillRect(px + 12, by + 16, 14, 12);
-    this.ctx.fillStyle = '#ea580c';
-    this.ctx.fillRect(px - 24, by + 25, 10, 3);
-    this.ctx.fillRect(px + 14, by + 25, 10, 3);
-
-    this.ctx.restore();
+    ctx.restore();
 
     const isRaidActive = !!(window.BOSS_CONFIG && window.BOSS_CONFIG.active);
     const bName = isRaidActive ? (window.BOSS_CONFIG.name || boss.name) : (boss.name || '🐕 수행평가 3두마수 케르베로스');
@@ -12283,6 +12676,24 @@ class GameEngine {
               alpha: 1,
               decay: 0.016 + Math.random() * 0.015,
               color: (i % 3 === 0) ? '#38bdf8' : (i % 2 === 0 ? '#f97316' : '#fde047')
+            });
+          }
+          // 용암진 둘레에서 방사형으로 뿜어져 나가는 화염 파편 24개 추가
+          for (let i = 0; i < 24; i++) {
+            const ang = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+            const rimX = bx + Math.cos(ang) * 54;
+            const rimY = by + 26 + Math.sin(ang) * 21;
+            const outSpd = 2.8 + Math.random() * 3.4;
+            fx.particles.push({
+              x: rimX,
+              y: rimY,
+              vx: Math.cos(ang) * outSpd,
+              vy: Math.sin(ang) * outSpd * 0.48 - (2.2 + Math.random() * 2.8),
+              gravity: 0.09,
+              size: 4 + Math.random() * 4,
+              alpha: 1,
+              decay: 0.018 + Math.random() * 0.012,
+              color: (i % 3 === 0) ? '#dc2626' : (i % 2 === 0 ? '#f97316' : '#fef08a')
             });
           }
           if (typeof this.addFloatingText === 'function') {

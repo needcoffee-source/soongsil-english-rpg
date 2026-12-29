@@ -2538,6 +2538,146 @@ button.modal-seg-tab:hover {
   100% { opacity: 0; transform: translateY(-38px) scale(0.95); }
 }
 
+.boss-raid-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.boss-phase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid #64748b;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.boss-phase-badge.is-enraged {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.96), rgba(180, 83, 9, 0.92));
+  border-color: #f87171;
+  color: #fef08a;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.65);
+  animation: pulseUrgent 0.85s infinite alternate;
+}
+
+@keyframes bossEnrageBorderWave {
+  0%, 100% {
+    border-color: #ef4444;
+    box-shadow:
+      0 0 0 1.5px rgba(239, 68, 68, 0.72),
+      0 0 14px rgba(239, 68, 68, 0.52),
+      inset 0 0 12px rgba(239, 68, 68, 0.22);
+  }
+  50% {
+    border-color: #fb923c;
+    box-shadow:
+      0 0 0 3px rgba(249, 115, 22, 0.52),
+      0 0 24px rgba(239, 68, 68, 0.80),
+      inset 0 0 18px rgba(220, 38, 38, 0.34);
+  }
+}
+
+#raid-boss-status-box.is-enraged {
+  border-width: 2px !important;
+  border-style: solid !important;
+  border-color: #ef4444 !important;
+  animation: bossEnrageBorderWave 1.45s ease-in-out infinite;
+}
+
+.boss-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.boss-status-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.boss-raid-portrait {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+#raid-boss-status-box.is-enraged .boss-raid-portrait {
+  border-color: #f87171;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+}
+
+.boss-raid-portrait svg {
+  width: 42px;
+  height: 42px;
+}
+
+.boss-hp-track {
+  position: relative;
+}
+
+.boss-hp-phase-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.raid-party-status {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.raid-party-status:empty {
+  display: none;
+}
+
+.raid-party-chip {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: #1e293b;
+  border: 1px solid #475569;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.raid-party-chip.alive {
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+.raid-party-chip.fallen {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
 /* Boss Raid Live TOP 3 DPS Strip */
 .raid-dps-strip {
   margin-top: 7px;
@@ -2602,23 +2742,23 @@ button.modal-seg-tab:hover {
 .boss-raid-header-timer {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
+  gap: 6px;
+  padding: 7px 15px;
   border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.92);
   border: 2px solid #38bdf8;
   color: #e0f2fe;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.6px;
   line-height: 1;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 12px rgba(56, 189, 248, 0.3);
   transition: all 0.2s ease;
 }
 
 .boss-raid-header-timer .boss-timer-icon {
-  font-size: 15px;
+  font-size: 19px;
 }
 
 .boss-raid-header-timer.warning {
@@ -7774,10 +7914,10 @@ body.has-global-announcement .game-toast {
   border: 1.5px solid #334155;
   border-left: 4px solid #38bdf8;
   border-radius: 10px;
-  padding: 11px 13px;
+  padding: 15px 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   flex: 1;
   justify-content: center;
 }
@@ -7800,22 +7940,24 @@ body.has-global-announcement .game-toast {
   padding: 0 !important;
   background: transparent !important;
   border: none !important;
+  font-size: clamp(19.5px, 2.25vw, 23px);
+  line-height: 1.55;
 }
 
 .qq-prompt {
-  font-size: clamp(16.5px, 1.85vw, 18.5px);
+  font-size: clamp(18px, 2.0vw, 20.5px);
   font-weight: 800;
   color: #7dd3fc;
   margin-bottom: 8px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .qq-passage,
 .qq-single {
-  font-size: clamp(18px, 2.1vw, 21px);
+  font-size: clamp(20.5px, 2.45vw, 24.5px);
   font-weight: 800;
   color: #f8fafc;
-  line-height: 1.55;
+  line-height: 1.6;
   word-break: keep-all;
 }
 
