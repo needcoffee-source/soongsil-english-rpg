@@ -644,6 +644,24 @@ class GameEngine {
       this.keys.right = false;
     }
 
+    if (this.player.room === 'playground_memorial' && window.MainApp && window.MainApp.playerData && !this.canEnterMemorialHill()) {
+      this.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
+      if (typeof window.MainApp.showGameDialog === 'function' && (!this._memorialEvictNoticeAt || Date.now() - this._memorialEvictNoticeAt > 5000)) {
+        this._memorialEvictNoticeAt = Date.now();
+        const pd = window.MainApp.playerData;
+        const pLv = Number(pd.level) || 1;
+        const hasLv = pLv >= 15;
+        const hasCerberus = !!pd.hasClearedCerberusRaid;
+        const hasFinalGod = !!pd.hasClearedFinalGodRaid;
+        window.MainApp.showGameDialog(
+          '🔒 100주년 기념관 언덕길 입장 제한',
+          `100주년 기념관 언덕길 입장 조건을 충족하지 않아 언덕 위로 이동했습니다.\n아래 3가지 조건을 모두 달성해야 입장할 수 있습니다.\n\n• ${hasLv ? '✅' : '⬜'} 레벨 Lv.15 이상 (현재 Lv.${pLv})\n• ${hasCerberus ? '✅' : '⬜'} 🐕 케르베로스 협동 레이드 토벌\n• ${hasFinalGod ? '✅' : '⬜'} 💀 기말고사 파멸신 협동 레이드 토벌`,
+          '🔒'
+        );
+      }
+      return;
+    }
+
     if (this.player.isDashing && this.player.room === 'hallway' && this.player.floor === 2) {
       if (window.MainApp && typeof window.MainApp.stopDash === 'function') {
         window.MainApp.stopDash(false, { skipCooldown: true });
@@ -1540,7 +1558,23 @@ class GameEngine {
     this.warpToRoom('hallway', floorData ? floorData.name : '7층 복도', returnX, returnY);
   }
 
+  canEnterMemorialHill() {
+    const pd = window.MainApp && window.MainApp.playerData;
+    const isTeacher = !!(this.player && this.player.isTeacher) || !!(pd && (pd.isTeacher || pd.studentId === '교사'));
+    if (isTeacher) return true;
+    const pLv = Number((pd && pd.level) || (this.player && this.player.level)) || 1;
+    const hasCerberus = !!(pd && pd.hasClearedCerberusRaid);
+    const hasFinalGod = !!(pd && pd.hasClearedFinalGodRaid);
+    return pLv >= 15 && hasCerberus && hasFinalGod;
+  }
+
   warpToRoom(roomId, roomName, x, y) {
+    if (roomId === 'playground_memorial' && window.MainApp && window.MainApp.playerData && !this.canEnterMemorialHill()) {
+      roomId = 'playground_gym';
+      roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
+      x = 3.6 * 32;
+      y = 7.9 * 32;
+    }
     if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
       this.exitTelescopeMode(true);
     }
@@ -1665,18 +1699,26 @@ class GameEngine {
         this.player.roomName = '🏃 정문 (등교 언덕길 입구)';
         this.player.x = 9.5 * 32;
         this.player.y = 46.5 * 32;
-      } else if (room === 'playground_memorial_shelter') {
-        this.player.floor = 1;
-        this.player.room = 'playground_memorial';
-        this.player.roomName = '🏛️ 100주년 기념관 언덕길';
-        this.player.x = 39.2 * 32;
-        this.player.y = 34.8 * 32;
-      } else if (room === 'playground_memorial') {
-        this.player.floor = 1;
-        this.player.room = 'playground_memorial';
-        this.player.roomName = '🏛️ 100주년 기념관 언덕길';
-        this.player.x = 27.0 * 32;
-        this.player.y = 45.8 * 32;
+      } else if (room === 'playground_memorial_shelter' || room === 'playground_memorial') {
+        if (!this.canEnterMemorialHill()) {
+          this.player.floor = 1;
+          this.player.room = 'playground_gym';
+          this.player.roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
+          this.player.x = 3.6 * 32;
+          this.player.y = 7.9 * 32;
+        } else if (room === 'playground_memorial_shelter') {
+          this.player.floor = 1;
+          this.player.room = 'playground_memorial';
+          this.player.roomName = '🏛️ 100주년 기념관 언덕길';
+          this.player.x = 39.2 * 32;
+          this.player.y = 34.8 * 32;
+        } else {
+          this.player.floor = 1;
+          this.player.room = 'playground_memorial';
+          this.player.roomName = '🏛️ 100주년 기념관 언덕길';
+          this.player.x = 27.0 * 32;
+          this.player.y = 45.8 * 32;
+        }
       } else if (room === 'playground_gym') {
         const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
         this.player.floor = 1;
