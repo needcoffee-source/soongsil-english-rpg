@@ -580,6 +580,10 @@
     } catch (_) {}
   }
 
+  let cachedSunsetGrad = null;
+  let cachedSunsetCtx = null;
+  let cachedSunsetH = 0;
+
   function renderOutdoorOverlay(ctx, width, height, dtScale = 1) {
     lastOverlayW = width;
     lastOverlayH = height;
@@ -616,11 +620,16 @@
         lightningAlpha *= Math.pow(0.85, dt);
       }
     } else if (id === 'sunset') {
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, 'rgba(249, 115, 22, 0.20)');
-      grad.addColorStop(0.55, 'rgba(236, 72, 153, 0.11)');
-      grad.addColorStop(1, 'rgba(88, 28, 135, 0.14)');
-      ctx.fillStyle = grad;
+      if (!cachedSunsetGrad || cachedSunsetCtx !== ctx || cachedSunsetH !== height) {
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, 'rgba(249, 115, 22, 0.20)');
+        grad.addColorStop(0.55, 'rgba(236, 72, 153, 0.11)');
+        grad.addColorStop(1, 'rgba(88, 28, 135, 0.14)');
+        cachedSunsetGrad = grad;
+        cachedSunsetCtx = ctx;
+        cachedSunsetH = height;
+      }
+      ctx.fillStyle = cachedSunsetGrad;
       ctx.fillRect(0, 0, width, height);
     } else if (id === 'snow') {
       ctx.fillStyle = 'rgba(186, 230, 253, 0.09)';

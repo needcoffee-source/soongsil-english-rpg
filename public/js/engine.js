@@ -21,8 +21,9 @@ class GameEngine {
       };
     }
 
-    // 2x Retina Super-Sampling for Razor-Sharp Korean Typography & Pixel Art
-    this.renderScale = 2;
+    // Adaptive Retina Super-Sampling (caps low-core touch tablets at 1.5x to cut heat/lag)
+    const isTouchLowSpec = ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) && (navigator.hardwareConcurrency || 8) <= 6;
+    this.renderScale = Math.max(1, Math.min(isTouchLowSpec ? 1.5 : 2, window.devicePixelRatio || 1.5));
     this.width = 860;
     this.height = 610;
     this.canvas.width = this.width * this.renderScale;
@@ -2194,7 +2195,7 @@ class GameEngine {
         if (pg.elevator) {
           const eDist = Math.hypot(pg.elevator.x * 32 - this.player.x, (pg.elevator.y + 1.5) * 32 - this.player.y);
           if (eDist < 64 && eDist < minDist) {
-            closest = { type: 'elevator', name: '중앙 엘리베이터', prompt: '7층 복도로 올라가기' };
+            closest = { type: 'elevator', name: '중앙 엘리베이터', prompt: '엘리베이터 층 선택' };
             minDist = eDist;
           }
         }
@@ -3484,10 +3485,10 @@ class GameEngine {
 
     // Render Gym 2F PVP effects (slash, guard, sparks, bot, floats)
     if (this.player && this.player.room === 'room_gym_2f' && window.GymPvpArena) {
-      if (typeof window.GymPvpArena.update === 'function') window.GymPvpArena.update(this);
+      if (typeof window.GymPvpArena.update === 'function') window.GymPvpArena.update(this, this._lastDtScale || 1);
       if (typeof window.GymPvpArena.renderPvpEffects === 'function') window.GymPvpArena.renderPvpEffects(this);
     } else if (window.GymPvpArena && typeof window.GymPvpArena.update === 'function') {
-      window.GymPvpArena.update(this);
+      window.GymPvpArena.update(this, this._lastDtScale || 1);
     }
 
     // Render Secret Treasure Chest if active on current floor/room
@@ -3632,15 +3633,20 @@ class GameEngine {
       this.renderTelescopeOverlay();
     }
 
-    // 💀 기절 암전 비네팅 & 피격 순간 붉은 충격 플래시
+    // 💀 기절 암전 비네팅 & 피격 순간 붉은 충격 플래시 (그라데이션 캐싱)
     if (this.player && this.player.isFallen) {
-      const vig = this.ctx.createRadialGradient(
-        this.width / 2, this.height / 2, Math.min(this.width, this.height) * 0.22,
-        this.width / 2, this.height / 2, Math.max(this.width, this.height) * 0.65
-      );
-      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vig.addColorStop(1, 'rgba(2, 6, 23, 0.58)');
-      this.ctx.fillStyle = vig;
+      const vigKey = `${this.width}x${this.height}`;
+      if (!this._fallenVigGrad || this._fallenVigKey !== vigKey) {
+        const vig = this.ctx.createRadialGradient(
+          this.width / 2, this.height / 2, Math.min(this.width, this.height) * 0.22,
+          this.width / 2, this.height / 2, Math.max(this.width, this.height) * 0.65
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(2, 6, 23, 0.58)');
+        this._fallenVigGrad = vig;
+        this._fallenVigKey = vigKey;
+      }
+      this.ctx.fillStyle = this._fallenVigGrad;
       this.ctx.fillRect(0, 0, this.width, this.height);
     }
     if (this.koFx && this.koFx.flashAlpha > 0.01) {
@@ -8350,7 +8356,7 @@ class GameEngine {
       return {
         state: 'ready',
         name: '중앙 엘리베이터 (가동 중)',
-        prompt: '운동장으로 이동 (교사 무료)',
+        prompt: '엘리베이터 층 선택 (교사 무료)',
         ledText: '[ 7F 가동 ]',
         ledColor: '#38bdf8'
       };
@@ -8373,7 +8379,7 @@ class GameEngine {
       return {
         state: 'ready',
         name: '중앙 엘리베이터 (가동 중)',
-        prompt: '운동장으로 이동 (15G)',
+        prompt: '엘리베이터 층 선택 (15G)',
         ledText: '[ 7F 가동 ]',
         ledColor: '#10b981'
       };

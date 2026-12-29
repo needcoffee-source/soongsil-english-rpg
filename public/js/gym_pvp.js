@@ -916,6 +916,14 @@
       if (this.botEnabled && this.isInRing(this.bot.x, this.bot.y)) {
         const d = Math.hypot(this.bot.x - hitX, this.bot.y - hitY);
         if (d < 78) {
+          const botBuff = this.remoteBuffs && this.remoteBuffs['bot'];
+          if (botBuff && botBuff.shield > 0) {
+            botBuff.shield = 0;
+            this.playSfx('guard');
+            this.addSparks(this.bot.x, this.bot.y, '#facc15', 14);
+            this.addFloat('🛡️ 봇 보호막!', this.bot.x, this.bot.y - 42, '#facc15', true);
+            return;
+          }
           const dmg = this.computePvpDamage(atk, this.bot.def, isCrit);
           if (isCrit) {
             this.playSfx('crit');
@@ -1101,7 +1109,10 @@
       }
     },
 
-    update(engine) {
+    update(engine, dtScale = 1) {
+      const dt = Math.max(0.25, Math.min(2.5, Number(dtScale) || 1));
+      const drag80 = Math.pow(0.8, dt);
+      const drag90 = Math.pow(0.9, dt);
       const badge = document.getElementById('pvp-zone-badge');
       const bar = document.getElementById('pvp-mini-cd-bar');
       const active = this.isActiveIn2F(engine);
@@ -1251,68 +1262,72 @@
 
       const frozen = (now < this.hitstopUntil) || !!this.crateQuiz;
       if (!frozen) {
-        if (this.swingFx > 0) this.swingFx--;
-        if (this.hitFx > 0) this.hitFx--;
-        if (this.bot.hitFx > 0) this.bot.hitFx--;
-        if (this.bot.swingFx > 0) this.bot.swingFx--;
+        if (this.swingFx > 0) this.swingFx = Math.max(0, this.swingFx - dt);
+        if (this.hitFx > 0) this.hitFx = Math.max(0, this.hitFx - dt);
+        if (this.bot.hitFx > 0) this.bot.hitFx = Math.max(0, this.bot.hitFx - dt);
+        if (this.bot.swingFx > 0) this.bot.swingFx = Math.max(0, this.bot.swingFx - dt);
 
         // Knockback apply
         if (Math.abs(this.vx) > 0.1 || Math.abs(this.vy) > 0.1) {
-          const nx = p.x + this.vx;
-          const ny = p.y + this.vy;
+          const nx = p.x + this.vx * dt;
+          const ny = p.y + this.vy * dt;
           if (!engine.checkCollision(nx, p.y)) p.x = nx;
           if (!engine.checkCollision(p.x, ny)) p.y = ny;
-          this.vx *= 0.8;
-          this.vy *= 0.8;
+          this.vx *= drag80;
+          this.vy *= drag80;
         }
 
-        // Bot AI
+        // Bot AI (120Hz dtScale normalized + Golden Supply Crate buffs)
         if (this.botEnabled && !this.koState && !this.isInCountdown()) {
+          const botBuff = this.remoteBuffs && this.remoteBuffs['bot'];
+          const botAtk = (botBuff && now < botBuff.atkUntil) ? Math.round(this.bot.atk * 1.25) : this.bot.atk;
+          const botMoveSpd = ((botBuff && now < botBuff.hasteUntil) ? 1.85 : 1.35) * dt;
+          const botNextCd = (botBuff && now < botBuff.hasteUntil) ? 1600 : 2200;
           if (inRing && now >= this.bot.stunUntil) {
             if (this.bot.telegraphUntil > 0 && now >= this.bot.telegraphUntil) {
               this.bot.telegraphUntil = 0;
               this.bot.swingFx = 11;
               if (Math.hypot(p.x - this.bot.x, p.y - this.bot.y) < 105) {
-                this.receiveHit(this.bot.atk, false, this.bot.x, this.bot.y, 'bot');
+                this.receiveHit(botAtk, false, this.bot.x, this.bot.y, 'bot');
               }
             } else if (this.bot.telegraphUntil === 0) {
               const dist = Math.hypot(p.x - this.bot.x, p.y - this.bot.y);
               this.bot.dir = p.x < this.bot.x ? 'left' : 'right';
               if (dist > 64) {
-                this.bot.x += ((p.x - this.bot.x) / dist) * 1.35;
-                this.bot.y += ((p.y - this.bot.y) / dist) * 1.35;
+                this.bot.x += ((p.x - this.bot.x) / dist) * botMoveSpd;
+                this.bot.y += ((p.y - this.bot.y) / dist) * botMoveSpd;
               } else if (now >= this.bot.nextAtkAt) {
                 this.bot.telegraphUntil = now + 450;
-                this.bot.nextAtkAt = now + 2200;
+                this.bot.nextAtkAt = now + botNextCd;
               }
             }
           }
-          this.bot.x = Math.max((RING.minX + 1) * 32, Math.min((RING.maxX - 1) * 32, this.bot.x + this.bot.vx));
-          this.bot.y = Math.max((RING.minY + 1) * 32, Math.min((RING.maxY - 1) * 32, this.bot.y + this.bot.vy));
-          this.bot.vx *= 0.8;
-          this.bot.vy *= 0.8;
+          this.bot.x = Math.max((RING.minX + 1) * 32, Math.min((RING.maxX - 1) * 32, this.bot.x + this.bot.vx * dt));
+          this.bot.y = Math.max((RING.minY + 1) * 32, Math.min((RING.maxY - 1) * 32, this.bot.y + this.bot.vy * dt));
+          this.bot.vx *= drag80;
+          this.bot.vy *= drag80;
         }
 
         // Remote states decay
         for (const st of Object.values(this.remoteStates)) {
-          if (st.swingFx > 0) st.swingFx--;
-          if (st.hitFx > 0) st.hitFx--;
+          if (st.swingFx > 0) st.swingFx = Math.max(0, st.swingFx - dt);
+          if (st.hitFx > 0) st.hitFx = Math.max(0, st.hitFx - dt);
         }
 
         // Sparks & floats
         for (let i = this.sparks.length - 1; i >= 0; i--) {
           const sp = this.sparks[i];
-          sp.x += sp.vx; sp.y += sp.vy; sp.vx *= 0.9; sp.vy *= 0.9; sp.life--;
+          sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vx *= drag90; sp.vy *= drag90; sp.life -= dt;
           if (sp.life <= 0) this.sparks.splice(i, 1);
         }
         for (let i = this.floats.length - 1; i >= 0; i--) {
           const fl = this.floats[i];
-          fl.y -= 1.0; fl.a -= 0.022;
+          fl.y -= 1.0 * dt; fl.a -= 0.022 * dt;
           if (fl.a <= 0) this.floats.splice(i, 1);
         }
         for (let i = this.shockwaves.length - 1; i >= 0; i--) {
           const sw = this.shockwaves[i];
-          sw.r += (sw.maxR - sw.r) * 0.24 + 2.2;
+          sw.r += ((sw.maxR - sw.r) * 0.24 + 2.2) * dt;
           sw.a -= 0.055;
           if (sw.a <= 0) this.shockwaves.splice(i, 1);
         }
