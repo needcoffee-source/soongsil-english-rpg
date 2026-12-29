@@ -4036,6 +4036,11 @@ button.modal-seg-tab:hover {
   filter: hue-rotate(0deg) saturate(1.6) brightness(1.05);
 }
 
+.icon-super-green-potion {
+  display: inline-block;
+  filter: hue-rotate(-10deg) saturate(2.4) brightness(1.18) drop-shadow(0 0 5px #22c55e);
+}
+
 .icon-purple-potion {
   display: inline-block;
   filter: hue-rotate(155deg) saturate(1.8) brightness(1.05);

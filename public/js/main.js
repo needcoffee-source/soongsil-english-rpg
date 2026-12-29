@@ -55,7 +55,7 @@ const ALL_GAME_ITEMS = {
   'item_wood': { name: '단단한 목재', icon: '🪵', count: 9999, meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   'item_herb': { name: '향긋한 허브', icon: '🌿', count: 9999, meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
   'item_forsythia': { name: '개나리 꽃잎', icon: '🌼', count: 9999, meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
-  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
+  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', count: 9999, meta: { type: 'material', effect: '교목 은행나무 부적 · 자가 부활 주문서 제작 재료 (매점 매각 25G)' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', count: 9999, meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
   'item_bronze_heart': { name: '청동 드래곤의 심장', icon: '❤️‍🔥', count: 9999, meta: { type: 'material', effect: '청동 드래곤 전리품 · 3티어 청동 장비 필수 재료' } },
   'item_golem_weakness_scroll': { name: '한강우의 골렘 연화 비책', icon: '📜', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '' } },
@@ -74,6 +74,7 @@ const ALL_GAME_ITEMS = {
   'item_clear_potion': { name: '맑은 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 대량 즉시 회복' } },
   'item_elixir': { name: '엘릭서', icon: '⚗️', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '체력 +80 초대량 즉시 회복' } },
   'item_green_potion': { name: '초록 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
+  'item_super_green_potion': { name: '강화 초록 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 15, effect: '1분간 기본 이동속도 +15% 증가 (Lv.15+)' } },
   'item_courage_potion': { name: '용기의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력 +5 증가' } },
   'item_protection_potion': { name: '수호의 물약', icon: '🧪', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력 +3 증가' } },
   'item_revive_scroll': { name: '부활 주문서', icon: '📜', count: 9999, meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' } },
@@ -132,9 +133,9 @@ const ALL_GAME_ITEMS = {
   'item_yosunyu_usb': { name: '요션유의 알고리즘 USB', icon: '💾', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '정보 요션유 선생님의 파이썬 코딩과 알고리즘 강의 자료가 담긴 고속 USB' } },
   'item_career_guidebook': { name: '진로 적성 검사 안내서', icon: '📘', count: 1, meta: { type: 'quest', isQuestItem: true, effect: '진로 귐즨숑 선생님의 진로 적성 검사 안내서' } },
   'equip_vintage_armband': { name: '선배의 낡은 승리 완장', icon: '🎗️', count: 1, meta: { type: 'equipment', slot: 'accessory', isQuestItem: true, stats: { atk: 3, def: 3 }, effect: '공격력 +3, 방어력 +3, [특수] 모든 획득 경험치 +10% 증가 (매각 불가)' } },
-  'item_lib_book_pg': { name: '운동장 도서', icon: '📕', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '운동장 구석에서 수거한 연체 도서' } },
-  'item_lib_book_of': { name: '교무실 도서', icon: '📘', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '교무실 앞에서 수거한 연체 도서' } },
-  'item_lib_book_hi': { name: '역사관 도서', icon: '📗', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '역사관 앞에서 수거한 연체 도서' } },
+  'item_lib_book_pg': { name: '잃어버린 도서관 책 (운동장)', icon: '📕', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '운동장 구석에서 회수한 숭실 도서관 분실 도서' } },
+  'item_lib_book_of': { name: '잃어버린 도서관 책 (교무실)', icon: '📗', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '6층 교무실에서 회수한 숭실 도서관 분실 도서' } },
+  'item_lib_book_hi': { name: '잃어버린 도서관 책 (역사관)', icon: '📘', count: 1, meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '숭실역사관에서 회수한 숭실 도서관 분실 도서' } },
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', count: 1, meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
 
   // 8. 100주년 기념관 언덕길 (Lv.15~20) 전리품
@@ -151,7 +152,7 @@ const ITEM_SELL_PRICES = {
   'item_wood': 1, // 단단한 목재 (호칭교환 30개 = 30G 가치)
   'item_herb': 1, // 향긋한 허브 (호칭교환 30개 = 30G 가치)
   'item_forsythia': 2, // 개나리 꽃잎 (20% 드랍)
-  'item_ginkgo': 3, // 황금 은행잎 (부적 재료)
+  'item_ginkgo': 25, // 황금 은행잎 (부적·자가 부활 주문서 재료 · 25G)
 
   // 2. 몬스터 / 보스 전리품
   'item_basketball_leather': 2, // 농구공 가죽 조각
@@ -5957,7 +5958,7 @@ class MainApp {
       { id: 'item_wood', name: '단단한 목재', icon: '🪵', meta: { type: 'material', effect: '장비 제작 기본 재료' } },
       { id: 'item_herb', name: '향긋한 허브', icon: '🌿', meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
       { id: 'item_forsythia', name: '개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
-      { id: 'item_ginkgo', name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' } }
+      { id: 'item_ginkgo', name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 · 자가 부활 주문서 제작 재료' } }
     ];
 
     const chosen = materials[Math.floor(Math.random() * materials.length)];
@@ -8423,6 +8424,8 @@ class MainApp {
       if (itemId === 'item_red_potion') return 4;
       if (itemId === 'item_courage_potion') return 5;
       if (itemId === 'item_protection_potion') return 6;
+      if (itemId === 'item_super_green_potion') return 6.5;
+      if (itemId === 'item_green_potion') return 6.8;
       if (itemId.includes('potion')) return 7;
       if (itemId.includes('scroll')) return 8;
       return 9;
@@ -8537,6 +8540,7 @@ class MainApp {
         const isReturnScroll = (item.item === 'item_return_scroll');
         const isTeleportScroll = (item.item === 'item_teleport_scroll');
         const isGreenPotion = (item.item === 'item_green_potion');
+        const isSuperGreenPotion = (item.item === 'item_super_green_potion');
         const isCouragePotion = (item.item === 'item_courage_potion');
         const isProtectionPotion = (item.item === 'item_protection_potion');
         const isTinyExpPotion = (item.item === 'item_tiny_exp_potion');
@@ -8636,6 +8640,11 @@ class MainApp {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#6ee7b7;">🍵 전투 전용 · 오답 2개 제거 / 첫 글자 힌트</span>`;
           } else if (item.item === 'item_burst_scroll') {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#fbbf24;">⚡ 전투 전용 · 필살기 게이지 풀충전</span>`;
+          } else if (isSuperGreenPotion) {
+            statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#86efac;">⚡ 1분간 기본 이동속도 +15% (Lv.15+)</span>`;
+            if (!this.playerData.isTeacher && (this.playerData.level || 1) < 15) {
+              statusPillHtml = `<span class="inv-locked-pill">🔒 Lv.15</span>`;
+            }
           } else if (isGreenPotion) {
             statBadgeHtml = `<span class="inv-item-stat-badge potion" style="color:#4ade80;">⚡ 1분간 이동속도 +10%</span>`;
           } else if (isCouragePotion) {
@@ -8669,7 +8678,11 @@ class MainApp {
           ? 'icon-purple-potion'
           : (isProtectionPotion
             ? 'icon-blue-potion'
-            : (isClearPotion ? 'icon-clear-potion' : ''));
+            : (isClearPotion
+              ? 'icon-clear-potion'
+              : (isSuperGreenPotion
+                ? 'icon-super-green-potion'
+                : (isGreenPotion ? 'icon-green-potion' : ''))));
         const iconHtml = window.renderItemIconHtml(item.item, item.icon || '📦', potionCss);
 
         card.innerHTML = `
@@ -8747,6 +8760,7 @@ class MainApp {
             else if (isTeleportScroll) this.useTeleportScroll();
             else if (isReturnScroll) this.useReturnScroll();
             else if (isScroll) this.attemptUseReviveScroll();
+            else if (isSuperGreenPotion) this.useSuperGreenPotion();
             else if (isGreenPotion) this.useGreenPotion();
             else if (isCouragePotion) this.useCouragePotion();
             else if (isProtectionPotion) this.useProtectionPotion();
@@ -9709,8 +9723,9 @@ class MainApp {
       const pickWeighted15 = () => { const r = Math.random(); return r < 0.25 ? 1 : (r < 0.55 ? 2 : (r < 0.80 ? 3 : (r < 0.93 ? 4 : 5))); }; // 1(25%) / 2(30%) / 3(25%) / 4(13%) / 5(7%)
       const pickWeighted25 = () => { const r = Math.random(); return r < 0.35 ? 2 : (r < 0.70 ? 3 : (r < 0.90 ? 4 : 5)); }; // 2(35%) / 3(35%) / 4(20%) / 5(10%)
 
-      if (!isSlothBoss && !isRepeatGolemClear) {
-        // 개나리 반지 (15% 확률)
+      const isEarlyMidBoss = bName.includes('골렘') || bName.includes('golem') || bName.includes('드래곤') || bName.includes('dragon') || bName.includes('대마왕') || bName.includes('demon') || bName.includes('중간고사');
+      if (isEarlyMidBoss && !isSlothBoss && !isRepeatGolemClear) {
+        // 개나리 반지 (15% 확률 · 골렘/드래곤/대마왕 전용)
         if (Math.random() * 100 < 15) {
           this.addItem('equip_forsythia_ring', '성실의 개나리 반지', 1, '🌼', {
             type: 'equipment', slot: 'accessory', requiredLevel: 5, stats: { atk: 10, def: 5, hp: 10 }, effect: '공격력 +10, 방어력 +5, 체력 +10 (Lv.5 이상)'
@@ -9745,8 +9760,8 @@ class MainApp {
 
         // 👟 신발 특별 드랍 및 나무 장비·물약 드랍은 최초 1회 토벌 시에만 지급 (재토벌 시 가죽만 드랍)
         if (!isRepeatGolemClear) {
-          this.addItem('item_red_potion', '빨간 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
-          rewardItemsList.push('🧪 빨간 물약 x2');
+          this.addItem('item_red_potion', '빨간 물약', 3, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
+          rewardItemsList.push('🧪 빨간 물약 x3');
 
           this.addItem('item_orange_potion', '주홍 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
           rewardItemsList.push('🧪 주홍 물약 x1');
@@ -9778,7 +9793,7 @@ class MainApp {
         }
       }
 
-      // 4. 숭실 청동 드래곤 전용 드랍 (100% 심장 1~2개 가중치 + 주홍물약 x2 + 맑은물약 x1, 25% 가죽운동화, 25% 삼디다스 실내화, 20% 가죽 장비 완제품)
+      // 4. 숭실 청동 드래곤 전용 드랍 (100% 심장 1~2개 가중치 + 빨간물약 x4 + 주홍물약 x2, 25% 가죽운동화, 25% 삼디다스 실내화, 20% 가죽 장비 완제품)
       if (bName.includes('드래곤') || bName.includes('dragon')) {
         this.playerData.hasClearedDragonRaid = true;
         const studentId = this.playerData.studentId || '';
@@ -9787,16 +9802,16 @@ class MainApp {
         }
         this.saveProgress(true);
 
-        // 확정 재료 드랍 (3티어 청동 장비 제작 핵심: 1~2개 가중치 랜덤) + 주홍물약 2개 + 맑은 물약 1개
+        // 확정 재료 드랍 (3티어 청동 장비 제작 핵심: 1~2개 가중치 랜덤) + 빨간물약 4개 + 주홍물약 2개
         const heartCount = pickWeighted12();
         this.addItem('item_bronze_heart', '청동 드래곤의 심장', heartCount, '❤️‍🔥', { type: 'material', effect: '3티어 청동 장비 제작 핵심 재료' });
         rewardItemsList.push(`❤️‍🔥 청동 드래곤의 심장 x${heartCount}`);
 
+        this.addItem('item_red_potion', '빨간 물약', 4, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
+        rewardItemsList.push('🧪 빨간 물약 x4');
+
         this.addItem('item_orange_potion', '주홍 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
         rewardItemsList.push('🧪 주홍 물약 x2');
-
-        this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
-        rewardItemsList.push('🧪 맑은 물약 x1');
 
         // 👟 신발 특별 드랍: 삼디다스 실내화 (25% 확률), 가죽운동화 (25% 확률)
         const dragonShoesRoll = Math.random() * 100;
@@ -9826,16 +9841,19 @@ class MainApp {
         }
       }
 
-      // 5. 중간고사 대마왕 전용 드랍 (주홍물약 3개, 맑은물약 2개, 황금 은행잎 1~3개 가중치, 💯 백점만점 시험지 100% + 25% 청동 무기/방어구 1종)
+      // 5. 중간고사 대마왕 전용 드랍 (빨간물약 2개, 주홍물약 3개, 맑은물약 1개, 황금 은행잎 1~3개 가중치, 💯 백점만점 시험지 100% + 25% 청동 무기/방어구 1종)
       if (bName.includes('대마왕') || bName.includes('demon') || bName.includes('중간고사')) {
+        this.addItem('item_red_potion', '빨간 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 10, effect: '체력 +10 회복' });
+        rewardItemsList.push('🧪 빨간 물약 x2');
+
         this.addItem('item_orange_potion', '주홍 물약', 3, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
         rewardItemsList.push('🧪 주홍 물약 x3');
 
-        this.addItem('item_clear_potion', '맑은 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
-        rewardItemsList.push('🧪 맑은 물약 x2');
+        this.addItem('item_clear_potion', '맑은 물약', 1, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push('🧪 맑은 물약 x1');
 
         const demonGinkgoCount = pickWeighted13();
-        this.addItem('item_ginkgo', '황금 은행잎', demonGinkgoCount, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
+        this.addItem('item_ginkgo', '황금 은행잎', demonGinkgoCount, '🍂', { type: 'material', effect: '교목 은행나무 부적 · 자가 부활 주문서 제작 재료' });
         rewardItemsList.push(`🍂 황금 은행잎 x${demonGinkgoCount}`);
 
         this.addItem('item_perfect_exam', '💯 백점만점 시험지', 1, '💯', { type: 'material', effect: '중간고사 대마왕 토벌 전리품 · 📚 시험의 제왕 호칭 교환 재료' });
@@ -9868,14 +9886,16 @@ class MainApp {
         this.saveProgress();
 
         this.addItem('item_eval_paper', 'A+ 만점 수행평가지', 1, '📜', { type: 'material', effect: '케르베로스 전리품 · 수행평가 만점의 증표' });
-        rewardItemsList.push('📜 A+ 만점 수행평가지 (확정 전리품)');
+        rewardItemsList.push('📜 A+ 만점 수행평가지');
 
-        this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
+        this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 · 자가 부활 주문서 제작 재료' });
         rewardItemsList.push('🍂 황금 은행잎 x1');
 
-        const cerbClearPotCount = pickWeighted13() + 2; // 3(45%) / 4(38%) / 5(17%)
-        this.addItem('item_clear_potion', '맑은 물약', cerbClearPotCount, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
-        rewardItemsList.push(`🧪 맑은 물약 x${cerbClearPotCount}`);
+        this.addItem('item_orange_potion', '주홍 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+        rewardItemsList.push('🧪 주홍 물약 x2');
+
+        this.addItem('item_clear_potion', '맑은 물약', 3, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push('🧪 맑은 물약 x3');
 
         this.addItem('item_teleport_scroll', '순간이동 주문서', 1, '📜', {
           type: 'consumable',
@@ -9905,6 +9925,18 @@ class MainApp {
           });
           rewardItemsList.push('👟 날렵한 가죽 운동화 (희귀 신발 획득!)');
         }
+
+        // 합심의 황금 은행잎 부적 (5% 확률)
+        if (Math.random() * 100 < 5) {
+          this.addItem('equip_ginkgo_talisman', '합심의 황금 은행잎 부적', 1, '🍂', {
+            type: 'equipment',
+            slot: 'accessory',
+            requiredLevel: 10,
+            stats: { atk: 15, def: 5, hp: 15 },
+            effect: '공격력 +15, 방어력 +5, 체력 +15 (Lv.10 이상)'
+          });
+          rewardItemsList.push('🍂 합심의 황금 은행잎 부적 (전설 장신구 획득!)');
+        }
       }
 
       // 7. 기말고사 파멸신 전용 드랍 테이블 — 5티어 급식실 전용 파밍 보스:
@@ -9925,14 +9957,16 @@ class MainApp {
           type: 'consumable',
           effect: '등록된 주요 장소로 즉시 공간이동'
         });
-        rewardItemsList.push(`📜 순간이동 주문서 x${tpCount} (확정 전리품)`);
+        rewardItemsList.push(`📜 순간이동 주문서 x${tpCount}`);
 
-        this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 및 부활 주문서 재료' });
+        this.addItem('item_ginkgo', '황금 은행잎', 1, '🍂', { type: 'material', effect: '교목 은행나무 부적 · 자가 부활 주문서 제작 재료' });
         rewardItemsList.push('🍂 황금 은행잎 x1');
 
-        const finalClearPotCount = pickWeighted13() + 2; // 3(45%) / 4(38%) / 5(17%)
-        this.addItem('item_clear_potion', '맑은 물약', finalClearPotCount, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
-        rewardItemsList.push(`🧪 맑은 물약 x${finalClearPotCount}`);
+        this.addItem('item_orange_potion', '주홍 물약', 2, '🧪', { type: 'consumable', slot: 'consumable', heal: 25, effect: '체력 +25 회복' });
+        rewardItemsList.push('🧪 주홍 물약 x2');
+
+        this.addItem('item_clear_potion', '맑은 물약', 4, '🧪', { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' });
+        rewardItemsList.push('🧪 맑은 물약 x4');
 
         // 급식실 제작 재료 드랍 (100% 가중치 랜덤: 영양의 정수 3~7개, 스텐 조각 2~5개)
         const finalNutritionCount = pickWeighted15() + 2;
@@ -13488,7 +13522,11 @@ class MainApp {
       const badge = document.createElement('span');
       badge.className = 'hud-buff-pill';
       badge.style.cssText = 'font-size:11px; font-weight:800; padding:2px 7px; border-radius:10px; background:rgba(30,41,59,0.9); border:1px solid #38bdf8; color:#38bdf8; display:inline-flex; align-items:center; gap:3px;';
-      if (k === 'speed_boost') {
+      if (k === 'super_speed_boost') {
+        badge.style.borderColor = '#22c55e';
+        badge.style.color = '#86efac';
+        badge.style.boxShadow = '0 0 8px rgba(34, 197, 94, 0.45)';
+      } else if (k === 'speed_boost') {
         badge.style.borderColor = '#4ade80';
         badge.style.color = '#4ade80';
       } else if (k === 'courage_boost') {
@@ -13513,6 +13551,10 @@ class MainApp {
       this.showAlertDialog('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
       return false;
     }
+    if (this.isBuffActive && this.isBuffActive('super_speed_boost')) {
+      this.showToast('⚡ 이미 더 강력한 [강화 이속 (+15%)] 버프가 적용 중입니다!', 'warning');
+      return false;
+    }
     const pot = this.playerData.inventory.find(i => i.item === 'item_green_potion');
     if (!pot || pot.count <= 0) {
       this.showAlertDialog('보유 중인 초록 물약이 없습니다.');
@@ -13520,6 +13562,38 @@ class MainApp {
     }
     this.removeItem('item_green_potion', 1);
     this.applyBuff('speed_boost', 60000, '기본 이속 (+10%)', '⚡');
+    this.saveProgress();
+    if (!this.modalInventory.classList.contains('hidden')) {
+      this.openInventory();
+    }
+    return true;
+  }
+
+  useSuperGreenPotion() {
+    if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
+      this.showAlertDialog('💀 기절한 상태에서는 물약을 마실 수 없습니다!');
+      return false;
+    }
+    const curLv = (this.playerData && this.playerData.level) || 1;
+    if (!this.playerData.isTeacher && curLv < 15) {
+      this.showAlertDialog(`🔒 [강화 초록 물약]은 Lv.15 이상부터 마실 수 있습니다! (현재: Lv.${curLv})`);
+      return false;
+    }
+    const pot = this.playerData.inventory.find(i => i.item === 'item_super_green_potion');
+    if (!pot || pot.count <= 0) {
+      this.showAlertDialog('보유 중인 강화 초록 물약이 없습니다.');
+      return false;
+    }
+    this.removeItem('item_super_green_potion', 1);
+    if (this.activeBuffs && this.activeBuffs['speed_boost']) {
+      delete this.activeBuffs['speed_boost'];
+    }
+    this.applyBuff('super_speed_boost', 60000, '강화 이속 (+15%)', '⚡');
+    if (this.engine && typeof this.engine.addFloatingText === 'function') {
+      const px = this.engine.player ? this.engine.player.x + 16 : undefined;
+      const py = this.engine.player ? this.engine.player.y - 14 : undefined;
+      this.engine.addFloatingText('+15% SPD ⚡', px, py, '#4ade80', 18);
+    }
     this.saveProgress();
     if (!this.modalInventory.classList.contains('hidden')) {
       this.openInventory();
@@ -22281,9 +22355,11 @@ class MainApp {
             ? 'icon-orange-potion'
             : (item.id === 'item_red_potion')
               ? 'icon-red-potion'
-              : (item.id === 'item_green_potion')
-                ? 'icon-green-potion'
-                : (item.id === 'item_clear_potion' ? 'icon-clear-potion' : '');
+              : (item.id === 'item_super_green_potion')
+                ? 'icon-super-green-potion'
+                : (item.id === 'item_green_potion')
+                  ? 'icon-green-potion'
+                  : (item.id === 'item_clear_potion' ? 'icon-clear-potion' : '');
       const iconDisplay = window.renderItemIconHtml(item.id, item.icon, potionCss);
 
       card.innerHTML = `

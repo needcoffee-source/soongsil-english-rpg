@@ -367,9 +367,10 @@ class GameEngine {
       return;
     }
 
-    // 초록 물약 버프: 1분간 기본 이동속도 10% 증가 (질주 속도가 아닌 기본 걷기 속도에 적용)
+    // 초록 물약(+10%) / 강화 초록 물약(+15%) 버프: 1분간 기본 이동속도 증가 (중첩 불가, 상위 버프 우선)
+    const hasSuperSpeedBuff = !!(window.MainApp && window.MainApp.isBuffActive && window.MainApp.isBuffActive('super_speed_boost'));
     const hasSpeedBuff = !!(window.MainApp && window.MainApp.isBuffActive && window.MainApp.isBuffActive('speed_boost'));
-    const speedBuffMult = hasSpeedBuff ? 1.10 : 1.0;
+    const speedBuffMult = hasSuperSpeedBuff ? 1.15 : (hasSpeedBuff ? 1.10 : 1.0);
 
     if (this.player.isTeacher) {
       this.player.isDashing = isDashing;

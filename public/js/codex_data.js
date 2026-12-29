@@ -218,7 +218,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '4티어 신발',
     tierColor: '#6366f1',
     effect: '공격력 +6, 방어력 +6, 체력 +15',
-    source: '숭실역사관 몬스터 · 기말고사 파멸신 레이드 (Lv.10+)'
+    source: '숭실역사관 몬스터 (Lv.10+)'
   },
   {
     id: 'equip_immortal_shoes',
@@ -314,8 +314,8 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     category: 'material',
     tierBadge: '교목 재료',
     tierColor: '#b45309',
-    effect: '황금 은행잎 부적 제작 재료',
-    source: '1학년 1반 교목 은행나무 채집 (Lv.10+) · 보스 레이드'
+    effect: '황금 은행잎 부적 · 자가 부활 주문서 제작 재료 (매점 매각 25G)',
+    source: '1학년 1반 교목 은행나무 채집 (Lv.10+)'
   },
   {
     id: 'item_boss_leather',
@@ -385,7 +385,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '역사관 전리품',
     tierColor: '#4f46e5',
     effect: '4티어 헤리티지 장비 제작 재료',
-    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
+    source: '숭실역사관 몬스터 사냥'
   },
   {
     id: 'item_unyielding_stone',
@@ -395,7 +395,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '역사관 전리품',
     tierColor: '#0284c7',
     effect: '4티어 헤리티지 장비 제작 재료',
-    source: '숭실역사관 몬스터 사냥 · 케르베로스 레이드'
+    source: '숭실역사관 몬스터 사냥'
   },
   {
     id: 'item_nutrition_essence',
@@ -405,7 +405,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '급식실 전리품',
     tierColor: '#059669',
     effect: '5티어 불멸 장비 제작 재료',
-    source: '급식실 몬스터 사냥 · 파멸신 레이드'
+    source: '급식실 몬스터 사냥'
   },
   {
     id: 'item_stainless_shard',
@@ -415,7 +415,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierBadge: '급식실 전리품',
     tierColor: '#0284c7',
     effect: '5티어 불멸 장비 제작 재료',
-    source: '급식실 몬스터 사냥 · 파멸신 레이드'
+    source: '급식실 몬스터 사냥'
   },
   {
     id: 'item_golden_laurel',
@@ -502,6 +502,17 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#16a34a',
     effect: '1분간 이동속도 +10%',
     source: '소비품 제작대 · 매점(80G) (Lv.5+)',
+    recipe: '허브 · 목재'
+  },
+  {
+    id: 'item_super_green_potion',
+    name: '강화 초록 물약',
+    icon: '🧪',
+    category: 'consumable',
+    tierBadge: '고급 특수 물약',
+    tierColor: '#15803d',
+    effect: '1분간 기본 이동속도 +15%',
+    source: '소비품 제작대 (Lv.15+)',
     recipe: '허브 · 목재'
   },
   {
@@ -611,7 +622,7 @@ var ITEM_CODEX_DATABASE = window.ITEM_CODEX_DATABASE = [
     tierColor: '#b45309',
     effect: '기절 시 제자리에서 체력 50%로 즉시 자가 부활',
     source: '소비품 제작대 (Lv.12+)',
-    recipe: '허브 · 목재 · 황금 월계수 잎'
+    recipe: '허브 · 목재 · 황금 월계수 잎 · 황금 은행잎'
   },
 
   // 6. Special Quest Items & Keys (퀘스트 · 열쇠 3종)

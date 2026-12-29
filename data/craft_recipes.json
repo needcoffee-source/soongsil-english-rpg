@@ -1117,6 +1117,52 @@
     }
   },
   {
+    "id": "recipe_super_green_potion",
+    "name": "강화 초록 물약",
+    "category": "potion",
+    "description": "[고급 특수 물약] 농축된 약초 진액을 2배로 정제한 상위 비약입니다. 마시면 1분 동안 기본 이동속도가 15% 증가합니다. (Lv.15+)",
+    "icon": "🧪",
+    "gradeLevel": 1,
+    "requiredLevel": 15,
+    "requiredGold": 50,
+    "requiredItems": [
+      {
+        "item": "item_herb",
+        "name": "향긋한 허브",
+        "count": 4
+      },
+      {
+        "item": "item_wood",
+        "name": "단단한 목재",
+        "count": 2
+      }
+    ],
+    "unscramble": {
+      "korean": "이 강화 물약은 너를 훨씬 더 빠르게 달릴 수 있게 해준다.",
+      "words": [
+        "This",
+        "super",
+        "potion",
+        "helps",
+        "you",
+        "run",
+        "much",
+        "faster"
+      ],
+      "correct": "This super potion helps you run much faster"
+    },
+    "result": {
+      "item": "item_super_green_potion",
+      "name": "강화 초록 물약",
+      "icon": "🧪",
+      "type": "consumable",
+      "slot": "consumable",
+      "heal": 0,
+      "requiredLevel": 15,
+      "effect": "1분간 기본 이동속도 +15% 증가 (Lv.15+)"
+    }
+  },
+  {
     "id": "recipe_courage_potion",
     "name": "용기의 물약",
     "category": "potion",
@@ -1487,6 +1533,11 @@
       {
         "item": "item_golden_laurel",
         "name": "황금 월계수 잎",
+        "count": 1
+      },
+      {
+        "item": "item_ginkgo",
+        "name": "황금 은행잎",
         "count": 1
       }
     ],

@@ -3775,7 +3775,7 @@ const ALL_GAME_ITEMS = {
   'item_wood': { name: '단단한 목재', icon: '🪵', meta: { type: 'material', effect: '장비 제작 기본 재료' } },
   'item_herb': { name: '향긋한 허브', icon: '🌿', meta: { type: 'material', effect: '물약 및 주문서 제작 재료' } },
   'item_forsythia': { name: '개나리 꽃잎', icon: '🌼', meta: { type: 'material', effect: '교화 개나리 장신구 및 주홍 물약 재료' } },
-  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 제작 재료' } },
+  'item_ginkgo': { name: '황금 은행잎', icon: '🍂', meta: { type: 'material', effect: '교목 은행나무 부적 · 자가 부활 주문서 제작 재료 (매점 매각 25G)' } },
   'item_boss_leather': { name: '질긴 보스의 가죽', icon: '🥋', meta: { type: 'material', effect: '가죽 골렘 전리품 · 2티어 가죽 장비 필수 재료' } },
     'item_history_essence': { name: '숭실 역사의 정수', icon: '🏛️', meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 필수 재료' } },
   'item_unyielding_stone': { name: '꺾이지 않는 사명석', icon: '💎', meta: { type: 'material', effect: '역사관 몬스터 전리품 · 4티어 헤리티지 무기 핵심 재료' } },
@@ -3802,6 +3802,7 @@ const ALL_GAME_ITEMS = {
   'item_clear_potion': { name: '맑은 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' } },
   'item_elixir': { name: '엘릭서', icon: '⚗️', meta: { type: 'consumable', slot: 'consumable', heal: 80, effect: '사용 시 체력(HP) +80 초대량 즉시 회복' } },
   'item_green_potion': { name: '초록 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
+  'item_super_green_potion': { name: '강화 초록 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 15, effect: '1분간 기본 이동속도 +15% 증가 (Lv.15+)' } },
   'item_courage_potion': { name: '용기의 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 공격력(ATK) +5 증가' } },
   'item_protection_potion': { name: '수호의 물약', icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 방어력(DEF) +3 증가' } },
   'item_revive_scroll': { name: '부활 주문서', icon: '📜', meta: { type: 'consumable', slot: 'consumable', heal: 0, requiredLevel: 5, effect: '쓰러진 친구를 75% 체력으로 부활 (Lv.5+)' } },
@@ -3843,6 +3844,7 @@ const ALL_GAME_ITEMS = {
   'item_gym_key': { name: '2학년 체육관 열쇠', icon: '🔑', meta: { type: 'quest', isQuestItem: true, effect: '교무실 20번 자리에서 찾은 2학년 체육선생님의 체육관 열쇠' } },
   'item_lost_pe_ball': { name: '분실된 수업용 농구공', icon: '🏀', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 수업 농구공' } },
   'item_wet_team_vests': { name: '땀에 젖은 팀 조끼 다발', icon: '🦺', meta: { type: 'quest', isQuestItem: true, effect: '죠스동(3학년 체육) 선생님의 체육관 정돈 의뢰용 팀 조끼 다발' } },
+  'item_showdown_pass': { name: '쇼다운 출전 인가증', icon: '🌑', meta: { type: 'quest', hiddenInCodex: true, isQuestItem: true, effect: '체육관 2층 쇼다운(1:1 PVP) 입장 허가증' } },
   'item_soongsil_secret_gem': { name: '신비한 마력 조각', icon: '💎', meta: { type: 'quest', hiddenInCodex: true, effect: '비밀 보물상자에서 드물게 발견되는 신비한 마력 조각' } },
   'item_centennial_marble': { name: '백년 대리석 조각', icon: '🪨', meta: { type: 'material', effect: '100주년 기념관 언덕 몬스터 전리품 · 매점 매각(15G) 및 추후 기념관 제작 재료' } },
   'item_centennial_coin': { name: '백년 기념 주화', icon: '💰', meta: { type: 'material', effect: '100주년 기념관 언덕 희귀 환금 전리품 · 매점 매각 시 150G 획득' } },
@@ -4815,7 +4817,7 @@ function sanitizeEquippedCostume(raw, ownedList = null, allowAll = false) {
 }
 
 const SERVER_ITEM_SELL_PRICES = {
-  'item_wood': 1, 'item_herb': 1, 'item_forsythia': 2, 'item_ginkgo': 3,
+  'item_wood': 1, 'item_herb': 1, 'item_forsythia': 2, 'item_ginkgo': 25,
   'item_basketball_leather': 2, 'item_futsal_leather': 2, 'item_boss_leather': 15, 'item_bronze_heart': 30,
   'equip_shoes_samdidas': 20, 'item_perfect_exam': 50, 'item_eval_paper': 25,
   'equip_wood_sword': 4, 'equip_wood_helmet': 3, 'equip_wood_armor': 3,
