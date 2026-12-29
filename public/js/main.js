@@ -9988,7 +9988,25 @@ class MainApp {
       rewardItemsList.push('🪙 특별 토벌 상금 +100G');
       }
 
-      const dropText = rewardItemsList.length > 0 ? `\n🎁 획득 아이템:\n• ${rewardItemsList.join('\n• ')}` : '';
+      const mergedRewardItems = [];
+      const qtyIndexMap = new Map();
+      for (const rawLine of rewardItemsList) {
+        const m = String(rawLine || '').match(/^(.+?)\s+x(\d+)$/);
+        if (m) {
+          const base = m[1].trim();
+          const cnt = parseInt(m[2], 10) || 1;
+          if (qtyIndexMap.has(base)) {
+            mergedRewardItems[qtyIndexMap.get(base)].cnt += cnt;
+          } else {
+            qtyIndexMap.set(base, mergedRewardItems.length);
+            mergedRewardItems.push({ base, cnt });
+          }
+        } else {
+          mergedRewardItems.push({ raw: rawLine });
+        }
+      }
+      const displayRewardItems = mergedRewardItems.map(e => (e.raw !== undefined ? e.raw : `${e.base} x${e.cnt}`));
+      const dropText = displayRewardItems.length > 0 ? `\n🎁 획득 아이템:\n• ${displayRewardItems.join('\n• ')}` : '';
       const mvpText = data.mvp ? `\n\n👑 최고 기여(MVP): ${data.mvp.name} (누적 데미지 ${data.mvp.damage})` : '';
 
       let clearNotice = '';
@@ -15646,7 +15664,7 @@ class MainApp {
     container.innerHTML = '';
     filtered.forEach(std => {
       const card = document.createElement('div');
-      card.style.cssText = 'background:#111827; border:1px solid #334155; border-radius:8px; overflow:hidden;';
+      card.style.cssText = 'flex:0 0 auto; flex-shrink:0; background:#111827; border:1px solid #334155; border-radius:8px; overflow:hidden;';
 
       const locName = this.formatRoomKoreanName(std.room, false, std.floor);
       const isOpen = this._openMonitorStudentId === std.id;
