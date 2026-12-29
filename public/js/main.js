@@ -15475,17 +15475,32 @@ class MainApp {
     }
   }
 
-  formatRoomKoreanName(room, short = false) {
-    if (!room || room === 'hallway') return '복도';
+  scaleAdminBossHp(mult = 1) {
+    const preset = (document.getElementById('admin-boss-preset') || {}).value || 'dragon';
+    const baseMap = { golem: 2000, dragon: 3300, demon: 6000, cerberus: 8000, final_god: 10000, sloth_titan: 15000 };
+    const hpEl = document.getElementById('admin-boss-hp');
+    if (!hpEl) return;
+    const base = baseMap[preset] || Math.max(500, parseInt(hpEl.value, 10) || 3300);
+    hpEl.value = String(Math.max(100, Math.round(base * mult)));
+    this.showToast(`👾 보스 최대 HP ×${mult} 적용 → ${Number(hpEl.value).toLocaleString()}`, 'info');
+  }
+
+  formatRoomKoreanName(room, short = false, floor = null) {
+    if (!room || room === 'hallway') {
+      if (Number(floor) === 2) return short ? '2층 도서관' : '📚 2층 도서관';
+      if (Number(floor) >= 3 && Number(floor) <= 7) return short ? `${floor}층 복도` : `🏫 ${floor}층 복도`;
+      return '🏫 복도';
+    }
     const fullMap = {
-      playground: '숭실 운동장',
-      playground_gym: '체육관 광장 · 언덕 위',
-      playground_memorial: '100주년 기념관 언덕',
-      room_gym: '숭실 체육관 실내',
-      room_cafeteria: '학생 급식실',
-      room_history: '숭실역사관',
-      room_secret_history: '역사관 비밀의 방',
-      room_secret_bloom: '만개목 비밀 정원',
+      playground: '⚽ 숭실 운동장',
+      playground_gym: '🚗 체육관 광장 · 언덕 위',
+      playground_memorial: '⛰️ 100주년 기념관 언덕',
+      room_gym: '🏀 체육관 실내',
+      room_gym_2f: '⚔️ 2층 쇼다운',
+      room_cafeteria: '🍱 학생 급식실',
+      room_history: '🏛️ 숭실역사관',
+      room_secret_history: '🗝️ 역사관 비밀의 방',
+      room_secret_bloom: '🌸 만개목 비밀 정원',
       room_health: '보건실',
       room_wee: 'Wee클래스',
       room_career: '진로상담실',
@@ -15537,68 +15552,180 @@ class MainApp {
   }
 
   renderTeacherStudentList(list = []) {
+    this._lastTeacherStudentList = Array.isArray(list) ? list : [];
     const container = document.getElementById('admin-student-list');
     const badge = document.getElementById('admin-student-count-badge');
+    const headerCount = document.getElementById('admin-header-online-count');
     const grantTargetSelect = document.getElementById('admin-grant-target');
+
+    // Bind filter/search controls once
+    ['admin-student-search', 'admin-student-class-filter', 'admin-student-sort'].forEach(elId => {
+      const el = document.getElementById(elId);
+      if (el && !el._boundStuFilter) {
+        el._boundStuFilter = true;
+        el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => {
+          this.renderTeacherStudentList(this._lastTeacherStudentList || []);
+        });
+      }
+    });
 
     // Update grant target select options
     if (grantTargetSelect) {
       const prevVal = grantTargetSelect.value;
-      grantTargetSelect.innerHTML = '<option value="ALL">📢 [전체 학생] 접속 중인 모든 학생에게 일괄 지급</option>';
-      list.forEach(std => {
-        const opt = document.createElement('option');
-        opt.value = std.id;
-        const loc = this.formatRoomKoreanName(std.room, true);
-        opt.innerText = `👤 [${std.studentId}] ${std.name} (${loc})`;
-        grantTargetSelect.appendChild(opt);
-      });
+      grantTargetSelect.innerHTML = `
+        <option value="ALL">📢 [전체 학생] 접속 중인 모든 학생에게 일괄 지급</option>
+        <optgroup label="🏫 학반별 일괄 지급 (접속·미접속 전원)">
+          <option value="CLASS:1-1">🏫 1학년 1반 전체</option>
+          <option value="CLASS:1-2">🏫 1학년 2반 전체</option>
+          <option value="CLASS:1-3">🏫 1학년 3반 전체</option>
+          <option value="CLASS:1-4">🏫 1학년 4반 전체</option>
+          <option value="CLASS:1-5">🏫 1학년 5반 전체</option>
+          <option value="CLASS:1-6">🏫 1학년 6반 전체</option>
+        </optgroup>
+      `;
+      if (this._lastTeacherStudentList.length > 0) {
+        const indGroup = document.createElement('optgroup');
+        indGroup.label = '👤 접속 중인 개별 학생';
+        this._lastTeacherStudentList.forEach(std => {
+          const opt = document.createElement('option');
+          opt.value = std.id;
+          const loc = this.formatRoomKoreanName(std.room, true, std.floor);
+          opt.innerText = `👤 [${std.studentId}] ${std.name} (Lv.${std.level || 1} · ${loc})`;
+          indGroup.appendChild(opt);
+        });
+        grantTargetSelect.appendChild(indGroup);
+      }
       if (prevVal) grantTargetSelect.value = prevVal;
     }
 
+    if (badge) badge.innerText = `접속자 ${this._lastTeacherStudentList.length}명`;
+    if (headerCount) headerCount.innerText = `접속자 ${this._lastTeacherStudentList.length}명`;
     if (!container) return;
 
-    if (badge) {
-      badge.innerText = `접속자 ${list.length}명`;
+    const searchQ = ((document.getElementById('admin-student-search') || {}).value || '').trim().toLowerCase();
+    const classF = (document.getElementById('admin-student-class-filter') || {}).value || 'ALL';
+    const sortBy = (document.getElementById('admin-student-sort') || {}).value || 'level';
+
+    const getClsKey = (sid) => {
+      const s = String(sid || '');
+      if (s.length >= 3) return `${s[0]}-${parseInt(s.slice(1, 3), 10) || 0}`;
+      return '';
+    };
+
+    let filtered = this._lastTeacherStudentList.filter(std => {
+      if (classF !== 'ALL' && getClsKey(std.studentId) !== classF) return false;
+      if (searchQ) {
+        const loc = this.formatRoomKoreanName(std.room, false, std.floor);
+        const hay = `${std.studentId} ${std.name} ${loc}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'level') {
+      filtered.sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || (Number(b.atk) || 0) - (Number(a.atk) || 0));
+    } else if (sortBy === 'gold') {
+      filtered.sort((a, b) => (Number(b.gold) || 0) - (Number(a.gold) || 0));
+    } else if (sortBy === 'loc') {
+      filtered.sort((a, b) => this.formatRoomKoreanName(a.room, false, a.floor).localeCompare(this.formatRoomKoreanName(b.room, false, b.floor)));
+    } else {
+      filtered.sort((a, b) => String(a.studentId || '').localeCompare(String(b.studentId || '')));
     }
 
-    if (list.length === 0) {
-      container.innerHTML = '<p style="color:#64748b; font-size:12px; text-align:center; padding:15px;">현재 접속 중인 학생이 없습니다.</p>';
+    if (filtered.length === 0) {
+      container.innerHTML = `<p style="color:#64748b; font-size:12px; text-align:center; padding:15px;">${this._lastTeacherStudentList.length === 0 ? '현재 접속 중인 학생이 없습니다.' : '검색/필터 조건에 맞는 학생이 없습니다.'}</p>`;
       return;
     }
 
+    const itemNameOf = (key) => {
+      if (!key) return '미착용';
+      const meta = (typeof ITEM_DATABASE !== 'undefined' && ITEM_DATABASE[key]) ? ITEM_DATABASE[key] : null;
+      return meta ? `${meta.icon || ''} ${meta.name || key}`.trim() : key;
+    };
+
     container.innerHTML = '';
-    list.forEach(std => {
-      const row = document.createElement('div');
-      row.style.display = 'flex';
-      row.style.justifyContent = 'space-between';
-      row.style.alignItems = 'center';
-      row.style.padding = '8px 12px';
-      row.style.background = '#18181b';
-      row.style.border = '1px solid #27272a';
-      row.style.borderRadius = '6px';
+    filtered.forEach(std => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#111827; border:1px solid #334155; border-radius:8px; overflow:hidden;';
 
-      const locName = this.formatRoomKoreanName(std.room, false);
-      const muteStatus = std.isMuted
-        ? '<span style="color:#ef4444; font-size:11px; font-weight:bold; margin-left:6px;">[채팅금지중]</span>'
-        : '<span style="color:#22c55e; font-size:11px; margin-left:6px;">[정상]</span>';
+      const locName = this.formatRoomKoreanName(std.room, false, std.floor);
+      const isOpen = this._openMonitorStudentId === std.id;
+      const muteBadge = std.isMuted
+        ? '<span style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid #ef4444; font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:999px;">🔇채금</span>'
+        : '';
 
-      row.innerHTML = `
-        <div>
-          <span style="color:#60a5fa; font-weight:bold;">[${this.escapeHtml(std.studentId)}]</span>
-          <b style="color:#fff; margin-left:4px;">${this.escapeHtml(std.name)}</b>
-          <span style="color:#a1a1aa; font-size:11.5px; margin-left:6px;">(${this.escapeHtml(locName)})</span>
-          ${muteStatus}
+      const eq = std.equipped || {};
+      const gearSlots = [
+        ['무기', eq.weapon], ['투구', eq.helmet], ['갑옷', eq.armor],
+        ['신발', eq.shoes], ['장신구1', eq.accessory], ['장신구2', eq.accessory2]
+      ];
+      const gearHtml = gearSlots.map(([lbl, k]) =>
+        `<span style="background:#1e293b; border:1px solid #334155; padding:2px 6px; border-radius:5px; font-size:11px; color:${k ? '#e2e8f0' : '#64748b'};">${lbl}: ${this.escapeHtml(itemNameOf(k))}</span>`
+      ).join('');
+      const bagHtml = (std.bagSummary && std.bagSummary.length > 0)
+        ? std.bagSummary.map(it => `<span style="background:#1e293b; border:1px solid #334155; padding:2px 6px; border-radius:5px; font-size:11px; color:#cbd5e1;">${this.escapeHtml(itemNameOf(it.id))} ×${it.count}</span>`).join('')
+        : '<span style="color:#64748b; font-size:11px;">보유 아이템 없음</span>';
+      const bc = std.bossClears || {};
+      const bossList = [bc.golem && '골렘', bc.dragon && '드래곤', bc.cerberus && '케르베로스', bc.finalGod && '파멸신'].filter(Boolean);
+
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; padding:8px 10px;">
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span style="color:#60a5fa; font-weight:800; font-size:12px;">[${this.escapeHtml(std.studentId)}]</span>
+            <b style="color:#f8fafc; font-size:12.5px;">${this.escapeHtml(std.name)}</b>
+            <span style="background:rgba(250,204,21,0.16); color:#fde047; font-size:11px; font-weight:800; padding:1px 6px; border-radius:4px;">Lv.${Number(std.level) || 1}</span>
+            <span style="background:rgba(56,189,248,0.14); color:#7dd3fc; border:1px solid rgba(56,189,248,0.35); font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px;">📍 ${this.escapeHtml(locName)}</span>
+            <span style="color:#94a3b8; font-size:11px; font-family:monospace;">🪙${(Number(std.gold) || 0).toLocaleString()}G · ⚔️${Number(std.atk) || 10}/🛡️${Number(std.def) || 2}</span>
+            ${muteBadge}
+          </div>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button class="btn-row-detail" style="background:${isOpen ? '#2563eb' : '#1e293b'}; color:#fff; border:1px solid #475569; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer;">🔍 ${isOpen ? '닫기' : '장비·가방'}</button>
+            <button class="btn-row-follow" style="background:#0369a1; color:#e0f2fe; border:1px solid #38bdf8; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer;">🚀 따라가기</button>
+            <button class="btn-row-grant" style="background:#059669; color:#fff; border:none; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer;">🎁 지급</button>
+            <button class="btn-row-mute" style="background:${std.isMuted ? '#047857' : '#ca8a04'}; color:#fff; border:none; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer;">${std.isMuted ? '🔊 해제' : '🔇 채금'}</button>
+            <button class="btn-row-kick" style="background:#dc2626; color:#fff; border:none; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer;">🥾 강퇴</button>
+          </div>
         </div>
-        <div style="display:flex; gap:6px;">
-          <button class="btn-row-grant" style="background:#0284c7; color:#fff; font-weight:bold; border:none; padding:3px 8px; border-radius:4px; font-size:11.5px; cursor:pointer;">🎁 지급</button>
-          <button class="btn-row-mute" style="background:${std.isMuted ? '#059669' : '#eab308'}; color:${std.isMuted ? '#fff' : '#000'}; font-weight:${std.isMuted ? 'normal' : 'bold'}; border:none; padding:3px 8px; border-radius:4px; font-size:11.5px; cursor:pointer;">${std.isMuted ? '채금 해제' : '채팅 금지'}</button>
-          <button class="btn-row-kick" style="background:#dc2626; color:#fff; font-weight:bold; border:none; padding:3px 8px; border-radius:4px; font-size:11.5px; cursor:pointer;">서버 강퇴</button>
-        </div>
+        ${isOpen ? `
+          <div style="padding:8px 10px; border-top:1px solid #1e293b; background:#090d16; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#94a3b8; margin-bottom:4px;">🛡️ 착용 장비 (6슬롯)</div>
+              <div style="display:flex; flex-wrap:wrap; gap:4px;">${gearHtml}</div>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#94a3b8; margin-bottom:4px;">🎒 가방 주요 아이템</div>
+              <div style="display:flex; flex-wrap:wrap; gap:4px;">${bagHtml}</div>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#94a3b8; margin-bottom:4px;">📜 진행 요약</div>
+              <div style="font-size:11.5px; color:#e2e8f0; line-height:1.5;">
+                완료 퀘스트: <b>${Number(std.questsDone) || 0}개</b><br>
+                보스 토벌: <b>${bossList.length ? bossList.join(', ') : '없음'}</b>
+              </div>
+            </div>
+          </div>
+        ` : ''}
       `;
-      row.querySelector('.btn-row-grant').addEventListener('click', () => this.selectGrantTarget(std.id));
-      row.querySelector('.btn-row-mute').addEventListener('click', () => std.isMuted ? this.unmuteStudent(std.name) : this.muteStudent(std.name));
-      row.querySelector('.btn-row-kick').addEventListener('click', () => this.kickStudent(std.id, std.name));
-      container.appendChild(row);
+
+      card.querySelector('.btn-row-detail').addEventListener('click', () => {
+        this._openMonitorStudentId = (this._openMonitorStudentId === std.id) ? null : std.id;
+        this.renderTeacherStudentList(this._lastTeacherStudentList || []);
+      });
+      card.querySelector('.btn-row-follow').addEventListener('click', () => {
+        if (this.engine && typeof this.engine.warpToRoom === 'function') {
+          this.engine.player.floor = Number(std.floor) || 1;
+          const targetRoom = std.room || 'hallway';
+          const tx = Number(std.x) > 0 ? Number(std.x) : 15 * 32;
+          const ty = Number(std.y) > 0 ? Number(std.y) : 10 * 32;
+          this.engine.warpToRoom(targetRoom, locName, tx, ty);
+          if (this.modalTeacher) this.modalTeacher.classList.add('hidden');
+          this.showToast(`🚀 [${std.name}] 학생 위치(${locName})로 이동했습니다!`, 'success');
+        }
+      });
+      card.querySelector('.btn-row-grant').addEventListener('click', () => this.selectGrantTarget(std.id));
+      card.querySelector('.btn-row-mute').addEventListener('click', () => std.isMuted ? this.unmuteStudent(std.name) : this.muteStudent(std.name));
+      card.querySelector('.btn-row-kick').addEventListener('click', () => this.kickStudent(std.id, std.name));
+      container.appendChild(card);
     });
   }
 
@@ -15999,6 +16126,17 @@ class MainApp {
         stats: resolvedStats,
         heal: canonMeta.heal || meta.heal || 0,
         effect: resolvedEffect
+      });
+    }
+    if (count > 0 && count < 5000 && this.networkManager && typeof this.networkManager.appendNoticeLog === 'function') {
+      const dispName = (canon && canon.name) || name || itemId;
+      const dispIcon = (canon && canon.icon) || icon || '📦';
+      this.networkManager.appendNoticeLog({
+        kind: 'item',
+        badge: '🎁 아이템 획득',
+        text: `${dispIcon} ${dispName} ×${count} 획득!`,
+        ts: Date.now(),
+        silent: true
       });
     }
     if (count > 0) {

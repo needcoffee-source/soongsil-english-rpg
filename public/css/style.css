@@ -8917,3 +8917,63 @@ body.has-global-announcement .game-toast {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* 📢 채팅창 알림·공지·아이템 획득 히스토리 탭 (최근 20건) */
+.chat-tab-group { display: flex; align-items: center; gap: 4px; }
+.chat-tab-btn {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid #334155;
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+.chat-tab-btn.active {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+.chat-notice-unread {
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 0 5px;
+  border-radius: 999px;
+  min-width: 15px;
+  text-align: center;
+  line-height: 15px;
+}
+.chat-notice-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #334155;
+  border-left: 3px solid #38bdf8;
+  border-radius: 7px;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.chat-notice-card.kind-boss { border-left-color: #ef4444; background: rgba(127, 29, 29, 0.25); }
+.chat-notice-card.kind-notice { border-left-color: #facc15; background: rgba(120, 53, 15, 0.22); }
+.chat-notice-card.kind-item { border-left-color: #34d399; background: rgba(6, 78, 59, 0.22); }
+.chat-notice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.chat-notice-badge { color: #fde047; }
+.chat-notice-card.kind-boss .chat-notice-badge { color: #fca5a5; }
+.chat-notice-card.kind-item .chat-notice-badge { color: #6ee7b7; }
+.chat-notice-time { color: #64748b; font-family: monospace; font-weight: 600; }
+.chat-notice-text { color: #e2e8f0; word-break: break-word; }

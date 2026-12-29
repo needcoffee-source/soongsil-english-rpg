@@ -11,6 +11,13 @@ class NetworkManager {
 
     // Chat DOM
     this.chatMessagesEl = document.getElementById('chat-messages');
+    this.chatNoticeLogsEl = document.getElementById('chat-notice-logs');
+    this.chatNoticeUnreadEl = document.getElementById('chat-notice-unread');
+    this.chatNoticeCapHintEl = document.getElementById('chat-notice-cap-hint');
+    this.noticeHistory = [];
+    this.noticeUnread = 0;
+    this.activeChatTab = 'chat';
+    this._initChatNoticeTabs();
     this.chatInput = document.getElementById('chat-input');
     this.btnSendChat = document.getElementById('btn-send-chat');
 
@@ -159,6 +166,20 @@ class NetworkManager {
       if (data && data.message) {
         this.showGlobalAnnouncement(data.message, { title: '⚔️ 쇼다운 공지', durationMs: 10000 });
       }
+    });
+    this.socket.on('notice_history_sync', (list) => {
+      if (!Array.isArray(list)) return;
+      list.slice(-20).forEach(entry => {
+        if (entry && entry.text) {
+          this.appendNoticeLog({
+            kind: entry.kind || 'notice',
+            badge: entry.badge || '📢 서버 공지',
+            text: entry.text,
+            ts: entry.ts || Date.now(),
+            silent: true
+          });
+        }
+      });
     });
     this.socket.on('showdown_enter_ring', (data) => {
       if (window.GymPvpArena && typeof window.GymPvpArena.enterRingCorner === 'function') {
@@ -1090,12 +1111,20 @@ class NetworkManager {
     const text = String(message || '').trim();
     if (!text) return;
     const isBoss = opts.variant === 'boss' || /보스|출현|강림|레이드/.test(text);
+    const badgeLabel = opts.title || (isBoss ? '보스 출현 경보' : '선생님 전체 공지');
+    this.appendNoticeLog({
+      kind: isBoss ? 'boss' : 'notice',
+      badge: (isBoss ? '🔥 ' : '📢 ') + badgeLabel,
+      text,
+      ts: Date.now(),
+      silent: false
+    });
     this.announcementBanner.classList.toggle('is-boss-alert', isBoss);
     if (this.announcementIcon) {
       this.announcementIcon.textContent = isBoss ? '🔥' : '📢';
     }
     if (this.announcementBadge) {
-      this.announcementBadge.textContent = opts.title || (isBoss ? '보스 출현 경보' : '선생님 전체 공지');
+      this.announcementBadge.textContent = badgeLabel;
     }
     this.announcementText.innerText = text;
     this.announcementBanner.classList.remove('hidden');
@@ -1122,6 +1151,75 @@ class NetworkManager {
       if (this.announcementBanner) this.announcementBanner.classList.add('hidden');
       document.body.classList.remove('has-global-announcement');
     }, durationMs);
+  }
+
+  _initChatNoticeTabs() {
+    const btnAll = document.getElementById('btn-chat-tab-all');
+    const btnNotice = document.getElementById('btn-chat-tab-notice');
+    const quickEl = document.getElementById('quick-phrases');
+    const inputRow = document.getElementById('chat-input-row');
+    if (!btnAll || !btnNotice) return;
+
+    const setTab = (mode) => {
+      this.activeChatTab = mode;
+      const isNotice = (mode === 'notice');
+      btnAll.classList.toggle('active', !isNotice);
+      btnNotice.classList.toggle('active', isNotice);
+      if (this.chatMessagesEl) this.chatMessagesEl.classList.toggle('hidden', isNotice);
+      if (this.chatNoticeLogsEl) this.chatNoticeLogsEl.classList.toggle('hidden', !isNotice);
+      if (quickEl) quickEl.classList.toggle('hidden', isNotice);
+      if (inputRow) inputRow.classList.toggle('hidden', isNotice);
+      if (this.chatNoticeCapHintEl) this.chatNoticeCapHintEl.classList.toggle('hidden', !isNotice);
+      if (isNotice) {
+        this.noticeUnread = 0;
+        if (this.chatNoticeUnreadEl) this.chatNoticeUnreadEl.classList.add('hidden');
+        if (this.chatNoticeLogsEl) this.chatNoticeLogsEl.scrollTop = this.chatNoticeLogsEl.scrollHeight;
+      }
+    };
+
+    btnAll.addEventListener('click', () => setTab('chat'));
+    btnNotice.addEventListener('click', () => setTab('notice'));
+  }
+
+  appendNoticeLog({ kind = 'notice', badge = '📢 알림', text = '', ts = Date.now(), silent = false } = {}) {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+    const last = this.noticeHistory[this.noticeHistory.length - 1];
+    if (last && last.text === cleanText && Math.abs((ts || Date.now()) - last.ts) < 1500) return;
+
+    this.noticeHistory.push({ kind, badge, text: cleanText, ts: Number(ts) || Date.now() });
+    if (this.noticeHistory.length > 20) {
+      this.noticeHistory = this.noticeHistory.slice(-20);
+    }
+
+    if (!silent && this.activeChatTab !== 'notice') {
+      this.noticeUnread = Math.min(20, (this.noticeUnread || 0) + 1);
+      if (this.chatNoticeUnreadEl) {
+        this.chatNoticeUnreadEl.textContent = String(this.noticeUnread);
+        this.chatNoticeUnreadEl.classList.remove('hidden');
+      }
+    }
+
+    if (!this.chatNoticeLogsEl) return;
+    const esc = (s) => String(s || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const fmtTime = (t) => {
+      const d = new Date(t);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    };
+
+    this.chatNoticeLogsEl.innerHTML = this.noticeHistory.map(item => `
+      <div class="chat-notice-card kind-${esc(item.kind)}">
+        <div class="chat-notice-head">
+          <span class="chat-notice-badge">${esc(item.badge)}</span>
+          <span class="chat-notice-time">${fmtTime(item.ts)}</span>
+        </div>
+        <div class="chat-notice-text">${esc(item.text)}</div>
+      </div>
+    `).join('');
+    this.chatNoticeLogsEl.scrollTop = this.chatNoticeLogsEl.scrollHeight;
   }
 
   toggleServerState(isOpen, message) {

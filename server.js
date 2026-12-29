@@ -6098,17 +6098,46 @@ function filterBadWords(text) {
 
 // Helper to broadcast active student roster to teachers
 function broadcastStudentList() {
+  const allSaved = getStudentsProgress() || {};
   const studentList = Object.values(players)
     .filter(p => !p.isTeacher)
-    .map(p => ({
-      id: p.id,
-      name: p.name,
-      studentId: p.studentId,
-      grade: p.grade,
-      floor: p.floor,
-      room: p.room,
-      isMuted: isStudentMuted(p)
-    }));
+    .map(p => {
+      const saved = (p.studentId && allSaved[p.studentId]) ? allSaved[p.studentId] : {};
+      const invObj = (saved && saved.inventory && typeof saved.inventory === 'object') ? saved.inventory : {};
+      const bagSummary = Object.entries(invObj)
+        .filter(([, cnt]) => Number(cnt) > 0)
+        .sort((a, b) => Number(b[1]) - Number(a[1]))
+        .slice(0, 12)
+        .map(([itemId, count]) => ({ id: itemId, count: Number(count) || 0 }));
+      const questsObj = (saved && saved.quests && typeof saved.quests === 'object') ? saved.quests : {};
+      const questsDone = Object.values(questsObj).filter(q => q && q.status === 'done').length;
+      return {
+        id: p.id,
+        name: p.name,
+        studentId: p.studentId,
+        grade: p.grade,
+        floor: p.floor,
+        room: p.room,
+        x: Math.round(Number(p.x) || 0),
+        y: Math.round(Number(p.y) || 0),
+        level: Number(p.level || saved.level) || 1,
+        gold: Number(p.gold !== undefined ? p.gold : saved.gold) || 0,
+        atk: Number(p.atk || saved.atk) || 10,
+        def: Number(p.def || saved.def) || 2,
+        hp: Number(p.hp !== undefined ? p.hp : saved.hp) || 100,
+        maxHp: Number(p.maxHp || saved.maxHp) || 100,
+        equipped: (p.equipped && typeof p.equipped === 'object') ? p.equipped : (saved.equipped || {}),
+        bagSummary,
+        questsDone,
+        bossClears: {
+          golem: !!(saved.hasClearedGolemRaid || saved.golemCleared),
+          dragon: !!(saved.hasClearedDragonRaid || saved.dragonCleared),
+          cerberus: !!saved.hasClearedCerberusRaid,
+          finalGod: !!saved.hasClearedFinalGodRaid
+        },
+        isMuted: isStudentMuted(p)
+      };
+    });
   io.to('teachers').emit('teacher_student_list', studentList);
 }
 
@@ -6426,6 +6455,9 @@ io.on('connection', (socket) => {
       ...global.showdownState,
       hallOfFame: Object.values(global.showdownHallOfFame).sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses)).slice(0, 10)
     });
+    if (Array.isArray(global.serverNoticeHistory) && global.serverNoticeHistory.length > 0) {
+      socket.emit('notice_history_sync', global.serverNoticeHistory.slice(-20));
+    }
     socket.emit('field_monsters_state', defeatedFieldMobs);
     socket.emit('treasure_chest_update', getPublicTreasureState());
     socket.emit('memorial_midboss_sync', getMemorialMidBossSnapshot(Date.now(), verifiedStudentId));
@@ -6752,11 +6784,61 @@ io.on('connection', (socket) => {
       });
       saveStudentsProgress(getStudentsProgress(), true);
       broadcastStudentList();
-      io.emit('teacher_announcement_popup', {
-        message: `🎁 [선생님 전체 선물] 전교생에게 [${itemInfo.icon} ${itemInfo.name} x${qty}개]가 지급되었습니다!${payload.reason ? ' (' + payload.reason + ')' : ''}`
-      });
+      const allGiftMsg = `🎁 [선생님 전체 선물] 전교생에게 [${itemInfo.icon} ${itemInfo.name} x${qty}개]가 지급되었습니다!${payload.reason ? ' (' + payload.reason + ')' : ''}`;
+      if (!Array.isArray(global.serverNoticeHistory)) global.serverNoticeHistory = [];
+      global.serverNoticeHistory.push({ kind: 'notice', badge: '🎁 선생님 전체 선물', text: allGiftMsg, ts: Date.now() });
+      if (global.serverNoticeHistory.length > 20) global.serverNoticeHistory = global.serverNoticeHistory.slice(-20);
+      io.emit('teacher_announcement_popup', { message: allGiftMsg });
       socket.emit('teacher_action_alert', {
         message: `✅ [지급 완료] 접속 중인 모든 학생에게 [${itemInfo.icon} ${itemInfo.name} x${qty}개]를 일괄 지급했습니다.`
+      });
+    } else if (typeof targetSocketId === 'string' && targetSocketId.startsWith('CLASS:')) {
+      const classKey = targetSocketId.slice(6).trim(); // e.g. "1-3"
+      const m = classKey.match(/^([1-3])-(\d{1,2})$/);
+      if (!m) {
+        socket.emit('teacher_action_alert', { message: '⚠️ 올바르지 않은 학반 형식입니다.' });
+        return;
+      }
+      const classLabel = `${m[1]}학년 ${parseInt(m[2], 10)}반`;
+      const all = getStudentsProgress() || {};
+      const matchedSids = new Set();
+      for (const [sid, rec] of Object.entries(all)) {
+        if (!rec || rec.isTeacher || sid === '교사' || !isValidStudentIdKey(sid)) continue;
+        const cInfo = parseStudentClassInfo(sid);
+        if (!cInfo || cInfo.classKey !== classKey) continue;
+        if (itemKey === 'gold') {
+          rec.gold = Math.max(0, (Number(rec.gold) || 0) + qty);
+        } else {
+          rec.inventory = Array.isArray(rec.inventory) ? [...rec.inventory] : [];
+          addServerInventoryItem(rec.inventory, itemKey, itemInfo.name, qty, itemInfo.icon || '📦', itemInfo.meta || {});
+        }
+        rec.updatedAt = Date.now();
+        all[sid] = rec;
+        matchedSids.add(sid);
+        if (typeof scheduleSheetStudentSync === 'function') scheduleSheetStudentSync(sid);
+      }
+      let onlineCount = 0;
+      Object.values(players).forEach((p) => {
+        if (!p || p.isTeacher) return;
+        const cInfo = parseStudentClassInfo(p.studentId);
+        if (!cInfo || cInfo.classKey !== classKey) return;
+        onlineCount++;
+        if (all[p.studentId]) {
+          syncActivePlayerAfterMutation(p.studentId, all[p.studentId], { deferBroadcast: true });
+        }
+        io.to(p.id).emit('item_granted', payload);
+        io.to(p.id).emit('teacher_announcement_popup', {
+          message: `🎁 [${classLabel} 학반 선물] [${itemInfo.icon} ${itemInfo.name} x${qty}개]가 지급되었습니다!${payload.reason ? ' (' + payload.reason + ')' : ''}`
+        });
+      });
+      if (matchedSids.size === 0 && onlineCount === 0) {
+        socket.emit('teacher_action_alert', { message: `⚠️ ${classLabel}에 등록/접속 중인 학생이 없습니다.` });
+        return;
+      }
+      saveStudentsProgress(all, true);
+      broadcastStudentList();
+      socket.emit('teacher_action_alert', {
+        message: `✅ [학반 지급 완료] ${classLabel} 전체 ${matchedSids.size}명 (현재 접속 ${onlineCount}명)에게 [${itemInfo.icon} ${itemInfo.name} x${qty}개]를 지급했습니다.`
       });
     } else {
       const targetSocket = io.sockets.sockets.get(targetSocketId);
@@ -6857,6 +6939,11 @@ io.on('connection', (socket) => {
   socket.on('teacher_broadcast', (rawPayload) => {
     const payload = asPlainObject(rawPayload);
     if (!isAuthorizedTeacherSocket(socket, payload)) return rejectUnauthorizedTeacherSocket(socket);
+    if (payload.message) {
+      if (!Array.isArray(global.serverNoticeHistory)) global.serverNoticeHistory = [];
+      global.serverNoticeHistory.push({ kind: 'notice', badge: '📢 선생님 전체 공지', text: String(payload.message), ts: Date.now() });
+      if (global.serverNoticeHistory.length > 20) global.serverNoticeHistory = global.serverNoticeHistory.slice(-20);
+    }
     io.emit('teacher_announcement_popup', { message: payload.message });
   });
 
@@ -6877,6 +6964,9 @@ io.on('connection', (socket) => {
     io.emit('teacher_summon_all', teacherPos);
 
     if (message) {
+      if (!Array.isArray(global.serverNoticeHistory)) global.serverNoticeHistory = [];
+      global.serverNoticeHistory.push({ kind: 'notice', badge: '🌀 전원 소환 공지', text: String(message), ts: Date.now() });
+      if (global.serverNoticeHistory.length > 20) global.serverNoticeHistory = global.serverNoticeHistory.slice(-20);
       io.emit('teacher_announcement_popup', { message });
     }
   });
@@ -7765,9 +7855,11 @@ io.on('connection', (socket) => {
 
   socket.on('showdown_announce', () => {
     if (!socket.isTeacher) return;
-    io.emit('showdown_announcement', {
-      message: '⚔️ [쇼다운 개방] 체육관 2층 최강자전에 도전하세요!'
-    });
+    const msg = '⚔️ [쇼다운 개방] 체육관 2층 최강자전에 도전하세요!';
+    if (!Array.isArray(global.serverNoticeHistory)) global.serverNoticeHistory = [];
+    global.serverNoticeHistory.push({ kind: 'notice', badge: '⚔️ 쇼다운 공지', text: msg, ts: Date.now() });
+    if (global.serverNoticeHistory.length > 20) global.serverNoticeHistory = global.serverNoticeHistory.slice(-20);
+    io.emit('showdown_announcement', { message: msg });
   });
 
   socket.on('showdown_apply', () => {
