@@ -857,5 +857,52 @@ var QUEST_DEFINITIONS = window.QUEST_DEFINITIONS = {
       { type: 'item', itemKey: 'item_green_potion', itemName: '초록 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' }, label: '🧪 초록 물약 x3' },
       { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '체력 +40 대량 즉시 회복' }, label: '🧪 맑은 물약 x3' }
     ]
+  },
+  'quest_kelly_tower_8f': {
+    id: 'quest_kelly_tower_8f',
+    minLevel: 20,
+    teacherId: 'npc_kelly_9f',
+    teacherName: 'Kelly 선생님',
+    teacherRole: '2학년 영어 · 행정동 안내',
+    teacherAvatar: '👩‍🏫',
+    teacherSeat: '행정동 9층',
+    returnLocation: '행정동 9층',
+    category: '🏰 행정동 공략 퀘스트',
+    title: '👁️ 8층 심연의 감시자 토벌',
+    progressHint: '행정동 8층에서 북쪽·남쪽 룬 촛대 2개 점화 & 일반·정예 몬스터 3마리 처치를 모두 달성해 결계를 푼 뒤, 서쪽 보스 [심연의 감시자 석상]을 토벌하세요.',
+    story: `Hello! 행정동 9층에 온 걸 환영한단다! 👩‍🏫
+
+서쪽 어둠의 통로 아래 8층 전투 구역 끝에는 7층 계단을 가로막는 보스 [👁️ 심연의 감시자 석상]이 버티고 있어.
+지금은 고대 결계에 감싸여 있어 곧바로 공격할 수 없단다.
+
+[결계 해제 방법 — 2가지 모두 달성!]
+① 🕯️ 8층 북쪽·남쪽 룬 촛대 2개 모두 점화하기
+② ⚔️ 8층 일반·정예 몬스터 3마리 처치하기
+
+두 조건을 모두 달성해 결계를 푼 뒤, [👁️ 심연의 감시자 석상]을 토벌하고 내게 돌아와 보고해 주렴!`,
+    inProgressStory: `아직 8층 보스 토벌이 끝나지 않았구나! 👩‍🏫
+
+결계를 풀려면 아래 2가지 조건을 모두 달성해야 해.
+① 🕯️ 북쪽·남쪽 룬 촛대 2개 모두 점화
+② ⚔️ 8층 일반·정예 몬스터 3마리 처치
+
+결계가 풀린 뒤 서쪽 보스 [👁️ 심연의 감시자 석상]을 토벌하고 돌아오렴!`,
+    completeStory: `Wonderful job! 정말 대단하구나! 👏
+
+8층의 룬 촛대를 모두 밝히고, 수호 몬스터들까지 뚫고 [👁️ 심연의 감시자 석상]을 멋지게 물리쳤어!
+덕분에 7층으로 내려가는 계단의 봉인이 해제되었단다! (퀘스트 추가 보상은 추후 확정될 예정이야!)`,
+    doneStory: `너 덕분에 8층의 어둠이 한결 맑아졌단다!
+앞으로도 7층 아래 행정동 탐험을 위해 9층에서 언제든 편하게 정비하고 가렴! ✨`,
+    objectives: [
+      {
+        id: 'boss_8f',
+        text: '8층 보스 [👁️ 심연의 감시자 석상] 토벌 (촛대 2/2 & 일반·정예 3/3 모두 달성 후 도전)',
+        targetCount: 1,
+        getCount: (quest) => ((quest && quest.boss8Defeated) || (typeof window !== 'undefined' && window.MainApp && typeof window.MainApp.hasClearedTowerBoss === 'function' && window.MainApp.hasClearedTowerBoss(8)) ? 1 : 0)
+      }
+    ],
+    rewards: [
+      { type: 'note', label: '🔓 7층 계단 봉인 해제 (퀘스트 보상 추후 확정)' }
+    ]
   }
 };

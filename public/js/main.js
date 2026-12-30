@@ -2026,11 +2026,83 @@ class MainApp {
         '🏛️'
       );
     } else if (target.type === 'memorial_skybridge_9f') {
-      this.showGameDialog(
-        '🌉 구름다리 · 행정동 9층 입구',
-        '행정동 9층으로 바로 이어지는 캠퍼스 구름다리 출입구입니다.\n\n추후 행정동 구역이 개방되면 이곳을 통해 이동할 수 있습니다!',
-        '🌉'
-      );
+      const pd = this.playerData || {};
+      const isTeacher = !!(pd.isTeacher || pd.studentId === '교사');
+      const pLv = Number(pd.level) || 1;
+      const hasLv20 = pLv >= 20;
+      const titles = Array.isArray(pd.titles) ? pd.titles : [];
+      const hasColossus = !!(pd.hasClearedMemorialMidBoss || titles.includes('🏛️ 백년의 수호자') || titles.includes('title_centennial_guardian'));
+      if (!isTeacher && !(hasLv20 && hasColossus)) {
+        this.showGameDialog(
+          '🔒 행정동 9층 입장 제한',
+          `행정동 9층은 최상위 모험가 전용 구역입니다.\n아래 2가지 조건을 모두 달성해야 구름다리를 건널 수 있습니다.\n\n• ${hasLv20 ? '✅' : '⬜'} 레벨 Lv.20 이상 (현재 Lv.${pLv})\n• ${hasColossus ? '✅' : '⬜'} 🗿 백년의 대리석 수호거상 토벌 완료`,
+          '🔒'
+        );
+        return;
+      }
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_9f', '🏰 행정동 9층', 36.2 * 32, 10.5 * 32);
+      });
+    } else if (target.type === 'tower_bridge_exit') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 19.2 * 32, 8.6 * 32);
+      });
+    } else if (target.type === 'tower_stairs_8f') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 38.2 * 32, 11.0 * 32);
+      });
+    } else if (target.type === 'tower_stairs_9f') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_9f', '🏰 행정동 9층', 5.2 * 32, 10.5 * 32);
+      });
+    } else if (target.type === 'tower_8f_candle') {
+      this.handleAdmin8fCandleInteraction(target.data || target);
+    } else if (target.type === 'tower_stairs_7f') {
+      if (this.hasClearedTowerBoss(8)) {
+        this.showGameDialog(
+          '🌑 7층 내려가는 계단 (봉인 해제)',
+          '👁️ 심연의 감시자 석상을 물리쳐 7층으로 향하는 계단의 봉인이 해제되었습니다!\n\n※ 행정동 7층 전투 구역은 추후 업데이트로 개방될 예정입니다.',
+          '🌑'
+        );
+      } else {
+        this.showGameDialog(
+          '🔒 7층 내려가는 계단 봉인됨',
+          '칠흑 같은 어둠의 결계가 7층으로 내려가는 계단을 굳게 가로막고 있습니다.\n\n8층 서쪽을 지키는 보스 [👁️ 심연의 감시자 석상]을 토벌하면 봉인이 해제됩니다!',
+          '🔒'
+        );
+      }
+    } else if (target.type === 'tower_checkpoint') {
+      this.handleTowerCheckpointInteraction(target.data || target);
+    } else if (target.type === 'tower_fountain_9f') {
+      this.handleTowerFountain9F();
+    } else if (target.type === 'tower_npc_kelly') {
+      const qStatus = (typeof this.getTeacherQuestStatus === 'function')
+        ? this.getTeacherQuestStatus('quest_kelly_tower_8f')
+        : null;
+      if (this.playerData && this.playerData.quests && this.playerData.quests['quest_kelly_tower_8f']) {
+        const q = this.playerData.quests['quest_kelly_tower_8f'];
+        if (q.status === 'in_progress' && this.hasClearedTowerBoss(8)) {
+          q.boss8Defeated = true;
+          q.status = 'completed';
+          if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
+        }
+      }
+      if (qStatus === 'available') {
+        this.showGameDialog(
+          '👩‍🏫 Kelly 선생님',
+          'Hello! 행정동 9층 안전 거점에 잘 왔단다! ✨\n\n서쪽 어둠의 통로 아래 8층 끝에는 보스 [👁️ 심연의 감시자 석상]이 7층 계단을 가로막고 있어.\n지금은 고대 결계에 감싸여 있으니, 아래 2가지 조건을 모두 달성해 결계를 풀어야 해!\n\n① 🕯️ 북쪽·남쪽 룬 촛대 2개 모두 점화\n② ⚔️ 8층 일반·정예 몬스터 3마리 처치\n\n두 조건을 모두 채운 뒤 보스를 토벌해 주렴! 바로 퀘스트를 줄게!',
+          '👩‍🏫',
+          () => {
+            if (typeof this.openQuestDispatchModal === 'function') {
+              this.openQuestDispatchModal('quest_kelly_tower_8f');
+            }
+          }
+        );
+      } else {
+        if (typeof this.openQuestDispatchModal === 'function') {
+          this.openQuestDispatchModal('quest_kelly_tower_8f');
+        }
+      }
     } else if (target.type === 'gym_entrance') {
       const playerLv = Number(this.playerData && this.playerData.level) || 1;
       const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
@@ -2463,6 +2535,217 @@ class MainApp {
     } else if (target.type === 'weather_puddle') {
       this.handleWeatherPuddleInteraction(target.data);
     }
+  }
+
+  // =========================================================================
+  // 🏰 행정동 9층 · 8층 체크포인트 · 룬 촛대 · 보스 결계 · 치유의 샘
+  // =========================================================================
+  isTowerCheckpointUnlocked(floor) {
+    const f = Number(floor);
+    if (!this.playerData) return false;
+    const studentId = this.playerData.studentId || 'default';
+    let unlocked = Array.isArray(this.playerData.towerCheckpoints) ? this.playerData.towerCheckpoints.map(Number) : [];
+    try {
+      const saved = JSON.parse(localStorage.getItem('soongsil_tower_cp_' + studentId) || '[]');
+      if (Array.isArray(saved)) saved.forEach((v) => { const n = Number(v); if (!unlocked.includes(n)) unlocked.push(n); });
+    } catch (e) {}
+    return unlocked.includes(f);
+  }
+
+  hasClearedTowerBoss(floor) {
+    const f = Number(floor);
+    if (!this.playerData) return false;
+    const studentId = this.playerData.studentId || 'default';
+    let cleared = Array.isArray(this.playerData.towerBossClears) ? this.playerData.towerBossClears.map(Number) : [];
+    try {
+      const saved = JSON.parse(localStorage.getItem('soongsil_tower_boss_' + studentId) || '[]');
+      if (Array.isArray(saved)) saved.forEach((v) => { const n = Number(v); if (!cleared.includes(n)) cleared.push(n); });
+    } catch (e) {}
+    return cleared.includes(f);
+  }
+
+  getAdmin8fBarrierStatus() {
+    if (!this._admin8fCandles) this._admin8fCandles = [false, false];
+    if (typeof this._admin8fKills !== 'number') this._admin8fKills = 0;
+    const candlesLit = (this._admin8fCandles[0] ? 1 : 0) + (this._admin8fCandles[1] ? 1 : 0);
+    const broken = !!(this.hasClearedTowerBoss(8) || (candlesLit >= 2 && this._admin8fKills >= 3));
+    return { candles: this._admin8fCandles.slice(), candlesLit, kills: this._admin8fKills, broken };
+  }
+
+  isAdmin8fBossBarrierBroken() {
+    return this.getAdmin8fBarrierStatus().broken;
+  }
+
+  handleAdmin8fCandleInteraction(target) {
+    const idx = Number(target && target.candleIdx) === 1 ? 1 : 0;
+    const st = this.getAdmin8fBarrierStatus();
+    if (this._admin8fCandles[idx]) {
+      this.showToast(`🔥 이미 점화된 룬 촛대입니다. (촛대 ${st.candlesLit}/2 · 처치 ${Math.min(3, st.kills)}/3)`, 'info');
+      return;
+    }
+    this._admin8fCandles[idx] = true;
+    const next = this.getAdmin8fBarrierStatus();
+    if (window.AudioManager && typeof window.AudioManager.playLevelUp === 'function') {
+      window.AudioManager.playLevelUp();
+    }
+    if (next.broken) {
+      this.showToast('🔥 룬 촛대 2/2 + 일반·정예 3마리 처치 모두 달성! 👁️ 심연의 감시자 석상의 결계가 해제되었습니다!', 'success');
+    } else if (next.candlesLit >= 2) {
+      this.showToast(`🔥 룬 촛대 2/2 점화 완료! 8층 일반·정예 몬스터를 ${Math.max(1, 3 - next.kills)}마리 더 처치하면 보스 결계가 해제됩니다!`, 'success');
+    } else {
+      this.showToast(`🔥 고대 룬 촛대를 점화했습니다! (촛대 ${next.candlesLit}/2 · 처치 ${Math.min(3, next.kills)}/3)`, 'success');
+    }
+  }
+
+  handleTowerCheckpointInteraction(target) {
+    const floor = Number(target && target.floor) || 9;
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const cpKey = 'soongsil_tower_cp_' + studentId;
+    if (!this.playerData) return;
+
+    let unlocked = Array.isArray(this.playerData.towerCheckpoints) ? this.playerData.towerCheckpoints.map(Number) : [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(cpKey) || '[]');
+      if (Array.isArray(saved)) {
+        saved.forEach((f) => {
+          const nf = Number(f);
+          if (nf >= 1 && nf <= 9 && !unlocked.includes(nf)) unlocked.push(nf);
+        });
+      }
+    } catch (e) {}
+
+    let justUnlocked = false;
+    if (!unlocked.includes(floor)) {
+      unlocked.push(floor);
+      unlocked.sort((a, b) => b - a);
+      justUnlocked = true;
+    }
+    this.playerData.towerCheckpoints = unlocked;
+    try {
+      localStorage.setItem(cpKey, JSON.stringify(unlocked));
+    } catch (e) {}
+    if (justUnlocked && typeof this.saveProgress === 'function') {
+      this.saveProgress(true);
+      if (window.AudioManager && typeof window.AudioManager.playLevelUp === 'function') {
+        window.AudioManager.playLevelUp();
+      }
+      this.showToast(`✨ 행정동 ${floor}층 체크포인트 비석이 점화(해금)되었습니다!`, 'success');
+    } else if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+
+    const others = unlocked.filter((f) => f !== floor && (f === 9 || f === 8));
+    const listText = unlocked.map((f) => `• ✅ ${f}층 체크포인트`).join('\n');
+
+    if (others.length > 0 && window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+      const destFloor = others[0];
+      const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+      const costText = isTeacher ? '무료 (교사)' : '30G';
+      const doWarp = () => {
+        if (!isTeacher) {
+          const curGold = Number(this.playerData.gold) || 0;
+          if (curGold < 30) {
+            this.showToast(`🪙 골드가 부족합니다! (필요: 30G / 보유: ${curGold}G)`, 'warning');
+            return;
+          }
+          if (typeof this.addGold === 'function') this.addGold(-30);
+          else this.playerData.gold = curGold - 30;
+          if (typeof this.saveProgress === 'function') this.saveProgress(true);
+        }
+        this.engine.triggerFadeWarp(() => {
+          if (destFloor === 9) {
+            this.engine.warpToRoom('room_admin_9f', '🏰 행정동 9층', 21.0 * 32, 7.6 * 32);
+          } else if (destFloor === 8) {
+            this.engine.warpToRoom('room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 33.4 * 32, 7.6 * 32);
+          }
+        });
+        this.showToast(`✨ ${destFloor}층 체크포인트로 이동했습니다!${isTeacher ? '' : ' (-30G)'}`, 'success');
+      };
+
+      window.RPGDialog.confirm(
+        `✨ ${floor}층 체크포인트 비석`,
+        `${justUnlocked ? `행정동 ${floor}층 비석에 푸른 룬 불꽃이 켜졌습니다!\n\n` : ''}[현재 해금된 체크포인트]\n${listText}\n\n${destFloor}층 체크포인트로 즉시 이동할까요? (비용: ${costText})`,
+        '✨',
+        doWarp,
+        null,
+        `✨ ${destFloor}층 이동 (${costText})`,
+        '닫기'
+      );
+      return;
+    }
+
+    this.showGameDialog(
+      `✨ ${floor}층 체크포인트 비석`,
+      `${justUnlocked ? `행정동 ${floor}층 체크포인트 비석에 푸른 룬 불꽃이 켜졌습니다!\n\n` : ''}매 층에 직접 내려가 체크포인트 비석을 켜서 해금하면, 이후 30G를 내고 해금된 층으로 편하게 순간이동할 수 있습니다.\n\n[현재 해금된 체크포인트]\n${listText || '• 없음'}\n\n※ 다른 층(예: 8층)의 비석을 점화하면 이곳에서 30G로 즉시 왕복할 수 있습니다.`,
+      '✨'
+    );
+  }
+
+  handleTowerFountain9F() {
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    const now = Date.now();
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const cdKey = 'soongsil_fountain_9f_cd_' + studentId;
+    const cooldownMs = 5 * 60 * 1000;
+
+    if (!isTeacher) {
+      let cooldownUntil = Number(this.fountain9FCooldownUntil) || 0;
+      try {
+        const storedUntil = parseInt(localStorage.getItem(cdKey) || '0', 10);
+        if (storedUntil > cooldownUntil) cooldownUntil = storedUntil;
+      } catch (e) {}
+
+      if (now < cooldownUntil) {
+        const totalSec = Math.max(1, Math.ceil((cooldownUntil - now) / 1000));
+        const remMin = Math.floor(totalSec / 60);
+        const remSec = totalSec % 60;
+        const timeStr = remMin > 0 ? (remSec > 0 ? `${remMin}분 ${remSec}초` : `${remMin}분`) : `${remSec}초`;
+        this.showToast(`⏳ 치유의 샘이 마력을 모으는 중입니다... (${timeStr} 후 다시 이용 가능)`, 'warning');
+        return;
+      }
+    }
+
+    const maxHp = this.playerData.maxHp || 100;
+    const hadAftereffect = this.isFallenAftereffectActive();
+    const wasFallen = !!(this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0));
+    const wasFull = (this.playerData.hp >= maxHp) && !hadAftereffect && !wasFallen;
+
+    if (wasFull) {
+      this.showToast('⛲ 이미 체력이 100% 가득 차 있어 회복할 필요가 없습니다! (쿨타임 미소모) ✨', 'info');
+      return;
+    }
+
+    this.playerData.hp = maxHp;
+    this.playerData.isFallen = false;
+    if (!isTeacher) {
+      const nextCd = now + cooldownMs;
+      this.fountain9FCooldownUntil = nextCd;
+      try {
+        localStorage.setItem(cdKey, String(nextCd));
+      } catch (e) {}
+    }
+    this.saveProgress();
+    this.updateHpBar();
+    if (hadAftereffect) {
+      this.clearFallenAftereffect(true);
+    }
+
+    if (window.AudioManager && typeof window.AudioManager.playLevelUp === 'function') {
+      window.AudioManager.playLevelUp();
+    }
+
+    if (this.engine && typeof this.engine.addFloatingText === 'function') {
+      this.engine.addFloatingText('⛲ 치유의 샘 · HP 100% 회복! ✨', this.engine.player.x, this.engine.player.y - 25, '#38bdf8');
+    }
+    this.showToast(
+      isTeacher
+        ? '⛲ 치유의 샘으로 체력이 100% 회복되었습니다! (교사 무제한)'
+        : '⛲ 치유의 샘으로 체력이 100% 회복되었습니다! (다음 이용까지 5분 쿨타임)',
+      'success'
+    );
   }
 
   // =========================================================================
@@ -11528,6 +11811,16 @@ class MainApp {
   // ========================================================
   startFieldMonsterBattle(mob) {
     if (!mob) return;
+    const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
+    if (mob.id === 'tower8_mob_boss' && !isTeacher && !this.isAdmin8fBossBarrierBroken()) {
+      const st = this.getAdmin8fBarrierStatus();
+      this.showGameDialog(
+        '🔮 심연의 감시자 석상 · 결계 보호 중',
+        `보스를 감싸는 고대 결계 때문에 공격이 통하지 않습니다!\n아래 2가지 조건을 모두 달성해야 결계가 해제됩니다.\n\n• 🕯️ 북쪽·남쪽 룬 촛대 점화: ${st.candlesLit} / 2\n• ⚔️ 8층 일반·정예 몬스터 처치: ${Math.min(3, st.kills)} / 3\n\n※ 자세한 방법은 9층의 👩‍🏫 Kelly 선생님께 안내받을 수 있습니다.`,
+        '🔮'
+      );
+      return;
+    }
     if (this.playerData.hp <= 0 || this.playerData.isFallen) {
       this.showAlertDialog('😵 [체력 고갈]\n\n현재 체력이 0입니다! 가방(🎒)에서 물약을 마시거나 안전한 곳에서 휴식을 취한 뒤 도전하세요!');
       return;
@@ -12459,13 +12752,58 @@ class MainApp {
       }
     }
     this._lastFieldExpScale = fieldExpScale;
-    this.addGold(finalGold);
-    this.addExp(finalExp);
+    if (mob.court === 'admin_8f') {
+      finalGold = 0;
+      finalExp = 0;
+    }
+    if (finalGold > 0) this.addGold(finalGold);
+    if (finalExp > 0) this.addExp(finalExp);
 
     const dropsList = [];
 
     // 2. Drops based on field court
-    if (mob.court === 'cafeteria') {
+    if (mob.court === 'admin_8f') {
+      if (mob.isTowerBoss && Number(mob.towerFloor) === 8) {
+        const studentId = (this.playerData && this.playerData.studentId) || 'default';
+        const bossKey = 'soongsil_tower_boss_' + studentId;
+        let cleared = Array.isArray(this.playerData.towerBossClears) ? this.playerData.towerBossClears.map(Number) : [];
+        if (!cleared.includes(8)) cleared.push(8);
+        this.playerData.towerBossClears = cleared;
+        try {
+          localStorage.setItem(bossKey, JSON.stringify(cleared));
+        } catch (e) {}
+        if (this.playerData && this.playerData.quests && this.playerData.quests['quest_kelly_tower_8f']) {
+          const kq = this.playerData.quests['quest_kelly_tower_8f'];
+          if (kq.status === 'in_progress' || kq.status === 'completed') {
+            kq.boss8Defeated = true;
+            kq.status = 'completed';
+          }
+        }
+        if (typeof this.saveProgress === 'function') this.saveProgress(true);
+        if (typeof this.updateQuestTracker === 'function') this.updateQuestTracker();
+        dropsList.push('🔓 7층 내려가는 계단 봉인이 해제되었습니다!');
+        this.showToast('🏆 8층 보스 토벌 완료! 7층 계단 봉인이 해제되었습니다. 9층 Kelly 선생님께 보고하세요!', 'success');
+      } else {
+        if (typeof this._admin8fKills !== 'number') this._admin8fKills = 0;
+        const prevBroken = this.isAdmin8fBossBarrierBroken();
+        this._admin8fKills += 1;
+        const st = this.getAdmin8fBarrierStatus();
+        const nowBroken = st.broken;
+        if (!prevBroken && nowBroken) {
+          if (window.AudioManager && typeof window.AudioManager.playLevelUp === 'function') {
+            window.AudioManager.playLevelUp();
+          }
+          dropsList.push('🔥 룬 촛대 2/2 + 일반·정예 3마리 처치 달성! 보스 결계가 해제되었습니다!');
+          this.showToast('🔥 룬 촛대 2/2 + 일반·정예 3마리 처치 모두 달성! 보스 결계가 해제되었습니다!', 'success');
+        } else if (this._admin8fKills >= 3 && !nowBroken) {
+          dropsList.push(`⚔️ 일반·정예 3/3 처치 완료! 북쪽·남쪽 룬 촛대(${st.candlesLit}/2)를 점화하세요.`);
+          this.showToast(`⚔️ 8층 일반·정예 3/3 처치 완료! 북쪽·남쪽 룬 촛대(${st.candlesLit}/2)를 모두 점화하면 보스 결계가 해제됩니다!`, 'info');
+        } else if (!nowBroken) {
+          dropsList.push(`⚔️ 보스 결계 해제 진행 (처치 ${Math.min(3, this._admin8fKills)}/3 · 촛대 ${st.candlesLit}/2)`);
+        }
+      }
+      dropsList.push('⏳ 8층 보상 · 2학년 영어 문제는 추후 반영 예정입니다.');
+    } else if (mob.court === 'cafeteria') {
       if (!mob.isStudent) {
         // 1. 정제된 영양의 정수 (65% 확률, 1~2개)
         if (Math.random() * 100 < 65) {
@@ -12924,7 +13262,8 @@ class MainApp {
       ...((WORLD_DATA.classroom_gym && WORLD_DATA.classroom_gym.gymMonsters) || []),
       ...((WORLD_DATA.playground_memorial && WORLD_DATA.playground_memorial.memorialMonsters) || []),
       ...((WORLD_DATA.classroom_history && WORLD_DATA.classroom_history.historyMonsters) || []),
-      ...((WORLD_DATA.classroom_cafeteria && WORLD_DATA.classroom_cafeteria.cafeteriaMonsters) || [])
+      ...((WORLD_DATA.classroom_cafeteria && WORLD_DATA.classroom_cafeteria.cafeteriaMonsters) || []),
+      ...((WORLD_DATA.room_admin_8f && WORLD_DATA.room_admin_8f.monsters) || [])
     ];
   }
 
@@ -15527,6 +15866,8 @@ class MainApp {
       playground: '⚽ 숭실 운동장',
       playground_gym: '🚗 체육관 광장 · 언덕 위',
       playground_memorial: '⛰️ 100주년 기념관 언덕',
+      room_admin_9f: '🏰 행정동 9층',
+      room_admin_8f: '🌑 행정동 8층 (제1전투구역)',
       room_gym: '🏀 체육관 실내',
       room_gym_2f: '⚔️ 2층 쇼다운',
       room_cafeteria: '🍱 학생 급식실',
@@ -15556,6 +15897,8 @@ class MainApp {
       playground: '운동장',
       playground_gym: '체육관 광장',
       playground_memorial: '100주년 언덕',
+      room_admin_9f: '행정동 9층',
+      room_admin_8f: '행정동 8층',
       room_gym: '체육관',
       room_cafeteria: '급식실',
       room_history: '역사관',
@@ -16059,6 +16402,8 @@ class MainApp {
     else if (room === 'hallway' && floor === 2) title = '📚 2층 도서관';
     else if (room === 'room_secret_bloom') title = '🌸 만개목 비밀 정원';
     else if (room === 'playground_memorial') title = '⛰️ 100주년 언덕';
+    else if (room === 'room_admin_9f') title = '🏰 행정동 9층';
+    else if (room === 'room_admin_8f') title = '🌑 행정동 8층 · 제1전투구역';
     else if (room === 'room_cafeteria') title = '🍱 학생 급식실';
     else if (room === 'room_gym') title = '🏀 체육관 실내';
     else if (room === 'room_gym_2f') {
@@ -22714,6 +23059,7 @@ class MainApp {
     if (id === 'npc_teacher_yosunyu') questId = 'quest_yosunyu_info';
     if (id === 'npc_teacher_kwimjinsyong') questId = 'quest_kwimjinsyong_career';
     if (id === 'npc_teacher_kkwong') questId = 'quest_kkwong_badminton';
+    if (id === 'npc_kelly_9f') questId = 'quest_kelly_tower_8f';
     if (id === 'npc_librarian') {
       const qLib = (this.playerData && this.playerData.quests) ? this.playerData.quests['quest_library_missing_books'] : null;
       questId = (!qLib || qLib.status !== 'done') ? 'quest_library_missing_books' : 'quest_mystery_letter';
@@ -23418,6 +23764,7 @@ class MainApp {
       usbCollected: false,
       guidebookCollected: false,
       studentComforted: false,
+      boss8Defeated: (questId === 'quest_kelly_tower_8f' && typeof this.hasClearedTowerBoss === 'function') ? this.hasClearedTowerBoss(8) : false,
       acceptedAt: Date.now()
     };
     this.saveProgress();
@@ -23446,6 +23793,8 @@ class MainApp {
       this.showToast('🕊️ [체육관의 신호] 수락 완료! Wee클래스 우체통 → 체육관 [📦 창고] & [🎛️ 체육관 방송실]을 탐험하세요.', 'success');
     } else if (questId === 'quest_wee_hope_broadcast') {
       this.showToast('💖 [희망의 종소리] 수락 완료! 보건 선생님 인증 → 체육관 [🎤 강연 무대] 스피치 → Wee클래스 허브차 다과!', 'success');
+    } else if (questId === 'quest_kelly_tower_8f') {
+      this.showToast('👁️ [8층 심연의 감시자 토벌] 수락 완료! 8층 룬 촛대 2/2 & 일반·정예 3/3 모두 달성 후 보스를 토벌하세요!', 'success');
     } else {
       this.showToast(`📜 [${(qDef && qDef.title) ? qDef.title : '의뢰'}] 수락 완료!`, 'success');
     }
@@ -23519,6 +23868,8 @@ class MainApp {
   _notifyQuestCompleted(questId, qDef) {
     if (questId === 'quest_library_missing_books') {
       this.showToast('📚 [도서관 의뢰 완료] 분실도서 3권을 모두 반납하고 보상을 획득했습니다!', 'success');
+    } else if (questId === 'quest_kelly_tower_8f') {
+      this.showToast('👁️ [8층 심연의 감시자 토벌 완료!] Kelly 선생님께 보고를 마쳤습니다!', 'success');
     } else if (questId === 'quest_health_emergency') {
       this.showToast('🩺 [사라진 활력의 비약 완수!] Lv.15 달성 후 복도 맞은편 [🕊️ Wee클래스 전문상담 선생님]에게 이야기가 이어집니다!', 'success');
     } else if (questId === 'quest_wee_heart_signal') {

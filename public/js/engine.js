@@ -688,6 +688,28 @@ class GameEngine {
       return;
     }
 
+    if ((this.player.room === 'room_admin_9f' || this.player.room === 'room_admin_8f') && window.MainApp && window.MainApp.playerData && !this.canEnterAdminTower9F()) {
+      if (this.canEnterMemorialHill()) {
+        this.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 19.2 * 32, 8.6 * 32);
+      } else {
+        this.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
+      }
+      if (typeof window.MainApp.showGameDialog === 'function' && (!this._admin9fEvictNoticeAt || Date.now() - this._admin9fEvictNoticeAt > 5000)) {
+        this._admin9fEvictNoticeAt = Date.now();
+        const pd = window.MainApp.playerData;
+        const pLv = Number(pd.level) || 1;
+        const hasLv20 = pLv >= 20;
+        const titles = Array.isArray(pd.titles) ? pd.titles : [];
+        const hasColossus = !!(pd.hasClearedMemorialMidBoss || titles.includes('🏛️ 백년의 수호자') || titles.includes('title_centennial_guardian'));
+        window.MainApp.showGameDialog(
+          '🔒 행정동 9층 입장 제한',
+          `행정동 9층 입장 조건을 충족하지 않아 돌아왔습니다.\n아래 2가지 조건을 모두 달성해야 입장할 수 있습니다.\n\n• ${hasLv20 ? '✅' : '⬜'} 레벨 Lv.20 이상 (현재 Lv.${pLv})\n• ${hasColossus ? '✅' : '⬜'} 🗿 백년의 대리석 수호거상 토벌 완료`,
+          '🔒'
+        );
+      }
+      return;
+    }
+
     if (this.player.isDashing && this.player.room === 'hallway' && this.player.floor === 2) {
       if (window.MainApp && typeof window.MainApp.stopDash === 'function') {
         window.MainApp.stopDash(false, { skipCooldown: true });
@@ -796,6 +818,9 @@ class GameEngine {
     if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.updateMonsters === 'function') {
       window.MemorialHillRenderer.updateMonsters(this);
     }
+    if (this.player && this.player.room === 'room_admin_8f' && window.AdminTowerRenderer && typeof window.AdminTowerRenderer.update8FMonsters === 'function') {
+      window.AdminTowerRenderer.update8FMonsters(Date.now());
+    }
 
     // 3v3 Brawl Ball Logic Update
     if (window.BrawlBall) {
@@ -850,6 +875,12 @@ class GameEngine {
     if (this.player && this.player.room === 'playground_memorial') {
       return WORLD_DATA.MEMORIAL_WIDTH || 60;
     }
+    if (this.player && this.player.room === 'room_admin_9f') {
+      return WORLD_DATA.ADMIN_9F_WIDTH || 42;
+    }
+    if (this.player && this.player.room === 'room_admin_8f') {
+      return WORLD_DATA.ADMIN_8F_WIDTH || 44;
+    }
     if (this.player && this.player.room === 'hallway') {
       if (this.player.floor === 2) {
         return WORLD_DATA.LIBRARY_WIDTH || 20;
@@ -902,6 +933,12 @@ class GameEngine {
     }
     if (this.player && this.player.room === 'playground_memorial') {
       return WORLD_DATA.MEMORIAL_HEIGHT || 50;
+    }
+    if (this.player && this.player.room === 'room_admin_9f') {
+      return WORLD_DATA.ADMIN_9F_HEIGHT || 20;
+    }
+    if (this.player && this.player.room === 'room_admin_8f') {
+      return WORLD_DATA.ADMIN_8F_HEIGHT || 22;
     }
     if (this.player && this.player.room === 'room_staff_office') {
       return WORLD_DATA.STAFF_OFFICE_HEIGHT || 26;
@@ -1115,6 +1152,20 @@ class GameEngine {
     if (this.player.room === 'playground_memorial') {
       if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.isCollisionBlocked === 'function') {
         return window.MemorialHillRenderer.isCollisionBlocked(x, y);
+      }
+      return false;
+    }
+
+    if (this.player.room === 'room_admin_9f') {
+      if (window.AdminTowerRenderer && typeof window.AdminTowerRenderer.isCollisionBlocked === 'function') {
+        return window.AdminTowerRenderer.isCollisionBlocked(x, y);
+      }
+      return false;
+    }
+
+    if (this.player.room === 'room_admin_8f') {
+      if (window.AdminTowerRenderer && typeof window.AdminTowerRenderer.isCollisionBlocked8F === 'function') {
+        return window.AdminTowerRenderer.isCollisionBlocked8F(x, y);
       }
       return false;
     }
@@ -1483,6 +1534,29 @@ class GameEngine {
         });
         return;
       }
+    } else if (this.player.room === 'room_admin_9f') {
+      // Stepping on east cloud bridge exit returns to 100주년 기념관 언덕길
+      if (tileX >= 39 && tileY >= 8 && tileY <= 12 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
+        this.triggerFadeWarp(() => {
+          this.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 19.2 * 32, 8.6 * 32);
+        });
+        return;
+      }
+      // Stepping on west 8F stairs descends into 8F combat floor
+      if (tileX <= 3 && tileY >= 8 && tileY <= 12 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
+        this.triggerFadeWarp(() => {
+          this.warpToRoom('room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 38.2 * 32, 11.0 * 32);
+        });
+        return;
+      }
+    } else if (this.player.room === 'room_admin_8f') {
+      // Stepping on east 9F stairs returns to 9F maintenance hub
+      if (tileX >= 40 && tileY >= 8 && tileY <= 13 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
+        this.triggerFadeWarp(() => {
+          this.warpToRoom('room_admin_9f', '🏰 행정동 9층', 5.2 * 32, 10.5 * 32);
+        });
+        return;
+      }
     } else if (this.player.room && (this.player.room.startsWith('room_') || this.player.room.startsWith('classroom'))) {
       // 교실 내부에서만 출구 문 밟았을 때 복도로 나가기 실행
       if (this.player.room === 'room_staff_office') {
@@ -1600,12 +1674,35 @@ class GameEngine {
     return pLv >= 15 && hasCerberus && hasFinalGod;
   }
 
+  canEnterAdminTower9F() {
+    const pd = window.MainApp && window.MainApp.playerData;
+    const isTeacher = !!(this.player && this.player.isTeacher) || !!(pd && (pd.isTeacher || pd.studentId === '교사'));
+    if (isTeacher) return true;
+    const pLv = Number((pd && pd.level) || (this.player && this.player.level)) || 1;
+    const titles = (pd && Array.isArray(pd.titles)) ? pd.titles : [];
+    const hasColossus = !!(pd && (pd.hasClearedMemorialMidBoss || titles.includes('🏛️ 백년의 수호자') || titles.includes('title_centennial_guardian')));
+    return pLv >= 20 && hasColossus;
+  }
+
   warpToRoom(roomId, roomName, x, y) {
     if (roomId === 'playground_memorial' && window.MainApp && window.MainApp.playerData && !this.canEnterMemorialHill()) {
       roomId = 'playground_gym';
       roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
       x = 3.6 * 32;
       y = 7.9 * 32;
+    }
+    if ((roomId === 'room_admin_9f' || roomId === 'room_admin_8f') && window.MainApp && window.MainApp.playerData && !this.canEnterAdminTower9F()) {
+      if (this.canEnterMemorialHill()) {
+        roomId = 'playground_memorial';
+        roomName = '🏛️ 100주년 기념관 언덕길';
+        x = 19.2 * 32;
+        y = 8.6 * 32;
+      } else {
+        roomId = 'playground_gym';
+        roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
+        x = 3.6 * 32;
+        y = 7.9 * 32;
+      }
     }
     if (typeof this.exitTelescopeMode === 'function' && this.isTelescopeActive()) {
       this.exitTelescopeMode(true);
@@ -1635,6 +1732,8 @@ class GameEngine {
     else if (roomId === 'room_career') this.player.floor = 5;
     else if (roomId === 'room_staff_office') this.player.floor = 6;
     else if (roomId === 'room_history' || roomId === 'room_secret_history') this.player.floor = 0;
+    else if (roomId === 'room_admin_9f') this.player.floor = 9;
+    else if (roomId === 'room_admin_8f') this.player.floor = 8;
     this.player.roomName = roomName;
     this.player.x = x;
     this.player.y = y;
@@ -1751,6 +1850,50 @@ class GameEngine {
           this.player.x = 27.0 * 32;
           this.player.y = 45.8 * 32;
         }
+      } else if (room === 'room_admin_9f') {
+        if (!this.canEnterAdminTower9F()) {
+          if (this.canEnterMemorialHill()) {
+            this.player.floor = 1;
+            this.player.room = 'playground_memorial';
+            this.player.roomName = '🏛️ 100주년 기념관 언덕길';
+            this.player.x = 19.2 * 32;
+            this.player.y = 8.6 * 32;
+          } else {
+            this.player.floor = 1;
+            this.player.room = 'playground_gym';
+            this.player.roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
+            this.player.x = 3.6 * 32;
+            this.player.y = 7.9 * 32;
+          }
+        } else {
+          this.player.floor = 9;
+          this.player.room = 'room_admin_9f';
+          this.player.roomName = '🏰 행정동 9층';
+          this.player.x = 36.2 * 32;
+          this.player.y = 10.5 * 32;
+        }
+      } else if (room === 'room_admin_8f') {
+        if (!this.canEnterAdminTower9F()) {
+          if (this.canEnterMemorialHill()) {
+            this.player.floor = 1;
+            this.player.room = 'playground_memorial';
+            this.player.roomName = '🏛️ 100주년 기념관 언덕길';
+            this.player.x = 19.2 * 32;
+            this.player.y = 8.6 * 32;
+          } else {
+            this.player.floor = 1;
+            this.player.room = 'playground_gym';
+            this.player.roomName = '🏔️ 언덕 위 (숭실고 · 전망대)';
+            this.player.x = 3.6 * 32;
+            this.player.y = 7.9 * 32;
+          }
+        } else {
+          this.player.floor = 8;
+          this.player.room = 'room_admin_8f';
+          this.player.roomName = '🌑 행정동 8층 (제1전투구역)';
+          this.player.x = 38.2 * 32;
+          this.player.y = 11.0 * 32;
+        }
       } else if (room === 'playground_gym') {
         const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
         this.player.floor = 1;
@@ -1851,6 +1994,8 @@ class GameEngine {
       else if (this.player.room === 'room_career') this.player.floor = 5;
       else if (this.player.room === 'room_staff_office') this.player.floor = 6;
       else if (this.player.room === 'room_history' || this.player.room === 'room_secret_history') this.player.floor = 0;
+      else if (this.player.room === 'room_admin_9f') this.player.floor = 9;
+      else if (this.player.room === 'room_admin_8f') this.player.floor = 8;
       if (this.onLocationChangeCallback) {
         this.onLocationChangeCallback({
           floor: this.player.floor,
@@ -2027,6 +2172,46 @@ class GameEngine {
           if (d < s.radius && d < minDist) {
             closest = { type: s.obj.type, id: s.obj.id, category: s.obj.category, data: s.obj, name: s.obj.name, prompt: s.obj.prompt };
             minDist = d;
+          }
+        }
+      }
+    } else if (this.player.room === 'room_admin_9f') {
+      const a9Data = WORLD_DATA.room_admin_9f;
+      if (a9Data && Array.isArray(a9Data.interactive)) {
+        for (const obj of a9Data.interactive) {
+          const d = Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y);
+          if (d < 86 && d < minDist) {
+            closest = { type: obj.type, id: obj.id, category: obj.category, data: obj, name: obj.name, prompt: obj.prompt };
+            minDist = d;
+          }
+        }
+      }
+    } else if (this.player.room === 'room_admin_8f') {
+      const a8Data = WORLD_DATA.room_admin_8f;
+      if (a8Data) {
+        if (Array.isArray(a8Data.monsters)) {
+          for (const mob of a8Data.monsters) {
+            if (mob.defeated) continue;
+            const mRad = mob.isTowerBoss ? 76 : 58;
+            const mDist = Math.hypot(mob.x * 32 - this.player.x, mob.y * 32 - this.player.y);
+            if (mDist < mRad && mDist < minDist) {
+              closest = {
+                type: 'field_monster',
+                data: mob,
+                name: `${mob.icon} ${mob.name}`,
+                prompt: mob.isTowerBoss ? '8층 보스 도전하기' : '1:1 전투 시작'
+              };
+              minDist = mDist;
+            }
+          }
+        }
+        if (Array.isArray(a8Data.interactive)) {
+          for (const obj of a8Data.interactive) {
+            const d = Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y);
+            if (d < 86 && d < minDist) {
+              closest = { type: obj.type, id: obj.id, category: obj.category, data: obj, name: obj.name, prompt: obj.prompt };
+              minDist = d;
+            }
           }
         }
       }
@@ -3074,6 +3259,46 @@ class GameEngine {
           }
         }
       }
+    } else if (this.player.room === 'room_admin_9f') {
+      const a9Data = WORLD_DATA.room_admin_9f;
+      if (a9Data && Array.isArray(a9Data.interactive)) {
+        for (const obj of a9Data.interactive) {
+          if (Math.hypot(obj.x * 32 - x, obj.y * 32 - y) < 86) {
+            if (Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y) < 160) {
+              return { type: obj.type, id: obj.id, category: obj.category, data: obj, name: obj.name, prompt: obj.prompt };
+            }
+          }
+        }
+      }
+    } else if (this.player.room === 'room_admin_8f') {
+      const a8Data = WORLD_DATA.room_admin_8f;
+      if (a8Data) {
+        if (Array.isArray(a8Data.monsters)) {
+          for (const mob of a8Data.monsters) {
+            if (mob.defeated) continue;
+            const mRad = mob.isTowerBoss ? 76 : 58;
+            if (Math.hypot(mob.x * 32 - x, mob.y * 32 - y) < mRad) {
+              if (Math.hypot(mob.x * 32 - this.player.x, mob.y * 32 - this.player.y) < 180) {
+                return {
+                  type: 'field_monster',
+                  data: mob,
+                  name: `${mob.icon} ${mob.name}`,
+                  prompt: mob.isTowerBoss ? '8층 보스 도전하기' : '1:1 전투 시작'
+                };
+              }
+            }
+          }
+        }
+        if (Array.isArray(a8Data.interactive)) {
+          for (const obj of a8Data.interactive) {
+            if (Math.hypot(obj.x * 32 - x, obj.y * 32 - y) < 86) {
+              if (Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y) < 160) {
+                return { type: obj.type, id: obj.id, category: obj.category, data: obj, name: obj.name, prompt: obj.prompt };
+              }
+            }
+          }
+        }
+      }
     } else if (this.player.room === 'playground_gym') {
       const gymData = WORLD_DATA.playground_gym;
       const yOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
@@ -3473,6 +3698,14 @@ class GameEngine {
       if (window.MemorialHillRenderer && typeof window.MemorialHillRenderer.render === 'function') {
         window.MemorialHillRenderer.render(this);
       }
+    } else if (this.player.room === 'room_admin_9f') {
+      if (window.AdminTowerRenderer && typeof window.AdminTowerRenderer.render9F === 'function') {
+        window.AdminTowerRenderer.render9F(this);
+      }
+    } else if (this.player.room === 'room_admin_8f') {
+      if (window.AdminTowerRenderer && typeof window.AdminTowerRenderer.render8F === 'function') {
+        window.AdminTowerRenderer.render8F(this);
+      }
     } else {
       this.renderClassroom();
     }
@@ -3532,6 +3765,11 @@ class GameEngine {
 
     // Render Ancient Bronze Dragon Foreground Effects (충격파, 강림 파편, 브레스 화염)
     this.renderDragonForegroundEffects();
+
+    // Render 8F dark lantern vision overlay right before crisp world labels
+    if (this.player && this.player.room === 'room_admin_8f' && window.AdminTowerRenderer && typeof window.AdminTowerRenderer.render8FPostPlayer === 'function') {
+      window.AdminTowerRenderer.render8FPostPlayer(this);
+    }
 
     // Render deferred World, NPC, Material, and Guidance Labels ON TOP of characters!
     if (this.deferredWorldLabels && this.deferredWorldLabels.length > 0) {

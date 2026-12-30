@@ -4931,6 +4931,12 @@ const SERVER_QUEST_DEFINITIONS = {
       { type: 'item', itemKey: 'item_green_potion', itemName: '초록 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 0, effect: '1분간 기본 이동속도 +10% 증가' } },
       { type: 'item', itemKey: 'item_clear_potion', itemName: '맑은 물약', count: 3, icon: '🧪', meta: { type: 'consumable', slot: 'consumable', heal: 40, effect: '사용 시 체력(HP) +40 대량 즉시 회복' } }
     ]
+  },
+  'quest_kelly_tower_8f': {
+    minLevel: 20,
+    isComplete: (q) => !!q.boss8Defeated,
+    cleanupItems: [],
+    rewards: []
   }
 };
 
@@ -6178,6 +6184,8 @@ function normalizeSingletonRoomFloor(room, floor) {
   if (room === 'room_career') return 5;
   if (room === 'room_staff_office') return 6;
   if (room === 'room_history' || room === 'room_secret_history' || room === 'room_secret_bloom') return 0;
+  if (room === 'room_admin_9f') return 9;
+  if (room === 'room_admin_8f') return 8;
   return floor;
 }
 
@@ -7587,13 +7595,13 @@ io.on('connection', (socket) => {
     const killer = players[socket.id];
     const { mobId, respawnSec } = asPlainObject(rawPayload);
     if (!killer || typeof mobId !== 'string') return;
-    const validRooms = ['playground', 'room_history', 'room_cafeteria', 'room_gym', 'playground_memorial'];
+    const validRooms = ['playground', 'room_history', 'room_cafeteria', 'room_gym', 'playground_memorial', 'room_admin_8f'];
     if (!killer.isTeacher && !validRooms.includes(killer.room)) return;
     const now = Date.now();
     if (!killer.isTeacher && socket.lastMobDefeatAt && (now - socket.lastMobDefeatAt) < 500) return;
     socket.lastMobDefeatAt = now;
     const cleanMobId = mobId.trim().slice(0, 64);
-    if (!cleanMobId || !/^(mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
+    if (!cleanMobId || !/^(mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|tower8_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
     for (const mId of Object.keys(defeatedFieldMobs)) {
       if (now >= defeatedFieldMobs[mId]) delete defeatedFieldMobs[mId];
     }

@@ -28,6 +28,10 @@ const WORLD_DATA = {
   GYM_PLAZA_Y_OFFSET: 14, // 하단 체육관 광장 시작 Y 타일 오프셋
   MEMORIAL_WIDTH: 60, // 100주년 기념관 언덕길 · 구름다리(9층) · 보행광장/주차장 · 하늘쉼터 (60 x 50 타일)
   MEMORIAL_HEIGHT: 50,
+  ADMIN_9F_WIDTH: 42, // 행정동 9층 (안전 정비 공간: 42 x 20 타일)
+  ADMIN_9F_HEIGHT: 20,
+  ADMIN_8F_WIDTH: 44, // 행정동 8층 (제1전투구역: 44 x 22 타일)
+  ADMIN_8F_HEIGHT: 22,
   CAFETERIA_WIDTH: 42, // 학생 급식실 대형 식음 공간 (42 x 24 타일)
   CAFETERIA_HEIGHT: 24,
   GYM_WIDTH: 44, // 숭실 체육관 실내 공간 (농구코트 + 좌측 절반 강연무대 + 상하 창고, 44 x 26 타일)
@@ -1518,7 +1522,7 @@ const WORLD_DATA = {
       x: 18.5,
       y: 7.4,
       name: "🌉 구름다리 · 행정동 9층",
-      prompt: "구름다리(행정동 9층) 입구 확인"
+      prompt: "구름다리 건너 행정동 9층 입장"
     },
     memorialMonsters: [
       {
@@ -2071,6 +2075,76 @@ const WORLD_DATA = {
         leatherMax: 6,
         armorDropRate: 8,
         respawnSec: 45
+      }
+    ]
+  },
+
+  // 🏰 행정동 9층: 안전 정비 공간 (몬스터 없음 · 심연 감청 + 촛불 야간)
+  room_admin_9f: {
+    name: "🏰 행정동 9층",
+    width: 42,
+    height: 20,
+    interactive: [
+      { id: "admin9f_stairs_8f", type: "tower_stairs_8f", x: 3.4, y: 10.5, name: "🌑 8층 내려가는 계단", prompt: "어둠의 통로로 행정동 8층 하강하기" },
+      { id: "admin9f_checkpoint", type: "tower_checkpoint", floor: 9, x: 21.0, y: 7.4, name: "✨ 9층 체크포인트 비석", prompt: "체크포인트 비석 확인 (해금 · 30G 이동)" },
+      { id: "admin9f_enhance", type: "weapon_forge", x: 9.6, y: 7.8, name: "🔥 장비 강화대", prompt: "장비 강화하기" },
+      { id: "admin9f_craft_potion", type: "craft", category: "potion", x: 13.4, y: 7.4, name: "🧪 소비품 제작대", prompt: "소비품(포션·주문서) 제작하기" },
+      { id: "admin9f_craft_accessory", type: "craft", category: "accessory", x: 17.0, y: 7.4, name: "💍 장신구 세공대", prompt: "장신구 세공하기" },
+      { id: "admin9f_shop", type: "store", x: 28.1, y: 7.6, name: "🏪 매점", prompt: "매점 이용하기 (구매 · 매각)" },
+      { id: "admin9f_ranking", type: "leaderboard", x: 34.0, y: 7.3, name: "🏆 랭킹보드", prompt: "랭킹보드 확인" },
+      { id: "admin9f_fountain", type: "tower_fountain_9f", x: 13.6, y: 14.6, name: "⛲ 치유의 샘", prompt: "치유의 샘에서 체력 회복" },
+      { id: "admin9f_npc_kelly", type: "tower_npc_kelly", x: 28.1, y: 14.3, name: "👩‍🏫 Kelly 선생님", prompt: "Kelly 선생님과 대화하기" },
+      { id: "admin9f_bridge_exit", type: "tower_bridge_exit", x: 39.2, y: 10.5, name: "🌉 구름다리", prompt: "구름다리 건너기" }
+    ]
+  },
+
+  // 🌑 행정동 8층: 제1전투구역 (짙은 흑암 · Lv.20~22 · 보스 결계 & 7층 봉인 해제 기믹)
+  room_admin_8f: {
+    name: "🌑 행정동 8층 (제1전투구역)",
+    width: 44,
+    height: 22,
+    interactive: [
+      { id: "admin8f_stairs_9f", type: "tower_stairs_9f", x: 40.5, y: 11.0, name: "⬆️ 9층 올라가는 계단", prompt: "행정동 9층 안전 거점으로 올라가기" },
+      { id: "admin8f_checkpoint", type: "tower_checkpoint", floor: 8, x: 33.4, y: 7.4, name: "✨ 8층 체크포인트 비석", prompt: "8층 체크포인트 비석 점화 / 30G 이동" },
+      { id: "admin8f_rune_candle_north", type: "tower_8f_candle", candleIdx: 0, x: 24.4, y: 6.2, name: "🕯️ 북쪽 룬 촛대", prompt: "고대 룬 촛대 점화하기 (보스 결계 해제)" },
+      { id: "admin8f_rune_candle_south", type: "tower_8f_candle", candleIdx: 1, x: 24.4, y: 17.6, name: "🕯️ 남쪽 룬 촛대", prompt: "고대 룬 촛대 점화하기 (보스 결계 해제)" },
+      { id: "admin8f_stairs_7f", type: "tower_stairs_7f", x: 3.6, y: 11.0, name: "🔒 7층 내려가는 계단", prompt: "7층 하강 통로 확인" }
+    ],
+    monsters: [
+      {
+        id: "tower8_mob_wisp_1", name: "저주받은 촛불 위습", court: "admin_8f", type: "regular", kind: "wisp", level: 20, icon: "🕯️",
+        x: 28.4, y: 13.4, baseX: 28.4, baseY: 13.4, rx: 1.4, ry: 1.3, spd: 0.9, ph: 0.0,
+        hp: 580, maxHp: 580, atk: 88, def: 38, counterDmg: 118, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower8_mob_wisp_2", name: "저주받은 촛불 위습", court: "admin_8f", type: "regular", kind: "wisp", level: 20, icon: "🕯️",
+        x: 26.2, y: 8.2, baseX: 26.2, baseY: 8.2, rx: 1.5, ry: 0.8, spd: 1.05, ph: 2.1,
+        hp: 580, maxHp: 580, atk: 88, def: 38, counterDmg: 118, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower8_mob_tome_1", name: "폭주한 고대 문법서", court: "admin_8f", type: "regular", kind: "tome", level: 20, icon: "📚",
+        x: 21.8, y: 8.6, baseX: 21.8, baseY: 8.6, rx: 2.0, ry: 0.9, spd: 1.15, ph: 0.8,
+        hp: 620, maxHp: 620, atk: 92, def: 40, counterDmg: 124, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower8_mob_tome_2", name: "폭주한 고대 문법서", court: "admin_8f", type: "regular", kind: "tome", level: 20, icon: "📚",
+        x: 21.0, y: 15.8, baseX: 21.0, baseY: 15.8, rx: 2.4, ry: 1.0, spd: 0.95, ph: 3.4,
+        hp: 620, maxHp: 620, atk: 92, def: 40, counterDmg: 124, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower8_mob_sentinel_1", name: "상아 갑옷 파수꾼", court: "admin_8f", type: "elite", kind: "sentinel", level: 21, icon: "🛡️",
+        x: 15.2, y: 8.6, baseX: 15.2, baseY: 8.6, rx: 0.8, ry: 1.2, spd: 0.65, ph: 0.6,
+        hp: 760, maxHp: 760, atk: 102, def: 48, counterDmg: 138, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower8_mob_sentinel_2", name: "상아 갑옷 파수꾼", court: "admin_8f", type: "elite", kind: "sentinel", level: 21, icon: "🛡️",
+        x: 15.2, y: 14.8, baseX: 15.2, baseY: 14.8, rx: 0.8, ry: 1.2, spd: 0.65, ph: 3.7,
+        hp: 760, maxHp: 760, atk: 102, def: 48, counterDmg: 138, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower8_mob_boss", name: "심연의 감시자 석상", court: "admin_8f", type: "boss", isTowerBoss: true, towerFloor: 8, kind: "boss", level: 22, icon: "👁️",
+        x: 8.4, y: 11.0, baseX: 8.4, baseY: 11.0, rx: 0.0, ry: 0.35, spd: 0.85, ph: 0.0,
+        hp: 1050, maxHp: 1050, atk: 118, def: 56, counterDmg: 158, goldReward: 0, expReward: 0, respawnSec: 30
       }
     ]
   }
