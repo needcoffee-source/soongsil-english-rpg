@@ -1366,10 +1366,10 @@ const WORLD_DATA = {
         x: 2.38,
         y: 10.87,
         icon: "🔒",
-        name: "특별관 3층 가는 길",
-        prompt: "특별관 3층 가는 길 확인",
-        dialogTitle: "🔒 특별관 3층 가는 길",
-        dialogBody: "서쪽 도로 모퉁이에서 남서쪽(-45도)으로 이어지는 특별관 3층 연결로입니다.\n현재 화강암 볼라드로 이동이 제한되어 있습니다."
+        name: "행정동 3층 가는 길",
+        prompt: "행정동 3층 가는 길 확인",
+        dialogTitle: "🔒 행정동 3층 가는 길",
+        dialogBody: "서쪽 도로 모퉁이에서 남서쪽(-45도)으로 이어지는 행정동 3층 연결로입니다.\n현재 화강암 볼라드로 이동이 제한되어 있습니다."
       },
       {
         id: "hilltop_hiking_trail",
@@ -1517,8 +1517,8 @@ const WORLD_DATA = {
       type: "memorial_skybridge_9f",
       x: 18.5,
       y: 7.4,
-      name: "🌉 구름다리 · 특별관 9층",
-      prompt: "구름다리(특별관 9층) 입구 확인"
+      name: "🌉 구름다리 · 행정동 9층",
+      prompt: "구름다리(행정동 9층) 입구 확인"
     },
     memorialMonsters: [
       {

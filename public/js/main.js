@@ -2027,8 +2027,8 @@ class MainApp {
       );
     } else if (target.type === 'memorial_skybridge_9f') {
       this.showGameDialog(
-        '🌉 구름다리 · 특별관 9층 입구',
-        '특별관 9층으로 바로 이어지는 캠퍼스 구름다리 출입구입니다.\n\n추후 특별관 구역이 개방되면 이곳을 통해 이동할 수 있습니다!',
+        '🌉 구름다리 · 행정동 9층 입구',
+        '행정동 9층으로 바로 이어지는 캠퍼스 구름다리 출입구입니다.\n\n추후 행정동 구역이 개방되면 이곳을 통해 이동할 수 있습니다!',
         '🌉'
       );
     } else if (target.type === 'gym_entrance') {
@@ -2469,19 +2469,55 @@ class MainApp {
   // 🏥 3층 보건실 & 🕊️ Wee클래스 상호작용
   // =========================================================================
 
-  // 1. 보건실 회복 침대 (HP 100% 완전 회복)
+  // 1. 보건실 회복 침대 (HP 100% 완전 회복 · 학생 5분 쿨타임)
   handleHealthBedInteraction(target) {
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
+    const now = Date.now();
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const studentId = (this.playerData && this.playerData.studentId) || 'default';
+    const cdKey = 'soongsil_health_bed_cd_' + studentId;
+    const cooldownMs = 5 * 60 * 1000;
+
+    if (!isTeacher) {
+      let cooldownUntil = Number(this.healthBedCooldownUntil) || 0;
+      try {
+        const storedUntil = parseInt(localStorage.getItem(cdKey) || '0', 10);
+        if (storedUntil > cooldownUntil) cooldownUntil = storedUntil;
+      } catch (e) {}
+
+      if (now < cooldownUntil) {
+        const totalSec = Math.max(1, Math.ceil((cooldownUntil - now) / 1000));
+        const remMin = Math.floor(totalSec / 60);
+        const remSec = totalSec % 60;
+        const timeStr = remMin > 0 ? (remSec > 0 ? `${remMin}분 ${remSec}초` : `${remMin}분`) : `${remSec}초`;
+        this.showToast(`⏳ 보건실 침대가 소독·정돈 중입니다... (${timeStr} 후 다시 이용 가능)`, 'warning');
+        return;
+      }
+    }
+
     const maxHp = this.playerData.maxHp || 100;
-    const wasFull = (this.playerData.hp >= maxHp);
+    const hadAftereffect = this.isFallenAftereffectActive();
+    const wasFallen = !!(this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0));
+    const wasFull = (this.playerData.hp >= maxHp) && !hadAftereffect && !wasFallen;
+
+    if (wasFull) {
+      this.showToast('🛏️ 이미 체력이 100% 가득 차 있어 쉴 필요가 없습니다! (쿨타임 미소모) ✨', 'info');
+      return;
+    }
 
     this.playerData.hp = maxHp;
     this.playerData.isFallen = false;
+    if (!isTeacher) {
+      const nextCd = now + cooldownMs;
+      this.healthBedCooldownUntil = nextCd;
+      try {
+        localStorage.setItem(cdKey, String(nextCd));
+      } catch (e) {}
+    }
     this.saveProgress();
     this.updateHpBar();
-    const hadAftereffect = this.isFallenAftereffectActive();
     if (hadAftereffect) {
       this.clearFallenAftereffect(true);
     }
@@ -2494,11 +2530,12 @@ class MainApp {
       this.engine.addFloatingText('❤️ HP 100% FULL RECOVERY! ✨', this.engine.player.x, this.engine.player.y - 25, '#22c55e');
     }
 
-    if (wasFull) {
-      this.showToast('🛏️ 보건실 포근한 침대에서 잠시 눈을 붙였습니다. 컨디션 최고! ✨', 'info');
-    } else {
-      this.showToast('🛏️ 보건실 침대에서 푹 쉬어 체력이 100% 완전 회복되었습니다! (HP 완충) ❤️', 'success');
-    }
+    this.showToast(
+      isTeacher
+        ? '🛏️ 보건실 침대에서 푹 쉬어 체력이 100% 완전 회복되었습니다! (교사 무제한) ❤️'
+        : '🛏️ 보건실 침대에서 푹 쉬어 체력이 100% 완전 회복되었습니다! (5분 후 재이용 가능) ❤️',
+      'success'
+    );
   }
 
   // 2. 응급 구급약 & 약초 캐비닛 (비상 물약/허브 최초 1회 지급)

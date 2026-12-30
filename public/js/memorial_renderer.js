@@ -1214,7 +1214,7 @@
       });
     }
 
-    engine.drawSharpLabel(endMid.x, endMid.y - 36, '🔒 특별관 3층 입구', {
+    engine.drawSharpLabel(endMid.x, endMid.y - 36, '🔒 행정동 3층 입구', {
       bgColor: 'rgba(15, 23, 42, 0.90)',
       borderColor: '#fbbf24',
       textColor: '#fde68a',
@@ -1222,7 +1222,7 @@
       paddingX: 9,
       height: 20
     });
-    engine.drawSharpLabel(sbx + 107 * S, sby + 32 * S, '🌉 구름다리 · 특별관 9층', {
+    engine.drawSharpLabel(sbx + 107 * S, sby + 32 * S, '🌉 구름다리 · 행정동 9층', {
       bgColor: 'rgba(15, 23, 42, 0.92)',
       borderColor: '#38bdf8',
       textColor: '#e0f2fe',
