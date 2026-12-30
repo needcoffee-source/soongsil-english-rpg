@@ -1028,14 +1028,16 @@
     const now = Date.now();
     const mapW = engine.getMapWidth() * 32;
     const mapH = engine.getMapHeight() * 32;
-    const cacheKey = `${mapW}x${mapH}`;
+    const cacheScale = Math.min(2, Math.max(1, engine.renderScale || 2));
+    const cacheKey = `${mapW}x${mapH}_${cacheScale}`;
 
     if (!_memorialStaticCache || _memorialStaticCache.key !== cacheKey) {
       const offCanvas = document.createElement('canvas');
-      offCanvas.width = mapW;
-      offCanvas.height = mapH;
+      offCanvas.width = Math.ceil(mapW * cacheScale);
+      offCanvas.height = Math.ceil(mapH * cacheScale);
       const offCtx = offCanvas.getContext('2d');
       if (offCtx) {
+        offCtx.scale(cacheScale, cacheScale);
         const anchors = drawStaticMemorialBase(offCtx, mapW, mapH);
         _memorialStaticCache = { key: cacheKey, canvas: offCanvas, anchors };
       }
@@ -1043,7 +1045,7 @@
 
     let anchors = null;
     if (_memorialStaticCache && _memorialStaticCache.canvas) {
-      ctx.drawImage(_memorialStaticCache.canvas, 0, 0);
+      ctx.drawImage(_memorialStaticCache.canvas, 0, 0, mapW, mapH);
       anchors = _memorialStaticCache.anchors;
     } else {
       anchors = drawStaticMemorialBase(ctx, mapW, mapH);

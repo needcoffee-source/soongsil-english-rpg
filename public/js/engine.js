@@ -21,9 +21,9 @@ class GameEngine {
       };
     }
 
-    // Adaptive Retina Super-Sampling (caps low-core touch tablets at 1.5x to cut heat/lag)
+    // Adaptive Retina Super-Sampling (2x sharp on PCs, 1.5x cap on low-core touch tablets)
     const isTouchLowSpec = ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) && (navigator.hardwareConcurrency || 8) <= 6;
-    this.renderScale = Math.max(1, Math.min(isTouchLowSpec ? 1.5 : 2, window.devicePixelRatio || 1.5));
+    this.renderScale = isTouchLowSpec ? 1.5 : 2;
     this.width = 860;
     this.height = 610;
     this.canvas.width = this.width * this.renderScale;
@@ -353,7 +353,7 @@ class GameEngine {
       this.keys.right = false;
     }
     if (window.MainApp && typeof window.MainApp.stopDash === 'function') {
-      window.MainApp.stopDash();
+      window.MainApp.stopDash(false, { proportionalCooldown: true });
     } else if (this.player) {
       this.player.isDashing = false;
     }

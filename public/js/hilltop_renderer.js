@@ -1094,15 +1094,17 @@
           ? { leafDark: '#0f766e', leafMid: '#1e3a5f', leafTop: '#cbd5e1', leafHi: '#f8fafc', lawnTop: '#cbd5e1', lawnBot: '#94a3b8', snowRoof: true }
           : { leafDark: '#064e3b', leafMid: '#15803d', leafTop: '#22c55e', leafHi: '#4ade80', lawnTop: '#166534', lawnBot: '#064e3b', snowRoof: false };
 
-    const cacheKey = `${mapW}x${mapH}_${yOffTiles}_${winLit ? 1 : 0}_${seasonKey}`;
+    const cacheScale = Math.min(2, Math.max(1, this.renderScale || 2));
+    const cacheKey = `${mapW}x${mapH}_${yOffTiles}_${winLit ? 1 : 0}_${seasonKey}_${cacheScale}`;
     const cacheW = Math.ceil(mapW * TILE);
     const cacheH = Math.ceil((yOffTiles + 1.6) * TILE);
     if (!this._hilltopStaticCache || this._hilltopStaticCache.key !== cacheKey) {
       const offCanvas = document.createElement('canvas');
-      offCanvas.width = cacheW;
-      offCanvas.height = cacheH;
+      offCanvas.width = Math.ceil(cacheW * cacheScale);
+      offCanvas.height = Math.ceil(cacheH * cacheScale);
       const offCtx = offCanvas.getContext('2d');
       if (offCtx) {
+        offCtx.scale(cacheScale, cacheScale);
         const prevCtx = this.ctx;
         this.ctx = offCtx;
         try {
@@ -1115,7 +1117,7 @@
     }
 
     if (this._hilltopStaticCache && this._hilltopStaticCache.canvas) {
-      ctx.drawImage(this._hilltopStaticCache.canvas, 0, 0);
+      ctx.drawImage(this._hilltopStaticCache.canvas, 0, 0, cacheW, cacheH);
     } else {
       this._renderHilltopStaticLayer(ctx, mapW, mapH, yOffTiles, roadW, TILE, winLit, seasonTheme);
     }
