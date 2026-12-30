@@ -2549,6 +2549,15 @@ app.post('/api/save-progress', (req, res) => {
     ? Date.now()
     : (existingRecord.juncheolNoteUpdatedAt || (incomingNote ? (existingRecord.updatedAt || Date.now()) : 0));
 
+  const mergeTowerFloorList = (prevArr, nextArr) => {
+    const set = new Set();
+    if (Array.isArray(prevArr)) prevArr.forEach(n => { const v = Math.floor(Number(n)); if (v >= 1 && v <= 9) set.add(v); });
+    if (Array.isArray(nextArr)) nextArr.forEach(n => { const v = Math.floor(Number(n)); if (v >= 1 && v <= 9) set.add(v); });
+    return Array.from(set).sort((a, b) => b - a);
+  };
+  const nextTowerCheckpoints = mergeTowerFloorList(existingRecord.towerCheckpoints, cleanProgress.towerCheckpoints);
+  const nextTowerBossClears = mergeTowerFloorList(existingRecord.towerBossClears, cleanProgress.towerBossClears);
+
   all[sid] = {
     ...existingRecord,
     ...cleanProgress,
@@ -2566,6 +2575,8 @@ app.post('/api/save-progress', (req, res) => {
     gold: nextGold,
     exp: nextExp,
     acidRainBestScore: nextAcidRainBestScore,
+    towerCheckpoints: nextTowerCheckpoints,
+    towerBossClears: nextTowerBossClears,
     baseAtk: isTeacherRecord ? 9999 : 10,
     baseDef: isTeacherRecord ? 9999 : 2,
     ...(!isTeacherHttp ? {
@@ -4934,7 +4945,7 @@ const SERVER_QUEST_DEFINITIONS = {
   },
   'quest_kelly_tower_8f': {
     minLevel: 20,
-    isComplete: (q) => !!q.boss8Defeated,
+    isComplete: (q, _inv, rec) => !!q.boss8Defeated || (Array.isArray(rec && rec.towerBossClears) && rec.towerBossClears.map(Number).includes(8)),
     cleanupItems: [],
     rewards: []
   }
@@ -5818,7 +5829,7 @@ app.post('/api/quest/complete', (req, res) => {
     const merged = { ...quest };
     for (const [k, v] of Object.entries(incomingQuestState)) {
       if (k === 'status' || k === 'completedAt' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      if (k === 'acidRainBestScore' && !auth.isTeacher) {
+      if ((k === 'acidRainBestScore' || k === 'acidRainScore') && !auth.isTeacher) {
         const cap = Number(record.acidRainBestScore) || 0;
         if (typeof v === 'number' && Number.isFinite(v)) {
           merged[k] = Math.min(cap, Math.max(Number(merged[k]) || 0, Math.floor(v)));
@@ -6148,7 +6159,7 @@ function broadcastStudentList() {
         gold: Number(p.gold !== undefined ? p.gold : saved.gold) || 0,
         atk: Number(p.atk || saved.atk) || 10,
         def: Number(p.def || saved.def) || 2,
-        hp: Number(p.hp !== undefined ? p.hp : saved.hp) || 100,
+        hp: Number.isFinite(Number(p.hp !== undefined ? p.hp : saved.hp)) ? Math.max(0, Number(p.hp !== undefined ? p.hp : saved.hp)) : 100,
         maxHp: Number(p.maxHp || saved.maxHp) || 100,
         equipped,
         bagSummary,
@@ -6657,6 +6668,7 @@ io.on('connection', (socket) => {
       isTeacher: isVerifiedTeacher,
       hp: isVerifiedTeacher ? 9999 : Math.max(0, Math.min(9999, Number((savedRec && savedRec.hp) !== undefined ? savedRec.hp : 100) || 0)),
       maxHp: isVerifiedTeacher ? 9999 : Math.max(50, Math.min(9999, Number((savedRec && savedRec.maxHp) || 100) || 100)),
+      isFallen: isVerifiedTeacher ? false : Boolean(savedRec && (savedRec.isFallen || Number(savedRec.hp) <= 0)),
       baseAtk: isVerifiedTeacher ? 9999 : 10,
       baseDef: isVerifiedTeacher ? 9999 : 2,
       atk: joinedStats.atk,
@@ -7550,37 +7562,53 @@ io.on('connection', (socket) => {
     const p = players[socket.id];
     if (!p) return;
     const offer = pendingReviveOffers.get(socket.id);
-    if (!offer || (Date.now() - offer.at) > 5 * 60 * 1000) return;
-    pendingReviveOffers.delete(socket.id);
-    p.isFallen = false;
-    const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
-    io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: p.name || '학생' });
-    io.to(currentRoom).emit('teacher_action_alert', {
-      message: `✨ [전투 복귀] ${p.name || '학생'} 학생이 부활을 수락하고 전장으로 복귀했습니다!`
-    });
+    if (offer && (Date.now() - offer.at) <= 5 * 60 * 1000) {
+      pendingReviveOffers.delete(socket.id);
+      p.isFallen = false;
+      const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
+      io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: p.name || '학생' });
+      io.to(currentRoom).emit('teacher_action_alert', {
+        message: `✨ [전투 복귀] ${p.name || '학생'} 학생이 부활을 수락하고 전장으로 복귀했습니다!`
+      });
+      return;
+    }
+    if (p.isTeacher) {
+      p.isFallen = false;
+      const currentRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
+      io.to(currentRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: p.name || '교사' });
+    }
   });
 
   socket.on('player_respawn_hallway', () => {
     const p = players[socket.id];
     if (!p) return;
     cleanupMiniGameStateForLeave(socket.id);
+    refundPendingReviveOffer(socket.id);
 
+    const isFromAdmin8f = (p.room === 'room_admin_8f');
     const oldRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
     socket.leave(oldRoom);
     socket.to(oldRoom).emit('player_left', socket.id, { silent: true });
 
     p.isFallen = false;
-    p.floor = 7;
-    p.room = 'hallway';
-    p.x = 15 * 32;
-    p.y = 10 * 32;
+    if (isFromAdmin8f) {
+      p.floor = 9;
+      p.room = 'room_admin_9f';
+      p.x = 21.0 * 32;
+      p.y = 7.6 * 32;
+    } else {
+      p.floor = 7;
+      p.room = 'hallway';
+      p.x = 15 * 32;
+      p.y = 10 * 32;
+    }
 
     const newRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
     socket.join(newRoom);
     socket.to(newRoom).emit('player_joined', p, { silent: true });
     io.to(newRoom).emit('player_status_updated', { id: socket.id, isFallen: false, name: p.name || '학생' });
 
-    // Sync other players in hallway to the respawned player
+    // Sync other players in destination room to the respawned player
     const others = Object.values(players).filter(other =>
       other.id !== socket.id &&
       other.grade === p.grade &&
@@ -7601,12 +7629,12 @@ io.on('connection', (socket) => {
     if (!killer.isTeacher && socket.lastMobDefeatAt && (now - socket.lastMobDefeatAt) < 500) return;
     socket.lastMobDefeatAt = now;
     const cleanMobId = mobId.trim().slice(0, 64);
-    if (!cleanMobId || !/^(mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|tower8_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
+    if (!cleanMobId || !/^(mob_|bb_mob_|ft_mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|tower8_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
     for (const mId of Object.keys(defeatedFieldMobs)) {
       if (now >= defeatedFieldMobs[mId]) delete defeatedFieldMobs[mId];
     }
     if (Object.keys(defeatedFieldMobs).length >= 200) return;
-    const clampedSec = Math.max(5, Math.min(30, parseInt(respawnSec, 10) || 15));
+    const clampedSec = Math.max(5, Math.min(60, parseInt(respawnSec, 10) || 15));
     const respawnAt = now + clampedSec * 1000;
     defeatedFieldMobs[cleanMobId] = respawnAt;
     io.emit('field_monster_defeated_sync', {

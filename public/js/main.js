@@ -7107,6 +7107,31 @@ class MainApp {
           this.playerData.visitedBookshelves = Array.isArray(saved.visitedBookshelves) ? saved.visitedBookshelves : [];
           this.playerData.juncheolGuestbookNote = saved.juncheolGuestbookNote || (studentId ? (localStorage.getItem('soongsil_juncheol_guestbook_' + studentId) || localStorage.getItem('soongsil_juncheol_note_' + studentId)) : '') || '';
           this.playerData.acidRainBestScore = Math.max(0, Number(saved.acidRainBestScore) || 0, Number(this.playerData.quests && this.playerData.quests.quest_okchohan_social && this.playerData.quests.quest_okchohan_social.acidRainScore) || 0);
+          {
+            const mergeTowerArr = (a, b) => {
+              const s = new Set();
+              [a, b].forEach(arr => {
+                if (Array.isArray(arr)) arr.forEach(n => { const v = Math.floor(Number(n)); if (v >= 1 && v <= 9) s.add(v); });
+              });
+              return Array.from(s).sort((x, y) => y - x);
+            };
+            let localCp = [];
+            let localBoss = [];
+            if (studentId) {
+              try { localCp = JSON.parse(localStorage.getItem('soongsil_tower_cp_' + studentId) || '[]'); } catch (_) {}
+              try { localBoss = JSON.parse(localStorage.getItem('soongsil_tower_boss_' + studentId) || '[]'); } catch (_) {}
+            }
+            const mergedCp = mergeTowerArr(saved.towerCheckpoints, localCp);
+            const mergedBoss = mergeTowerArr(saved.towerBossClears, localBoss);
+            this.playerData.towerCheckpoints = mergedCp;
+            this.playerData.towerBossClears = mergedBoss;
+            if (studentId) {
+              try {
+                localStorage.setItem('soongsil_tower_cp_' + studentId, JSON.stringify(mergedCp));
+                localStorage.setItem('soongsil_tower_boss_' + studentId, JSON.stringify(mergedBoss));
+              } catch (_) {}
+            }
+          }
           console.log(`[Storage] 학생(${studentId}) 누적 영구 데이터 복구 완료: Lv.${this.playerData.level}, ${this.playerData.gold}G, 인벤토리 ${this.playerData.inventory.length}종, 호칭: ${this.playerData.equippedTitle || '없음'}, 1차골렘클리어: ${this.playerData.hasClearedFirstBoss}, 704클리어: ${this.playerData.hasClearedClass704}`);
         } else {
           this.playerData.hasReceivedSoongsilGift = (studentId && localStorage.getItem('soongsil_gift_' + studentId) === 'true');
@@ -7489,10 +7514,28 @@ class MainApp {
       });
     }
 
+    const btnBannerSelfRevive = document.getElementById('btn-banner-self-revive');
+    if (btnBannerSelfRevive) {
+      btnBannerSelfRevive.addEventListener('click', () => {
+        this.useSelfReviveScroll();
+      });
+    }
+    const btnBannerReqRevive = document.getElementById('btn-banner-req-revive');
+    if (btnBannerReqRevive) {
+      btnBannerReqRevive.addEventListener('click', () => {
+        this.sendReviveRequest();
+      });
+    }
     const btnBannerRespawn = document.getElementById('btn-banner-respawn');
     if (btnBannerRespawn) {
       btnBannerRespawn.addEventListener('click', () => {
         this.respawnAtHallway();
+      });
+    }
+    const btnAftereffectCure = document.getElementById('btn-aftereffect-cure');
+    if (btnAftereffectCure) {
+      btnAftereffectCure.addEventListener('click', () => {
+        this.cureAftereffectWithPotion();
       });
     }
     const btnRaidNextTurn = document.getElementById('btn-raid-next-turn');
@@ -8001,6 +8044,203 @@ class MainApp {
     this.updateFallenBannerUI();
   }
 
+  getSafeReturnTarget() {
+    const curRoom = (this.engine && this.engine.player && this.engine.player.room) || '';
+    if (curRoom === 'room_admin_8f') {
+      return {
+        isAdmin9F: true,
+        icon: '🏰',
+        name: '행정동 9층',
+        shortBtn: '🏰 9층 귀환 (15%)',
+        dialogTitle: '🏰 행정동 9층 귀환',
+        dialogBody: '안전하게 행정동 9층으로 귀환했습니다.\n(현재 체력 15% 상태이므로 치유의 샘이나 물약으로 정비 후 다시 도전해보세요!)'
+      };
+    }
+    return {
+      isAdmin9F: false,
+      icon: '🏛️',
+      name: '7층 복도',
+      shortBtn: '🏛️ 복도 귀환 (15%)',
+      dialogTitle: '🏛️ 7층 복도 귀환',
+      dialogBody: '안전하게 7층 복도로 귀환했습니다.\n(현재 체력 15% 상태이므로 보건실·정수기·물약으로 정비 후 다시 도전해보세요!)'
+    };
+  }
+
+  getSelfReviveStatus() {
+    const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
+    const entry = inv.find(i => i && i.item === 'item_self_revive_scroll');
+    const count = entry ? (entry.count || 0) : 0;
+    const locked = !(this.playerData && this.playerData.isTeacher) && (Number(this.playerData && this.playerData.level) || 1) < 12;
+    return { count, locked, usable: count > 0 && !locked };
+  }
+
+  syncReviveRequestButtons() {
+    const rem = this._reviveReqCooldownUntil
+      ? Math.max(0, Math.ceil((this._reviveReqCooldownUntil - Date.now()) / 1000))
+      : 0;
+    document.querySelectorAll('[data-rescue-btn="card"]').forEach((btn) => {
+      const titleEl = btn.querySelector('.udc-btn-title');
+      const subEl = btn.querySelector('.udc-btn-sub');
+      if (rem > 0) {
+        btn.disabled = true;
+        btn.style.opacity = '0.72';
+        if (titleEl) titleEl.textContent = '⏳ 신호 전송됨';
+        if (subEl) subEl.textContent = `${rem}초 후 다시 요청 가능`;
+      } else {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        if (titleEl) titleEl.textContent = '🆘 부활 요청';
+        if (subEl) subEl.textContent = '같은 방 친구에게 구조 신호';
+      }
+    });
+    const bannerBtn = document.getElementById('btn-banner-req-revive');
+    if (bannerBtn) {
+      if (rem > 0) {
+        bannerBtn.disabled = true;
+        bannerBtn.textContent = `⏳ 요청됨 (${rem}초)`;
+      } else {
+        bannerBtn.disabled = false;
+        bannerBtn.textContent = '🆘 부활 요청';
+      }
+    }
+    if (rem <= 0 && this._reviveReqInterval) {
+      clearInterval(this._reviveReqInterval);
+      this._reviveReqInterval = null;
+    }
+  }
+
+  renderInlineDeathCard(mode, lastDmg = 0) {
+    const isRaid = mode === 'raid';
+    const modal = document.getElementById(isRaid ? 'modal-boss-raid' : 'modal-field-battle');
+    const card = document.getElementById(isRaid ? 'raid-death-card' : 'field-death-card');
+    const optionsEl = document.getElementById(isRaid ? 'raid-quiz-options' : 'battle-quiz-options');
+    const nextBtn = document.getElementById(isRaid ? 'btn-raid-next-turn' : 'btn-battle-next-turn');
+    const logEl = document.getElementById(isRaid ? 'raid-battle-log' : 'battle-action-log');
+    if (!modal || !card) return;
+
+    const quizCard = modal.querySelector('.battle-pane-right .battle-quiz-card');
+    if (quizCard) quizCard.classList.add('hidden');
+    if (optionsEl) optionsEl.classList.add('hidden');
+    if (nextBtn) nextBtn.classList.add('hidden');
+    if (logEl && logEl.style) logEl.style.display = 'none';
+
+    const sr = this.getSelfReviveStatus();
+    const target = this.getSafeReturnTarget();
+    const dmgNum = Math.round(Number(lastDmg) || 0);
+    const dmgPillHtml = dmgNum > 0
+      ? `<span class="udc-dmg-pill">마지막 피해 -${dmgNum} HP</span>`
+      : '';
+
+    const selfReviveHtml = sr.usable
+      ? `<button type="button" class="udc-btn udc-btn-gold" data-udc-action="self-revive">
+          <div class="udc-btn-top">
+            <span class="udc-btn-title">🕊️ 자가 부활</span>
+            <span class="udc-badge">${sr.count}개</span>
+          </div>
+          <span class="udc-btn-sub">제자리 HP 50% 즉시 복귀</span>
+        </button>`
+      : `<button type="button" class="udc-btn udc-btn-disabled" disabled>
+          <div class="udc-btn-top">
+            <span class="udc-btn-title">🔒 자가 부활</span>
+            <span class="udc-badge">사용 불가</span>
+          </div>
+          <span class="udc-btn-sub">${sr.locked ? 'Lv.12 미만 사용 불가' : '주문서 미보유 (사용 불가)'}</span>
+        </button>`;
+
+    card.innerHTML = `
+      <div class="udc-header">
+        <div class="udc-header-left">
+          <div class="udc-title">💀 전투 불능</div>
+          <div class="udc-subtitle">부활 방식을 선택하세요</div>
+        </div>
+        ${dmgPillHtml}
+      </div>
+      <div class="udc-grid">
+        ${selfReviveHtml}
+        <button type="button" class="udc-btn udc-btn-sky" data-rescue-btn="card" data-udc-action="req-revive">
+          <div class="udc-btn-top">
+            <span class="udc-btn-title">🆘 부활 요청</span>
+          </div>
+          <span class="udc-btn-sub">같은 방 친구에게 구조 신호</span>
+        </button>
+        <button type="button" class="udc-btn udc-btn-crimson" data-udc-action="return-safe">
+          <div class="udc-btn-top">
+            <span class="udc-btn-title">${target.icon} ${target.name} 귀환</span>
+          </div>
+          <span class="udc-btn-sub">HP 15% 회복 · 안전 구역</span>
+        </button>
+        <button type="button" class="udc-btn udc-btn-slate" data-udc-action="wait">
+          <div class="udc-btn-top">
+            <span class="udc-btn-title">⏳ 현 위치 대기</span>
+          </div>
+          <span class="udc-btn-sub">친구 주문서 시 HP 75% 복귀</span>
+        </button>
+      </div>
+    `;
+    card.classList.remove('hidden');
+
+    const btnSelf = card.querySelector('[data-udc-action="self-revive"]');
+    if (btnSelf) btnSelf.addEventListener('click', () => this.useSelfReviveScroll());
+    const btnReq = card.querySelector('[data-udc-action="req-revive"]');
+    if (btnReq) btnReq.addEventListener('click', () => this.sendReviveRequest());
+    const btnReturn = card.querySelector('[data-udc-action="return-safe"]');
+    if (btnReturn) btnReturn.addEventListener('click', () => this.respawnAtHallway());
+    const btnWait = card.querySelector('[data-udc-action="wait"]');
+    if (btnWait) {
+      btnWait.addEventListener('click', () => {
+        if (isRaid) {
+          this.closeBossRaidModal({ resetMechanics: false });
+        } else {
+          this.closeFieldBattleModal();
+        }
+        this.updateFallenBannerUI();
+        this.showToast('⏳ 현 위치에서 동료의 부활 주문서를 기다립니다.', 'info');
+      });
+    }
+
+    this.syncReviveRequestButtons();
+  }
+
+  hideInlineDeathCard(mode) {
+    const isRaid = mode === 'raid';
+    const modal = document.getElementById(isRaid ? 'modal-boss-raid' : 'modal-field-battle');
+    const card = document.getElementById(isRaid ? 'raid-death-card' : 'field-death-card');
+    const optionsEl = document.getElementById(isRaid ? 'raid-quiz-options' : 'battle-quiz-options');
+    if (card) {
+      card.classList.add('hidden');
+      card.innerHTML = '';
+    }
+    if (modal) {
+      const quizCard = modal.querySelector('.battle-pane-right .battle-quiz-card');
+      if (quizCard) quizCard.classList.remove('hidden');
+    }
+    if (optionsEl) optionsEl.classList.remove('hidden');
+  }
+
+  cureAftereffectWithPotion() {
+    if (!this.isFallenAftereffectActive()) return;
+    if (this.playerData && (this.playerData.isFallen || this.playerData.hp <= 0)) {
+      this.showToast('💀 기절한 상태에서는 물약을 마실 수 없습니다!', 'error');
+      return;
+    }
+    const tiers = ['item_red_potion', 'item_orange_potion', 'item_clear_potion', 'item_elixir'];
+    const inv = (this.playerData && Array.isArray(this.playerData.inventory)) ? this.playerData.inventory : [];
+    const isTeacher = !!(this.playerData && this.playerData.isTeacher);
+    const curLv = Number(this.playerData && this.playerData.level) || 1;
+    const foundId = tiers.find((id) => {
+      const entry = inv.find(i => i && i.item === id);
+      if (!entry || (entry.count || 0) <= 0) return false;
+      const meta = (typeof ALL_GAME_ITEMS !== 'undefined' && ALL_GAME_ITEMS[id] && ALL_GAME_ITEMS[id].meta) || {};
+      const reqLv = Number(meta.requiredLevel) || 0;
+      return isTeacher || curLv >= reqLv;
+    });
+    if (foundId) {
+      this.usePotion(foundId);
+    } else {
+      this.showToast('🧪 사용 가능한 회복 물약이 없습니다. 보건실·정수기에서 무료로 해제할 수 있어요!', 'warning');
+    }
+  }
+
   updateFallenBannerUI() {
     const banner = document.getElementById('fallen-respawn-banner');
     const wrapper = document.getElementById('canvas-wrapper');
@@ -8011,6 +8251,25 @@ class MainApp {
     if (!banner) return;
     if (isFallen) {
       banner.classList.remove('hidden');
+      const sr = this.getSelfReviveStatus();
+      const btnSelf = document.getElementById('btn-banner-self-revive');
+      if (btnSelf) {
+        if (sr.usable) {
+          btnSelf.disabled = false;
+          btnSelf.className = 'btn-banner-action btn-banner-gold';
+          btnSelf.textContent = `🕊️ 자가 부활 (${sr.count})`;
+        } else {
+          btnSelf.disabled = true;
+          btnSelf.className = 'btn-banner-action btn-banner-disabled';
+          btnSelf.textContent = '🔒 자가 부활 · 사용 불가';
+        }
+      }
+      const target = this.getSafeReturnTarget();
+      const btnRespawn = document.getElementById('btn-banner-respawn');
+      if (btnRespawn) {
+        btnRespawn.textContent = target.shortBtn;
+      }
+      this.syncReviveRequestButtons();
     } else {
       banner.classList.add('hidden');
     }
@@ -8413,7 +8672,7 @@ class MainApp {
       return false;
     }
 
-    if (this.playerData.hp >= this.playerData.maxHp) {
+    if (this.playerData.hp >= this.playerData.maxHp && !this.isFallenAftereffectActive()) {
       this.showToast(`💚 이미 체력이 최대치입니다! (${this.playerData.hp} / ${this.playerData.maxHp})`, 'info');
       return false;
     }
@@ -8455,7 +8714,11 @@ class MainApp {
       }
     }
 
-    this.showToast(`🧪 [${pot.name}] 체력 +${actualHealed} 회복!${isMedic ? ' (🩺 메딕 +20%)' : ''} (${this.playerData.hp} / ${this.playerData.maxHp})`, 'success');
+    if (actualHealed > 0) {
+      this.showToast(`🧪 [${pot.name}] 체력 +${actualHealed} 회복!${isMedic ? ' (🩺 메딕 +20%)' : ''} (${this.playerData.hp} / ${this.playerData.maxHp})`, 'success');
+    } else {
+      this.showToast(`🧪 [${pot.name}] 기절 후유증을 해제했습니다!`, 'success');
+    }
 
     if (!this.modalInventory.classList.contains('hidden')) {
       this.openInventory();
@@ -9293,6 +9556,7 @@ class MainApp {
       window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
     }
     if (this.modalBossRaid) {
+      this.hideInlineDeathCard('raid');
       this.saveProgress(true);
       this.modalBossRaid.classList.add('hidden');
       const bossBox = document.getElementById('raid-boss-status-box');
@@ -9552,7 +9816,7 @@ class MainApp {
       const sec = totalSec % 60;
       headerTimerVal.innerText = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 
-      const durSec = Math.max(1, Number(raidCfg.durationSec) || 180);
+      const durSec = Math.max(1, Number(raidCfg.durationSec || raidCfg.duration) || 180);
       const urgentThreshold = (durSec <= 60) ? 15 : 30;
       const warnThreshold = Math.floor(durSec * 0.5);
       const isUrgent = totalSec <= urgentThreshold;
@@ -10802,6 +11066,7 @@ class MainApp {
   }
 
   loadNextBossQuestion() {
+    this.hideInlineDeathCard('raid');
     if (this._raidNextCooldownTimer) {
       clearTimeout(this._raidNextCooldownTimer);
       this._raidNextCooldownTimer = null;
@@ -11253,6 +11518,7 @@ class MainApp {
     if (incomingDmg > 0 && wCounterMult !== 1) {
       incomingDmg = Math.max(1, Math.round(incomingDmg * wCounterMult));
     }
+    this._lastIncomingDamage = incomingDmg;
     this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
     this.updateBossRaidUI();
     this.saveProgress(true);
@@ -11263,71 +11529,24 @@ class MainApp {
   }
 
   _finalizeBossTurnResult(isCorrect) {
-    const logEl = document.getElementById('raid-battle-log');
     if (this.playerData.hp <= 0) {
       this.clearBossQuestionTimer({ hideBar: true });
       this.playerData.hp = 0;
       this.playerData.isFallen = true;
-      this.engine.player.isFallen = true;
+      if (this.engine && this.engine.player) this.engine.player.isFallen = true;
       this.updateHpBar();
       this.updateBossRaidUI();
       this.saveProgress(true);
 
-      if (this.networkManager.socket) {
+      if (this.networkManager && this.networkManager.socket) {
         this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
       }
       this.triggerPlayerFallenEffects();
-      if (logEl) {
-        logEl.innerHTML = `<b style="color:#ef4444; font-size:14px;">💀 쓰러졌습니다!</b><br><span style="color:#fde047; font-size:12px;">부활 방식을 선택하세요: 복도에서 부활(15%)하거나, 교실에서 친구의 부활 주문서(75%)를 기다릴 수 있습니다.</span>`;
-      }
       if (window.ListeningTTS) {
         window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
       }
-      const qEl = document.getElementById('raid-quiz-question');
-      if (qEl) qEl.innerText = '💀 전투 불능 상태입니다. 부활 방식을 선택해 주세요.';
-
-      const optionsEl = document.getElementById('raid-quiz-options');
-      if (optionsEl) {
-        const selfReviveEntry = (this.playerData && Array.isArray(this.playerData.inventory))
-          ? this.playerData.inventory.find(i => i && i.item === 'item_self_revive_scroll')
-          : null;
-        const selfReviveCount = selfReviveEntry ? (selfReviveEntry.count || 0) : 0;
-        const selfReviveLocked = !this.playerData.isTeacher && (Number(this.playerData.level) || 1) < 12;
-        const selfReviveBtnHtml = selfReviveCount > 0
-          ? `<button data-self-revive="1" class="btn-respawn-choice" style="background:${selfReviveLocked ? '#3f3f46' : 'linear-gradient(135deg,#d97706,#b45309)'}; border:2px solid ${selfReviveLocked ? '#71717a' : '#fde047'}; color:#fff; opacity:${selfReviveLocked ? '0.68' : '1'};" ${selfReviveLocked ? 'disabled' : ''}>
-              ${selfReviveLocked ? '🔒 Lv.12 ' : '🕊️ '}자가 부활 주문서 사용 (${selfReviveCount}개 보유)
-              <span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(제자리 50% 체력 즉시 복귀)</span>
-            </button>`
-          : '';
-        optionsEl.classList.remove('battle-mini-options');
-        optionsEl.innerHTML = `
-          <div class="respawn-choice-container">
-            ${selfReviveBtnHtml}
-            <button id="btn-request-revive" class="btn-respawn-choice" style="background:linear-gradient(135deg,#0284c7,#0369a1); border:2px solid #7dd3fc; color:#fff;">
-              🆘 부활 요청하기
-              <span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(같은 방 친구들에게 구조 신호 전송)</span>
-            </button>
-            <button id="btn-respawn-hallway" class="btn-respawn-choice btn-respawn-hallway">
-              🏛️ 복도(출발지) 부활
-              <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(체력 15% 회복 · 로비 귀환)</span>
-            </button>
-            <button id="btn-wait-revive" class="btn-respawn-choice btn-wait-revive">
-              ⏳ 교실에서 대기하기
-              <span style="font-size:11.5px; opacity:0.9; font-weight:normal; margin-top:3px;">(주문서 사용 시 체력 75% 복귀)</span>
-            </button>
-          </div>
-        `;
-      }
-      document.getElementById('btn-raid-next-turn').classList.add('hidden');
-
-      const btnSelfRevive = optionsEl ? optionsEl.querySelector('[data-self-revive="1"]') : null;
-      if (btnSelfRevive) btnSelfRevive.addEventListener('click', () => this.useSelfReviveScroll());
-      const btnReqRevive = document.getElementById('btn-request-revive');
-      if (btnReqRevive) btnReqRevive.addEventListener('click', () => this.sendReviveRequest(btnReqRevive));
-      const btnRespawn = document.getElementById('btn-respawn-hallway');
-      if (btnRespawn) btnRespawn.addEventListener('click', () => this.respawnAtHallway());
-      const btnWait = document.getElementById('btn-wait-revive');
-      if (btnWait) btnWait.addEventListener('click', () => this.showWaitingReviveState());
+      this._lastFallenBattleMode = 'raid';
+      this.renderInlineDeathCard('raid', this._lastIncomingDamage || 0);
       return;
     }
 
@@ -11361,7 +11580,7 @@ class MainApp {
     }
   }
 
-  sendReviveRequest(btnEl) {
+  sendReviveRequest() {
     const now = Date.now();
     if (this._reviveReqCooldownUntil && now < this._reviveReqCooldownUntil) {
       const rem = Math.ceil((this._reviveReqCooldownUntil - now) / 1000);
@@ -11375,18 +11594,11 @@ class MainApp {
     } else {
       this.showToast('⚠️ 서버 연결이 없어 부활 요청을 보낼 수 없습니다.', 'warning');
     }
-    if (btnEl) {
-      btnEl.disabled = true;
-      btnEl.style.opacity = '0.68';
-      btnEl.innerHTML = '⏳ 부활 요청 전송됨<span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(15초 후 다시 요청 가능)</span>';
-      setTimeout(() => {
-        if (btnEl && btnEl.isConnected) {
-          btnEl.disabled = false;
-          btnEl.style.opacity = '1';
-          btnEl.innerHTML = '🆘 부활 요청하기<span style="font-size:11.5px; opacity:0.95; font-weight:normal; margin-top:3px;">(같은 방 친구들에게 구조 신호 전송)</span>';
-        }
-      }, 15000);
-    }
+    this.syncReviveRequestButtons();
+    if (this._reviveReqInterval) clearInterval(this._reviveReqInterval);
+    this._reviveReqInterval = setInterval(() => {
+      this.syncReviveRequestButtons();
+    }, 1000);
   }
 
   _triggerBossHealEffect() {
@@ -11514,6 +11726,7 @@ class MainApp {
       const isRaidCrit = !!(burstTag && burstTag.length > 0);
       if (this._applyBossAttackDamage(finalDmg, { isCrit: isRaidCrit })) return;
 
+      this._lastIncomingDamage = incomingDmg;
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
       this.saveProgress(true);
@@ -11532,6 +11745,7 @@ class MainApp {
         logEl.innerHTML = `${attackVerbHtml} <b>-${finalDmg} HP</b>${wAtkNote}${comboTag}${burstTag} ${counterText}${noteLine}`;
       }
     } else if (shieldBlocked) {
+      this._lastIncomingDamage = 0;
       this.updateBossRaidUI();
       this.triggerBattleJuice('raid', 'player', '🍃 방패 발동!', { shake: false });
       if (logEl) {
@@ -11560,6 +11774,7 @@ class MainApp {
       }
 
       const incomingDmg = calcWrongDmg(mult);
+      this._lastIncomingDamage = incomingDmg;
       this.playerData.hp = Math.max(0, this.playerData.hp - incomingDmg);
       this.updateBossRaidUI();
       this.saveProgress(true);
@@ -11822,7 +12037,7 @@ class MainApp {
       return;
     }
     if (this.playerData.hp <= 0 || this.playerData.isFallen) {
-      this.showAlertDialog('😵 [체력 고갈]\n\n현재 체력이 0입니다! 가방(🎒)에서 물약을 마시거나 안전한 곳에서 휴식을 취한 뒤 도전하세요!');
+      this.showAlertDialog('😵 [체력 고갈]\n\n현재 체력이 0입니다! 자가 부활 주문서를 사용하거나 동료의 부활, 또는 안전 구역 귀환 후 다시 도전하세요!');
       return;
     }
     this.currentFieldMob = mob;
@@ -11832,6 +12047,7 @@ class MainApp {
     if (isMemorialStart && window.IrregularVerbQuiz && mob && mob.id) {
       window.IrregularVerbQuiz.resetBattleFormat(mob.id);
     }
+    this.hideInlineDeathCard('field');
     this.modalFieldBattle.classList.remove('hidden');
     this.updateFieldBattleUI();
     if (window.BattleMechanics) window.BattleMechanics.resetBattle('field');
@@ -11870,6 +12086,7 @@ class MainApp {
       this.currentFieldMob = null;
     }
     if (this.modalFieldBattle) {
+      this.hideInlineDeathCard('field');
       this.modalFieldBattle.classList.add('hidden');
     }
   }
@@ -11920,29 +12137,35 @@ class MainApp {
 
     this.updateCombatPotionButtons('battle');
 
+    const isAdmin8f = !!(mob && (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_admin_8f')));
     const isHistory = !!(mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_history')));
     const isFutsal = !!(mob && mob.court === 'futsal');
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
     const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
-    const unitName = isMemorial
-      ? (window.IrregularVerbQuiz ? `불규칙동사 · ${window.IrregularVerbQuiz.getStageLabel(mob)}` : '불규칙동사 86종 (100주년 기념관 언덕)')
-      : (isGym
-        ? '8단원 (L8. Give Your Hand, Give Your Heart)'
-        : (isCafeteria
-          ? '7단원 (L7. Tasty World)'
-          : (isHistory
-            ? '5~6단원 (Walk into Korea · The Beauty of Art)'
-            : (isFutsal
-              ? '6단원 (L6. The Beauty of Art)'
-              : '5단원 (Walk into Korea)'))));
+    const unitName = isAdmin8f
+      ? '행정동 8층'
+      : (isMemorial
+        ? (window.IrregularVerbQuiz ? `불규칙동사 · ${window.IrregularVerbQuiz.getStageLabel(mob)}` : '불규칙동사 86종 (100주년 기념관 언덕)')
+        : (isGym
+          ? '8단원 (L8. Give Your Hand, Give Your Heart)'
+          : (isCafeteria
+            ? '7단원 (L7. Tasty World)'
+            : (isHistory
+              ? '5~6단원 (Walk into Korea · The Beauty of Art)'
+              : (isFutsal
+                ? '6단원 (L6. The Beauty of Art)'
+                : '5단원 (Walk into Korea)')))));
 
     const badgeEl = document.getElementById('battle-quiz-unit-badge');
     const headerEl = document.getElementById('battle-modal-header');
     const cardEl = document.getElementById('battle-modal-card');
 
     if (badgeEl) {
-      if (isMemorial) {
+      if (isAdmin8f) {
+        badgeEl.innerText = '🏰 행정동 8층';
+        badgeEl.style.background = '#4338ca';
+      } else if (isMemorial) {
         badgeEl.innerText = window.IrregularVerbQuiz
           ? `🏛️ 100주년 언덕 · ${window.IrregularVerbQuiz.getStageLabel(mob)}`
           : '🏛️ 100주년 언덕 · 불규칙동사';
@@ -11966,7 +12189,10 @@ class MainApp {
     }
 
     if (headerEl) {
-      if (isMemorial) {
+      if (isAdmin8f) {
+        headerEl.style.background = 'linear-gradient(135deg, #1e1b4b, #312e81)';
+        headerEl.style.borderBottom = '2px solid #818cf8';
+      } else if (isMemorial) {
         headerEl.style.background = 'linear-gradient(135deg, #334155, #78350f)';
         headerEl.style.borderBottom = '2px solid #facc15';
       } else if (isGym) {
@@ -11988,7 +12214,9 @@ class MainApp {
     }
 
     if (cardEl) {
-      if (isMemorial) {
+      if (isAdmin8f) {
+        cardEl.style.border = '2.5px solid #6366f1';
+      } else if (isMemorial) {
         cardEl.style.border = '2.5px solid #facc15';
       } else if (isGym) {
         cardEl.style.border = '2.5px solid #0ea5e9';
@@ -12009,6 +12237,9 @@ class MainApp {
 
   _getFieldCourtKey(mob) {
     const room = this.engine && this.engine.player && this.engine.player.room;
+    if ((mob && (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_')))) || room === 'room_admin_8f') {
+      return 'admin_8f';
+    }
     if ((mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')))) || room === 'playground_memorial') {
       return 'memorial';
     }
@@ -12074,14 +12305,16 @@ class MainApp {
   }
 
   loadNextFieldBattleQuestion() {
+    this.hideInlineDeathCard('field');
     this._fieldQuestionResolved = false;
     const mob = this.currentFieldMob;
+    const isAdmin8f = !!(mob && (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_admin_8f')));
     const isHistory = !!(mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_history')));
     const isFutsal = !!(mob && mob.court === 'futsal');
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
     const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
-    const unitFilter = isMemorial
+    const unitFilter = (isAdmin8f || isMemorial)
       ? ['5단원', '6단원', '7단원', '8단원']
       : (isGym
         ? '8단원'
@@ -12314,6 +12547,7 @@ class MainApp {
     if (counterDmg > 0 && wCounterMult !== 1) {
       counterDmg = Math.max(1, Math.round(counterDmg * wCounterMult));
     }
+    this._lastIncomingDamage = counterDmg;
     this.playerData.hp = Math.max(0, this.playerData.hp - counterDmg);
     this.updateFieldBattleUI();
     this.updateHpBar();
@@ -12326,6 +12560,7 @@ class MainApp {
 
   _finalizeFieldWrongEnd(mob) {
     if (this.playerData.hp <= 0) {
+      this.playerData.hp = 0;
       this.playerData.isFallen = true;
       if (this.engine && this.engine.player) {
         this.engine.player.isFallen = true;
@@ -12334,36 +12569,18 @@ class MainApp {
         this.networkManager.socket.emit('player_fallen', { name: this.playerData.name });
       }
       this.saveProgress(true);
+      this.updateFieldBattleUI();
+      this.updateHpBar();
       this.triggerPlayerFallenEffects();
       if (this._fieldDefeatTimer) {
         clearTimeout(this._fieldDefeatTimer);
         this._fieldDefeatTimer = null;
       }
-      this._fieldDefeatTimer = setTimeout(() => {
-        this._fieldDefeatTimer = null;
-        if (!this.playerData.isFallen && this.playerData.hp > 0) return;
-        this.closeFieldBattleModal();
-        if (window.RPGDialog) {
-          window.RPGDialog.confirm(
-            '😵 전투 패배',
-            `${mob.name}의 강력한 일격에 쓰러졌습니다!\n\n7층 복도(안전 구역)로 귀환하시겠습니까?\n(취소 시 현 위치에서 동료의 부활 주문서를 기다립니다)`,
-            '💀',
-            () => {
-              this.respawnAtHallway();
-            },
-            null,
-            '귀환하기',
-            '현 위치 대기'
-          );
-        } else {
-          const respawn = confirm(
-            `😵 [전투 패배]\n\n${mob.name}의 강력한 일격에 쓰러졌습니다!\n\n7층 복도(안전 구역)로 귀환하시겠습니까?\n(취소 시 현 위치에서 동료의 부활 주문서를 기다립니다)`
-          );
-          if (respawn) {
-            this.respawnAtHallway();
-          }
-        }
-      }, 500);
+      if (window.ListeningTTS) {
+        window.ListeningTTS.hideBar(document.getElementById('battle-listening-bar'));
+      }
+      this._lastFallenBattleMode = 'field';
+      this.renderInlineDeathCard('field', this._lastIncomingDamage || 0);
       return;
     }
 
@@ -13298,19 +13515,28 @@ class MainApp {
   }
 
   respawnAtHallway() {
+    this._lastFallenBattleMode = null;
+    const target = this.getSafeReturnTarget();
     this.playerData.isFallen = false;
-    this.engine.player.isFallen = false;
+    if (this.engine && this.engine.player) this.engine.player.isFallen = false;
     this.playerData.hp = Math.max(1, Math.floor(this.playerData.maxHp * 0.15));
     this.updateHpBar();
     this.updateBossRaidUI();
 
-    // Close Boss Raid Modal cleanly
+    // Close Boss Raid & Field Battle Modals cleanly
     this.closeBossRaidModal({ resetMechanics: true });
+    if (typeof this.closeFieldBattleModal === 'function') {
+      this.closeFieldBattleModal();
+    }
 
-    // Warp player to 7th floor hallway center (15*32, 10*32)
+    // Warp player to safe return zone (8F -> 9F hub, else 7F hallway)
     if (this.engine) {
       this.engine.triggerFadeWarp(() => {
-        this.engine.warpToFloor(7, 15 * 32, 10 * 32);
+        if (target.isAdmin9F) {
+          this.engine.warpToRoom('room_admin_9f', '🏰 행정동 9층', 21.0 * 32, 7.6 * 32);
+        } else {
+          this.engine.warpToFloor(7, 15 * 32, 10 * 32);
+        }
       }, { force: true });
     }
 
@@ -13318,7 +13544,7 @@ class MainApp {
       this.applyFallenAftereffect(30000);
     }
 
-    if (this.networkManager.socket) {
+    if (this.networkManager && this.networkManager.socket) {
       this.networkManager.socket.emit('player_respawn_hallway');
     }
 
@@ -13329,44 +13555,14 @@ class MainApp {
     }
 
     if (window.RPGDialog) {
-      window.RPGDialog.show('🏛️ 복도 부활', '안전하게 1학년 복도로 귀환했습니다.\n(현재 체력 15% 상태이므로 물약을 마시거나 재정비 후 다시 도전해보세요!)', '✨');
+      window.RPGDialog.show(target.dialogTitle, target.dialogBody, '✨');
     }
   }
 
   showWaitingReviveState() {
-    const logEl = document.getElementById('raid-battle-log');
-    if (logEl) {
-      if (logEl.style) logEl.style.display = 'block';
-      logEl.innerHTML = `<b style="color:#fbbf24; font-size:14px;">⏳ 친구의 부활 주문서를 기다리는 중...</b><br><span style="color:#cbd5e1; font-size:12px;">파티원이 부활 주문서를 사용하면 [부활 수락] 알림창이 나타납니다.</span>`;
-    }
-    if (window.ListeningTTS) {
-      window.ListeningTTS.hideBar(document.getElementById('raid-listening-bar'));
-    }
-    const qEl = document.getElementById('raid-quiz-question');
-    if (qEl) {
-      qEl.innerText = '💀 1학년 2반에서 대기 중입니다.';
-    }
-    const optionsEl = document.getElementById('raid-quiz-options');
-    if (optionsEl) {
-      optionsEl.innerHTML = `
-        <div class="waiting-revive-box">
-          <div style="font-size:32px;">⏳💫</div>
-          <p style="color:#fde047; font-size:14px; font-weight:800; margin:0;">
-            동료의 [📜 부활 주문서] 사용을 기다리고 있습니다
-          </p>
-          <p style="color:#cbd5e1; font-size:12px; margin:0; line-height:1.5;">
-            친구가 주문서를 써주면 <b>[부활 수락]</b> 버튼이 화면에 즉시 나타납니다.
-          </p>
-          <button id="btn-fallback-respawn" class="btn-respawn-choice btn-respawn-hallway" style="padding:10px 16px; font-size:13px; margin-top:8px; width:auto;">
-            🏛️ 기다리지 않고 복도에서 부활하기 (체력 15%)
-          </button>
-        </div>
-      `;
-      const btnFallback = document.getElementById('btn-fallback-respawn');
-      if (btnFallback) {
-        btnFallback.addEventListener('click', () => this.respawnAtHallway());
-      }
-    }
+    this.closeBossRaidModal({ resetMechanics: false });
+    this.updateFallenBannerUI();
+    this.showToast('⏳ 현 위치에서 동료의 부활 주문서를 기다립니다.', 'info');
   }
 
   attemptUseReviveScroll() {
@@ -13408,8 +13604,10 @@ class MainApp {
         this.showToast('✨ 해당 동료는 이미 부활했거나 자리를 이동했습니다.', 'info');
         return;
       }
-      this.removeItem('item_revive_scroll', 1);
-      this.saveProgress();
+      if (!this.canUseAuthoritativeServerApi()) {
+        this.removeItem('item_revive_scroll', 1);
+        this.saveProgress();
+      }
       this.networkManager.socket.emit('use_revive_scroll', {
         targetSocketId: target.id,
         targetName: target.name
@@ -14085,6 +14283,7 @@ class MainApp {
       const reviveOfferModal = document.getElementById('modal-revive-offer');
       if (reviveOfferModal) reviveOfferModal.classList.add('hidden');
 
+      this._lastFallenBattleMode = null;
       this.playerData.isFallen = false;
       if (this.engine && this.engine.player) this.engine.player.isFallen = false;
       this.clearFallenAftereffect(false);
@@ -14095,7 +14294,7 @@ class MainApp {
       if (this.modalInventory && !this.modalInventory.classList.contains('hidden')) {
         this.openInventory();
       }
-      if (this.networkManager && this.networkManager.socket) {
+      if (!this.canUseAuthoritativeServerApi() && this.networkManager && this.networkManager.socket) {
         this.networkManager.socket.emit('player_revive_accepted', { name: this.playerData.name });
       }
       if (window.AudioManager && typeof window.AudioManager.playRevive === 'function') {
@@ -14103,10 +14302,17 @@ class MainApp {
       }
 
       const isRaidModalOpen = this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden');
+      const isFieldModalOpen = this.modalFieldBattle && !this.modalFieldBattle.classList.contains('hidden') && this.currentFieldMob;
       this.showToast('🕊️ [자가 부활 주문서] 제자리에서 체력 50%로 즉시 부활했습니다!', 'success');
       if (isRaidModalOpen) {
+        this.hideInlineDeathCard('raid');
+        this.updateBossRaidUI();
         this.startBossTimerLoop();
         this.loadNextBossQuestion();
+      } else if (isFieldModalOpen) {
+        this.hideInlineDeathCard('field');
+        this.updateFieldBattleUI();
+        this.loadNextFieldBattleQuestion();
       }
     } catch (err) {
       console.error('useSelfReviveScroll error:', err);
@@ -14122,6 +14328,8 @@ class MainApp {
       modal.classList.add('hidden');
     }
 
+    const fallenMode = this._lastFallenBattleMode;
+    this._lastFallenBattleMode = null;
     this.playerData.isFallen = false;
     this.engine.player.isFallen = false;
     this.clearFallenAftereffect(false);
@@ -14141,10 +14349,18 @@ class MainApp {
     }
 
     const resumeBossRaidIfApplicable = () => {
+      const isFieldModalOpen = this.modalFieldBattle && !this.modalFieldBattle.classList.contains('hidden') && this.currentFieldMob;
+      if (isFieldModalOpen) {
+        this.hideInlineDeathCard('field');
+        this.updateFieldBattleUI();
+        this.loadNextFieldBattleQuestion();
+        return;
+      }
+      const isRaidModalOpen = this.modalBossRaid && !this.modalBossRaid.classList.contains('hidden');
       const activeCfg = this.getActiveRaidConfig();
       const curRoom = this.engine && this.engine.player ? this.engine.player.room : '';
       const isBossRoom = (curRoom === 'room_702' || curRoom === 'playground' || curRoom === 'playground_memorial');
-      if (isBossRoom && activeCfg && (activeCfg.active || activeCfg.mode === 'solo')) {
+      if (isBossRoom && activeCfg && (activeCfg.active || activeCfg.mode === 'solo') && (isRaidModalOpen || fallenMode === 'raid')) {
         if (!this.activeRaidConfig && window.BOSS_CONFIG && window.BOSS_CONFIG.active) {
           this.activeRaidConfig = {
             mode: 'coop',
@@ -14162,6 +14378,8 @@ class MainApp {
         if (this.modalBossRaid) {
           this.modalBossRaid.classList.remove('hidden');
         }
+        this.updateBossRaidUI();
+        this.hideInlineDeathCard('raid');
         this.startBossTimerLoop();
         this.loadNextBossQuestion();
       }
@@ -14170,7 +14388,7 @@ class MainApp {
     if (window.RPGDialog) {
       window.RPGDialog.show(
         '✨ 부활 수락 완료!',
-        '동료의 부활 주문서를 수락하여 체력 75%로 전투에 복귀했습니다!\n힘을 합쳐 보스를 공략해보세요!',
+        '동료의 부활 주문서를 수락하여 체력 75%로 복귀했습니다!',
         '💫',
         resumeBossRaidIfApplicable
       );
@@ -18700,6 +18918,8 @@ class MainApp {
       visitedBookshelves: Array.isArray(this.playerData.visitedBookshelves) ? this.playerData.visitedBookshelves : [],
       juncheolGuestbookNote: this.playerData.juncheolGuestbookNote || '',
       acidRainBestScore: Math.max(0, Number(this.playerData.acidRainBestScore) || 0),
+      towerCheckpoints: Array.isArray(this.playerData.towerCheckpoints) ? this.playerData.towerCheckpoints : [],
+      towerBossClears: Array.isArray(this.playerData.towerBossClears) ? this.playerData.towerBossClears : [],
       alchemyDaily: this.playerData.alchemyDaily || null,
       updatedAt: Date.now()
     };
@@ -18723,6 +18943,7 @@ class MainApp {
       data.equippedTitle, data.secretHistoryRoomUnlocked, data.openedSecretHistoryChest,
       data.hiddenQuestCareer1, data.hasHangangwooBookmark, data.hiddenQuestCareer2,
       (data.uphillTopRecords || []).join(','), data.uphillBestTime, data.uphillCleared, data.uphillRewardDate, data.acidRainBestScore,
+      (data.towerCheckpoints || []).join(','), (data.towerBossClears || []).join(','),
       (data.visitedBookshelves || []).join(','), data.juncheolGuestbookNote,
       JSON.stringify(data.quests || {})
     ].join('_');
@@ -23735,7 +23956,7 @@ class MainApp {
 
   acceptQuest(questId) {
     const qDef = (typeof QUEST_DEFINITIONS !== 'undefined') ? QUEST_DEFINITIONS[questId] : null;
-    if (qDef && qDef.minLevel) {
+    if (qDef && qDef.minLevel && !(this.playerData && this.playerData.isTeacher)) {
       const pLevel = (this.playerData && this.playerData.level) || 1;
       if (pLevel < qDef.minLevel) {
         if (window.AudioManager && window.AudioManager.playDeny) window.AudioManager.playDeny();

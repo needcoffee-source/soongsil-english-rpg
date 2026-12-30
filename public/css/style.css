@@ -378,34 +378,47 @@ body, html {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-/* Fallen Respawn Banner (기절 상태 복도 부활 바) */
+/* Fallen Respawn Banner (기절 상태 하단 통합 액션 바) */
 #game-canvas {
   transition: filter 0.35s ease;
 }
 #canvas-wrapper.player-fallen #game-canvas {
-  filter: grayscale(0.78) contrast(1.04) brightness(0.86);
+  filter: grayscale(0.42) brightness(0.9);
+}
+#canvas-wrapper.player-fallen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 64px rgba(185, 28, 28, 0.34);
+  z-index: 25;
 }
 .aftereffect-hud-badge {
   position: absolute;
   top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 12px;
+  left: auto;
+  transform: none;
   z-index: 45;
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 10px;
+  gap: 7px;
+  padding: 5px 8px 5px 11px;
+  border-radius: 999px;
   background: rgba(59, 7, 100, 0.92);
   border: 1.5px solid rgba(192, 132, 252, 0.85);
   color: #f3e8ff;
   font-size: 12px;
   font-weight: 800;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  max-width: calc(100% - 20px);
+  pointer-events: auto;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+}
+.aftereffect-hud-badge .aftereffect-title {
+  color: #f5d0fe;
+  font-weight: 900;
 }
 .aftereffect-hud-badge .aftereffect-timer {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -417,37 +430,124 @@ body, html {
   font-size: 11px;
   color: #d8b4fe;
 }
+.btn-aftereffect-cure {
+  background: linear-gradient(135deg, #059669, #10b981);
+  border: 1px solid #6ee7b7;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.btn-aftereffect-cure:hover {
+  filter: brightness(1.08);
+}
+.btn-aftereffect-cure:active {
+  transform: scale(0.95);
+}
+@media (max-width: 600px) {
+  .aftereffect-hud-badge .aftereffect-hint {
+    display: none;
+  }
+}
 .fallen-respawn-banner {
   position: absolute;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.95);
+  background: rgba(15, 23, 42, 0.96);
   border: 2px solid #ef4444;
-  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45);
-  padding: 10px 18px;
-  border-radius: 30px;
+  box-shadow: 0 6px 24px rgba(239, 68, 68, 0.45);
+  padding: 9px 14px;
+  border-radius: 18px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  gap: 10px 14px;
   z-index: 50;
+  max-width: calc(100% - 24px);
   animation: pulseFallen 1.8s infinite ease-in-out;
 }
 @keyframes pulseFallen {
   0%, 100% { box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4); }
-  50% { box-shadow: 0 4px 28px rgba(239, 68, 68, 0.8); }
+  50% { box-shadow: 0 4px 28px rgba(239, 68, 68, 0.78); }
 }
+.fallen-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fallen-banner-skull {
+  font-size: 20px;
+  line-height: 1;
+}
+.fallen-banner-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.25;
+}
+.fallen-banner-title {
+  color: #f87171;
+  font-weight: 900;
+  font-size: 13px;
+}
+.fallen-banner-sub {
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.fallen-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn-banner-action {
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+}
+.btn-banner-action:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.btn-banner-action:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.btn-banner-gold {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  border-color: #fbbf24;
+  color: #ffffff;
+}
+.btn-banner-sky {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+.btn-banner-crimson,
 .btn-banner-respawn {
   background: linear-gradient(135deg, #b91c1c, #dc2626);
   border: 1.5px solid #fca5a5;
   color: #ffffff;
-  font-weight: 800;
-  font-size: 12.5px;
-  padding: 7px 14px;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
+}
+.btn-banner-disabled,
+.btn-banner-action:disabled {
+  background: #1e293b;
+  border-color: #334155;
+  color: #94a3b8;
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 .btn-banner-respawn:active {
   transform: scale(0.96);
@@ -9258,3 +9358,162 @@ body.has-global-announcement .game-toast {
 .chat-notice-card.kind-item .chat-notice-badge { color: #6ee7b7; }
 .chat-notice-time { color: #64748b; font-family: monospace; font-weight: 600; }
 .chat-notice-text { color: #e2e8f0; word-break: break-word; }
+
+/* Unified Inline Battle Death Card (레이드·1:1 필드 통합 2x2 사망 카드) */
+.unified-death-card {
+  background: linear-gradient(180deg, rgba(24, 15, 25, 0.97), rgba(15, 23, 42, 0.98));
+  border: 1.5px solid rgba(239, 68, 68, 0.55);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  justify-content: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.unified-death-card.hidden {
+  display: none !important;
+}
+.udc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(239, 68, 68, 0.25);
+}
+.udc-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.udc-title {
+  color: #f87171;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.udc-subtitle {
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+}
+.udc-dmg-pill {
+  background: rgba(127, 29, 29, 0.72);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.udc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.udc-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  min-height: 76px;
+  border: 1.5px solid transparent;
+  transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.udc-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+.udc-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.udc-btn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+.udc-btn-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.udc-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.udc-btn-sub {
+  font-size: 11.5px;
+  opacity: 0.9;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.udc-btn-gold {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  border-color: #fbbf24;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+}
+.udc-btn-disabled,
+.udc-btn:disabled {
+  background: #1e293b;
+  border-color: #334155;
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.72;
+  transform: none;
+}
+.udc-btn-sky {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border-color: #7dd3fc;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+}
+.udc-btn-crimson {
+  background: linear-gradient(135deg, #b91c1c, #991b1b);
+  border-color: #fca5a5;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.28);
+}
+.udc-btn-slate {
+  background: linear-gradient(135deg, #334155, #1e293b);
+  border-color: #64748b;
+  color: #f1f5f9;
+}
+@media (max-width: 520px) {
+  .unified-death-card {
+    padding: 11px;
+    gap: 10px;
+  }
+  .udc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .udc-btn {
+    padding: 10px;
+    min-height: 68px;
+  }
+  .udc-btn-title {
+    font-size: 12.5px;
+  }
+  .udc-btn-sub {
+    font-size: 10.5px;
+  }
+}

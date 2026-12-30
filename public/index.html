@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.json?v=474">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=502">
+  <link rel="stylesheet" href="css/style.css?v=509">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -291,23 +291,28 @@
           <span class="key-badge">SPACE</span> <span id="prompt-text">대화하기</span>
         </div>
 
-        <!-- Fallen Aftereffect Debuff Badge (기절 후유증 30초) -->
+        <!-- Fallen Aftereffect Debuff Badge (기절 후유증 30초 · 우상단 컴팩트 칩) -->
         <div id="aftereffect-hud-badge" class="aftereffect-hud-badge hidden">
-          <span>🤕 기절 후유증</span>
+          <span class="aftereffect-title">🤕 후유증</span>
           <span id="aftereffect-timer-text" class="aftereffect-timer">0:30</span>
-          <span class="aftereffect-hint">달리기 불가 · 이속 -25% (보건실·정수기·물약 즉시 해제)</span>
+          <span class="aftereffect-hint">이속 -25% · 질주 불가</span>
+          <button type="button" id="btn-aftereffect-cure" class="btn-aftereffect-cure">🧪 물약 해제</button>
         </div>
 
-        <!-- Fallen Respawn Floating Banner (기절 상태 복도 부활 바) -->
+        <!-- Fallen Respawn Floating Banner (기절 상태 하단 통합 액션 바) -->
         <div id="fallen-respawn-banner" class="fallen-respawn-banner hidden">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;">💀</span>
-            <div style="display:flex; flex-direction:column; text-align:left;">
-              <span style="color:#ef4444; font-weight:900; font-size:13.5px;">기절 상태 (이동/상호작용 불가)</span>
-              <span style="color:#fde047; font-size:11px;">친구의 [부활 주문서]를 기다리거나 복도에서 부활하세요</span>
+          <div class="fallen-banner-info">
+            <span class="fallen-banner-skull">💀</span>
+            <div class="fallen-banner-text">
+              <span class="fallen-banner-title">기절 상태</span>
+              <span class="fallen-banner-sub">이동·상호작용 불가</span>
             </div>
           </div>
-          <button id="btn-banner-respawn" class="btn-banner-respawn">🏛️ 복도에서 부활 (15%)</button>
+          <div class="fallen-banner-actions">
+            <button type="button" id="btn-banner-self-revive" class="btn-banner-action btn-banner-gold">🕊️ 자가 부활</button>
+            <button type="button" id="btn-banner-req-revive" class="btn-banner-action btn-banner-sky" data-rescue-btn="banner">🆘 부활 요청</button>
+            <button type="button" id="btn-banner-respawn" class="btn-banner-action btn-banner-crimson">🏛️ 복도 귀환 (15%)</button>
+          </div>
         </div>
 
         <!-- Teacher Announcement Banner -->
@@ -1749,6 +1754,7 @@
             <div class="quiz-question-text" id="raid-quiz-question">문제가 여기에 표시됩니다.</div>
           </div>
           <div class="quiz-options-grid" id="raid-quiz-options"></div>
+          <div id="raid-death-card" class="unified-death-card hidden"></div>
         </div>
       </div>
       <div class="modal-footer">
@@ -1826,6 +1832,7 @@
             <div class="quiz-question-text" id="battle-quiz-question">문제가 여기에 표시됩니다.</div>
           </div>
           <div class="quiz-options-grid" id="battle-quiz-options"></div>
+          <div id="field-death-card" class="unified-death-card hidden"></div>
         </div>
       </div>
       <div class="modal-footer field-battle-footer">
@@ -1835,7 +1842,7 @@
   </div>
 
   <!-- 4-D. Revival Confirmation Modal (부활 주문서 수락 모달) -->
-  <div id="modal-revive-offer" class="modal-overlay hidden" style="z-index: 120;">
+  <div id="modal-revive-offer" class="modal-overlay hidden" style="z-index: 220;">
     <div class="modal-card quiz-card" style="max-width: 440px; text-align: center; border: 2.5px solid #10b981;">
       <div class="modal-header" style="justify-content: center; border-bottom: 1.5px solid rgba(16, 185, 129, 0.4);">
         <h3 style="color: #34d399; font-size: 18px; margin: 0;">✨ 부활 주문서 도착!</h3>
@@ -3730,7 +3737,7 @@
   <script src="js/weather.js?v=492"></script>
   <script src="js/battle_mechanics.js?v=478"></script>
   <script src="js/gym_pvp.js?v=492"></script>
-  <script src="js/main.js?v=507"></script>
+  <script src="js/main.js?v=509"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">
