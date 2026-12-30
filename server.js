@@ -2577,10 +2577,13 @@ app.post('/api/save-progress', (req, res) => {
     acidRainBestScore: nextAcidRainBestScore,
     towerCheckpoints: nextTowerCheckpoints,
     towerBossClears: nextTowerBossClears,
+    fountain9fCooldownUntil: Math.max(Number(existingRecord.fountain9fCooldownUntil) || 0, 0),
+    healthBedCooldownUntil: Math.max(Number(existingRecord.healthBedCooldownUntil) || 0, 0),
     baseAtk: isTeacherRecord ? 9999 : 10,
     baseDef: isTeacherRecord ? 9999 : 2,
     ...(!isTeacherHttp ? {
       hasClearedFirstBoss: !!existingRecord.hasClearedFirstBoss,
+      hasClearedDragonRaid: !!existingRecord.hasClearedDragonRaid,
       hasClearedCerberusRaid: !!existingRecord.hasClearedCerberusRaid,
       hasClearedFinalGodRaid: !!existingRecord.hasClearedFinalGodRaid,
       hasClearedMemorialMidBoss: !!existingRecord.hasClearedMemorialMidBoss,
@@ -2597,7 +2600,6 @@ app.post('/api/save-progress', (req, res) => {
         return (prevD > nextD ? prevD : nextD) || null;
       })()
     } : {}),
-    ...(existingRecord.hasClearedDragonRaid && !isTeacherHttp ? { hasClearedDragonRaid: true } : {}),
     ...(existingRecord.hasCafeteriaKey && !isTeacherHttp ? { hasCafeteriaKey: true } : {}),
     ...(existingRecord.hasHistoryHallUnlocked && !isTeacherHttp ? { hasHistoryHallUnlocked: true } : {}),
     ...(mergedQuests ? { quests: mergedQuests } : {}),
@@ -6063,6 +6065,122 @@ app.post('/api/item/use-battle-tea', (req, res) => {
   });
 });
 
+app.post('/api/tower/checkpoint-warp', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  const destFloor = Math.floor(Number(body.destFloor));
+  if (![9, 8, 7, 6, 5, 4].includes(destFloor)) {
+    return res.status(400).json({ success: false, error: '유효하지 않은 이동 층입니다.' });
+  }
+
+  const all = getStudentsProgress() || {};
+  const rec = all[auth.studentId];
+  if (!rec) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  if (!auth.isTeacher) {
+    const curLv = Math.max(1, Number(rec.level) || 1);
+    if (curLv < 20 || !rec.hasClearedMemorialMidBoss) {
+      return res.status(403).json({ success: false, error: '행정동 9층~4층은 Lv.20 달성 및 백년의 대리석 수호거상 토벌 후 이용할 수 있습니다.' });
+    }
+    const unlocked = Array.isArray(rec.towerCheckpoints) ? rec.towerCheckpoints.map(Number) : [];
+    if (!unlocked.includes(destFloor)) {
+      return res.status(400).json({ success: false, error: `아직 ${destFloor}층 체크포인트가 해금되지 않았습니다.` });
+    }
+    const curGold = Number(rec.gold) || 0;
+    if (curGold < 30) {
+      return res.status(400).json({ success: false, error: `골드가 부족합니다! (필요: 30G / 보유: ${curGold}G)` });
+    }
+    rec.gold = curGold - 30;
+    rec.updatedAt = Date.now();
+    all[auth.studentId] = rec;
+    saveStudentsProgress(all, false);
+    scheduleSheetStudentSync(auth.studentId);
+    syncActivePlayerAfterMutation(auth.studentId, rec);
+  }
+
+  return res.json({
+    success: true,
+    gold: Number(rec.gold) || 0,
+    towerCheckpoints: Array.isArray(rec.towerCheckpoints) ? rec.towerCheckpoints : []
+  });
+});
+
+app.post('/api/heal/facility', (req, res) => {
+  const body = parseJsonBody(req.body);
+  const auth = authorizeStudentAction(req, res, body.studentId);
+  if (!auth) return;
+
+  const facility = String(body.facility || '').trim();
+  if (facility !== 'fountain_9f' && facility !== 'health_bed') {
+    return res.status(400).json({ success: false, error: '유효하지 않은 회복 시설입니다.' });
+  }
+
+  const all = getStudentsProgress() || {};
+  const rec = all[auth.studentId];
+  if (!rec) {
+    return res.status(404).json({ success: false, error: '학생 진행 데이터를 찾을 수 없습니다.' });
+  }
+
+  const cdField = facility === 'fountain_9f' ? 'fountain9fCooldownUntil' : 'healthBedCooldownUntil';
+  const now = Date.now();
+  const cooldownMs = 5 * 60 * 1000;
+
+  if (!auth.isTeacher) {
+    const cdUntil = Number(rec[cdField]) || 0;
+    if (now < cdUntil) {
+      const totalSec = Math.max(1, Math.ceil((cdUntil - now) / 1000));
+      const remMin = Math.floor(totalSec / 60);
+      const remSec = totalSec % 60;
+      const timeStr = remMin > 0 ? (remSec > 0 ? `${remMin}분 ${remSec}초` : `${remMin}분`) : `${remSec}초`;
+      const label = facility === 'fountain_9f' ? '치유의 샘이 마력을 모으는 중입니다' : '보건실 침대가 소독·정돈 중입니다';
+      return res.status(429).json({
+        success: false,
+        cooldownUntil: cdUntil,
+        error: `⏳ ${label}... (${timeStr} 후 다시 이용 가능)`
+      });
+    }
+  }
+
+  const maxHp = Math.max(50, Number(rec.maxHp) || 100);
+  rec.hp = maxHp;
+  rec.isFallen = false;
+  const nextCd = auth.isTeacher ? 0 : (now + cooldownMs);
+  if (!auth.isTeacher) {
+    rec[cdField] = nextCd;
+  }
+  rec.updatedAt = now;
+  all[auth.studentId] = rec;
+  saveStudentsProgress(all, false);
+  scheduleSheetStudentSync(auth.studentId);
+
+  const activeSockets = Object.values(players).filter(p => p && p.studentId === auth.studentId);
+  for (const sockPlayer of activeSockets) {
+    const wasFallen = !!sockPlayer.isFallen;
+    sockPlayer.hp = Math.max(50, Number(sockPlayer.maxHp) || maxHp);
+    sockPlayer.isFallen = false;
+    if (wasFallen) {
+      refundPendingReviveOffer(sockPlayer.id);
+      const currentRoom = `server_${sockPlayer.grade}_f${sockPlayer.floor}_${sockPlayer.room}`;
+      io.to(currentRoom).emit('player_status_updated', {
+        id: sockPlayer.id,
+        isFallen: false,
+        name: sockPlayer.name || rec.name || '학생'
+      });
+    }
+  }
+
+  return res.json({
+    success: true,
+    hp: rec.hp,
+    maxHp,
+    cooldownUntil: nextCd
+  });
+});
+
 app.post('/api/safe/cafeteria-key', (req, res) => {
   const body = parseJsonBody(req.body);
   const auth = authorizeStudentAction(req, res, body.studentId);
@@ -6197,6 +6315,10 @@ function normalizeSingletonRoomFloor(room, floor) {
   if (room === 'room_history' || room === 'room_secret_history' || room === 'room_secret_bloom') return 0;
   if (room === 'room_admin_9f') return 9;
   if (room === 'room_admin_8f') return 8;
+  if (room === 'room_admin_7f') return 7;
+  if (room === 'room_admin_6f') return 6;
+  if (room === 'room_admin_5f') return 5;
+  if (room === 'room_admin_4f') return 4;
   return floor;
 }
 
@@ -6209,11 +6331,14 @@ function emitToPlayground(event, payload, excludeSocketId = null) {
 }
 
 // Hoisted Showdown 2F helpers (shared by player_join, change_location, disconnect)
+const SHOWDOWN_CRATE_TURN_MS = 10000;
+const SHOWDOWN_CRATE_INTERVAL_MS = 20000;
 function ensureShowdownState() {
   if (!global.showdownState) {
-    global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0, crates: [], crateQuiz: null };
+    global.showdownState = { isOpen: false, applicants: [], fighters: [], matchActive: false, roundSec: 60, matchEndAt: 0, countdownEndAt: 0, nextCrateAt: 0, crates: [], crateQuiz: null };
   }
   if (!Array.isArray(global.showdownState.crates)) global.showdownState.crates = [];
+  if (!Number.isFinite(Number(global.showdownState.nextCrateAt))) global.showdownState.nextCrateAt = 0;
   if (!global.showdownHallOfFame) global.showdownHallOfFame = {};
   return global.showdownState;
 }
@@ -6283,7 +6408,33 @@ function emitShowdownCrates() {
 }
 function emitShowdownState() {
   const { crateQuiz, ...pubState } = ensureShowdownState();
-  io.emit('gym2f_pvp_state', { ...pubState, hallOfFame: getShowdownHallOfFameList() });
+  io.emit('gym2f_pvp_state', { ...pubState, serverNow: Date.now(), hallOfFame: getShowdownHallOfFameList() });
+}
+function scheduleShowdownNextCrate() {
+  if (global.showdownCrateSpawnDelayTimer) {
+    clearTimeout(global.showdownCrateSpawnDelayTimer);
+    global.showdownCrateSpawnDelayTimer = null;
+  }
+  if (global.showdownCrateSpawnInterval) {
+    clearInterval(global.showdownCrateSpawnInterval);
+    global.showdownCrateSpawnInterval = null;
+  }
+  const st = ensureShowdownState();
+  if (!st.matchActive || st.crateQuiz || st.fighters.length < 2) return;
+  if (!st.nextCrateAt || st.nextCrateAt >= st.matchEndAt - 1500) {
+    st.nextCrateAt = 0;
+    return;
+  }
+  const delay = Math.max(50, st.nextCrateAt - Date.now());
+  global.showdownCrateSpawnDelayTimer = setTimeout(() => {
+    global.showdownCrateSpawnDelayTimer = null;
+    if (!st.matchActive || st.crateQuiz || st.fighters.length < 2) return;
+    spawnShowdownCrate();
+    const candidateNext = (st.nextCrateAt || Date.now()) + SHOWDOWN_CRATE_INTERVAL_MS;
+    st.nextCrateAt = candidateNext < st.matchEndAt - 1500 ? candidateNext : 0;
+    emitShowdownState();
+    scheduleShowdownNextCrate();
+  }, delay);
 }
 function pickShowdownCrateQuestion() {
   const pool = (Array.isArray(g1Questions) ? g1Questions : []).filter(
@@ -6310,6 +6461,7 @@ function scheduleShowdownMatchEndTimer() {
     st.matchActive = false;
     st.matchEndAt = 0;
     st.countdownEndAt = 0;
+    st.nextCrateAt = 0;
     st.crates = [];
     st.crateQuiz = null;
     emitShowdownCrates();
@@ -6362,9 +6514,13 @@ function resumeShowdownAfterCrateQuiz(pausedAt) {
   if (st.matchActive && st.matchEndAt > 0) {
     st.matchEndAt += pauseMs;
   }
+  if (st.matchActive && st.nextCrateAt > 0) {
+    st.nextCrateAt += pauseMs;
+  }
   st.crateQuiz = null;
   if (st.matchActive && st.fighters.length >= 2) {
     scheduleShowdownMatchEndTimer();
+    scheduleShowdownNextCrate();
   }
   emitShowdownState();
 }
@@ -6377,21 +6533,25 @@ function handleShowdownCrateTurnFail(reason = '시간 초과') {
   }
   const cq = st.crateQuiz;
   if (!cq.stolen && cq.otherId) {
+    const now = Date.now();
     cq.stolen = true;
     cq.priorityId = cq.otherId;
     cq.priorityName = cq.otherName;
-    cq.deadlineAt = Date.now() + 6000;
+    cq.deadlineAt = now + SHOWDOWN_CRATE_TURN_MS;
     emitToGym2f('showdown_crate_steal', {
       priorityId: cq.priorityId,
       priorityName: cq.priorityName,
       deadlineAt: cq.deadlineAt,
+      turnMs: SHOWDOWN_CRATE_TURN_MS,
+      pausedAt: cq.pausedAt,
+      serverNow: now,
       reason,
       question: cq.question,
       options: cq.options
     });
     global.showdownCrateTurnTimer = setTimeout(() => {
       handleShowdownCrateTurnFail('시간 초과');
-    }, 6000);
+    }, SHOWDOWN_CRATE_TURN_MS);
   } else {
     const pausedAt = cq.pausedAt;
     const correctAnswer = cq.answer;
@@ -6402,6 +6562,8 @@ function handleShowdownCrateTurnFail(reason = '시간 초과') {
       buff: null,
       correctAnswer,
       matchEndAt: st.matchEndAt,
+      nextCrateAt: st.nextCrateAt,
+      serverNow: Date.now(),
       reason
     });
   }
@@ -6422,6 +6584,7 @@ function cleanupShowdownSocket(sockId) {
       st.matchActive = false;
       st.matchEndAt = 0;
       st.countdownEndAt = 0;
+      st.nextCrateAt = 0;
       st.crates = [];
       st.crateQuiz = null;
       emitShowdownCrates();
@@ -6531,6 +6694,10 @@ function isBrawlParticipant(socketId) {
   const all = [...(brawlMatch.teams.blue || []), ...(brawlMatch.teams.red || [])];
   return all.some(m => !m.isBot && m.socketId === socketId);
 }
+
+const emitBossRaidState = (target = io) => {
+  target.emit('boss_raid_state', { ...bossRaidEvent, serverNow: Date.now() });
+};
 
 io.on('connection', (socket) => {
   console.log(`[Connect] Socket ID: ${socket.id}`);
@@ -6722,7 +6889,7 @@ io.on('connection', (socket) => {
         });
       }
     }
-    socket.emit('boss_raid_state', bossRaidEvent);
+    emitBossRaidState(socket);
     socket.emit('plant_water_sync', { waterCount: plantWaterCount });
     ensureShowdownState();
     const { crateQuiz: _stripCrateQuiz, ...pubShowdownJoin } = global.showdownState;
@@ -6851,7 +7018,7 @@ io.on('connection', (socket) => {
     socket.to(currentRoom).emit('player_level_up_effect', { id: socket.id, level: safeLevel });
   });
 
-  // Plant Watering System (100, 1000, 3000 Milestone Growth)
+  // Plant Watering System (100, 1000, 2000 Milestone Growth)
   socket.on('water_plant', () => {
     const player = players[socket.id];
     if (!player) return;
@@ -6876,7 +7043,7 @@ io.on('connection', (socket) => {
     } else if (prevCount < 1000 && plantWaterCount >= 1000) {
       hitMilestone = true;
       io.emit('chat_message', { system: true, message: '🌳 [식물존 2단계 성장] 1학년 복도 식물존이 울창하고 거대한 2단계 대형 식물로 성장했습니다! 🌲' });
-    } else if (prevCount < 3000 && plantWaterCount >= 3000) {
+    } else if (prevCount < 2000 && plantWaterCount >= 2000) {
       hitMilestone = true;
       io.emit('chat_message', { system: true, message: '🌸 [식물존 최종 성장] 1학년 복도 식물존에 아름다운 꽃이 활짝 만개했습니다! ✨' });
     }
@@ -6913,11 +7080,23 @@ io.on('connection', (socket) => {
     const data = asPlainObject(rawData);
     if (!player || typeof data.room !== 'string' || !/^[a-z0-9_]{1,40}$/.test(data.room)) return;
 
+    const nextRoom = data.room;
+    const adminTowerRooms = ['room_admin_9f', 'room_admin_8f', 'room_admin_7f', 'room_admin_6f', 'room_admin_5f', 'room_admin_4f'];
+    if (!player.isTeacher && adminTowerRooms.includes(nextRoom)) {
+      const savedAll = getStudentsProgress() || {};
+      const rec = (player.studentId && hasOwn(savedAll, player.studentId)) ? savedAll[player.studentId] : null;
+      const effLv = Math.max(Number(player.level) || 1, Number(rec && rec.level) || 1);
+      if (effLv < 20 || !(rec && rec.hasClearedMemorialMidBoss)) {
+        socket.emit('teacher_action_alert', {
+          message: '🔒 행정동 9층~4층은 Lv.20 달성 및 백년의 대리석 수호거상 토벌 후 입장할 수 있습니다.'
+        });
+        return;
+      }
+    }
+
     const oldRoom = `server_${player.grade}_f${player.floor}_${player.room}`;
     socket.leave(oldRoom);
     socket.to(oldRoom).emit('player_left', socket.id, { silent: true });
-
-    const nextRoom = data.room;
     const rawFloor = Number(data.floor);
     const candidateFloor = Number.isInteger(rawFloor) ? rawFloor : player.floor;
     const nextFloor = normalizeSingletonRoomFloor(nextRoom, candidateFloor);
@@ -7281,7 +7460,7 @@ io.on('connection', (socket) => {
       participants: {}
     };
 
-    io.emit('boss_raid_state', bossRaidEvent);
+    emitBossRaidState(io);
 
     const isSoccerBoss = isSoccerFieldBoss(bossRaidEvent.name);
     const locText = isSoccerBoss ? '숭실 운동장(천연잔디 축구장)' : '1학년 2반';
@@ -7310,7 +7489,7 @@ io.on('connection', (socket) => {
     bossRaidEvent.stoppedByTeacher = true;
     bossRaidEvent.expiresAt = 0;
     bossRaidEvent.participants = {};
-    io.emit('boss_raid_state', bossRaidEvent);
+    emitBossRaidState(io);
     io.emit('teacher_action_alert', {
       message: '⏹️ [알림] 교사에 의해 보스레이드 이벤트가 종료되었습니다.'
     });
@@ -7384,6 +7563,7 @@ io.on('connection', (socket) => {
 
   socket.on('boss_raid_attack', (rawPayload) => {
     if (!bossRaidEvent.active || bossRaidEvent.mode !== 'coop') return;
+    if (bossRaidEvent.expiresAt && Date.now() >= bossRaidEvent.expiresAt) return;
     const attacker = players[socket.id];
     if (!attacker || attacker.isFallen) return;
     const expectedRoom = isSoccerFieldBoss(bossRaidEvent.name) ? 'playground' : 'room_702';
@@ -7436,6 +7616,7 @@ io.on('connection', (socket) => {
     if (bossRaidEvent.currentHp <= 0) {
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
+      bossRaidEvent.expiresAt = 0;
       const bossNameLower = String(bossRaidEvent.name || '').toLowerCase();
       const isGolemClear = bossRaidEvent.name.includes('골렘') || bossNameLower.includes('golem');
       const allParts = Object.values(bossRaidEvent.participants);
@@ -7456,14 +7637,16 @@ io.on('connection', (socket) => {
       });
       const eligibleParticipants = allParts.filter(part => (Number(part.hits) || 0) >= MIN_COOP_HITS || part.isTeacher);
 
-      // 가죽 골렘 / 케르베로스 / 기말고사 파멸신 토벌 시: 최소 유효 타격 충족 학생들의 영구 세이브에 클리어 플래그 자동 저장
+      // 가죽 골렘 / 청동 드래곤 / 케르베로스 / 기말고사 파멸신 토벌 시: 최소 유효 타격 충족 학생들의 영구 세이브에 클리어 플래그 자동 저장
+      const isDragonClear = bossRaidEvent.name.includes('드래곤') || bossNameLower.includes('dragon');
       const isCerbClear = bossRaidEvent.name.includes('케르베로스') || bossNameLower.includes('cerberus') || bossRaidEvent.name.includes('3두마수') || bossRaidEvent.name.includes('삼두마수');
       const isFinalGodClear = bossRaidEvent.name.includes('파멸신') || bossRaidEvent.name.includes('기말고사') || bossNameLower.includes('final');
-      if (isGolemClear || isCerbClear || isFinalGodClear) {
+      if (isGolemClear || isDragonClear || isCerbClear || isFinalGodClear) {
         const all = getStudentsProgress();
         eligibleParticipants.forEach(part => {
           if (part.studentId && hasOwn(all, part.studentId) && all[part.studentId]) {
             if (isGolemClear) all[part.studentId].hasClearedFirstBoss = true;
+            if (isDragonClear) all[part.studentId].hasClearedDragonRaid = true;
             if (isCerbClear) all[part.studentId].hasClearedCerberusRaid = true;
             if (isFinalGodClear) all[part.studentId].hasClearedFinalGodRaid = true;
             scheduleSheetStudentSync(part.studentId);
@@ -7485,7 +7668,7 @@ io.on('connection', (socket) => {
       };
       bossRaidEvent.participants = {};
       io.emit('boss_raid_cleared', clearedPayload);
-      io.emit('boss_raid_state', bossRaidEvent);
+      emitBossRaidState(io);
     }
   });
 
@@ -7585,13 +7768,14 @@ io.on('connection', (socket) => {
     cleanupMiniGameStateForLeave(socket.id);
     refundPendingReviveOffer(socket.id);
 
-    const isFromAdmin8f = (p.room === 'room_admin_8f');
+    const adminCombatRooms = ['room_admin_8f', 'room_admin_7f', 'room_admin_6f', 'room_admin_5f', 'room_admin_4f'];
+    const isFromAdminTower = adminCombatRooms.includes(p.room);
     const oldRoom = `server_${p.grade}_f${p.floor}_${p.room}`;
     socket.leave(oldRoom);
     socket.to(oldRoom).emit('player_left', socket.id, { silent: true });
 
     p.isFallen = false;
-    if (isFromAdmin8f) {
+    if (isFromAdminTower) {
       p.floor = 9;
       p.room = 'room_admin_9f';
       p.x = 21.0 * 32;
@@ -7623,13 +7807,13 @@ io.on('connection', (socket) => {
     const killer = players[socket.id];
     const { mobId, respawnSec } = asPlainObject(rawPayload);
     if (!killer || typeof mobId !== 'string') return;
-    const validRooms = ['playground', 'room_history', 'room_cafeteria', 'room_gym', 'playground_memorial', 'room_admin_8f'];
+    const validRooms = ['playground', 'room_history', 'room_cafeteria', 'room_gym', 'playground_memorial', 'room_admin_8f', 'room_admin_7f', 'room_admin_6f', 'room_admin_5f', 'room_admin_4f'];
     if (!killer.isTeacher && !validRooms.includes(killer.room)) return;
     const now = Date.now();
     if (!killer.isTeacher && socket.lastMobDefeatAt && (now - socket.lastMobDefeatAt) < 500) return;
     socket.lastMobDefeatAt = now;
     const cleanMobId = mobId.trim().slice(0, 64);
-    if (!cleanMobId || !/^(mob_|bb_mob_|ft_mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|tower8_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
+    if (!cleanMobId || !/^(mob_|bb_mob_|ft_mob_|bball_|futsal_|hist_mob_|caf_mob_|gym_mob_|mem_mob_|tower8_mob_|tower7_mob_|tower6_mob_|tower5_mob_|tower4_mob_|battle_)[a-zA-Z0-9_-]+$/.test(cleanMobId)) return;
     for (const mId of Object.keys(defeatedFieldMobs)) {
       if (now >= defeatedFieldMobs[mId]) delete defeatedFieldMobs[mId];
     }
@@ -8002,6 +8186,7 @@ io.on('connection', (socket) => {
       st.matchActive = false;
       st.matchEndAt = 0;
       st.countdownEndAt = 0;
+      st.nextCrateAt = 0;
       st.crates = [];
       st.crateQuiz = null;
       emitShowdownCrates();
@@ -8014,11 +8199,15 @@ io.on('connection', (socket) => {
     if (!socket.isTeacher) return;
     const st = global.showdownState;
     clearAllShowdownTimers();
-    const sec = Math.max(15, Math.min(300, Math.floor(Number(data && data.roundSec) || st.roundSec || 60)));
+    const sec = Math.max(15, Math.min(300, Math.floor(Number(data && data.roundSec) || 60)));
+    const now = Date.now();
     st.roundSec = sec;
-    st.countdownEndAt = Date.now() + 3000;
+    st.countdownEndAt = now + 3000;
     st.matchActive = true;
     st.matchEndAt = st.countdownEndAt + sec * 1000;
+    st.nextCrateAt = st.countdownEndAt + SHOWDOWN_CRATE_INTERVAL_MS < st.matchEndAt - 1500
+      ? st.countdownEndAt + SHOWDOWN_CRATE_INTERVAL_MS
+      : 0;
     st.crates = [];
     st.crateQuiz = null;
     st.fighters = st.fighters.map(f => ({ ...f, hp: f.maxHp || 300, maxHp: f.maxHp || 300 }));
@@ -8027,17 +8216,13 @@ io.on('connection', (socket) => {
       fighters: st.fighters,
       countdownEndAt: st.countdownEndAt,
       matchEndAt: st.matchEndAt,
-      roundSec: sec
+      nextCrateAt: st.nextCrateAt,
+      roundSec: sec,
+      serverNow: now
     });
     if (st.fighters.length >= 2) {
       scheduleShowdownMatchEndTimer();
-      global.showdownCrateSpawnDelayTimer = setTimeout(() => {
-        global.showdownCrateSpawnDelayTimer = null;
-        if (!st.matchActive) return;
-        global.showdownCrateSpawnInterval = setInterval(() => {
-          spawnShowdownCrate();
-        }, 20000);
-      }, 3000);
+      scheduleShowdownNextCrate();
     }
     emitShowdownState();
   });
@@ -8053,6 +8238,14 @@ io.on('connection', (socket) => {
     st.crates.splice(idx, 1);
     emitShowdownCrates();
     clearShowdownMatchTimer();
+    if (global.showdownCrateSpawnDelayTimer) {
+      clearTimeout(global.showdownCrateSpawnDelayTimer);
+      global.showdownCrateSpawnDelayTimer = null;
+    }
+    if (global.showdownCrateSpawnInterval) {
+      clearInterval(global.showdownCrateSpawnInterval);
+      global.showdownCrateSpawnInterval = null;
+    }
     const q = pickShowdownCrateQuestion();
     const other = st.fighters.find(f => f.socketId !== socket.id);
     const now = Date.now();
@@ -8067,7 +8260,7 @@ io.on('connection', (socket) => {
       options: q.options,
       answer: q.answer,
       pausedAt: now,
-      deadlineAt: now + 6000
+      deadlineAt: now + SHOWDOWN_CRATE_TURN_MS
     };
     emitToGym2f('showdown_crate_quiz', {
       priorityId: st.crateQuiz.priorityId,
@@ -8075,12 +8268,15 @@ io.on('connection', (socket) => {
       otherId: st.crateQuiz.otherId,
       otherName: st.crateQuiz.otherName,
       deadlineAt: st.crateQuiz.deadlineAt,
+      turnMs: SHOWDOWN_CRATE_TURN_MS,
+      pausedAt: now,
+      serverNow: now,
       question: q.question,
       options: q.options
     });
     global.showdownCrateTurnTimer = setTimeout(() => {
       handleShowdownCrateTurnFail('시간 초과');
-    }, 6000);
+    }, SHOWDOWN_CRATE_TURN_MS);
   });
 
   socket.on('showdown_crate_answer', (data) => {
@@ -8116,7 +8312,9 @@ io.on('connection', (socket) => {
       winnerName,
       buff,
       correctAnswer,
-      matchEndAt: st.matchEndAt
+      matchEndAt: st.matchEndAt,
+      nextCrateAt: st.nextCrateAt,
+      serverNow: Date.now()
     });
   });
 
@@ -8127,6 +8325,7 @@ io.on('connection', (socket) => {
     st.matchActive = false;
     st.matchEndAt = 0;
     st.countdownEndAt = 0;
+    st.nextCrateAt = 0;
     st.crates = [];
     st.crateQuiz = null;
     emitShowdownCrates();
@@ -8252,7 +8451,8 @@ const bossRaidMonitorTimer = setInterval(() => {
     if (bossRaidEvent.expiresAt && now >= bossRaidEvent.expiresAt) {
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
-      io.emit('boss_raid_state', bossRaidEvent);
+      bossRaidEvent.expiresAt = 0;
+      emitBossRaidState(io);
     }
     return;
   }
@@ -8263,6 +8463,7 @@ const bossRaidMonitorTimer = setInterval(() => {
       const targetRoom = isSoccerFieldBoss(bossRaidEvent.name) ? 'playground' : 'room_702';
       bossRaidEvent.active = false;
       bossRaidEvent.stoppedByTeacher = true;
+      bossRaidEvent.expiresAt = 0;
       bossRaidEvent.currentHp = bossRaidEvent.maxHp;
       bossRaidEvent.totalHealed = 0;
       bossRaidEvent.lastHealAt = 0;
@@ -8272,7 +8473,7 @@ const bossRaidMonitorTimer = setInterval(() => {
       io.emit('boss_raid_timeout', {
         message: `⏰ [레이드 시간 초과] ${durLabel} 제한 시간이 초과되었습니다! 보스가 광폭화하여 체력을 완전히 회복하고 모두를 복도로 밀어냈습니다!`
       });
-      io.emit('boss_raid_state', bossRaidEvent);
+      emitBossRaidState(io);
       io.emit('boss_raid_force_warp_hallway', { targetRoom });
       return;
     }
@@ -8310,7 +8511,7 @@ const bossRaidMonitorTimer = setInterval(() => {
         maxHealCap: bossRaidEvent.maxHealCap || Math.round((bossRaidEvent.maxHp || 2000) * 0.50),
         leaderboard: []
       });
-      io.emit('boss_raid_state', bossRaidEvent);
+      emitBossRaidState(io);
     }
   }
 }, 1000);

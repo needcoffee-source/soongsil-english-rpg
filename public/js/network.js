@@ -762,12 +762,6 @@ class NetworkManager {
       }
     });
 
-    this.socket.on('player_revived_event', (data) => {
-      if (window.MainApp && typeof window.MainApp.onPlayerRevived === 'function') {
-        window.MainApp.onPlayerRevived(data);
-      }
-    });
-
     // Item granted by Teacher
     this.socket.on('item_granted', (data) => {
       if (window.MainApp && window.MainApp.onItemGranted) {

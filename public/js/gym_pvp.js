@@ -14,6 +14,8 @@
   const PARRY_STUN_MS = 700;
   const PARRY_CRIT_MULT = 1.3;
   const GUARD_DMG_MULT = 0.30;
+  const CRATE_TURN_MS = 10000;
+  const CRATE_INTERVAL_MS = 20000;
 
   // PVP 결투 링 (타일 좌표 · 하단 경기장)
   const RING = { minX: 9, maxX: 35, minY: 8, maxY: 22 };
@@ -28,6 +30,9 @@
     roundSec: 60,
     matchEndAt: 0,
     countdownEndAt: 0,
+    nextCrateAt: 0,
+    _clockOffsetMs: 0,
+    _lastRefUiRefreshAt: 0,
     soloMatchActive: false,
     soloMatchEndAt: 0,
     hallOfFame: [],
@@ -108,8 +113,20 @@
       return this.fighters.some(f => f && f.socketId === myId);
     },
 
+    getSyncedNow() {
+      return Date.now() + (this._clockOffsetMs || 0);
+    },
+
+    _syncServerClock(serverNow) {
+      const sn = Number(serverNow);
+      if (Number.isFinite(sn) && sn > 0) {
+        this._clockOffsetMs = sn - Date.now();
+      }
+    },
+
     isInCountdown() {
-      return Date.now() < this.countdownEndAt;
+      const now = this.soloMatchActive ? Date.now() : this.getSyncedNow();
+      return now < this.countdownEndAt;
     },
 
     isCombatKeyLocked() {
@@ -130,12 +147,15 @@
 
     onMatchBegin(data) {
       if (!data) return;
+      this._syncServerClock(data.serverNow);
       this.botEnabled = false;
       this.soloMatchActive = false;
       this._resetCrateAndBuffState();
       if (Array.isArray(data.fighters)) this.fighters = data.fighters;
-      this.countdownEndAt = Number(data.countdownEndAt) || (Date.now() + 3000);
+      const nowSynced = this.getSyncedNow();
+      this.countdownEndAt = Number(data.countdownEndAt) || (nowSynced + 3000);
       this.matchEndAt = Number(data.matchEndAt) || (this.countdownEndAt + 60000);
+      this.nextCrateAt = Number.isFinite(Number(data.nextCrateAt)) ? Number(data.nextCrateAt) : (this.countdownEndAt + CRATE_INTERVAL_MS);
       this.matchActive = true;
       this.koState = false;
       this._lastCountdownSpoken = null;
@@ -161,6 +181,7 @@
     onMatchEnd(data) {
       this.matchActive = false;
       this.countdownEndAt = 0;
+      this.nextCrateAt = 0;
       this._lastCountdownSpoken = null;
       this._resetCrateAndBuffState();
       this.playSfx('ko_bell');
@@ -525,20 +546,24 @@
 
     onCrateQuiz(data) {
       if (!data) return;
+      if (!data.isSolo) this._syncServerClock(data.serverNow);
+      const turnMs = Number(data.turnMs) || CRATE_TURN_MS;
+      const nowRef = data.isSolo ? Date.now() : this.getSyncedNow();
       this.guarding = false;
       this.crateQuiz = {
         priorityId: data.priorityId,
         priorityName: data.priorityName || '참가자',
         otherId: data.otherId || null,
         otherName: data.otherName || '',
-        deadlineAt: Number(data.deadlineAt) || (Date.now() + 6000),
+        deadlineAt: Number(data.deadlineAt) || (nowRef + turnMs),
+        turnMs,
         question: data.question || '',
         options: Array.isArray(data.options) ? data.options : [],
         stolen: false,
         answered: false,
         isSolo: !!data.isSolo,
         answer: data.answer || null,
-        pausedAt: data.pausedAt || Date.now()
+        pausedAt: Number(data.pausedAt) || nowRef
       };
       this.playSfx('countdown_tick');
       this._renderCrateQuizOverlay();
@@ -550,9 +575,14 @@
         this.onCrateQuiz(data);
         return;
       }
+      if (!this.crateQuiz.isSolo) this._syncServerClock(data.serverNow);
+      const turnMs = Number(data.turnMs) || this.crateQuiz.turnMs || CRATE_TURN_MS;
+      const nowRef = this.crateQuiz.isSolo ? Date.now() : this.getSyncedNow();
       this.crateQuiz.priorityId = data.priorityId;
       this.crateQuiz.priorityName = data.priorityName || '상대';
-      this.crateQuiz.deadlineAt = Number(data.deadlineAt) || (Date.now() + 6000);
+      this.crateQuiz.deadlineAt = Number(data.deadlineAt) || (nowRef + turnMs);
+      this.crateQuiz.turnMs = turnMs;
+      if (Number(data.pausedAt) > 0) this.crateQuiz.pausedAt = Number(data.pausedAt);
       this.crateQuiz.stolen = true;
       this.crateQuiz.answered = false;
       this.playSfx('parry');
@@ -560,6 +590,7 @@
     },
 
     onCrateResolved(data) {
+      if (data && !this.soloMatchActive) this._syncServerClock(data.serverNow);
       if (this._soloCrateTurnTimer) {
         clearTimeout(this._soloCrateTurnTimer);
         this._soloCrateTurnTimer = null;
@@ -570,6 +601,10 @@
       if (data && Number(data.matchEndAt) > 0) {
         if (this.soloMatchActive) this.soloMatchEndAt = Number(data.matchEndAt);
         else this.matchEndAt = Number(data.matchEndAt);
+      }
+      if (data && Number.isFinite(Number(data.nextCrateAt))) {
+        if (this.soloMatchActive) this.soloCrateNextAt = Number(data.nextCrateAt);
+        else this.nextCrateAt = Number(data.nextCrateAt);
       }
       const myId = window.networkManager && window.networkManager.socket && window.networkManager.socket.id;
       const buffLabels = {
@@ -651,8 +686,8 @@
         statusEl.className = 'pvp-cq-status' + (cq.stolen ? ' steal' : (!isMyTurn ? ' wait' : ''));
         if (isMyTurn) {
           statusEl.textContent = cq.stolen
-            ? `🔄 상대 ${failReason}! 역전 찬스 — 6초 안에 정답을 고르세요!`
-            : '⚡ 우선권 획득! 6초 안에 정답을 고르세요!';
+            ? `🔄 상대 ${failReason}! 역전 찬스 — 10초 안에 정답을 고르세요!`
+            : '⚡ 우선권 획득! 10초 안에 정답을 고르세요!';
         } else if (isSpectator) {
           statusEl.textContent = `👀 관전 중: ${cq.priorityName}님이 보급 퀴즈를 푸는 중...`;
         } else {
@@ -681,17 +716,18 @@
         });
       }
       ov.classList.remove('hidden');
-      this._updateCrateQuizBar(Date.now());
+      this._updateCrateQuizBar(cq.isSolo ? Date.now() : this.getSyncedNow());
     },
 
     _updateCrateQuizBar(now) {
       const cq = this.crateQuiz;
       if (!cq) return;
+      const turnMs = Number(cq.turnMs) || CRATE_TURN_MS;
       const rem = Math.max(0, cq.deadlineAt - now);
       const timerEl = document.getElementById('pvp-cq-timer');
       const fillEl = document.getElementById('pvp-cq-bar-fill');
       if (timerEl) timerEl.textContent = `${(rem / 1000).toFixed(1)}s`;
-      if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, (rem / 6000) * 100))}%`;
+      if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, (rem / turnMs) * 100))}%`;
     },
 
     submitCrateAnswer(opt) {
@@ -719,7 +755,8 @@
             winnerName: (this.app && this.app.playerData && this.app.playerData.name) || '선생님',
             buff,
             correctAnswer: cq.answer,
-            matchEndAt: this.soloMatchEndAt + pauseMs
+            matchEndAt: this.soloMatchEndAt + pauseMs,
+            nextCrateAt: this.soloCrateNextAt > 0 ? this.soloCrateNextAt + pauseMs : 0
           });
         } else {
           this._triggerSoloBotSteal('오답');
@@ -763,7 +800,8 @@
         priorityName: (this.app && this.app.playerData && this.app.playerData.name) || '선생님',
         otherId: 'bot',
         otherName: '훈련용 봇',
-        deadlineAt: now + 6000,
+        deadlineAt: now + CRATE_TURN_MS,
+        turnMs: CRATE_TURN_MS,
         question: picked.question,
         options: picked.options,
         answer: picked.answer,
@@ -772,7 +810,7 @@
       });
       this._soloCrateTurnTimer = setTimeout(() => {
         this._triggerSoloBotSteal('시간 초과');
-      }, 6000);
+      }, CRATE_TURN_MS);
     },
 
     _triggerSoloBotSteal(reason) {
@@ -798,7 +836,8 @@
             winnerName: '훈련용 봇',
             buff: buffs[Math.floor(Math.random() * buffs.length)],
             correctAnswer: cur.answer,
-            matchEndAt: this.soloMatchEndAt + pauseMs
+            matchEndAt: this.soloMatchEndAt + pauseMs,
+            nextCrateAt: this.soloCrateNextAt > 0 ? this.soloCrateNextAt + pauseMs : 0
           });
         } else {
           this.onCrateResolved({
@@ -806,7 +845,8 @@
             winnerName: '',
             buff: null,
             correctAnswer: cur.answer,
-            matchEndAt: this.soloMatchEndAt + pauseMs
+            matchEndAt: this.soloMatchEndAt + pauseMs,
+            nextCrateAt: this.soloCrateNextAt > 0 ? this.soloCrateNextAt + pauseMs : 0
           });
         }
       }, 1800);
@@ -827,6 +867,7 @@
 
     syncStateFromServer(data) {
       if (!data || typeof data !== 'object') return;
+      this._syncServerClock(data.serverNow);
       if (typeof data.isOpen === 'boolean') this.isOpen = data.isOpen;
       if (Array.isArray(data.applicants)) this.applicants = data.applicants;
       if (Array.isArray(data.fighters)) this.fighters = data.fighters;
@@ -834,11 +875,14 @@
         this.matchActive = data.matchActive;
         if (!data.matchActive && !this.soloMatchActive) {
           this.countdownEndAt = 0;
+          this.nextCrateAt = 0;
           if (typeof this._resetCrateAndBuffState === 'function') this._resetCrateAndBuffState();
         }
       }
       if (Number(data.roundSec) > 0) this.roundSec = Number(data.roundSec);
+      if (Number.isFinite(Number(data.countdownEndAt))) this.countdownEndAt = Number(data.countdownEndAt);
       if (Number.isFinite(Number(data.matchEndAt))) this.matchEndAt = Number(data.matchEndAt);
+      if (Number.isFinite(Number(data.nextCrateAt))) this.nextCrateAt = Number(data.nextCrateAt);
       if (Array.isArray(data.hallOfFame)) this.hallOfFame = data.hallOfFame;
       this.updateRefereeModalUI();
     },
@@ -1130,6 +1174,7 @@
       }
 
       const now = Date.now();
+      const nowSynced = this.soloMatchActive ? now : this.getSyncedNow();
       const p = engine.player;
       const inRing = this.isInRing(p.x, p.y);
       if (badge) {
@@ -1150,15 +1195,15 @@
 
       // 3-2-1-FIGHT! Countdown
       if (cdOv) {
-        if (now < this.countdownEndAt) {
-          const left = Math.ceil((this.countdownEndAt - now) / 1000);
+        if (nowSynced < this.countdownEndAt) {
+          const left = Math.ceil((this.countdownEndAt - nowSynced) / 1000);
           cdOv.classList.remove('hidden');
           cdOv.textContent = left > 0 ? String(left) : 'FIGHT!';
           if (left > 0 && left <= 3 && this._lastCountdownSpoken !== left) {
             this._lastCountdownSpoken = left;
             this.playSfx('countdown_tick');
           }
-        } else if (this.countdownEndAt > 0 && now - this.countdownEndAt < 650) {
+        } else if (this.countdownEndAt > 0 && nowSynced - this.countdownEndAt < 650) {
           cdOv.classList.remove('hidden');
           cdOv.textContent = 'FIGHT!';
           if (this._lastCountdownSpoken !== 'FIGHT') {
@@ -1172,14 +1217,27 @@
 
       // Live VS Broadcast HUD (2-player or Teacher Solo Test)
       const activeEndAt = this.matchActive ? this.matchEndAt : (this.soloMatchActive ? this.soloMatchEndAt : 0);
+      const effectiveNow = (this.crateQuiz && this.crateQuiz.pausedAt) ? this.crateQuiz.pausedAt : nowSynced;
       if (vsHud && (this.matchActive || this.soloMatchActive) && activeEndAt > 0) {
         vsHud.classList.remove('hidden');
         if (timerHud) timerHud.classList.add('hidden');
-        const leftSec = now < this.countdownEndAt
+        const leftSec = effectiveNow < this.countdownEndAt
           ? Math.max(1, Math.round((activeEndAt - this.countdownEndAt) / 1000))
-          : Math.max(0, Math.ceil((activeEndAt - now) / 1000));
+          : Math.max(0, Math.ceil((activeEndAt - effectiveNow) / 1000));
         const timeEl = document.getElementById('pvp-vs-time');
         if (timeEl) timeEl.textContent = String(leftSec);
+        const crateNextEl = document.getElementById('pvp-vs-crate-next');
+        if (crateNextEl) {
+          const nextCrateTarget = this.soloMatchActive ? this.soloCrateNextAt : this.nextCrateAt;
+          if (this.crateQuiz) {
+            crateNextEl.textContent = '🎁 퀴즈';
+          } else if (nextCrateTarget > 0 && nextCrateTarget < activeEndAt - 1000) {
+            const cSec = Math.max(0, Math.ceil((nextCrateTarget - effectiveNow) / 1000));
+            crateNextEl.textContent = `🎁 ${cSec}s`;
+          } else {
+            crateNextEl.textContent = '';
+          }
+        }
 
         const p1Name = document.getElementById('pvp-vs-p1-name');
         const p1Fill = document.getElementById('pvp-vs-p1-fill');
@@ -1207,10 +1265,11 @@
         if (p1Fill) p1Fill.style.width = `${Math.round(f1Pct * 100)}%`;
         if (p2Fill) p2Fill.style.width = `${Math.round(f2Pct * 100)}%`;
 
-        if (now >= this.countdownEndAt && leftSec <= 0 && !this.koState && !this.crateQuiz) {
-          if (this.soloMatchActive || (now - activeEndAt > 1500)) {
+        if (nowSynced >= this.countdownEndAt && leftSec <= 0 && !this.koState && !this.crateQuiz) {
+          if (this.soloMatchActive || (nowSynced - activeEndAt > 1500)) {
             this.matchActive = false;
             this.soloMatchActive = false;
+            this.nextCrateAt = 0;
             this._resetCrateAndBuffState();
             this.koState = true;
             this.playSfx('ko_bell');
@@ -1229,14 +1288,24 @@
       }
 
       if (this.crateQuiz) {
-        this._updateCrateQuizBar(now);
+        this._updateCrateQuizBar(this.crateQuiz.isSolo ? now : this.getSyncedNow());
       }
 
-      // 🎁 황금 보급 상자 스폰(교사 솔로 테스트) & 터치 감지
+      // Refresh teacher referee status live while modal is open
+      const refModal = document.getElementById('modal-pvp-referee');
+      if (refModal && !refModal.classList.contains('hidden') && (this.matchActive || this.soloMatchActive)) {
+        if (now - (this._lastRefUiRefreshAt || 0) > 250) {
+          this._lastRefUiRefreshAt = now;
+          this.updateRefereeModalUI();
+        }
+      }
+
+      // 🎁 황금 보급 상자 스폰(교사 솔로 테스트: 20초마다) & 터치 감지
       if (this.soloMatchActive && !this.koState && !this.isInCountdown() && !this.crateQuiz) {
-        if (this.soloCrateNextAt > 0 && now >= this.soloCrateNextAt) {
+        if (this.soloCrateNextAt > 0 && now >= this.soloCrateNextAt && this.soloCrateNextAt < this.soloMatchEndAt - 1500) {
           this._spawnSoloCrate(now);
-          this.soloCrateNextAt = now + 20000;
+          const nextT = this.soloCrateNextAt + CRATE_INTERVAL_MS;
+          this.soloCrateNextAt = nextT < this.soloMatchEndAt - 1500 ? nextT : 0;
         }
       }
       if (!this.koState && !this.isInCountdown() && !this.crateQuiz && this.canFightNow() && inRing && this.crates.length > 0 && now >= this._crateTouchLockUntil) {
@@ -2069,9 +2138,25 @@
       const fightersEl = document.getElementById('pvp-ref-fighters-list');
       const appsEl = document.getElementById('pvp-ref-applicants-list');
       if (statusEl) {
-        statusEl.textContent = this.isOpen
-          ? (this.matchActive ? '🔥 현재 상태: 쇼다운 전투 진행 중!' : '🟢 현재 상태: 학생 입장 허용 (열림)')
-          : '🔒 현재 상태: 학생 입장 금지 (닫힘)';
+        if (this.matchActive || this.soloMatchActive) {
+          const activeEndAt = this.matchActive ? this.matchEndAt : this.soloMatchEndAt;
+          const nowRef = this.soloMatchActive ? Date.now() : this.getSyncedNow();
+          const effNow = (this.crateQuiz && this.crateQuiz.pausedAt) ? this.crateQuiz.pausedAt : nowRef;
+          const leftSec = effNow < this.countdownEndAt
+            ? Math.max(1, Math.round((activeEndAt - this.countdownEndAt) / 1000))
+            : Math.max(0, Math.ceil((activeEndAt - effNow) / 1000));
+          const nextTarget = this.soloMatchActive ? this.soloCrateNextAt : this.nextCrateAt;
+          let crateText = '보급 완료';
+          if (this.crateQuiz) crateText = '🎁 보급 퀴즈 진행 중';
+          else if (nextTarget > 0 && nextTarget < activeEndAt - 1000) {
+            crateText = `🎁 다음 보급 ${Math.max(0, Math.ceil((nextTarget - effNow) / 1000))}초`;
+          }
+          statusEl.textContent = `🔥 진행 중 · 남은 시간 ${leftSec}초 · ${crateText}`;
+        } else {
+          statusEl.textContent = this.isOpen
+            ? '🟢 현재 상태: 학생 입장 허용 (60초 경기 · 20초마다 보급)'
+            : '🔒 현재 상태: 학생 입장 금지 (닫힘)';
+        }
       }
       if (gateBtn) {
         gateBtn.textContent = this.isOpen ? '🔒 쇼다운 닫기' : '🔓 쇼다운 열기';
@@ -2189,7 +2274,9 @@
         this.soloMatchActive = true;
         this._lastCountdownSpoken = null;
         this.soloMatchEndAt = this.countdownEndAt + sec * 1000;
-        this.soloCrateNextAt = this.countdownEndAt + 10000; // 테스트용 첫 보급 10초 후, 이후 20초마다 (최대 2개)
+        this.soloCrateNextAt = this.countdownEndAt + CRATE_INTERVAL_MS < this.soloMatchEndAt - 1500
+          ? this.countdownEndAt + CRATE_INTERVAL_MS
+          : 0; // 20초마다 황금 보급 상자 스폰 (실전 동일)
         if (this.app && typeof this.app.showToast === 'function') {
           this.app.showToast(`🤖 교사 단독 테스트 경기 시작! (${sec}초)`, 'success');
         }

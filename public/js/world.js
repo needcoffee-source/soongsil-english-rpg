@@ -2147,6 +2147,216 @@ const WORLD_DATA = {
         hp: 1050, maxHp: 1050, atk: 118, def: 56, counterDmg: 158, goldReward: 0, expReward: 0, respawnSec: 30
       }
     ]
+  },
+
+  // 🔥 행정동 7층: 타오르는 룬 용광로 (파편 3개 수집 + 중앙 모루 단조 + 용암 분출 + 과열 맞딜)
+  room_admin_7f: {
+    name: "🔥 행정동 7층 (룬 용광로)",
+    width: 44,
+    height: 22,
+    interactive: [
+      { id: "admin7f_stairs_8f", type: "tower_stairs_8f_up", x: 40.5, y: 10.5, name: "⬆️ 8층 올라가는 계단", prompt: "행정동 8층으로 올라가기" },
+      { id: "admin7f_checkpoint", type: "tower_checkpoint", floor: 7, x: 33.4, y: 7.4, name: "✨ 7층 체크포인트 비석", prompt: "7층 체크포인트 비석 점화 / 30G 이동" },
+      { id: "admin7f_anvil", type: "tower_7f_anvil", x: 22.0, y: 10.5, name: "⚒️ 용광로 모루", prompt: "달궈진 룬 파편 3개로 화염 열쇠 단조" },
+      { id: "admin7f_gate", type: "tower_7f_gate", x: 12.6, y: 10.5, name: "🔒 용광로 철창 문", prompt: "철창 문 확인" },
+      { id: "admin7f_stairs_6f", type: "tower_stairs_6f", x: 3.4, y: 10.5, name: "🔒 6층 내려가는 계단", prompt: "6층 하강 통로 확인" }
+    ],
+    monsters: [
+      {
+        id: "tower7_mob_imp_1", name: "용광로 불꽃 임프", court: "admin_7f", type: "regular", kind: "imp", level: 22, icon: "🔥",
+        x: 27.2, y: 6.8, baseX: 27.2, baseY: 6.8, rx: 0.9, ry: 1.0, spd: 1.0, ph: 0.0,
+        hp: 660, maxHp: 660, atk: 98, def: 42, counterDmg: 132, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower7_mob_imp_2", name: "용광로 불꽃 임프", court: "admin_7f", type: "regular", kind: "imp", level: 22, icon: "🔥",
+        x: 27.2, y: 15.2, baseX: 27.2, baseY: 15.2, rx: 0.9, ry: 1.0, spd: 1.05, ph: 2.1,
+        hp: 660, maxHp: 660, atk: 98, def: 42, counterDmg: 132, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower7_mob_guard_1", name: "달궈진 철갑 파수꾼", court: "admin_7f", type: "regular", kind: "anvil_guard", level: 22, icon: "🛡️",
+        x: 19.2, y: 6.8, baseX: 19.2, baseY: 6.8, rx: 1.3, ry: 0.5, spd: 0.9, ph: 0.8,
+        hp: 710, maxHp: 710, atk: 104, def: 46, counterDmg: 140, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower7_mob_guard_2", name: "달궈진 철갑 파수꾼", court: "admin_7f", type: "regular", kind: "anvil_guard", level: 22, icon: "🛡️",
+        x: 19.2, y: 15.2, baseX: 19.2, baseY: 15.2, rx: 1.3, ry: 0.5, spd: 0.95, ph: 3.1,
+        hp: 710, maxHp: 710, atk: 104, def: 46, counterDmg: 140, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower7_mob_golem_1", name: "마그마 룬 골렘", court: "admin_7f", type: "elite", kind: "magma_golem", level: 23, icon: "🌋",
+        x: 15.0, y: 7.4, baseX: 15.0, baseY: 7.4, rx: 0.5, ry: 0.9, spd: 0.65, ph: 0.6,
+        hp: 820, maxHp: 820, atk: 112, def: 52, counterDmg: 150, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower7_mob_golem_2", name: "마그마 룬 골렘", court: "admin_7f", type: "elite", kind: "magma_golem", level: 23, icon: "🌋",
+        x: 15.0, y: 14.6, baseX: 15.0, baseY: 14.6, rx: 0.5, ry: 0.9, spd: 0.65, ph: 3.7,
+        hp: 820, maxHp: 820, atk: 112, def: 52, counterDmg: 150, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower7_mob_boss", name: "심연의 대장장이 거상", court: "admin_7f", type: "boss", isTowerBoss: true, towerFloor: 7, kind: "boss_forge", level: 24, icon: "⚒️",
+        x: 8.2, y: 10.5, baseX: 8.2, baseY: 10.5, rx: 0.0, ry: 0.35, spd: 0.85, ph: 0.0,
+        hp: 1180, maxHp: 1180, atk: 128, def: 60, counterDmg: 170, goldReward: 0, expReward: 0, respawnSec: 30
+      }
+    ]
+  },
+
+  // ❄️ 행정동 6층: 봉인된 서리 회랑 (3문양 순서 발판 + 화톳불 해동 + 서리 보호막)
+  room_admin_6f: {
+    name: "❄️ 행정동 6층 (서리 회랑)",
+    width: 44,
+    height: 22,
+    interactive: [
+      { id: "admin6f_stairs_7f", type: "tower_stairs_7f_up", x: 40.5, y: 10.5, name: "⬆️ 7층 올라가는 계단", prompt: "행정동 7층으로 올라가기" },
+      { id: "admin6f_checkpoint", type: "tower_checkpoint", floor: 6, x: 33.4, y: 7.4, name: "✨ 6층 체크포인트 비석", prompt: "6층 체크포인트 비석 점화 / 30G 이동" },
+      { id: "admin6f_tablet", type: "tower_6f_tablet", x: 29.0, y: 10.5, name: "🪨 얼음 순서 석판", prompt: "얼음 발판 순서 확인하기" },
+      { id: "admin6f_plate_1", type: "tower_6f_plate", plateIdx: 1, x: 23.0, y: 6.2, name: "🔷 1번 발판", prompt: "🔷 얼음 발판 공명하기" },
+      { id: "admin6f_plate_2", type: "tower_6f_plate", plateIdx: 2, x: 18.2, y: 15.8, name: "❄️ 2번 발판", prompt: "❄️ 얼음 발판 공명하기" },
+      { id: "admin6f_plate_3", type: "tower_6f_plate", plateIdx: 3, x: 14.5, y: 6.8, name: "💎 3번 발판", prompt: "💎 얼음 발판 공명하기" },
+      { id: "admin6f_fire_1", type: "tower_6f_fire", x: 26.5, y: 14.5, name: "🔥 동쪽 화톳불", prompt: "화톳불로 냉기 해동하기" },
+      { id: "admin6f_fire_2", type: "tower_6f_fire", x: 14.8, y: 13.8, name: "🔥 서쪽 화톳불", prompt: "화톳불로 냉기 해동하기" },
+      { id: "admin6f_stairs_5f", type: "tower_stairs_5f", x: 3.4, y: 10.5, name: "🔒 5층 내려가는 계단", prompt: "5층 하강 통로 확인" }
+    ],
+    monsters: [
+      {
+        id: "tower6_mob_wisp_1", name: "서리 조각 정령", court: "admin_6f", type: "regular", kind: "frost_wisp", level: 24, icon: "❄️",
+        x: 25.0, y: 8.6, baseX: 25.0, baseY: 8.6, rx: 0.7, ry: 0.9, spd: 1.0, ph: 0.0,
+        hp: 740, maxHp: 740, atk: 108, def: 48, counterDmg: 144, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower6_mob_wisp_2", name: "서리 조각 정령", court: "admin_6f", type: "regular", kind: "frost_wisp", level: 24, icon: "❄️",
+        x: 23.0, y: 15.8, baseX: 23.0, baseY: 15.8, rx: 0.9, ry: 0.7, spd: 1.05, ph: 2.0,
+        hp: 740, maxHp: 740, atk: 108, def: 48, counterDmg: 144, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower6_mob_knight_1", name: "빙결 갑옷 기사", court: "admin_6f", type: "regular", kind: "ice_knight", level: 24, icon: "🧊",
+        x: 19.8, y: 7.8, baseX: 19.8, baseY: 7.8, rx: 1.2, ry: 0.5, spd: 0.85, ph: 0.9,
+        hp: 800, maxHp: 800, atk: 114, def: 52, counterDmg: 152, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower6_mob_knight_2", name: "빙결 갑옷 기사", court: "admin_6f", type: "regular", kind: "ice_knight", level: 24, icon: "🧊",
+        x: 19.8, y: 12.6, baseX: 19.8, baseY: 12.6, rx: 1.2, ry: 0.5, spd: 0.9, ph: 3.3,
+        hp: 800, maxHp: 800, atk: 114, def: 52, counterDmg: 152, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower6_mob_wraith_1", name: "설원 거울 망령", court: "admin_6f", type: "elite", kind: "mirror_wraith", level: 25, icon: "🪞",
+        x: 14.2, y: 9.2, baseX: 14.2, baseY: 9.2, rx: 0.4, ry: 0.8, spd: 0.75, ph: 0.5,
+        hp: 910, maxHp: 910, atk: 122, def: 56, counterDmg: 162, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower6_mob_wraith_2", name: "설원 거울 망령", court: "admin_6f", type: "elite", kind: "mirror_wraith", level: 25, icon: "🪞",
+        x: 16.2, y: 16.0, baseX: 16.2, baseY: 16.0, rx: 0.6, ry: 0.6, spd: 0.75, ph: 2.9,
+        hp: 910, maxHp: 910, atk: 122, def: 56, counterDmg: 162, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower6_mob_boss", name: "동토의 문지기", court: "admin_6f", type: "boss", isTowerBoss: true, towerFloor: 6, kind: "boss_frost", level: 26, icon: "👑",
+        x: 8.2, y: 10.5, baseX: 8.2, baseY: 10.5, rx: 0.0, ry: 0.35, spd: 0.85, ph: 0.0,
+        hp: 1320, maxHp: 1320, atk: 138, def: 64, counterDmg: 182, goldReward: 0, expReward: 0, respawnSec: 30
+      }
+    ]
+  },
+
+  // 🌿 행정동 5층: 뒤틀린 온실 회랑 (달빛 거울 회전 퍼즐 + 재생 봉인)
+  room_admin_5f: {
+    name: "🌿 행정동 5층 (뒤틀린 온실)",
+    width: 44,
+    height: 22,
+    interactive: [
+      { id: "admin5f_stairs_6f", type: "tower_stairs_6f_up", x: 40.5, y: 10.5, name: "⬆️ 6층 올라가는 계단", prompt: "행정동 6층으로 올라가기" },
+      { id: "admin5f_checkpoint", type: "tower_checkpoint", floor: 5, x: 33.4, y: 7.4, name: "✨ 5층 체크포인트 비석", prompt: "5층 체크포인트 비석 점화 / 30G 이동" },
+      { id: "admin5f_sun", type: "tower_5f_sun", x: 28.0, y: 4.5, name: "☀️ 천장 달빛 투사구", prompt: "달빛 줄기 방향 확인하기" },
+      { id: "admin5f_mirror_1", type: "tower_5f_mirror", mirrorIdx: 0, x: 22.0, y: 4.5, name: "🪞 1번 수정 거울", prompt: "수정 거울 90° 회전하기" },
+      { id: "admin5f_mirror_2", type: "tower_5f_mirror", mirrorIdx: 1, x: 22.0, y: 17.5, name: "🪞 2번 수정 거울", prompt: "수정 거울 90° 회전하기" },
+      { id: "admin5f_mirror_3", type: "tower_5f_mirror", mirrorIdx: 2, x: 14.5, y: 17.5, name: "🪞 3번 수정 거울", prompt: "수정 거울 90° 회전하기" },
+      { id: "admin5f_vine_gate", type: "tower_5f_vine_gate", x: 14.5, y: 10.5, name: "🌿 가시 덩굴 장벽", prompt: "가시 덩굴 장벽 확인" },
+      { id: "admin5f_stairs_4f", type: "tower_stairs_4f", x: 3.4, y: 10.5, name: "🔒 4층 내려가는 계단", prompt: "4층 하강 통로 확인" }
+    ],
+    monsters: [
+      {
+        id: "tower5_mob_bat_1", name: "발광 포자 박쥐", court: "admin_5f", type: "regular", kind: "spore_bat", level: 26, icon: "🦇",
+        x: 26.8, y: 8.0, baseX: 26.8, baseY: 8.0, rx: 0.7, ry: 0.9, spd: 1.15, ph: 0.0,
+        hp: 820, maxHp: 820, atk: 118, def: 52, counterDmg: 156, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower5_mob_bat_2", name: "발광 포자 박쥐", court: "admin_5f", type: "regular", kind: "spore_bat", level: 26, icon: "🦇",
+        x: 26.8, y: 14.2, baseX: 26.8, baseY: 14.2, rx: 0.7, ry: 0.9, spd: 1.1, ph: 2.3,
+        hp: 820, maxHp: 820, atk: 118, def: 52, counterDmg: 156, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower5_mob_vine_1", name: "가시 덩굴 파수꾼", court: "admin_5f", type: "regular", kind: "vine_guard", level: 26, icon: "🌿",
+        x: 18.6, y: 7.4, baseX: 18.6, baseY: 7.4, rx: 1.1, ry: 0.4, spd: 0.85, ph: 0.7,
+        hp: 880, maxHp: 880, atk: 124, def: 56, counterDmg: 164, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower5_mob_vine_2", name: "가시 덩굴 파수꾼", court: "admin_5f", type: "regular", kind: "vine_guard", level: 26, icon: "🌿",
+        x: 18.6, y: 13.6, baseX: 18.6, baseY: 13.6, rx: 1.1, ry: 0.4, spd: 0.9, ph: 3.4,
+        hp: 880, maxHp: 880, atk: 124, def: 56, counterDmg: 164, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower5_mob_shroom_1", name: "독안개 버섯 정령", court: "admin_5f", type: "elite", kind: "shroom_spirit", level: 27, icon: "🍄",
+        x: 12.0, y: 6.8, baseX: 12.0, baseY: 6.8, rx: 0.4, ry: 0.7, spd: 0.65, ph: 0.4,
+        hp: 990, maxHp: 990, atk: 132, def: 60, counterDmg: 174, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower5_mob_shroom_2", name: "독안개 버섯 정령", court: "admin_5f", type: "elite", kind: "shroom_spirit", level: 27, icon: "🍄",
+        x: 12.0, y: 15.0, baseX: 12.0, baseY: 15.0, rx: 0.4, ry: 0.7, spd: 0.65, ph: 3.1,
+        hp: 990, maxHp: 990, atk: 132, def: 60, counterDmg: 174, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower5_mob_boss", name: "고대 온실의 수호목", court: "admin_5f", type: "boss", isTowerBoss: true, towerFloor: 5, kind: "boss_treant", level: 28, icon: "🌳",
+        x: 8.2, y: 10.5, baseX: 8.2, baseY: 10.5, rx: 0.0, ry: 0.35, spd: 0.85, ph: 0.0,
+        hp: 1460, maxHp: 1460, atk: 148, def: 68, counterDmg: 194, goldReward: 0, expReward: 0, respawnSec: 30
+      }
+    ]
+  },
+
+  // 🧟 행정동 4층: 봉쇄된 좀비 구역 (보안팀장 키카드 + 5초 사이렌 + 감염 해독)
+  room_admin_4f: {
+    name: "🧟 행정동 4층 (좀비 구역)",
+    width: 44,
+    height: 22,
+    interactive: [
+      { id: "admin4f_stairs_5f", type: "tower_stairs_5f_up", x: 40.5, y: 10.5, name: "⬆️ 5층 올라가는 계단", prompt: "행정동 5층으로 올라가기" },
+      { id: "admin4f_checkpoint", type: "tower_checkpoint", floor: 4, x: 33.4, y: 7.4, name: "✨ 4층 체크포인트 비석", prompt: "4층 체크포인트 비석 점화 / 30G 이동" },
+      { id: "admin4f_terminal", type: "tower_4f_terminal", x: 12.6, y: 10.5, name: "📟 방폭문 단말기", prompt: "보안 키카드로 5초 비상 사이렌 가동" },
+      { id: "admin4f_stairs_3f", type: "tower_stairs_3f", x: 3.4, y: 10.5, name: "🔒 3층 내려가는 격리문", prompt: "3층 하강 통로 확인" }
+    ],
+    monsters: [
+      {
+        id: "tower4_mob_guard_1", name: "감염된 야간 경비원", court: "admin_4f", type: "regular", kind: "z_guard", level: 28, icon: "🔦",
+        x: 26.8, y: 6.8, baseX: 26.8, baseY: 6.8, rx: 0.8, ry: 0.9, spd: 1.0, ph: 0.0,
+        hp: 910, maxHp: 910, atk: 128, def: 58, counterDmg: 168, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower4_mob_guard_2", name: "감염된 야간 경비원", court: "admin_4f", type: "regular", kind: "z_guard", level: 28, icon: "🔦",
+        x: 26.8, y: 15.2, baseX: 26.8, baseY: 15.2, rx: 0.8, ry: 0.9, spd: 1.05, ph: 2.4,
+        hp: 910, maxHp: 910, atk: 128, def: 58, counterDmg: 168, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower4_mob_captain", name: "감염된 보안팀장", court: "admin_4f", type: "elite", isCaptain: true, kind: "z_captain", level: 29, icon: "💳",
+        x: 21.0, y: 7.4, baseX: 21.0, baseY: 7.4, rx: 1.8, ry: 0.4, spd: 1.0, ph: 0.5,
+        hp: 1080, maxHp: 1080, atk: 138, def: 64, counterDmg: 182, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower4_mob_mutant_1", name: "폭주한 실험체 좀비", court: "admin_4f", type: "regular", kind: "z_mutant", level: 28, icon: "🧟",
+        x: 19.8, y: 14.8, baseX: 19.8, baseY: 14.8, rx: 1.5, ry: 0.5, spd: 1.2, ph: 3.2,
+        hp: 960, maxHp: 960, atk: 134, def: 58, counterDmg: 176, goldReward: 0, expReward: 0, respawnSec: 12
+      },
+      {
+        id: "tower4_mob_hazmat_1", name: "방호복 언데드", court: "admin_4f", type: "elite", kind: "z_hazmat", level: 29, icon: "☣️",
+        x: 15.6, y: 7.4, baseX: 15.6, baseY: 7.4, rx: 0.5, ry: 0.9, spd: 0.75, ph: 0.8,
+        hp: 1040, maxHp: 1040, atk: 136, def: 62, counterDmg: 178, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower4_mob_hazmat_2", name: "방호복 언데드", court: "admin_4f", type: "elite", kind: "z_hazmat", level: 29, icon: "☣️",
+        x: 15.6, y: 14.6, baseX: 15.6, baseY: 14.6, rx: 0.5, ry: 0.9, spd: 0.75, ph: 3.6,
+        hp: 1040, maxHp: 1040, atk: 136, def: 62, counterDmg: 178, goldReward: 0, expReward: 0, respawnSec: 18
+      },
+      {
+        id: "tower4_mob_boss", name: "환자 제로 · 역병 군주", court: "admin_4f", type: "boss", isTowerBoss: true, towerFloor: 4, kind: "boss_zombie", level: 30, icon: "☠️",
+        x: 8.2, y: 10.5, baseX: 8.2, baseY: 10.5, rx: 0.0, ry: 0.35, spd: 0.85, ph: 0.0,
+        hp: 1620, maxHp: 1620, atk: 158, def: 72, counterDmg: 206, goldReward: 0, expReward: 0, respawnSec: 30
+      }
+    ]
   }
 };
 

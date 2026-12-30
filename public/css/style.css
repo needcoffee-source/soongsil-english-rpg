@@ -448,9 +448,15 @@ body, html {
 .btn-aftereffect-cure:active {
   transform: scale(0.95);
 }
-@media (max-width: 600px) {
+@media (max-width: 1080px) {
   .aftereffect-hud-badge .aftereffect-hint {
     display: none;
+  }
+}
+@media (max-width: 760px) {
+  .aftereffect-hud-badge {
+    top: 44px;
+    right: 10px;
   }
 }
 .fallen-respawn-banner {
@@ -535,8 +541,7 @@ body, html {
   border-color: #7dd3fc;
   color: #ffffff;
 }
-.btn-banner-crimson,
-.btn-banner-respawn {
+.btn-banner-crimson {
   background: linear-gradient(135deg, #b91c1c, #dc2626);
   border: 1.5px solid #fca5a5;
   color: #ffffff;
@@ -548,9 +553,6 @@ body, html {
   color: #94a3b8;
   opacity: 0.72;
   cursor: not-allowed;
-}
-.btn-banner-respawn:active {
-  transform: scale(0.96);
 }
 
 /* Announcement & Boss Spawn Banner (최상단 고정 · 높은 시인성) */
@@ -3746,92 +3748,6 @@ button.modal-seg-tab:hover {
 @keyframes rpgBlink {
   from { opacity: 0.2; transform: translateY(0); }
   to { opacity: 1; transform: translateY(3px); }
-}
-
-/* ========================================================
-   DEATH CHOICE & REVIVAL ACTION BUTTONS
-   ======================================================== */
-.respawn-choice-container {
-  display: flex;
-  flex-direction: row;
-  gap: 12px;
-  width: 100%;
-  margin-top: 10px;
-}
-
-.btn-respawn-choice {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 14px 10px;
-  min-height: 74px;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  transition: all 0.18s ease;
-  text-align: center;
-  line-height: 1.35;
-}
-
-@media (max-width: 520px) {
-  .respawn-choice-container {
-    gap: 8px;
-  }
-  .btn-respawn-choice {
-    font-size: 12.5px;
-    padding: 10px 6px;
-    min-height: 66px;
-  }
-}
-
-.btn-respawn-hallway {
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
-  color: #eff6ff;
-  border-color: #60a5fa;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
-}
-
-.btn-respawn-hallway:hover {
-  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.45);
-}
-
-.btn-wait-revive {
-  background: linear-gradient(135deg, #78350f, #d97706);
-  color: #fffbeb;
-  border-color: #fbbf24;
-  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
-}
-
-.btn-wait-revive:hover {
-  background: linear-gradient(135deg, #92400e, #f59e0b);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
-}
-
-.waiting-revive-box {
-  background: rgba(30, 41, 59, 0.9);
-  border: 2px dashed #f59e0b;
-  border-radius: 10px;
-  padding: 16px 14px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  animation: revivePulse 2s infinite ease-in-out;
-}
-
-@keyframes revivePulse {
-  0% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.2); }
-  50% { box-shadow: 0 0 16px rgba(245, 158, 11, 0.55); }
-  100% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.2); }
 }
 
 /* ========================================================
@@ -8916,6 +8832,30 @@ body.has-global-announcement .game-toast {
 .pvp-cd-label {
   position: relative;
   z-index: 2;
+}
+@media (max-width: 960px), (pointer: coarse) {
+  #canvas-wrapper:not(.gamepad-hidden) .pvp-mini-cd-bar {
+    bottom: 162px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  .pvp-cd-slot {
+    width: 102px;
+    height: 34px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 520px) {
+  #canvas-wrapper:not(.gamepad-hidden) .pvp-mini-cd-bar {
+    bottom: 158px;
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  .pvp-cd-slot {
+    width: 94px;
+    height: 32px;
+    font-size: 10.5px;
+  }
 }
 .pvp-ko-overlay {
   position: absolute;

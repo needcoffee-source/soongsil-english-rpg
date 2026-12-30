@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.json?v=474">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=509">
+  <link rel="stylesheet" href="css/style.css?v=512">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -106,6 +106,7 @@
           <div class="pvp-vs-mid">
             <div class="pvp-vs-time" id="pvp-vs-time">60</div>
             <div class="pvp-vs-tag">VS</div>
+            <div id="pvp-vs-crate-next" style="font-size:10px; font-weight:800; color:#fde047; margin-top:2px; line-height:1;"></div>
           </div>
           <div class="pvp-vs-side p2">
             <div class="pvp-vs-name" id="pvp-vs-p2-name">🔴 레드</div>
@@ -141,10 +142,10 @@
           <div class="pvp-cq-card">
             <div class="pvp-cq-head">
               <span class="pvp-cq-badge" id="pvp-cq-badge">🎁 황금 보급 상자 · 우선권!</span>
-              <span class="pvp-cq-timer" id="pvp-cq-timer">6.0s</span>
+              <span class="pvp-cq-timer" id="pvp-cq-timer">10.0s</span>
             </div>
             <div class="pvp-cq-bar"><div class="pvp-cq-bar-fill" id="pvp-cq-bar-fill"></div></div>
-            <div class="pvp-cq-status" id="pvp-cq-status">⚡ 우선권 획득! 6초 안에 정답을 고르세요!</div>
+            <div class="pvp-cq-status" id="pvp-cq-status">⚡ 우선권 획득! 10초 안에 정답을 고르세요!</div>
             <div class="pvp-cq-question" id="pvp-cq-question"></div>
             <div class="pvp-cq-options" id="pvp-cq-options"></div>
           </div>
@@ -784,6 +785,10 @@
             <button type="button" class="gm-warp-btn" data-warp="0_playground_memorial_shelter">🏯 하늘쉼터</button>
             <button type="button" class="gm-warp-btn" data-warp="9_room_admin_9f">🏰 행정동 9층</button>
             <button type="button" class="gm-warp-btn" data-warp="8_room_admin_8f">🌑 행정동 8층</button>
+            <button type="button" class="gm-warp-btn" data-warp="7_room_admin_7f">🔥 행정동 7층</button>
+            <button type="button" class="gm-warp-btn" data-warp="6_room_admin_6f">❄️ 행정동 6층</button>
+            <button type="button" class="gm-warp-btn" data-warp="5_room_admin_5f">🌿 행정동 5층</button>
+            <button type="button" class="gm-warp-btn" data-warp="4_room_admin_4f">🧟 행정동 4층</button>
           </div>
         </div>
         <div class="gm-warp-section">
@@ -3715,18 +3720,19 @@
   <script src="js/dialog.js?v=474"></script>
 
   <!-- Game Scripts -->
-  <script src="js/world.js?v=507"></script>
-  <script src="js/engine.js?v=507"></script>
+  <script src="js/world.js?v=511"></script>
+  <script src="js/engine.js?v=512"></script>
   <script src="js/hilltop_renderer.js?v=500"></script>
   <script src="js/memorial_renderer.js?v=501"></script>
-  <script src="js/admin_tower_renderer.js?v=506"></script>
+  <script src="js/admin_tower_renderer.js?v=512"></script>
+  <script src="js/admin_tower_floors_renderer.js?v=512"></script>
   <script src="js/sky_panorama.js?v=474"></script>
   <script src="js/treasure_wheel.js?v=474"></script>
   <script src="js/irregular_verbs.js?v=491"></script>
 <script src="js/history_subjective.js?v=474"></script>
   <script src="js/quiz.js?v=497"></script>
   <script src="js/crafting.js?v=491"></script>
-  <script src="js/network.js?v=491"></script>
+  <script src="js/network.js?v=510"></script>
   <script src="js/acid_rain.js?v=474"></script>
   <script src="js/brawl_ball.js?v=474"></script>
   <script src="js/uphill_rush.js?v=474"></script>
@@ -3736,8 +3742,8 @@
   <script src="js/campus_map.js?v=491"></script>
   <script src="js/weather.js?v=492"></script>
   <script src="js/battle_mechanics.js?v=478"></script>
-  <script src="js/gym_pvp.js?v=492"></script>
-  <script src="js/main.js?v=509"></script>
+  <script src="js/gym_pvp.js?v=512"></script>
+  <script src="js/main.js?v=512"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">
@@ -3754,13 +3760,9 @@
         </div>
 
         <div style="background:#1e293b; border-radius:8px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;">
-          <span style="color:#fef08a; font-weight:800;">⏱️ 라운드 시간</span>
-          <div style="display:flex; gap:4px; align-items:center;">
-            <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="window.GymPvpArena && window.GymPvpArena.setRoundSec(60)">60초</button>
-            <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="window.GymPvpArena && window.GymPvpArena.setRoundSec(90)">90초</button>
-            <input type="number" id="pvp-ref-timer-input" min="15" max="300" value="60" style="width:54px; padding:3px 5px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; text-align:center; font-size:12px;" />
-            <span style="color:#94a3b8; font-size:11px;">초</span>
-          </div>
+          <span style="color:#fef08a; font-weight:800;">⏱️ 경기 규칙</span>
+          <span style="color:#e2e8f0; font-weight:800; font-size:11.5px;">60초 카운트다운 · 🎁 20초마다 보급 상자</span>
+          <input type="hidden" id="pvp-ref-timer-input" value="60" />
         </div>
 
         <div style="background:#1e293b; border-radius:8px; padding:8px 10px;">

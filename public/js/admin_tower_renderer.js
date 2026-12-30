@@ -1152,7 +1152,8 @@
       draw8FSafeZoneGlow(ctx, t);
 
       const cp8Lit = !!(app && typeof app.isTowerCheckpointUnlocked === 'function' && app.isTowerCheckpointUnlocked(8));
-      const boss8Cleared = !!(app && typeof app.hasClearedTowerBoss === 'function' && app.hasClearedTowerBoss(8));
+      const isTeacher8 = !!(app && app.playerData && (app.playerData.isTeacher || app.playerData.studentId === '교사'));
+      const boss8Cleared = isTeacher8 || !!(app && typeof app.hasClearedTowerBoss === 'function' && app.hasClearedTowerBoss(8));
       const barrier = (app && typeof app.getAdmin8fBarrierStatus === 'function')
         ? app.getAdmin8fBarrierStatus()
         : { candles: [false, false], candlesLit: 0, kills: 0, broken: false };

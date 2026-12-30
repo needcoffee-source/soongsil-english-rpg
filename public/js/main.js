@@ -1961,8 +1961,8 @@ class MainApp {
         this.engine.warpToRoom('playground_gym', '🏔️ 언덕 위 (숭실고 · 전망대)', 3.6 * 32, 7.9 * 32);
       });
     } else if (target.type === 'memorial_gazebo_rest') {
-      const stats = this.getCombatStats();
-      const maxHp = stats.maxHp || 100;
+      this.recalcCombatStats();
+      const maxHp = (this.playerData && this.playerData.maxHp) || 100;
       const wasLow = (this.playerData.hp || 0) < maxHp;
       this.playerData.hp = maxHp;
       this.playerData.isFallen = false;
@@ -2058,12 +2058,10 @@ class MainApp {
     } else if (target.type === 'tower_8f_candle') {
       this.handleAdmin8fCandleInteraction(target.data || target);
     } else if (target.type === 'tower_stairs_7f') {
-      if (this.hasClearedTowerBoss(8)) {
-        this.showGameDialog(
-          '🌑 7층 내려가는 계단 (봉인 해제)',
-          '👁️ 심연의 감시자 석상을 물리쳐 7층으로 향하는 계단의 봉인이 해제되었습니다!\n\n※ 행정동 7층 전투 구역은 추후 업데이트로 개방될 예정입니다.',
-          '🌑'
-        );
+      if (this.canDescendTowerFloor(8)) {
+        this.engine.triggerFadeWarp(() => {
+          this.engine.warpToRoom('room_admin_7f', '🔥 행정동 7층 (룬 용광로)', 38.2 * 32, 10.5 * 32);
+        });
       } else {
         this.showGameDialog(
           '🔒 7층 내려가는 계단 봉인됨',
@@ -2071,6 +2069,83 @@ class MainApp {
           '🔒'
         );
       }
+    } else if (target.type === 'tower_stairs_8f_up') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 5.6 * 32, 11.0 * 32);
+      });
+    } else if (target.type === 'tower_stairs_6f') {
+      if (this.canDescendTowerFloor(7)) {
+        this.engine.triggerFadeWarp(() => {
+          this.engine.warpToRoom('room_admin_6f', '❄️ 행정동 6층 (서리 회랑)', 38.2 * 32, 10.5 * 32);
+        });
+      } else {
+        this.showGameDialog('🔒 6층 내려가는 계단 봉인됨', '7층 보스 [⚒️ 심연의 대장장이 거상]을 토벌하면 서리 회랑(6층)으로 내려가는 봉인이 해제됩니다!', '🔒');
+      }
+    } else if (target.type === 'tower_stairs_7f_up') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_7f', '🔥 행정동 7층 (룬 용광로)', 5.6 * 32, 10.5 * 32);
+      });
+    } else if (target.type === 'tower_stairs_5f') {
+      if (this.canDescendTowerFloor(6)) {
+        this.engine.triggerFadeWarp(() => {
+          this.engine.warpToRoom('room_admin_5f', '🌿 행정동 5층 (뒤틀린 온실)', 38.2 * 32, 10.5 * 32);
+        });
+      } else {
+        this.showGameDialog('🔒 5층 내려가는 계단 봉인됨', '6층 보스 [👑 동토의 문지기]를 토벌하면 뒤틀린 온실(5층)로 내려가는 봉인이 해제됩니다!', '🔒');
+      }
+    } else if (target.type === 'tower_stairs_6f_up') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_6f', '❄️ 행정동 6층 (서리 회랑)', 5.6 * 32, 10.5 * 32);
+      });
+    } else if (target.type === 'tower_stairs_4f') {
+      if (this.canDescendTowerFloor(5)) {
+        this.engine.triggerFadeWarp(() => {
+          this.engine.warpToRoom('room_admin_4f', '🧟 행정동 4층 (좀비 구역)', 38.2 * 32, 10.5 * 32);
+        });
+      } else {
+        this.showGameDialog('🔒 4층 내려가는 계단 봉인됨', '5층 보스 [🌳 고대 온실의 수호목]을 토벌하면 좀비 구역(4층)으로 내려가는 봉인이 해제됩니다!', '🔒');
+      }
+    } else if (target.type === 'tower_stairs_5f_up') {
+      this.engine.triggerFadeWarp(() => {
+        this.engine.warpToRoom('room_admin_5f', '🌿 행정동 5층 (뒤틀린 온실)', 5.6 * 32, 10.5 * 32);
+      });
+    } else if (target.type === 'tower_stairs_3f') {
+      if (this.canDescendTowerFloor(4)) {
+        this.showGameDialog('🔓 3층 내려가는 격리문 (개방)', '환자 제로를 물리쳐 3층으로 내려가는 방폭 격리문이 열렸습니다!\n\n※ 행정동 3층 구역은 추후 업데이트로 개방될 예정입니다.', '🔓');
+      } else {
+        this.showGameDialog('🔒 3층 내려가는 격리문 봉인됨', '4층 보스 [☠️ 환자 제로 · 역병 군주]를 토벌하면 격리문이 열립니다!', '🔒');
+      }
+    } else if (target.type === 'tower_7f_anvil') {
+      this.handleAdmin7fAnvil();
+    } else if (target.type === 'tower_7f_gate') {
+      this.showGameDialog(
+        this.isAdminFloorGateOpen(7) ? '🔓 용광로 철창 문 (개방)' : '🔒 용광로 철창 문',
+        this.isAdminFloorGateOpen(7)
+          ? '화염 인장 열쇠로 철창이 활짝 열려 있습니다. 서쪽 보스에게 도전하세요!'
+          : `일반·정예 몬스터에게 [🔥 달궈진 룬 파편] 3개를 모아 중앙 [⚒️ 용광로 모루]에서 화염 열쇠를 단조하세요!\n\n현재 파편: ${Math.min(3, Number(this._admin7fShards) || 0)} / 3`,
+        '⚒️'
+      );
+    } else if (target.type === 'tower_6f_tablet') {
+      this.showGameDialog('🪨 얼음 순서 석판', '석판에 3개의 빙결 문양이 새겨져 있습니다.\n\n입력 순서: 🔷 → ❄️ → 💎\n\n회랑 바닥의 발판 3곳을 이 순서대로 공명시키면 보스 결계가 깨집니다!', '🧊');
+    } else if (target.type === 'tower_6f_plate') {
+      this.handleAdmin6fPlate(Number((target.data && target.data.plateIdx) || 1));
+    } else if (target.type === 'tower_6f_fire') {
+      this.handleAdmin6fFire();
+    } else if (target.type === 'tower_5f_sun') {
+      this.showGameDialog('☀️ 천장 달빛 투사구', '깨진 유리천장을 통해 달빛 줄기가 서쪽으로 뻗어나가고 있습니다.\n\n수정 거울 3개를 회전시켜 서쪽 [🌿 가시 덩굴 장벽]에 빛을 연결하세요!', '☀️');
+    } else if (target.type === 'tower_5f_mirror') {
+      this.handleAdmin5fMirror(Number((target.data && target.data.mirrorIdx) || 0));
+    } else if (target.type === 'tower_5f_vine_gate') {
+      const open = this.isAdminFloorGateOpen(5);
+      this.showGameDialog(
+        open ? '✨ 가시 덩굴 장벽 (정화 완료)' : '🌿 가시 덩굴 장벽',
+        open
+          ? '달빛 광선이 덩굴을 정화해 길이 열렸습니다! 보스의 자가 재생 능력도 봉인되었습니다!'
+          : '가시 덩굴이 보스방을 가로막고 있습니다.\n\n수정 거울 3개를 클릭해 회전시켜 달빛 광선을 이 장벽에 연결하세요!',
+        open ? '✨' : '🌿'
+      );
+    } else if (target.type === 'tower_4f_terminal') {
+      this.handleAdmin4fTerminal();
     } else if (target.type === 'tower_checkpoint') {
       this.handleTowerCheckpointInteraction(target.data || target);
     } else if (target.type === 'tower_fountain_9f') {
@@ -2576,6 +2651,286 @@ class MainApp {
     return this.getAdmin8fBarrierStatus().broken;
   }
 
+  canDescendTowerFloor(floor) {
+    const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
+    return isTeacher || this.hasClearedTowerBoss(floor);
+  }
+
+  getAdmin5fMirrors() {
+    if (!Array.isArray(this._admin5fMirrors) || this._admin5fMirrors.length !== 3) {
+      this._admin5fMirrors = ['\\', '/', '/'];
+    }
+    return this._admin5fMirrors;
+  }
+
+  isAdmin5fMoonlightSolved() {
+    if (window.AdminTowerFloorsRenderer && typeof window.AdminTowerFloorsRenderer.traceMoonlightBeam === 'function') {
+      return !!window.AdminTowerFloorsRenderer.traceMoonlightBeam(this.getAdmin5fMirrors()).hitGoal;
+    }
+    const m = this.getAdmin5fMirrors();
+    return m[0] === '/' && m[1] === '/' && m[2] === '\\';
+  }
+
+  isAdminFloorGateOpen(floor) {
+    const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
+    if (isTeacher || this.hasClearedTowerBoss(floor)) return true;
+    if (floor === 7) return !!this._admin7fGateOpen;
+    if (floor === 6) return !!this._admin6fSolved;
+    if (floor === 5) return this.isAdmin5fMoonlightSolved();
+    if (floor === 4) return !!this._admin4fDoorOpen;
+    return false;
+  }
+
+  handleAdmin7fAnvil() {
+    if (this.isAdminFloorGateOpen(7)) {
+      this.showToast('🔓 이미 화염 인장 열쇠로 철창 문이 열려 있습니다!', 'info');
+      return;
+    }
+    const shards = Number(this._admin7fShards) || 0;
+    if (shards < 3) {
+      this.showGameDialog('⚒️ 용광로 모루', `달궈진 룬 파편이 부족합니다.\n7층 일반·정예 몬스터를 처치해 파편 3개를 모아오세요!\n\n• 현재 보유: 🔥 ${shards} / 3`, '⚒️');
+      return;
+    }
+    this._admin7fGateOpen = true;
+    if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+      window.AudioManager.playFanfare();
+    }
+    this.showToast('🔑 화염 인장 열쇠를 단조했습니다! 서쪽 용광로 철창 문이 열렸습니다!', 'success');
+    this.showGameDialog('🔑 화염 인장 열쇠 완성!', '용광로 모루에서 룬 파편 3개를 벼려 [화염 인장 열쇠]를 완성했습니다!\n\n서쪽 철창 문이 열렸습니다. [⚒️ 심연의 대장장이 거상]에게 도전하세요!', '🔥');
+  }
+
+  handleAdmin6fPlate(idx) {
+    if (this.isAdminFloorGateOpen(6)) {
+      this.showToast('✨ 이미 서리 결계가 해제되어 있습니다!', 'info');
+      return;
+    }
+    if (!Array.isArray(this._admin6fSeq)) this._admin6fSeq = [];
+    if (this._admin6fSeq.includes(idx)) {
+      const label = idx === 1 ? '🔷' : idx === 2 ? '❄️' : '💎';
+      this.showToast(`✨ ${label} 발판은 이미 공명 중입니다! (${this._admin6fSeq.length}/3)`, 'info');
+      return;
+    }
+    const expected = this._admin6fSeq.length + 1;
+    if (idx === expected) {
+      this._admin6fSeq.push(idx);
+      if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+        window.AudioManager.playSelect();
+      }
+      if (this._admin6fSeq.length >= 3) {
+        this._admin6fSolved = true;
+        if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+          window.AudioManager.playFanfare();
+        }
+        this.showToast('💥 3문양 순서 공명 완료! 보스 빙결 결계가 해제되었습니다!', 'success');
+      } else {
+        const label = idx === 1 ? '🔷' : idx === 2 ? '❄️' : '💎';
+        this.showToast(`✨ ${label} 공명 성공! (${this._admin6fSeq.length}/3)`, 'info');
+      }
+    } else {
+      this._admin6fSeq = [];
+      this._admin6fErrorUntil = Date.now() + 700;
+      if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
+        window.AudioManager.playWrong();
+      }
+      this.showToast('❌ 순서가 틀렸습니다! 석판 순서(🔷 → ❄️ → 💎)대로 다시 공명시키세요.', 'warning');
+    }
+  }
+
+  handleAdmin6fFire() {
+    if (this.engine) this.engine._tower6fChill = 0;
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    this.showToast('🔥 화톳불 온기로 서리 냉기가 완전히 해동되었습니다!', 'success');
+  }
+
+  handleAdmin5fMirror(idx) {
+    const mirrors = this.getAdmin5fMirrors();
+    const prevSolved = this.isAdmin5fMoonlightSolved();
+    mirrors[idx] = mirrors[idx] === '/' ? '\\' : '/';
+    const nowSolved = this.isAdmin5fMoonlightSolved();
+    if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
+      window.AudioManager.playSelect();
+    }
+    if (!prevSolved && nowSolved) {
+      if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+        window.AudioManager.playFanfare();
+      }
+      this.showToast('☀️ 달빛 광선이 가시 덩굴 장벽을 정화했습니다! 보스 재생 능력이 봉인되었습니다!', 'success');
+    } else {
+      this.showToast(`🪞 ${idx + 1}번 수정 거울 회전 [${mirrors[idx]}]`, 'info');
+    }
+  }
+
+  handleAdmin4fTerminal() {
+    if (this.isAdminFloorGateOpen(4)) {
+      this.showToast('🔓 이미 방폭 격리문이 열려 있습니다!', 'info');
+      return;
+    }
+    const now = Date.now();
+    if (this._admin4fSirenEndAt && this._admin4fSirenEndAt > now) {
+      const rem = ((this._admin4fSirenEndAt - now) / 1000).toFixed(1);
+      this.showToast(`🚨 비상 사이렌 경보 작동 중! (${rem}초 남음)`, 'warning');
+      return;
+    }
+    const isTeacher = !!(this.playerData && (this.playerData.isTeacher || this.playerData.studentId === '교사'));
+    if (!isTeacher && !this._admin4fKeycard) {
+      this.showGameDialog('📟 방폭문 단말기', '보안 키카드가 필요합니다!\n\n노란 오라를 두른 [💳 감염된 보안팀장]을 처치해 키카드를 탈취하세요.', '🔒');
+      return;
+    }
+    this._admin4fSirenEndAt = now + 5000;
+    if (window.AudioManager && typeof window.AudioManager.playWrong === 'function') {
+      window.AudioManager.playWrong();
+    }
+    this.showToast('🚨 비상 사이렌 경보 발동! 5초 동안 좀비의 추격을 버텨내세요!', 'warning');
+  }
+
+  completeAdmin4fSiren() {
+    this._admin4fSirenEndAt = 0;
+    this._admin4fDoorOpen = true;
+    if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
+      window.AudioManager.playFanfare();
+    }
+    this.showToast('🔓 방폭 격리문이 열렸습니다! 환자 제로에게 도전하세요!', 'success');
+  }
+
+  _ensureTowerStatusRow() {
+    let row = document.getElementById('battle-tower-status-row');
+    if (!row) {
+      const bar = document.getElementById('battle-combo-bar');
+      if (!bar || !bar.parentNode) return null;
+      row = document.createElement('div');
+      row.id = 'battle-tower-status-row';
+      row.style.cssText = 'display:none;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;';
+      bar.parentNode.insertBefore(row, bar.nextSibling);
+    }
+    return row;
+  }
+
+  _clearTower4fBossTimer() {
+    if (this._tower4fBossTimer) {
+      clearInterval(this._tower4fBossTimer);
+      this._tower4fBossTimer = null;
+    }
+    const el = document.getElementById('tower4f-boss-timer-badge');
+    if (el) el.remove();
+    const row = document.getElementById('battle-tower-status-row');
+    if (row && !row.children.length) row.style.display = 'none';
+  }
+
+  _startTower4fBossTimer() {
+    this._clearTower4fBossTimer();
+    const mob = this.currentFieldMob;
+    if (!mob || mob.court !== 'admin_4f' || !mob.isTowerBoss) return;
+    if (mob.hp > Math.floor((mob.maxHp || 1000) * 0.5)) return;
+    const endAt = Date.now() + 10000;
+    const row = this._ensureTowerStatusRow();
+    if (row) {
+      row.style.display = 'flex';
+      const badge = document.createElement('span');
+      badge.id = 'tower4f-boss-timer-badge';
+      badge.style.cssText = 'display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#7f1d1d;border:1px solid #f87171;color:#fef08a;font-size:11.5px;font-weight:900;';
+      badge.textContent = '⏱️ 변이 10.0초';
+      row.appendChild(badge);
+    }
+    this._tower4fBossTimer = setInterval(() => {
+      if (this._fieldQuestionResolved || !this.currentFieldMob || (this.modalFieldBattle && this.modalFieldBattle.classList.contains('hidden'))) {
+        this._clearTower4fBossTimer();
+        return;
+      }
+      const remMs = endAt - Date.now();
+      const b = document.getElementById('tower4f-boss-timer-badge');
+      if (b) b.textContent = `⏱️ 변이 ${Math.max(0, remMs / 1000).toFixed(1)}초`;
+      if (remMs <= 0) {
+        this._clearTower4fBossTimer();
+        if (this.currentFieldMob && this.currentFieldMob.hp > 0 && !this._fieldQuestionResolved) {
+          this._fieldQuestionResolved = true;
+          if (window.ListeningTTS && typeof window.ListeningTTS.stop === 'function') {
+            window.ListeningTTS.stop();
+          }
+          const opts = document.getElementById('battle-quiz-options');
+          if (opts) opts.querySelectorAll('button').forEach(btn => btn.disabled = true);
+          const fieldShielded = !!(window.BattleMechanics && typeof window.BattleMechanics.consumeInsightShield === 'function' && window.BattleMechanics.consumeInsightShield('field'));
+          const logEl = document.getElementById('battle-action-log');
+          if (fieldShielded) {
+            if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') window.AudioManager.playSelect();
+            this.updateFieldBattleUI();
+            this.triggerBattleJuice('field', 'player', '🍃 방패 발동!', { shake: false });
+            if (logEl) {
+              logEl.style.display = 'block';
+              logEl.innerHTML = `⏰ <b>변이 시간 초과!</b><br><span style="color:#5eead4; font-weight:900;">🍃 통찰의 허브 잎차 발동! ${mob.name}의 반격 피해 무효 · 콤보 유지!</span>`;
+            }
+          } else {
+            if (window.AudioManager) window.AudioManager.playWrong();
+            if (window.BattleMechanics && typeof window.BattleMechanics.onWrong === 'function') {
+              window.BattleMechanics.onWrong('field');
+            }
+            const { counterDmg, isMedic, wCounterTag } = this._applyFieldWrongPenalty(mob);
+            if (counterDmg > 0) this.triggerBattleJuice('field', 'player', `-${counterDmg} HP`);
+            if (logEl) {
+              logEl.style.display = 'block';
+              logEl.innerHTML = `⏰ <b>변이 시간 초과!</b> 🚨 <b>${mob.name}</b>의 반격으로 <b>-${counterDmg} HP${isMedic ? ' (🩺 메딕 -10%)' : ''}${wCounterTag}</b> 피해!`;
+            }
+          }
+          this._finalizeFieldWrongEnd(mob);
+        }
+      }
+    }, 100);
+  }
+
+  _getActiveTowerFloorInfo(mob) {
+    if (!mob) return 0;
+    if (mob.court === 'admin_7f' || (mob.id && mob.id.startsWith('tower7_mob_'))) return 7;
+    if (mob.court === 'admin_6f' || (mob.id && mob.id.startsWith('tower6_mob_'))) return 6;
+    if (mob.court === 'admin_5f' || (mob.id && mob.id.startsWith('tower5_mob_'))) return 5;
+    if (mob.court === 'admin_4f' || (mob.id && mob.id.startsWith('tower4_mob_'))) return 4;
+    if (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_'))) return 8;
+    return 0;
+  }
+
+  _updateTowerCombatBadge() {
+    const row = this._ensureTowerStatusRow();
+    if (!row) return;
+    let badge = document.getElementById('tower-combat-gimmick-badge');
+    const st = this._towerBattleState;
+    if (!st || !st.floor || st.floor === 8) {
+      if (badge) badge.remove();
+      if (!row.children.length) row.style.display = 'none';
+      return;
+    }
+    let text = '';
+    let bg = '#1e293b';
+    let bd = '#64748b';
+    if (st.floor === 7) {
+      text = st.streak >= 1 ? '🔥 열기 활성 (+25% 공격)' : '🔥 과열 대기 (정답 시 +25%)';
+      bg = st.streak >= 1 ? '#7c2d12' : '#292524';
+      bd = '#f97316';
+    } else if (st.floor === 6) {
+      text = st.frostShield ? `🧊 서리 방패 (-50% 피해 · 연속 ${st.streak}/2)` : '💥 빙결 파쇄 완료!';
+      bg = st.frostShield ? '#0c4a6e' : '#065f46';
+      bd = st.frostShield ? '#38bdf8' : '#34d399';
+    } else if (st.floor === 5) {
+      const sealed = this.currentFieldMob && this.currentFieldMob.isTowerBoss && this.isAdminFloorGateOpen(5);
+      text = sealed ? '✨ 재생 봉인됨' : '🌿 오답 시 HP 10% 재생';
+      bg = sealed ? '#064e3b' : '#14532d';
+      bd = sealed ? '#fef08a' : '#10b981';
+    } else if (st.floor === 4) {
+      text = st.infection > 0 ? `☣️ 감염 ${st.infection}스택 (물약/정답 해독)` : '☣️ 감염 없음';
+      bg = st.infection > 0 ? '#365314' : '#1e293b';
+      bd = '#84cc16';
+    }
+    row.style.display = 'flex';
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'tower-combat-gimmick-badge';
+      badge.style.cssText = 'display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#f8fafc;';
+      row.insertBefore(badge, row.firstChild);
+    }
+    badge.style.background = bg;
+    badge.style.border = `1px solid ${bd}`;
+    badge.textContent = text;
+  }
+
   handleAdmin8fCandleInteraction(target) {
     const idx = Number(target && target.candleIdx) === 1 ? 1 : 0;
     const st = this.getAdmin8fBarrierStatus();
@@ -2634,43 +2989,103 @@ class MainApp {
       window.AudioManager.playSelect();
     }
 
-    const others = unlocked.filter((f) => f !== floor && (f === 9 || f === 8));
+    const others = unlocked.filter((f) => f !== floor && [9, 8, 7, 6, 5, 4].includes(f));
     const listText = unlocked.map((f) => `• ✅ ${f}층 체크포인트`).join('\n');
 
-    if (others.length > 0 && window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
-      const destFloor = others[0];
+    if (others.length > 0) {
       const isTeacher = !!(this.playerData && this.playerData.isTeacher);
       const costText = isTeacher ? '무료 (교사)' : '30G';
-      const doWarp = () => {
+      const warpToFloor = async (destFloor) => {
         if (!isTeacher) {
-          const curGold = Number(this.playerData.gold) || 0;
-          if (curGold < 30) {
-            this.showToast(`🪙 골드가 부족합니다! (필요: 30G / 보유: ${curGold}G)`, 'warning');
-            return;
+          if (this.canUseAuthoritativeServerApi()) {
+            try {
+              await this.flushProgressSync();
+              const res = await fetch('/api/tower/checkpoint-warp', {
+                method: 'POST',
+                headers: this.getStudentAuthHeaders(),
+                body: JSON.stringify({ studentId: this.playerData.studentId, destFloor })
+              });
+              const data = await res.json();
+              if (!res.ok || !data.success) {
+                this.showToast((data && data.error) || '체크포인트 이동에 실패했습니다.', 'warning');
+                return;
+              }
+              this.playerData.gold = Number(data.gold) || 0;
+              if (this.hudGold) {
+                this.hudGold.innerText = this.playerData.gold;
+                this.hudGold.style.color = this.playerData.gold < 0 ? '#f87171' : '';
+              }
+              if (typeof this.saveProgress === 'function') this.saveProgress(false);
+            } catch (err) {
+              this.showToast('서버 통신 오류로 체크포인트 이동에 실패했습니다.', 'error');
+              return;
+            }
+          } else {
+            const curGold = Number(this.playerData.gold) || 0;
+            if (curGold < 30) {
+              this.showToast(`🪙 골드가 부족합니다! (필요: 30G / 보유: ${curGold}G)`, 'warning');
+              return;
+            }
+            if (typeof this.addGold === 'function') this.addGold(-30);
+            else this.playerData.gold = curGold - 30;
+            if (typeof this.saveProgress === 'function') this.saveProgress(true);
           }
-          if (typeof this.addGold === 'function') this.addGold(-30);
-          else this.playerData.gold = curGold - 30;
-          if (typeof this.saveProgress === 'function') this.saveProgress(true);
         }
-        this.engine.triggerFadeWarp(() => {
-          if (destFloor === 9) {
-            this.engine.warpToRoom('room_admin_9f', '🏰 행정동 9층', 21.0 * 32, 7.6 * 32);
-          } else if (destFloor === 8) {
-            this.engine.warpToRoom('room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 33.4 * 32, 7.6 * 32);
-          }
-        });
-        this.showToast(`✨ ${destFloor}층 체크포인트로 이동했습니다!${isTeacher ? '' : ' (-30G)'}`, 'success');
+        const warpTargets = {
+          9: ['room_admin_9f', '🏰 행정동 9층', 21.0 * 32, 7.6 * 32],
+          8: ['room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 33.4 * 32, 7.6 * 32],
+          7: ['room_admin_7f', '🔥 행정동 7층 (룬 용광로)', 33.4 * 32, 7.8 * 32],
+          6: ['room_admin_6f', '❄️ 행정동 6층 (서리 회랑)', 33.4 * 32, 7.8 * 32],
+          5: ['room_admin_5f', '🌿 행정동 5층 (뒤틀린 온실)', 33.4 * 32, 7.8 * 32],
+          4: ['room_admin_4f', '🧟 행정동 4층 (좀비 구역)', 33.4 * 32, 7.8 * 32]
+        };
+        const t = warpTargets[destFloor];
+        if (t) {
+          this.engine.triggerFadeWarp(() => {
+            this.engine.warpToRoom(t[0], t[1], t[2], t[3]);
+          });
+          this.showToast(`✨ ${destFloor}층 체크포인트로 이동했습니다!${isTeacher ? '' : ' (-30G)'}`, 'success');
+        }
       };
 
-      window.RPGDialog.confirm(
-        `✨ ${floor}층 체크포인트 비석`,
-        `${justUnlocked ? `행정동 ${floor}층 비석에 푸른 룬 불꽃이 켜졌습니다!\n\n` : ''}[현재 해금된 체크포인트]\n${listText}\n\n${destFloor}층 체크포인트로 즉시 이동할까요? (비용: ${costText})`,
-        '✨',
-        doWarp,
-        null,
-        `✨ ${destFloor}층 이동 (${costText})`,
-        '닫기'
-      );
+      if (others.length === 1 && window.RPGDialog && typeof window.RPGDialog.confirm === 'function') {
+        const destFloor = others[0];
+        window.RPGDialog.confirm(
+          `✨ ${floor}층 체크포인트 비석`,
+          `${justUnlocked ? `행정동 ${floor}층 비석에 푸른 룬 불꽃이 켜졌습니다!\n\n` : ''}[현재 해금된 체크포인트]\n${listText}\n\n${destFloor}층 체크포인트로 즉시 이동할까요? (비용: ${costText})`,
+          '✨',
+          () => warpToFloor(destFloor),
+          null,
+          `✨ ${destFloor}층 이동 (${costText})`,
+          '닫기'
+        );
+        return;
+      }
+
+      // Multi-floor picker overlay for 2+ unlocked destinations
+      const oldPicker = document.getElementById('tower-cp-picker-overlay');
+      if (oldPicker) oldPicker.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'tower-cp-picker-overlay';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(2,6,23,0.72);display:flex;align-items:center;justify-content:center;padding:16px;';
+      const floorLabels = { 9: '🏰 9층 거점', 8: '🌑 8층 흑암', 7: '🔥 7층 용광로', 6: '❄️ 6층 서리', 5: '🌿 5층 온실', 4: '🧟 4층 좀비' };
+      const btnsHtml = others.map(f => `<button type="button" data-cp-dest="${f}" style="padding:10px 14px;border-radius:10px;border:1.5px solid #38bdf8;background:#0c4a6e;color:#f0f9ff;font-weight:800;font-size:13px;cursor:pointer;">${floorLabels[f] || `${f}층`} (${costText})</button>`).join('');
+      overlay.innerHTML = `<div style="background:#0f172a;border:2px solid #38bdf8;border-radius:16px;padding:18px;max-width:360px;width:100%;color:#f8fafc;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+        <div style="font-size:16px;font-weight:900;color:#7dd3fc;">✨ ${floor}층 체크포인트 비석</div>
+        <div style="font-size:12px;color:#cbd5e1;">이동할 해금 층을 선택하세요. (비용: ${costText})</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">${btnsHtml}</div>
+        <button type="button" data-cp-close="1" style="margin-top:4px;padding:8px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-weight:700;cursor:pointer;">닫기</button>
+      </div>`;
+      overlay.querySelectorAll('[data-cp-dest]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dest = Number(btn.dataset.cpDest);
+          overlay.remove();
+          warpToFloor(dest);
+        });
+      });
+      overlay.querySelector('[data-cp-close]').addEventListener('click', () => overlay.remove());
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+      document.body.appendChild(overlay);
       return;
     }
 
@@ -2681,7 +3096,8 @@ class MainApp {
     );
   }
 
-  handleTowerFountain9F() {
+  async handleTowerFountain9F() {
+    if (this._healFacilityBusy) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -2718,15 +3134,47 @@ class MainApp {
       return;
     }
 
-    this.playerData.hp = maxHp;
-    this.playerData.isFallen = false;
-    if (!isTeacher) {
-      const nextCd = now + cooldownMs;
-      this.fountain9FCooldownUntil = nextCd;
+    if (this.canUseAuthoritativeServerApi()) {
+      this._healFacilityBusy = true;
       try {
-        localStorage.setItem(cdKey, String(nextCd));
-      } catch (e) {}
+        await this.flushProgressSync();
+        const res = await fetch('/api/heal/facility', {
+          method: 'POST',
+          headers: this.getStudentAuthHeaders(),
+          body: JSON.stringify({ studentId: this.playerData.studentId, facility: 'fountain_9f' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          if (data && data.cooldownUntil) {
+            this.fountain9FCooldownUntil = Number(data.cooldownUntil);
+            try { localStorage.setItem(cdKey, String(this.fountain9FCooldownUntil)); } catch (e) {}
+          }
+          this.showToast((data && data.error) || '치유의 샘 이용에 실패했습니다.', 'warning');
+          return;
+        }
+        this.playerData.hp = Number(data.hp) || maxHp;
+        if (!isTeacher && data.cooldownUntil) {
+          this.fountain9FCooldownUntil = Number(data.cooldownUntil);
+          try { localStorage.setItem(cdKey, String(this.fountain9FCooldownUntil)); } catch (e) {}
+        }
+      } catch (err) {
+        this.showToast('서버 통신 오류로 치유의 샘을 이용하지 못했습니다.', 'error');
+        return;
+      } finally {
+        this._healFacilityBusy = false;
+      }
+    } else {
+      this.playerData.hp = maxHp;
+      if (!isTeacher) {
+        const nextCd = now + cooldownMs;
+        this.fountain9FCooldownUntil = nextCd;
+        try {
+          localStorage.setItem(cdKey, String(nextCd));
+        } catch (e) {}
+      }
     }
+    this.playerData.isFallen = false;
+    if (this.engine && this.engine.player) this.engine.player.isFallen = false;
     this.saveProgress();
     this.updateHpBar();
     if (hadAftereffect) {
@@ -2753,7 +3201,8 @@ class MainApp {
   // =========================================================================
 
   // 1. 보건실 회복 침대 (HP 100% 완전 회복 · 학생 5분 쿨타임)
-  handleHealthBedInteraction(target) {
+  async handleHealthBedInteraction(target) {
+    if (this._healFacilityBusy) return;
     if (window.AudioManager && typeof window.AudioManager.playSelect === 'function') {
       window.AudioManager.playSelect();
     }
@@ -2790,15 +3239,47 @@ class MainApp {
       return;
     }
 
-    this.playerData.hp = maxHp;
-    this.playerData.isFallen = false;
-    if (!isTeacher) {
-      const nextCd = now + cooldownMs;
-      this.healthBedCooldownUntil = nextCd;
+    if (this.canUseAuthoritativeServerApi()) {
+      this._healFacilityBusy = true;
       try {
-        localStorage.setItem(cdKey, String(nextCd));
-      } catch (e) {}
+        await this.flushProgressSync();
+        const res = await fetch('/api/heal/facility', {
+          method: 'POST',
+          headers: this.getStudentAuthHeaders(),
+          body: JSON.stringify({ studentId: this.playerData.studentId, facility: 'health_bed' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          if (data && data.cooldownUntil) {
+            this.healthBedCooldownUntil = Number(data.cooldownUntil);
+            try { localStorage.setItem(cdKey, String(this.healthBedCooldownUntil)); } catch (e) {}
+          }
+          this.showToast((data && data.error) || '보건실 침대 이용에 실패했습니다.', 'warning');
+          return;
+        }
+        this.playerData.hp = Number(data.hp) || maxHp;
+        if (!isTeacher && data.cooldownUntil) {
+          this.healthBedCooldownUntil = Number(data.cooldownUntil);
+          try { localStorage.setItem(cdKey, String(this.healthBedCooldownUntil)); } catch (e) {}
+        }
+      } catch (err) {
+        this.showToast('서버 통신 오류로 보건실 침대를 이용하지 못했습니다.', 'error');
+        return;
+      } finally {
+        this._healFacilityBusy = false;
+      }
+    } else {
+      this.playerData.hp = maxHp;
+      if (!isTeacher) {
+        const nextCd = now + cooldownMs;
+        this.healthBedCooldownUntil = nextCd;
+        try {
+          localStorage.setItem(cdKey, String(nextCd));
+        } catch (e) {}
+      }
     }
+    this.playerData.isFallen = false;
+    if (this.engine && this.engine.player) this.engine.player.isFallen = false;
     this.saveProgress();
     this.updateHpBar();
     if (hadAftereffect) {
@@ -4989,8 +5470,8 @@ class MainApp {
         "• 원하는 물주기 횟수를 입력하여 즉시 특정 성장 단계로 변경할 수 있습니다.\n" +
         "  - 0 ~ 99: 0단계 아기 새싹\n" +
         "  - 100 ~ 999: 1단계 무럭무럭 식물 (1차 성장)\n" +
-        "  - 1000 ~ 2999: 2단계 거대 생명수 (2차 성장)\n" +
-        "  - 3000 이상: 3단계 최종 만개목 (3차 만개 성장)\n\n" +
+        "  - 1000 ~ 1999: 2단계 거대 생명수 (2차 성장)\n" +
+        "  - 2000 이상: 3단계 최종 만개목 (3차 만개 성장)\n\n" +
         "• 일반 물주기(+1회)를 하려면 빈칸으로 [확인]을 누르세요:";
       const input = (window.RPGDialog && typeof window.RPGDialog.prompt === 'function')
         ? await window.RPGDialog.prompt("💧 식물존 물주기 & 성장 관리 (교사)", promptMsg, "💧", { defaultValue: String(curCount), inputMode: "numeric", confirmText: "적용", cancelText: "취소" })
@@ -5058,7 +5539,7 @@ class MainApp {
       this.showAlertDialog("🎉 [식물존 1단계 성장 달성! (1/3)]\n\n모두가 정성껏 물을 준 덕분에 식물이 [🌿 1단계 무럭무럭 식물]로 자라났습니다! 🌱✨");
     } else if (prevCount < 1000 && newCount >= 1000) {
       this.showAlertDialog("🎉 [식물존 2단계 성장 달성! (2/3)]\n\n식물이 거대하고 울창한 [🌳 2단계 거대 생명수]로 크게 성장했습니다! 🌲✨");
-    } else if (prevCount < 3000 && newCount >= 3000) {
+    } else if (prevCount < 2000 && newCount >= 2000) {
       this.showAlertDialog("🌟 [식물존 최종 3단계 만개 달성! (3/3)]\n\n식물이 황금빛 꽃을 활짝 피운 [🌸 3단계 숭실 생명의 만개목]으로 최종 진화했습니다! 🌸✨");
     } else {
       const nextG = this.engine ? this.engine.getNextPlantWaterGoal() : { target: 100 };
@@ -7165,6 +7646,18 @@ class MainApp {
           this.playerData.hasClearedCerberusRaid = !!(studentId && localStorage.getItem('soongsil_cerberus_cleared_' + studentId) === 'true');
           this.playerData.hasClearedFinalGodRaid = !!(studentId && localStorage.getItem('soongsil_final_god_cleared_' + studentId) === 'true');
           this.playerData.hasClearedMemorialMidBoss = false;
+          this.playerData.towerCheckpoints = [];
+          this.playerData.towerBossClears = [];
+          if (studentId) {
+            try {
+              const cpArr = JSON.parse(localStorage.getItem('soongsil_tower_cp_' + studentId) || '[]');
+              if (Array.isArray(cpArr)) this.playerData.towerCheckpoints = cpArr.map(Number).filter(n => n >= 1 && n <= 9);
+            } catch (_) {}
+            try {
+              const bossArr = JSON.parse(localStorage.getItem('soongsil_tower_boss_' + studentId) || '[]');
+              if (Array.isArray(bossArr)) this.playerData.towerBossClears = bossArr.map(Number).filter(n => n >= 1 && n <= 9);
+            } catch (_) {}
+          }
           this.playerData.hasClearedClass704 = !!(studentId && localStorage.getItem('soongsil_class704_cleared_' + studentId) === 'true');
           this.playerData.job = studentId ? localStorage.getItem('soongsil_job_' + studentId) : null;
           this.playerData.hasEscapedCareerRoom = !!(studentId && localStorage.getItem('soongsil_career_escaped_' + studentId) === 'true');
@@ -8046,7 +8539,7 @@ class MainApp {
 
   getSafeReturnTarget() {
     const curRoom = (this.engine && this.engine.player && this.engine.player.room) || '';
-    if (curRoom === 'room_admin_8f') {
+    if (['room_admin_8f', 'room_admin_7f', 'room_admin_6f', 'room_admin_5f', 'room_admin_4f'].includes(curRoom)) {
       return {
         isAdmin9F: true,
         icon: '🏰',
@@ -8672,7 +9165,8 @@ class MainApp {
       return false;
     }
 
-    if (this.playerData.hp >= this.playerData.maxHp && !this.isFallenAftereffectActive()) {
+    const hasTowerInfection = !!(this._towerBattleState && this._towerBattleState.infection > 0);
+    if (this.playerData.hp >= this.playerData.maxHp && !this.isFallenAftereffectActive() && !hasTowerInfection) {
       this.showToast(`💚 이미 체력이 최대치입니다! (${this.playerData.hp} / ${this.playerData.maxHp})`, 'info');
       return false;
     }
@@ -8693,8 +9187,14 @@ class MainApp {
     }
     this.updateHpBar();
     this.saveProgress();
-    if (this.isFallenAftereffectActive()) {
+    const curedAftereffect = this.isFallenAftereffectActive();
+    if (curedAftereffect) {
       this.clearFallenAftereffect(true);
+    }
+    const curedInfection = !!(this._towerBattleState && this._towerBattleState.infection > 0);
+    if (curedInfection) {
+      this._towerBattleState.infection = 0;
+      this._updateTowerCombatBadge();
     }
 
     if (window.AudioManager && typeof window.AudioManager.playPotion === 'function') {
@@ -8715,7 +9215,12 @@ class MainApp {
     }
 
     if (actualHealed > 0) {
-      this.showToast(`🧪 [${pot.name}] 체력 +${actualHealed} 회복!${isMedic ? ' (🩺 메딕 +20%)' : ''} (${this.playerData.hp} / ${this.playerData.maxHp})`, 'success');
+      const cureTag = curedInfection ? ' · ☣️ 감염 해독!' : '';
+      this.showToast(`🧪 [${pot.name}] 체력 +${actualHealed} 회복!${isMedic ? ' (🩺 메딕 +20%)' : ''}${cureTag} (${this.playerData.hp} / ${this.playerData.maxHp})`, 'success');
+    } else if (curedInfection && curedAftereffect) {
+      this.showToast(`🧪 [${pot.name}] 감염 해독 및 기절 후유증을 해제했습니다!`, 'success');
+    } else if (curedInfection) {
+      this.showToast(`🧪 [${pot.name}] ☣️ 감염을 해독했습니다!`, 'success');
     } else {
       this.showToast(`🧪 [${pot.name}] 기절 후유증을 해제했습니다!`, 'success');
     }
@@ -9810,7 +10315,8 @@ class MainApp {
     if (!headerTimerVal) return;
     const raidCfg = this.getActiveRaidConfig();
     if (raidCfg && raidCfg.expiresAt) {
-      const remainingMs = Math.max(0, raidCfg.expiresAt - Date.now());
+      const nowMs = (raidCfg.mode === 'coop') ? (Date.now() + (Number(this._bossRaidClockOffsetMs) || 0)) : Date.now();
+      const remainingMs = Math.max(0, raidCfg.expiresAt - nowMs);
       const totalSec = Math.floor(remainingMs / 1000);
       const min = Math.floor(totalSec / 60);
       const sec = totalSec % 60;
@@ -9882,6 +10388,9 @@ class MainApp {
 
   onBossRaidStateUpdate(state) {
     if (!state) return;
+    if (typeof state.serverNow === 'number') {
+      this._bossRaidClockOffsetMs = state.serverNow - Date.now();
+    }
     const isSoloOpen = !!(
       this.activeRaidConfig &&
       this.activeRaidConfig.mode === 'solo' &&
@@ -10618,7 +11127,9 @@ class MainApp {
       return e ? (Number(e.count) || 0) : 0;
     };
     const isFallen = !this.playerData || this.playerData.isFallen || this.playerData.hp <= 0;
-    const hpFullOrFallen = isFallen || this.playerData.hp >= this.playerData.maxHp;
+    const hasInfectionField = prefix === 'field' && !!(this._towerBattleState && this._towerBattleState.infection > 0);
+    const hasAftereffect = typeof this.isFallenAftereffectActive === 'function' && this.isFallenAftereffectActive();
+    const hpFullOrFallen = isFallen || (this.playerData.hp >= this.playerData.maxHp && !hasInfectionField && !hasAftereffect);
     const isTeacher = !!(this.playerData && this.playerData.isTeacher);
     const curLv = Math.max(1, Number(this.playerData && this.playerData.level) || 1);
     const bm = window.BattleMechanics;
@@ -10837,6 +11348,22 @@ class MainApp {
       if (!bm.canUseWisdomTeaHint(ctx)) {
         this.showToast('🍵 현재 문제에서는 지혜의 월계수 차를 사용할 수 없습니다.', 'info');
         return;
+      }
+      const curQ = (ctx === 'raid') ? (this.bossState && this.bossState.currentQuestion) : this.fieldBattleQuestion;
+      if (s.currentPattern === 'irreg_subjective' && (!curQ || typeof curQ._revealHint !== 'function')) {
+        this.showToast('⚠️ 현재 문제에는 첫 글자 힌트를 적용할 수 없습니다.', 'warning');
+        return;
+      }
+      if (s.currentPattern === 'mc4') {
+        const optContainer = document.getElementById(ctx === 'raid' ? 'raid-quiz-options' : 'battle-quiz-options');
+        const ansStr = curQ && curQ.answer ? String(curQ.answer).trim() : '';
+        const wrongActiveBtns = optContainer && ansStr
+          ? Array.from(optContainer.querySelectorAll('.quiz-opt-btn:not(:disabled)')).filter(b => String(b.dataset.optionValue || b.innerText || '').trim() !== ansStr)
+          : [];
+        if (!ansStr || wrongActiveBtns.length === 0) {
+          this.showToast('⚠️ 현재 문제에서는 힌트를 적용할 수 없습니다.', 'warning');
+          return;
+        }
       }
     } else if (itemId === 'item_burst_scroll') {
       if (s.burstScrollUsedInBattle) {
@@ -12036,11 +12563,24 @@ class MainApp {
       );
       return;
     }
+    if (mob.isTowerBoss && [7, 6, 5, 4].includes(Number(mob.towerFloor)) && !isTeacher && !this.isAdminFloorGateOpen(Number(mob.towerFloor))) {
+      const tf = Number(mob.towerFloor);
+      const msgs = {
+        7: '룬 파편 3개를 모아 중앙 [⚒️ 용광로 모루]에서 화염 열쇠를 단조하세요!',
+        6: '얼음 순서 석판(🔷 → ❄️ → 💎)대로 바닥 발판 3개를 공명시키세요!',
+        5: '수정 거울 3개를 회전시켜 달빛 광선을 [🌿 가시 덩굴 장벽]에 연결하세요!',
+        4: '[💳 감염된 보안팀장]에게서 키카드를 얻어 [📟 방폭문 단말기]의 5초 경보를 돌파하세요!'
+      };
+      this.showGameDialog(`🔒 ${tf}층 보스 결계 봉인 중`, msgs[tf] || '층 기믹을 먼저 완료하세요!', '🔒');
+      return;
+    }
     if (this.playerData.hp <= 0 || this.playerData.isFallen) {
       this.showAlertDialog('😵 [체력 고갈]\n\n현재 체력이 0입니다! 자가 부활 주문서를 사용하거나 동료의 부활, 또는 안전 구역 귀환 후 다시 도전하세요!');
       return;
     }
     this.currentFieldMob = mob;
+    const tFloor = this._getActiveTowerFloorInfo(mob);
+    this._towerBattleState = tFloor ? { floor: tFloor, streak: 0, frostShield: tFloor === 6, infection: 0 } : null;
     this.fieldBattleListeningBonus = false;
     mob.inBattle = true;
     const isMemorialStart = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
@@ -12055,6 +12595,12 @@ class MainApp {
   }
 
   closeFieldBattleModal() {
+    this._clearTower4fBossTimer();
+    this._towerBattleState = null;
+    const towerBadge = document.getElementById('tower-combat-gimmick-badge');
+    if (towerBadge) towerBadge.remove();
+    const towerRow = document.getElementById('battle-tower-status-row');
+    if (towerRow) towerRow.style.display = 'none';
     if (this._fieldNextCooldownTimer) {
       clearTimeout(this._fieldNextCooldownTimer);
       this._fieldNextCooldownTimer = null;
@@ -12137,14 +12683,19 @@ class MainApp {
 
     this.updateCombatPotionButtons('battle');
 
-    const isAdmin8f = !!(mob && (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_admin_8f')));
+    const tFloorUI = this._getActiveTowerFloorInfo(mob);
+    const isAdmin8f = (tFloorUI === 8);
+    const isAdmin7f = (tFloorUI === 7);
+    const isAdmin6f = (tFloorUI === 6);
+    const isAdmin5f = (tFloorUI === 5);
+    const isAdmin4f = (tFloorUI === 4);
     const isHistory = !!(mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_history')));
     const isFutsal = !!(mob && mob.court === 'futsal');
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
     const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
-    const unitName = isAdmin8f
-      ? '행정동 8층'
+    const unitName = tFloorUI
+      ? `행정동 ${tFloorUI}층`
       : (isMemorial
         ? (window.IrregularVerbQuiz ? `불규칙동사 · ${window.IrregularVerbQuiz.getStageLabel(mob)}` : '불규칙동사 86종 (100주년 기념관 언덕)')
         : (isGym
@@ -12162,8 +12713,20 @@ class MainApp {
     const cardEl = document.getElementById('battle-modal-card');
 
     if (badgeEl) {
-      if (isAdmin8f) {
-        badgeEl.innerText = '🏰 행정동 8층';
+      if (isAdmin7f) {
+        badgeEl.innerText = '🔥 행정동 7층 · 용광로';
+        badgeEl.style.background = '#c2410c';
+      } else if (isAdmin6f) {
+        badgeEl.innerText = '❄️ 행정동 6층 · 서리';
+        badgeEl.style.background = '#0284c7';
+      } else if (isAdmin5f) {
+        badgeEl.innerText = '🌿 행정동 5층 · 온실';
+        badgeEl.style.background = '#059669';
+      } else if (isAdmin4f) {
+        badgeEl.innerText = '🧟 행정동 4층 · 좀비';
+        badgeEl.style.background = '#4d7c0f';
+      } else if (isAdmin8f) {
+        badgeEl.innerText = '🌑 행정동 8층';
         badgeEl.style.background = '#4338ca';
       } else if (isMemorial) {
         badgeEl.innerText = window.IrregularVerbQuiz
@@ -12189,7 +12752,19 @@ class MainApp {
     }
 
     if (headerEl) {
-      if (isAdmin8f) {
+      if (isAdmin7f) {
+        headerEl.style.background = 'linear-gradient(135deg, #431407, #9a3412)';
+        headerEl.style.borderBottom = '2px solid #fb923c';
+      } else if (isAdmin6f) {
+        headerEl.style.background = 'linear-gradient(135deg, #082f49, #0369a1)';
+        headerEl.style.borderBottom = '2px solid #7dd3fc';
+      } else if (isAdmin5f) {
+        headerEl.style.background = 'linear-gradient(135deg, #064e3b, #047857)';
+        headerEl.style.borderBottom = '2px solid #6ee7b7';
+      } else if (isAdmin4f) {
+        headerEl.style.background = 'linear-gradient(135deg, #1a2e05, #3f6212)';
+        headerEl.style.borderBottom = '2px solid #a3e635';
+      } else if (isAdmin8f) {
         headerEl.style.background = 'linear-gradient(135deg, #1e1b4b, #312e81)';
         headerEl.style.borderBottom = '2px solid #818cf8';
       } else if (isMemorial) {
@@ -12214,32 +12789,28 @@ class MainApp {
     }
 
     if (cardEl) {
-      if (isAdmin8f) {
-        cardEl.style.border = '2.5px solid #6366f1';
-      } else if (isMemorial) {
-        cardEl.style.border = '2.5px solid #facc15';
-      } else if (isGym) {
-        cardEl.style.border = '2.5px solid #0ea5e9';
-      } else if (isCafeteria) {
-        cardEl.style.border = '2.5px solid #10b981';
-      } else if (isHistory) {
-        cardEl.style.border = '2.5px solid #a855f7';
-      } else if (isFutsal) {
-        cardEl.style.border = '2.5px solid #10b981';
-      } else {
-        cardEl.style.border = '2.5px solid #f97316';
-      }
+      if (isAdmin7f) cardEl.style.border = '2.5px solid #f97316';
+      else if (isAdmin6f) cardEl.style.border = '2.5px solid #38bdf8';
+      else if (isAdmin5f) cardEl.style.border = '2.5px solid #10b981';
+      else if (isAdmin4f) cardEl.style.border = '2.5px solid #84cc16';
+      else if (isAdmin8f) cardEl.style.border = '2.5px solid #6366f1';
+      else if (isMemorial) cardEl.style.border = '2.5px solid #facc15';
+      else if (isGym) cardEl.style.border = '2.5px solid #0ea5e9';
+      else if (isCafeteria) cardEl.style.border = '2.5px solid #10b981';
+      else if (isHistory) cardEl.style.border = '2.5px solid #a855f7';
+      else if (isFutsal) cardEl.style.border = '2.5px solid #10b981';
+      else cardEl.style.border = '2.5px solid #f97316';
     }
     if (window.BattleMechanics && typeof window.BattleMechanics.renderBar === 'function') {
       window.BattleMechanics.renderBar('field');
     }
+    this._updateTowerCombatBadge();
   }
 
   _getFieldCourtKey(mob) {
+    const tf = this._getActiveTowerFloorInfo(mob);
+    if (tf) return `admin_${tf}f`;
     const room = this.engine && this.engine.player && this.engine.player.room;
-    if ((mob && (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_')))) || room === 'room_admin_8f') {
-      return 'admin_8f';
-    }
     if ((mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')))) || room === 'playground_memorial') {
       return 'memorial';
     }
@@ -12305,16 +12876,19 @@ class MainApp {
   }
 
   loadNextFieldBattleQuestion() {
+    this._clearTower4fBossTimer();
     this.hideInlineDeathCard('field');
     this._fieldQuestionResolved = false;
+    this._updateTowerCombatBadge();
+    this._startTower4fBossTimer();
     const mob = this.currentFieldMob;
-    const isAdmin8f = !!(mob && (mob.court === 'admin_8f' || (mob.id && mob.id.startsWith('tower8_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_admin_8f')));
+    const isAdminAny = !!this._getActiveTowerFloorInfo(mob);
     const isHistory = !!(mob && (mob.court === 'history' || (mob.id && mob.id.startsWith('hist_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_history')));
     const isFutsal = !!(mob && mob.court === 'futsal');
     const isCafeteria = !!(mob && (mob.court === 'cafeteria' || (mob.id && (mob.id.startsWith('caf_') || mob.id.startsWith('battle_'))) || (this.engine && this.engine.player && this.engine.player.room === 'room_cafeteria')));
     const isGym = !!(mob && (mob.court === 'gym' || (mob.id && mob.id.startsWith('gym_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'room_gym')));
     const isMemorial = !!(mob && (mob.court === 'memorial' || (mob.id && mob.id.startsWith('mem_mob_')) || (this.engine && this.engine.player && this.engine.player.room === 'playground_memorial')));
-    const unitFilter = (isAdmin8f || isMemorial)
+    const unitFilter = (isAdminAny || isMemorial)
       ? ['5단원', '6단원', '7단원', '8단원']
       : (isGym
         ? '8단원'
@@ -12519,6 +13093,7 @@ class MainApp {
   }
 
   _computeFieldAttackDamage(mob, extraMult = 1) {
+    this._clearTower4fBossTimer();
     const cw = window.CampusWeather;
     const wAtkMult = (cw && typeof cw.getAtkMult === 'function') ? cw.getAtkMult() : 1;
     const effAtk = Math.round(this.playerData.atk * wAtkMult);
@@ -12529,11 +13104,36 @@ class MainApp {
     if (extraMult !== 1) {
       myDmg = Math.max(8, Math.round(myDmg * extraMult));
     }
-    const weatherAtkTag = (wAtkMult > 1 && cw) ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+    let weatherAtkTag = (wAtkMult > 1 && cw) ? ` (${cw.getMeta().icon} ATK +${Math.round((wAtkMult - 1) * 100)}%)` : '';
+    const tSt = this._towerBattleState;
+    if (tSt) {
+      if (tSt.floor === 7) {
+        if (tSt.streak >= 1) {
+          myDmg = Math.round(myDmg * 1.25);
+          weatherAtkTag += ' (🔥 열기 +25%)';
+        }
+        tSt.streak += 1;
+      } else if (tSt.floor === 6) {
+        tSt.streak += 1;
+        if (tSt.frostShield) {
+          if (tSt.streak >= 2) {
+            tSt.frostShield = false;
+            weatherAtkTag += ' (💥 빙결 파쇄!)';
+          } else {
+            myDmg = Math.max(5, Math.round(myDmg * 0.50));
+            weatherAtkTag += ' (🧊 서리 방패 -50%)';
+          }
+        }
+      } else if (tSt.floor === 4 && tSt.infection > 0) {
+        tSt.infection = Math.max(0, tSt.infection - 1);
+        weatherAtkTag += ' (✨ 감염 1스택 정화)';
+      }
+    }
     return { myDmg, weatherAtkTag };
   }
 
   _applyFieldWrongPenalty(mob) {
+    this._clearTower4fBossTimer();
     const cw = window.CampusWeather;
     const wCounterMult = (cw && typeof cw.getCounterDmgMult === 'function') ? cw.getCounterDmgMult() : 1;
     const wDefMult = (cw && typeof cw.getDefMult === 'function') ? cw.getDefMult() : 1;
@@ -12547,14 +13147,40 @@ class MainApp {
     if (counterDmg > 0 && wCounterMult !== 1) {
       counterDmg = Math.max(1, Math.round(counterDmg * wCounterMult));
     }
+    let extraTag = '';
+    const tSt = this._towerBattleState;
+    if (tSt) {
+      tSt.streak = 0;
+      if (tSt.floor === 7) {
+        counterDmg = Math.round(counterDmg * 1.20);
+        extraTag += ' · 🔥 화상 +20%';
+      } else if (tSt.floor === 6) {
+        if (!tSt.frostShield) {
+          tSt.frostShield = true;
+          extraTag += ' · 🧊 서리 방패 재생';
+        }
+      } else if (tSt.floor === 5) {
+        const sealed = mob.isTowerBoss && this.isAdminFloorGateOpen(5);
+        if (!sealed && mob.hp < mob.maxHp) {
+          const heal = Math.round((mob.maxHp || 100) * 0.10);
+          mob.hp = Math.min(mob.maxHp, mob.hp + heal);
+          extraTag += ` · 🌿 재생 +${heal} HP`;
+        }
+      } else if (tSt.floor === 4) {
+        tSt.infection = Math.min(5, (tSt.infection || 0) + 1);
+        const bioDmg = Math.max(4, Math.round((this.playerData.maxHp || 100) * 0.04) * tSt.infection);
+        counterDmg += bioDmg;
+        extraTag += ` · ☣️ 감염 ${tSt.infection}스택 (+${bioDmg})`;
+      }
+    }
     this._lastIncomingDamage = counterDmg;
     this.playerData.hp = Math.max(0, this.playerData.hp - counterDmg);
     this.updateFieldBattleUI();
     this.updateHpBar();
     this.saveProgress(true);
-    const wCounterTag = (wCounterMult !== 1 && cw)
+    const wCounterTag = ((wCounterMult !== 1 && cw)
       ? (wCounterMult > 1 ? ` · ${cw.getMeta().icon} 반격 ${wCounterMult}배!` : ` · ${cw.getMeta().icon} 반격 ${Math.round((wCounterMult - 1) * 100)}%`)
-      : '';
+      : '') + extraTag;
     return { counterDmg, isMedic, wCounterTag };
   }
 
@@ -12615,6 +13241,7 @@ class MainApp {
     if (this._fieldQuestionResolved || this._battleTeaBusy) return;
     const mob = this.currentFieldMob;
     if (!mob || !res) return;
+    this._clearTower4fBossTimer();
     this._fieldQuestionResolved = true;
     const logEl = document.getElementById('battle-action-log');
 
@@ -12638,7 +13265,7 @@ class MainApp {
         if (logEl) {
           if (logEl.style) logEl.style.display = 'block';
           logEl.innerHTML = pattern === 'ox_parry'
-            ? `🛡️ <b>완벽 패링 결정타!</b> 피해 0 + 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag}로 승리했습니다!`
+            ? `🛡️ <b>완벽 패링 결정타!</b> 피해 0 + 반격 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag}로 승리했습니다!`
             : `🧩 <b>어순 완성 결정타 (+10%)!</b> <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag}로 승리했습니다!`;
         }
         if (this._fieldVictoryTimer) clearTimeout(this._fieldVictoryTimer);
@@ -12653,7 +13280,7 @@ class MainApp {
       if (logEl) {
         if (logEl.style) logEl.style.display = 'block';
         if (pattern === 'ox_parry') {
-          logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + <b>${mob.name}</b> 반격 <b>-${myDmg} HP</b>${comboTag}${burstTag} (남은 HP: ${mob.hp})<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
+          logEl.innerHTML = `🛡️ <b>완벽 패링 성공!</b> 피해 0 + <b>${mob.name}</b> 반격 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} (남은 HP: ${mob.hp})<br><span style="color:#93c5fd; font-size:11.5px;">💡 ${res.explanation || ''}</span>`;
         } else {
           logEl.innerHTML = `🧩 <b>어순 완성 (+10%)!</b> <b>${mob.name}</b>에게 <b>-${myDmg} HP</b>${weatherAtkTag}${comboTag}${burstTag} 피해를 입혔습니다! (남은 HP: ${mob.hp})`;
         }
@@ -12713,6 +13340,7 @@ class MainApp {
     const q = this.fieldBattleQuestion;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
+    this._clearTower4fBossTimer();
     this._fieldQuestionResolved = true;
     if (window.ListeningTTS) {
       window.ListeningTTS.stop();
@@ -12830,6 +13458,7 @@ class MainApp {
     if (this._fieldQuestionResolved || this._battleTeaBusy) return;
     const mob = this.currentFieldMob;
     if (!q || !mob) return;
+    this._clearTower4fBossTimer();
     this._fieldQuestionResolved = true;
     if (q.isIrregularVerb && mob.id && window.IrregularVerbQuiz && typeof window.IrregularVerbQuiz.recordResult === 'function') {
       window.IrregularVerbQuiz.recordResult(mob.id, q, isCorrect);
@@ -12969,7 +13598,8 @@ class MainApp {
       }
     }
     this._lastFieldExpScale = fieldExpScale;
-    if (mob.court === 'admin_8f') {
+    const isAdminTowerMob = ['admin_8f', 'admin_7f', 'admin_6f', 'admin_5f', 'admin_4f'].includes(mob.court);
+    if (isAdminTowerMob) {
       finalGold = 0;
       finalExp = 0;
     }
@@ -13020,6 +13650,36 @@ class MainApp {
         }
       }
       dropsList.push('⏳ 8층 보상 · 2학년 영어 문제는 추후 반영 예정입니다.');
+    } else if (mob.court === 'admin_7f' || mob.court === 'admin_6f' || mob.court === 'admin_5f' || mob.court === 'admin_4f') {
+      const fl = mob.court === 'admin_7f' ? 7 : mob.court === 'admin_6f' ? 6 : mob.court === 'admin_5f' ? 5 : 4;
+      if (mob.isTowerBoss) {
+        const studentId = (this.playerData && this.playerData.studentId) || 'default';
+        const bossKey = 'soongsil_tower_boss_' + studentId;
+        let cleared = Array.isArray(this.playerData.towerBossClears) ? this.playerData.towerBossClears.map(Number) : [];
+        if (!cleared.includes(fl)) cleared.push(fl);
+        cleared.sort((a, b) => b - a);
+        this.playerData.towerBossClears = cleared;
+        try { localStorage.setItem(bossKey, JSON.stringify(cleared)); } catch (e) {}
+        if (typeof this.saveProgress === 'function') this.saveProgress(true);
+        const nextF = fl - 1;
+        dropsList.push(`🔓 ${nextF}층 내려가는 통로 봉인이 해제되었습니다!`);
+        this.showToast(`🏆 ${fl}층 보스 토벌 완료! ${nextF}층 통로가 열렸습니다!`, 'success');
+      } else if (fl === 7) {
+        if (!this.isAdminFloorGateOpen(7) && (Number(this._admin7fShards) || 0) < 3) {
+          this._admin7fShards = Math.min(3, (Number(this._admin7fShards) || 0) + 1);
+          dropsList.push(`🔥 달궈진 룬 파편 획득 (${this._admin7fShards}/3)`);
+          if (this._admin7fShards >= 3) {
+            this.showToast('🔥 룬 파편 3/3 수집 완료! 중앙 [⚒️ 용광로 모루]에서 화염 열쇠를 단조하세요!', 'success');
+          }
+        }
+      } else if (fl === 4 && mob.isCaptain) {
+        if (!this.isAdminFloorGateOpen(4) && !this._admin4fKeycard) {
+          this._admin4fKeycard = true;
+          dropsList.push('💳 [보안 키카드] 탈취 완료! 서쪽 [📟 방폭문 단말기]에 사용하세요!');
+          this.showToast('💳 [보안 키카드]를 탈취했습니다! 방폭문 단말기에서 5초 경보를 돌파하세요!', 'success');
+        }
+      }
+      dropsList.push(`⏳ ${fl}층 보상 · 2학년 영어 문제는 추후 반영 예정입니다.`);
     } else if (mob.court === 'cafeteria') {
       if (!mob.isStudent) {
         // 1. 정제된 영양의 정수 (65% 확률, 1~2개)
@@ -13433,7 +14093,7 @@ class MainApp {
       dropsList.push(`${picked.icon} ${picked.name} x${qty}개 (보너스 전리품!)`);
     }
 
-    if (!mob.isStudent && cw) {
+    if (!mob.isStudent && !isAdminTowerMob && cw) {
       const extraMatChance = (typeof cw.getExtraMaterialChance === 'function') ? cw.getExtraMaterialChance() : 0;
       if (extraMatChance > 0 && Math.random() < extraMatChance) {
         let extraMat = { id: 'item_basketball_leather', name: '농구공 가죽 조각', icon: '🏀', effect: '농구장 몬스터 전리품 · 가죽 장비 제작 재료' };
@@ -13480,7 +14140,11 @@ class MainApp {
       ...((WORLD_DATA.playground_memorial && WORLD_DATA.playground_memorial.memorialMonsters) || []),
       ...((WORLD_DATA.classroom_history && WORLD_DATA.classroom_history.historyMonsters) || []),
       ...((WORLD_DATA.classroom_cafeteria && WORLD_DATA.classroom_cafeteria.cafeteriaMonsters) || []),
-      ...((WORLD_DATA.room_admin_8f && WORLD_DATA.room_admin_8f.monsters) || [])
+      ...((WORLD_DATA.room_admin_8f && WORLD_DATA.room_admin_8f.monsters) || []),
+      ...((WORLD_DATA.room_admin_7f && WORLD_DATA.room_admin_7f.monsters) || []),
+      ...((WORLD_DATA.room_admin_6f && WORLD_DATA.room_admin_6f.monsters) || []),
+      ...((WORLD_DATA.room_admin_5f && WORLD_DATA.room_admin_5f.monsters) || []),
+      ...((WORLD_DATA.room_admin_4f && WORLD_DATA.room_admin_4f.monsters) || [])
     ];
   }
 
@@ -16086,6 +16750,10 @@ class MainApp {
       playground_memorial: '⛰️ 100주년 기념관 언덕',
       room_admin_9f: '🏰 행정동 9층',
       room_admin_8f: '🌑 행정동 8층 (제1전투구역)',
+      room_admin_7f: '🔥 행정동 7층 (룬 용광로)',
+      room_admin_6f: '❄️ 행정동 6층 (서리 회랑)',
+      room_admin_5f: '🌿 행정동 5층 (뒤틀린 온실)',
+      room_admin_4f: '🧟 행정동 4층 (좀비 구역)',
       room_gym: '🏀 체육관 실내',
       room_gym_2f: '⚔️ 2층 쇼다운',
       room_cafeteria: '🍱 학생 급식실',
@@ -16117,6 +16785,10 @@ class MainApp {
       playground_memorial: '100주년 언덕',
       room_admin_9f: '행정동 9층',
       room_admin_8f: '행정동 8층',
+      room_admin_7f: '행정동 7층',
+      room_admin_6f: '행정동 6층',
+      room_admin_5f: '행정동 5층',
+      room_admin_4f: '행정동 4층',
       room_gym: '체육관',
       room_cafeteria: '급식실',
       room_history: '역사관',
@@ -16622,6 +17294,10 @@ class MainApp {
     else if (room === 'playground_memorial') title = '⛰️ 100주년 언덕';
     else if (room === 'room_admin_9f') title = '🏰 행정동 9층';
     else if (room === 'room_admin_8f') title = '🌑 행정동 8층 · 제1전투구역';
+    else if (room === 'room_admin_7f') title = '🔥 행정동 7층 · 룬 용광로';
+    else if (room === 'room_admin_6f') title = '❄️ 행정동 6층 · 서리 회랑';
+    else if (room === 'room_admin_5f') title = '🌿 행정동 5층 · 뒤틀린 온실';
+    else if (room === 'room_admin_4f') title = '🧟 행정동 4층 · 좀비 구역';
     else if (room === 'room_cafeteria') title = '🍱 학생 급식실';
     else if (room === 'room_gym') title = '🏀 체육관 실내';
     else if (room === 'room_gym_2f') {
@@ -21437,7 +22113,7 @@ class MainApp {
       "\"이 칠흑 같은 어둠의 미로를 끝까지 걸어 여기까지 찾아오다니… 정말 대단하구나!\n\n" +
       "여기, 마지막 제10편으로 이어지는 비밀 단서를 남겨둘게.\n\n" +
       "🌸 [제10편의 단서]\n" +
-      "복도의 작은 아기 새싹에 모두가 함께 3,000번의 물을 주어\n" +
+      "복도의 작은 아기 새싹에 모두가 함께 2,000번의 물을 주어\n" +
       "[생명의 만개목]을 활짝 피워내는 순간,\n" +
       "만개목 곁에 숨겨진 [비밀의 길]이 열리고 그 정원 한가운데에 제10편이 나타난다.\n\n" +
       "✨ 단, 1편부터 9편까지 모든 개발자노트의 기억을 모은 모험가만이\n" +
@@ -21771,9 +22447,9 @@ class MainApp {
 
     const noteStory =
       "📜 [떨어진 개발자노트 — 제10편: 함께 피워낸 생명의 만개목]\n\n" +
-      "\"복도의 작은 아기 새싹에 너희가 3,000번의 물을 주며 함께 키워냈기에,\n" +
+      "\"복도의 작은 아기 새싹에 너희가 2,000번의 물을 주며 함께 키워냈기에,\n" +
       "이 숨겨진 비밀 정원의 문이 드디어 활짝 열렸어!\n\n" +
-      "혼자서는 결코 도달할 수 없었던 3,000번의 정성이 모여\n" +
+      "혼자서는 결코 도달할 수 없었던 2,000번의 정성이 모여\n" +
       "이렇게 찬란한 만개목이 피어난 것처럼,\n" +
       "숭실의 모든 모험은 서로 응원하고 함께 걸어갈 때 가장 빛난단다.\n\n" +
       "끝까지 함께해 준 너희 모두가 진짜 주인공이야. 고마워, 그리고 사랑한다!\n\n" +
@@ -24101,7 +24777,15 @@ class MainApp {
     if (window.AudioManager && typeof window.AudioManager.playFanfare === 'function') {
       window.AudioManager.playFanfare();
     }
-    this.showToast(`🎉 [${qDef.title}] 완료! 특별 보상을 획득했습니다!`, 'success');
+    const hasRewards = Array.isArray(qDef.rewards) && qDef.rewards.length > 0;
+    if (questId === 'quest_kelly_tower_8f') {
+      return;
+    }
+    if (hasRewards) {
+      this.showToast(`🎉 [${qDef.title}] 완료! 특별 보상을 획득했습니다!`, 'success');
+    } else {
+      this.showToast(`🎉 [${qDef.title}] 완료!`, 'success');
+    }
   }
 
   async _completeQuestOnServer(questId, qDef, opts = {}) {

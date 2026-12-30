@@ -688,7 +688,8 @@ class GameEngine {
       return;
     }
 
-    if ((this.player.room === 'room_admin_9f' || this.player.room === 'room_admin_8f') && window.MainApp && window.MainApp.playerData && !this.canEnterAdminTower9F()) {
+    const isAdminAnyRoom = (r) => ['room_admin_9f', 'room_admin_8f', 'room_admin_7f', 'room_admin_6f', 'room_admin_5f', 'room_admin_4f'].includes(r);
+    if (isAdminAnyRoom(this.player.room) && window.MainApp && window.MainApp.playerData && !this.canEnterAdminTower9F()) {
       if (this.canEnterMemorialHill()) {
         this.warpToRoom('playground_memorial', '🏛️ 100주년 기념관 언덕길', 19.2 * 32, 8.6 * 32);
       } else {
@@ -702,8 +703,8 @@ class GameEngine {
         const titles = Array.isArray(pd.titles) ? pd.titles : [];
         const hasColossus = !!(pd.hasClearedMemorialMidBoss || titles.includes('🏛️ 백년의 수호자') || titles.includes('title_centennial_guardian'));
         window.MainApp.showGameDialog(
-          '🔒 행정동 9층 입장 제한',
-          `행정동 9층 입장 조건을 충족하지 않아 돌아왔습니다.\n아래 2가지 조건을 모두 달성해야 입장할 수 있습니다.\n\n• ${hasLv20 ? '✅' : '⬜'} 레벨 Lv.20 이상 (현재 Lv.${pLv})\n• ${hasColossus ? '✅' : '⬜'} 🗿 백년의 대리석 수호거상 토벌 완료`,
+          '🔒 행정동 입장 제한',
+          `행정동 입장 조건을 충족하지 않아 돌아왔습니다.\n아래 2가지 조건을 모두 달성해야 입장할 수 있습니다.\n\n• ${hasLv20 ? '✅' : '⬜'} 레벨 Lv.20 이상 (현재 Lv.${pLv})\n• ${hasColossus ? '✅' : '⬜'} 🗿 백년의 대리석 수호거상 토벌 완료`,
           '🔒'
         );
       }
@@ -753,7 +754,10 @@ class GameEngine {
       const weatherSpeed = (window.CampusWeather && typeof window.CampusWeather.getSpeedMult === 'function') ? window.CampusWeather.getSpeedMult() : 1.0;
       const aftereffectSpeed = hasAftereffect ? 0.75 : 1.0;
       const memorialHillSpeed = (this.player.room === 'playground_memorial' && !isTeacherNoclip && window.MemorialHillRenderer && window.MemorialHillRenderer.isOnHillSlope(this.player.x, this.player.y)) ? 0.60 : 1.0;
-      const speedMult = brawlSpeed * pvpSpeed * weatherSpeed * aftereffectSpeed * memorialHillSpeed;
+      const towerChillSpeed = (this.player.room === 'room_admin_6f' && window.AdminTowerFloorsRenderer && typeof window.AdminTowerFloorsRenderer.getSpeedMultiplier === 'function')
+        ? window.AdminTowerFloorsRenderer.getSpeedMultiplier(this)
+        : 1.0;
+      const speedMult = brawlSpeed * pvpSpeed * weatherSpeed * aftereffectSpeed * memorialHillSpeed * towerChillSpeed;
       const nextX = this.player.x + dx * this.player.speed * speedMult * stepScale;
       const nextY = this.player.y + dy * this.player.speed * speedMult * stepScale;
 
@@ -821,6 +825,9 @@ class GameEngine {
     if (this.player && this.player.room === 'room_admin_8f' && window.AdminTowerRenderer && typeof window.AdminTowerRenderer.update8FMonsters === 'function') {
       window.AdminTowerRenderer.update8FMonsters(Date.now());
     }
+    if (this.player && window.AdminTowerFloorsRenderer && typeof window.AdminTowerFloorsRenderer.updateFloor === 'function') {
+      window.AdminTowerFloorsRenderer.updateFloor(this, Date.now());
+    }
 
     // 3v3 Brawl Ball Logic Update
     if (window.BrawlBall) {
@@ -878,7 +885,7 @@ class GameEngine {
     if (this.player && this.player.room === 'room_admin_9f') {
       return WORLD_DATA.ADMIN_9F_WIDTH || 42;
     }
-    if (this.player && this.player.room === 'room_admin_8f') {
+    if (this.player && (this.player.room === 'room_admin_8f' || (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room)))) {
       return WORLD_DATA.ADMIN_8F_WIDTH || 44;
     }
     if (this.player && this.player.room === 'hallway') {
@@ -937,7 +944,7 @@ class GameEngine {
     if (this.player && this.player.room === 'room_admin_9f') {
       return WORLD_DATA.ADMIN_9F_HEIGHT || 20;
     }
-    if (this.player && this.player.room === 'room_admin_8f') {
+    if (this.player && (this.player.room === 'room_admin_8f' || (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room)))) {
       return WORLD_DATA.ADMIN_8F_HEIGHT || 22;
     }
     if (this.player && this.player.room === 'room_staff_office') {
@@ -986,7 +993,7 @@ class GameEngine {
 
   getPlantStage() {
     const count = this.plantWaterCount || 0;
-    if (count >= 3000) return 3;
+    if (count >= 2000) return 3;
     if (count >= 1000) return 2;
     if (count >= 100) return 1;
     return 0;
@@ -996,8 +1003,8 @@ class GameEngine {
     const count = this.plantWaterCount || 0;
     if (count < 100) return { current: count, target: 100, stage: 0, nextStage: 1, name: '🌱 아기 새싹' };
     if (count < 1000) return { current: count, target: 1000, stage: 1, nextStage: 2, name: '🌿 무럭무럭 식물' };
-    if (count < 3000) return { current: count, target: 3000, stage: 2, nextStage: 3, name: '🌳 거대 생명수' };
-    return { current: count, target: 3000, stage: 3, nextStage: 3, name: '🌸 생명의 만개목', max: true };
+    if (count < 2000) return { current: count, target: 2000, stage: 2, nextStage: 3, name: '🌳 거대 생명수' };
+    return { current: count, target: 2000, stage: 3, nextStage: 3, name: '🌸 생명의 만개목', max: true };
   }
 
   drawSecretBloomPortal(x, y) {
@@ -1168,6 +1175,10 @@ class GameEngine {
         return window.AdminTowerRenderer.isCollisionBlocked8F(x, y);
       }
       return false;
+    }
+
+    if (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room)) {
+      return window.AdminTowerFloorsRenderer.isCollisionBlocked(this.player.room, x, y);
     }
 
     if (this.player.room === 'playground_gym') {
@@ -1557,6 +1568,45 @@ class GameEngine {
         });
         return;
       }
+      // Stepping on west 7F stairs descends into 7F if boss cleared (or teacher)
+      if (tileX <= 3 && tileY >= 9 && tileY <= 13 && (!this._tiltWarpLockUntil || Date.now() >= this._tiltWarpLockUntil)) {
+        if (window.MainApp && typeof window.MainApp.canDescendTowerFloor === 'function' && window.MainApp.canDescendTowerFloor(8)) {
+          this.triggerFadeWarp(() => {
+            this.warpToRoom('room_admin_7f', '🔥 행정동 7층 (룬 용광로)', 38.2 * 32, 10.5 * 32);
+          });
+          return;
+        }
+      }
+    } else if (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room)) {
+      const fl = window.AdminTowerFloorsRenderer.getFloorNum(this.player.room);
+      const locked = this._tiltWarpLockUntil && Date.now() < this._tiltWarpLockUntil;
+      if (!locked && tileX >= 40 && tileY >= 8 && tileY <= 13) {
+        const upMap = {
+          7: ['room_admin_8f', '🌑 행정동 8층 (제1전투구역)', 5.6 * 32, 11.0 * 32],
+          6: ['room_admin_7f', '🔥 행정동 7층 (룬 용광로)', 5.6 * 32, 10.5 * 32],
+          5: ['room_admin_6f', '❄️ 행정동 6층 (서리 회랑)', 5.6 * 32, 10.5 * 32],
+          4: ['room_admin_5f', '🌿 행정동 5층 (뒤틀린 온실)', 5.6 * 32, 10.5 * 32]
+        };
+        const u = upMap[fl];
+        if (u) {
+          this.triggerFadeWarp(() => { this.warpToRoom(u[0], u[1], u[2], u[3]); });
+          return;
+        }
+      }
+      if (!locked && tileX <= 3 && tileY >= 8 && tileY <= 13 && fl >= 5) {
+        if (window.MainApp && typeof window.MainApp.canDescendTowerFloor === 'function' && window.MainApp.canDescendTowerFloor(fl)) {
+          const dnMap = {
+            7: ['room_admin_6f', '❄️ 행정동 6층 (서리 회랑)', 38.2 * 32, 10.5 * 32],
+            6: ['room_admin_5f', '🌿 행정동 5층 (뒤틀린 온실)', 38.2 * 32, 10.5 * 32],
+            5: ['room_admin_4f', '🧟 행정동 4층 (좀비 구역)', 38.2 * 32, 10.5 * 32]
+          };
+          const d = dnMap[fl];
+          if (d) {
+            this.triggerFadeWarp(() => { this.warpToRoom(d[0], d[1], d[2], d[3]); });
+            return;
+          }
+        }
+      }
     } else if (this.player.room && (this.player.room.startsWith('room_') || this.player.room.startsWith('classroom'))) {
       // 교실 내부에서만 출구 문 밟았을 때 복도로 나가기 실행
       if (this.player.room === 'room_staff_office') {
@@ -1691,7 +1741,7 @@ class GameEngine {
       x = 3.6 * 32;
       y = 7.9 * 32;
     }
-    if ((roomId === 'room_admin_9f' || roomId === 'room_admin_8f') && window.MainApp && window.MainApp.playerData && !this.canEnterAdminTower9F()) {
+    if (['room_admin_9f', 'room_admin_8f', 'room_admin_7f', 'room_admin_6f', 'room_admin_5f', 'room_admin_4f'].includes(roomId) && window.MainApp && window.MainApp.playerData && !this.canEnterAdminTower9F()) {
       if (this.canEnterMemorialHill()) {
         roomId = 'playground_memorial';
         roomName = '🏛️ 100주년 기념관 언덕길';
@@ -1727,13 +1777,18 @@ class GameEngine {
       }
     }
     this.player.room = roomId;
-    if (roomId === 'playground' || roomId === 'playground_gym' || roomId === 'playground_memorial' || roomId === 'room_cafeteria' || roomId === 'room_gym' || roomId === 'room_gym_2f') this.player.floor = 1;
+    if (roomId === 'playground' || roomId === 'playground_gym' || roomId === 'playground_memorial' || roomId === 'room_cafeteria' || roomId === 'room_gym') this.player.floor = 1;
+    else if (roomId === 'room_gym_2f') this.player.floor = 2;
     else if (roomId === 'room_health' || roomId === 'room_wee') this.player.floor = 3;
     else if (roomId === 'room_career') this.player.floor = 5;
     else if (roomId === 'room_staff_office') this.player.floor = 6;
-    else if (roomId === 'room_history' || roomId === 'room_secret_history') this.player.floor = 0;
+    else if (roomId === 'room_history' || roomId === 'room_secret_history' || roomId === 'room_secret_bloom') this.player.floor = 0;
     else if (roomId === 'room_admin_9f') this.player.floor = 9;
     else if (roomId === 'room_admin_8f') this.player.floor = 8;
+    else if (roomId === 'room_admin_7f') this.player.floor = 7;
+    else if (roomId === 'room_admin_6f') this.player.floor = 6;
+    else if (roomId === 'room_admin_5f') this.player.floor = 5;
+    else if (roomId === 'room_admin_4f') this.player.floor = 4;
     this.player.roomName = roomName;
     this.player.x = x;
     this.player.y = y;
@@ -1872,7 +1927,7 @@ class GameEngine {
           this.player.x = 36.2 * 32;
           this.player.y = 10.5 * 32;
         }
-      } else if (room === 'room_admin_8f') {
+      } else if (room === 'room_admin_8f' || room === 'room_admin_7f' || room === 'room_admin_6f' || room === 'room_admin_5f' || room === 'room_admin_4f') {
         if (!this.canEnterAdminTower9F()) {
           if (this.canEnterMemorialHill()) {
             this.player.floor = 1;
@@ -1888,11 +1943,19 @@ class GameEngine {
             this.player.y = 7.9 * 32;
           }
         } else {
-          this.player.floor = 8;
-          this.player.room = 'room_admin_8f';
-          this.player.roomName = '🌑 행정동 8층 (제1전투구역)';
-          this.player.x = 38.2 * 32;
-          this.player.y = 11.0 * 32;
+          const metaMap = {
+            room_admin_8f: [8, '🌑 행정동 8층 (제1전투구역)', 38.2 * 32, 11.0 * 32],
+            room_admin_7f: [7, '🔥 행정동 7층 (룬 용광로)', 38.2 * 32, 10.5 * 32],
+            room_admin_6f: [6, '❄️ 행정동 6층 (서리 회랑)', 38.2 * 32, 10.5 * 32],
+            room_admin_5f: [5, '🌿 행정동 5층 (뒤틀린 온실)', 38.2 * 32, 10.5 * 32],
+            room_admin_4f: [4, '🧟 행정동 4층 (좀비 구역)', 38.2 * 32, 10.5 * 32]
+          };
+          const m = metaMap[room];
+          this.player.floor = m[0];
+          this.player.room = room;
+          this.player.roomName = m[1];
+          this.player.x = m[2];
+          this.player.y = m[3];
         }
       } else if (room === 'playground_gym') {
         const gymYOff = WORLD_DATA.GYM_PLAZA_Y_OFFSET || 14;
@@ -1994,8 +2057,14 @@ class GameEngine {
       else if (this.player.room === 'room_career') this.player.floor = 5;
       else if (this.player.room === 'room_staff_office') this.player.floor = 6;
       else if (this.player.room === 'room_history' || this.player.room === 'room_secret_history') this.player.floor = 0;
+      else if (this.player.room === 'room_secret_bloom') this.player.floor = 0;
+      else if (this.player.room === 'room_gym_2f') this.player.floor = 2;
       else if (this.player.room === 'room_admin_9f') this.player.floor = 9;
       else if (this.player.room === 'room_admin_8f') this.player.floor = 8;
+      else if (this.player.room === 'room_admin_7f') this.player.floor = 7;
+      else if (this.player.room === 'room_admin_6f') this.player.floor = 6;
+      else if (this.player.room === 'room_admin_5f') this.player.floor = 5;
+      else if (this.player.room === 'room_admin_4f') this.player.floor = 4;
       if (this.onLocationChangeCallback) {
         this.onLocationChangeCallback({
           floor: this.player.floor,
@@ -2186,11 +2255,11 @@ class GameEngine {
           }
         }
       }
-    } else if (this.player.room === 'room_admin_8f') {
-      const a8Data = WORLD_DATA.room_admin_8f;
-      if (a8Data) {
-        if (Array.isArray(a8Data.monsters)) {
-          for (const mob of a8Data.monsters) {
+    } else if (this.player.room === 'room_admin_8f' || (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room))) {
+      const aData = WORLD_DATA[this.player.room];
+      if (aData) {
+        if (Array.isArray(aData.monsters)) {
+          for (const mob of aData.monsters) {
             if (mob.defeated) continue;
             const mRad = mob.isTowerBoss ? 76 : 58;
             const mDist = Math.hypot(mob.x * 32 - this.player.x, mob.y * 32 - this.player.y);
@@ -2199,14 +2268,14 @@ class GameEngine {
                 type: 'field_monster',
                 data: mob,
                 name: `${mob.icon} ${mob.name}`,
-                prompt: mob.isTowerBoss ? '8층 보스 도전하기' : '1:1 전투 시작'
+                prompt: mob.isTowerBoss ? `${mob.towerFloor || 8}층 보스 도전하기` : '1:1 전투 시작'
               };
               minDist = mDist;
             }
           }
         }
-        if (Array.isArray(a8Data.interactive)) {
-          for (const obj of a8Data.interactive) {
+        if (Array.isArray(aData.interactive)) {
+          for (const obj of aData.interactive) {
             const d = Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y);
             if (d < 86 && d < minDist) {
               closest = { type: obj.type, id: obj.id, category: obj.category, data: obj, name: obj.name, prompt: obj.prompt };
@@ -3270,11 +3339,11 @@ class GameEngine {
           }
         }
       }
-    } else if (this.player.room === 'room_admin_8f') {
-      const a8Data = WORLD_DATA.room_admin_8f;
-      if (a8Data) {
-        if (Array.isArray(a8Data.monsters)) {
-          for (const mob of a8Data.monsters) {
+    } else if (this.player.room === 'room_admin_8f' || (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room))) {
+      const aData = WORLD_DATA[this.player.room];
+      if (aData) {
+        if (Array.isArray(aData.monsters)) {
+          for (const mob of aData.monsters) {
             if (mob.defeated) continue;
             const mRad = mob.isTowerBoss ? 76 : 58;
             if (Math.hypot(mob.x * 32 - x, mob.y * 32 - y) < mRad) {
@@ -3283,14 +3352,14 @@ class GameEngine {
                   type: 'field_monster',
                   data: mob,
                   name: `${mob.icon} ${mob.name}`,
-                  prompt: mob.isTowerBoss ? '8층 보스 도전하기' : '1:1 전투 시작'
+                  prompt: mob.isTowerBoss ? `${mob.towerFloor || 8}층 보스 도전하기` : '1:1 전투 시작'
                 };
               }
             }
           }
         }
-        if (Array.isArray(a8Data.interactive)) {
-          for (const obj of a8Data.interactive) {
+        if (Array.isArray(aData.interactive)) {
+          for (const obj of aData.interactive) {
             if (Math.hypot(obj.x * 32 - x, obj.y * 32 - y) < 86) {
               if (Math.hypot(obj.x * 32 - this.player.x, obj.y * 32 - this.player.y) < 160) {
                 return { type: obj.type, id: obj.id, category: obj.category, data: obj, name: obj.name, prompt: obj.prompt };
@@ -3706,6 +3775,8 @@ class GameEngine {
       if (window.AdminTowerRenderer && typeof window.AdminTowerRenderer.render8F === 'function') {
         window.AdminTowerRenderer.render8F(this);
       }
+    } else if (window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room)) {
+      window.AdminTowerFloorsRenderer.render(this);
     } else {
       this.renderClassroom();
     }
@@ -3769,6 +3840,9 @@ class GameEngine {
     // Render 8F dark lantern vision overlay right before crisp world labels
     if (this.player && this.player.room === 'room_admin_8f' && window.AdminTowerRenderer && typeof window.AdminTowerRenderer.render8FPostPlayer === 'function') {
       window.AdminTowerRenderer.render8FPostPlayer(this);
+    }
+    if (this.player && window.AdminTowerFloorsRenderer && window.AdminTowerFloorsRenderer.isTowerFloorRoom(this.player.room)) {
+      window.AdminTowerFloorsRenderer.renderPostPlayer(this);
     }
 
     // Render deferred World, NPC, Material, and Guidance Labels ON TOP of characters!
@@ -17443,7 +17517,7 @@ class GameEngine {
       this.ctx.stroke();
 
       // Badge
-      const bText2 = isTeacher ? `🌳 거대 생명수 (${waterCount}/3,000 💧)` : '🌳 거대 생명수';
+      const bText2 = isTeacher ? `🌳 거대 생명수 (${waterCount}/2,000 💧)` : '🌳 거대 생명수';
       this.drawSharpLabel(cx, py - 26, bText2, {
         bgColor: 'rgba(6, 78, 59, 0.95)',
         borderColor: '#10b981',
@@ -17455,7 +17529,7 @@ class GameEngine {
     }
 
     // =========================================================================
-    // STAGE 3: 3000+ WATER (3차 최종 성장 - 숭실 생명의 만개목 🌸)
+    // STAGE 3: 2000+ WATER (3차 최종 성장 - 숭실 생명의 만개목 🌸)
     // =========================================================================
     else {
       const now = Date.now();
