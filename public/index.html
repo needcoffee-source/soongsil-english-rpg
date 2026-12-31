@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.json?v=474">
   <link rel="apple-touch-icon" href="/assets/icon.svg">
 
-  <link rel="stylesheet" href="css/style.css?v=512">
+  <link rel="stylesheet" href="css/style.css?v=513">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
@@ -28,6 +28,25 @@
     <div id="game-viewport-col">
       <!-- Mini Location Bar (Option A · 52px Sleek Header + Fullscreen Outside + More Popover) -->
       <div id="canvas-header-bar">
+        <!-- 📱 Mobile Compressed Floating Top HUD (v513 · visible only in body.mobile-ui-mode) -->
+        <div id="mobile-top-hud" class="mobile-top-hud" aria-label="모바일 상단 상태바">
+          <button type="button" id="btn-mobile-status-pill" class="m-status-pill" title="캐릭터 상태 보기">
+            <span id="m-hud-lv" class="m-hud-lv">Lv.1</span>
+            <span class="m-hud-hp-wrap">
+              <span class="m-hud-hp-track"><span id="m-hud-hp-fill" class="m-hud-hp-fill" style="width:100%;"></span></span>
+              <span id="m-hud-hp-text" class="m-hud-hp-text">100/100</span>
+            </span>
+            <span class="m-hud-gold">🪙 <b id="m-hud-gold">10</b>G</span>
+            <span id="m-hud-loc" class="m-hud-loc">7층 · 1학년 복도</span>
+          </button>
+          <div class="m-hud-right">
+            <button type="button" id="btn-mobile-chat-drawer" class="m-hud-badge-btn" title="채팅·알림 열기">💬<span id="m-chat-unread-badge" class="m-hud-count-pill hidden">0</span></button>
+            <button type="button" id="btn-mobile-quest-drawer" class="m-hud-badge-btn" title="진행 중인 퀘스트 보기">📜<span id="m-quest-count-badge" class="m-hud-count-pill is-amber hidden">0</span></button>
+            <button type="button" id="btn-mobile-weather-chip" class="m-hud-badge-btn" title="캠퍼스 날씨 확인"><span id="m-weather-icon">☀️</span></button>
+            <button type="button" id="btn-mobile-menu-drawer" class="m-hud-menu-btn" title="빠른 메뉴 열기" aria-haspopup="true" aria-expanded="false">☰</button>
+          </div>
+        </div>
+
         <div class="header-location-unified" title="현재 위치">
           <span class="loc-floor-chip">🏫 <span id="current-floor-tag">7층</span></span>
           <span id="hud-location" class="loc-room-name">1학년 복도</span>
@@ -259,6 +278,62 @@
           </div>
         </div>
 
+        <!-- 📱 Mobile Rotate Hint (Portrait only) -->
+        <div id="mobile-rotate-hint" class="mobile-rotate-hint" role="status">
+          <span>📱 가로로 돌리면 화면이 훨씬 넓어져요!</span>
+          <button type="button" id="btn-dismiss-rotate-hint" class="m-drawer-close-btn" aria-label="안내 닫기">✕</button>
+        </div>
+
+        <!-- 📱 Mobile Status Detail Popover -->
+        <div id="mobile-status-popover" class="mobile-floating-card mobile-status-popover hidden" role="dialog" aria-label="캐릭터 상태">
+          <div class="m-card-head">
+            <span class="m-card-title">🧑‍🎓 <b id="m-pop-name">김숭실</b> <span id="m-pop-lv" class="m-hud-lv">Lv.1</span></span>
+            <button type="button" class="m-drawer-close-btn" data-close-mobile-drawer="1" aria-label="닫기">✕</button>
+          </div>
+          <div id="m-pop-job" class="m-pop-job hidden"></div>
+          <div class="m-pop-stats">
+            <span class="stat-pill atk-pill">⚔️ ATK <b id="m-pop-atk">10</b></span>
+            <span class="stat-pill def-pill">🛡️ DEF <b id="m-pop-def">2</b></span>
+          </div>
+          <div class="m-pop-exp">
+            <div class="m-pop-exp-row"><span>🌟 EXP</span><span id="m-pop-exp-text">0 / 100</span></div>
+            <div class="exp-track"><div id="m-pop-exp-fill" class="exp-fill" style="width:0%;"></div></div>
+          </div>
+          <div class="m-pop-actions">
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-inventory">🎒 가방</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-equipment">🛡️ 장비창</button>
+          </div>
+        </div>
+
+        <!-- 📱 Mobile Hamburger Quick Menu Drawer -->
+        <div id="mobile-menu-drawer" class="mobile-floating-card mobile-menu-drawer hidden" role="menu" aria-label="빠른 메뉴">
+          <div class="m-card-head">
+            <span class="m-card-title">☰ 빠른 메뉴</span>
+            <button type="button" class="m-drawer-close-btn" data-close-mobile-drawer="1" aria-label="닫기">✕</button>
+          </div>
+          <div class="m-menu-grid">
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-inventory">🎒 가방</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-equipment">🛡️ 장비창</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-open-campus-map">🗺️ 지도</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-open-codex">📖 백과사전</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-quest-codex">📋 퀘스트 도감</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-open-roadmap">🧭 매뉴얼</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-dev-notes-progress">📜 개발자노트</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-toggle-fullscreen">⛶ 전체화면</button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-toggle-sound">🔊 소리 <span id="m-menu-sound-state" class="m-menu-state">ON</span></button>
+            <button type="button" class="m-menu-grid-btn" data-proxy-click="btn-toggle-gamepad">🎮 게임패드 <span id="m-menu-gp-state" class="m-menu-state">ON</span></button>
+          </div>
+          <div id="m-menu-gm-section" class="m-menu-gm-section hidden">
+            <div class="m-menu-gm-title">👑 교사 전용 도구</div>
+            <div class="m-menu-grid">
+              <button type="button" class="m-menu-grid-btn is-gm" data-proxy-click="btn-gm-noclip">⚡ 공간돌파</button>
+              <button type="button" class="m-menu-grid-btn is-gm" data-proxy-click="btn-gm-warp-open">🚀 공간 이동</button>
+              <button type="button" class="m-menu-grid-btn is-gm" data-proxy-click="btn-teacher">👩‍🏫 관제탑</button>
+              <button type="button" class="m-menu-grid-btn is-gm" data-proxy-click="btn-teacher-hud-server-toggle">🟢 서버 전환</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Floating Semi-Transparent D-Pad (Left Thumb) -->
         <div id="dpad-container">
           <div class="dpad-btn dpad-up" data-dir="up">▲</div>
@@ -429,6 +504,7 @@
             <button type="button" id="btn-chat-tab-notice" class="chat-tab-btn">📢 알림·공지 <span id="chat-notice-unread" class="chat-notice-unread hidden">0</span></button>
           </div>
           <span id="chat-notice-cap-hint" class="hidden" style="font-size:10px; color:#94a3b8; font-weight:700;">최근 20건</span>
+          <button type="button" id="btn-mobile-chat-close" class="m-drawer-close-btn hidden" aria-label="채팅 닫기">✕</button>
         </div>
         <div id="chat-messages" class="side-chat-logs"></div>
         <div id="chat-notice-logs" class="side-chat-logs hidden">
@@ -3732,7 +3808,7 @@
 <script src="js/history_subjective.js?v=474"></script>
   <script src="js/quiz.js?v=497"></script>
   <script src="js/crafting.js?v=491"></script>
-  <script src="js/network.js?v=510"></script>
+  <script src="js/network.js?v=513"></script>
   <script src="js/acid_rain.js?v=474"></script>
   <script src="js/brawl_ball.js?v=474"></script>
   <script src="js/uphill_rush.js?v=474"></script>
@@ -3740,10 +3816,10 @@
   <script src="js/codex_data.js?v=490"></script>
   <script src="js/quests_data.js?v=507"></script>
   <script src="js/campus_map.js?v=491"></script>
-  <script src="js/weather.js?v=492"></script>
+  <script src="js/weather.js?v=513"></script>
   <script src="js/battle_mechanics.js?v=478"></script>
   <script src="js/gym_pvp.js?v=512"></script>
-  <script src="js/main.js?v=512"></script>
+  <script src="js/main.js?v=513"></script>
 
   <!-- ⚔️ 심판관 NPC 관리 모달 (교사 전용) -->
   <div id="modal-pvp-referee" class="modal-overlay hidden" style="z-index: 210;">

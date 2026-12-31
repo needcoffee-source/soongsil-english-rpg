@@ -275,6 +275,10 @@
       btn.style.borderColor = meta.badgeBorder;
       btn.style.color = meta.badgeColor;
     }
+    const mobileWeatherIcon = document.getElementById('m-weather-icon');
+    if (mobileWeatherIcon) {
+      mobileWeatherIcon.textContent = `${state.locked ? '🔒' : ''}${meta.icon}`;
+    }
 
     const weatherModal = document.getElementById('modal-campus-weather');
     if (weatherModal && !weatherModal.classList.contains('hidden')) {

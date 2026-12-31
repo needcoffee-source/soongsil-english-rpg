@@ -452,6 +452,7 @@ class MainApp {
     this.initModals();
     this.initTeacherAdmin();
     this.initQuestTracker();
+    this.initMobileUi();
     this.initServerStatusMonitor();
     this.initLoginNoticeUI();
     this.loadLoginNotice();
@@ -1405,6 +1406,7 @@ class MainApp {
       }
       this.showCinematicZoneBanner(loc);
       this.networkManager.changeLocation(loc);
+      if (typeof this.syncMobileHud === 'function') this.syncMobileHud();
     };
 
     this.engine.onInteractCallback = (target) => {
@@ -8439,6 +8441,7 @@ class MainApp {
     this.updateHpBar();
     this.syncStatsToServer();
     this.updateInventoryEquipBadge();
+    if (typeof this.syncMobileHud === 'function') this.syncMobileHud();
   }
 
   getUpgradeableEquipCount() {
@@ -8535,6 +8538,7 @@ class MainApp {
     if (txt) txt.innerText = `${this.playerData.hp} / ${this.playerData.maxHp}`;
     if (fill) fill.style.width = `${pct}%`;
     this.updateFallenBannerUI();
+    if (typeof this.syncMobileHud === 'function') this.syncMobileHud();
   }
 
   getSafeReturnTarget() {
@@ -17131,6 +17135,7 @@ class MainApp {
     }
     this.saveProgress();
     this.syncStatsToServer();
+    if (typeof this.syncMobileHud === 'function') this.syncMobileHud();
   }
 
   setGold(amount) {
@@ -17194,6 +17199,7 @@ class MainApp {
     this.saveProgress();
     this.updateExpBar();
     this.syncStatsToServer();
+    if (typeof this.syncMobileHud === 'function') this.syncMobileHud();
   }
 
   updateExpBar() {
@@ -25242,6 +25248,282 @@ class MainApp {
   // =========================================================================
   // 📜 TOP-LEFT FLOATING QUEST TRACKER HUD
   // =========================================================================
+  initMobileUi() {
+    this._mobileChatUnread = 0;
+    const isMobileViewport = () => {
+      const w = window.innerWidth || 0;
+      const h = window.innerHeight || 0;
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || coarse;
+      return (w <= 760) || (touch && Math.min(w, h) <= 540 && w <= 960);
+    };
+
+    const btnChat = document.getElementById('btn-mobile-chat-drawer');
+    const btnChatClose = document.getElementById('btn-mobile-chat-close');
+    const btnQuest = document.getElementById('btn-mobile-quest-drawer');
+    const btnWeather = document.getElementById('btn-mobile-weather-chip');
+    const btnStatus = document.getElementById('btn-mobile-status-pill');
+    const btnMenu = document.getElementById('btn-mobile-menu-drawer');
+    const menuDrawer = document.getElementById('mobile-menu-drawer');
+    const statusPop = document.getElementById('mobile-status-popover');
+    const rotateHint = document.getElementById('mobile-rotate-hint');
+    const btnDismissRotate = document.getElementById('btn-dismiss-rotate-hint');
+
+    if (rotateHint) {
+      try {
+        if (sessionStorage.getItem('soongsil_rotate_hint_dismissed') === '1') {
+          rotateHint.classList.add('is-dismissed');
+        }
+      } catch (_) {}
+    }
+    if (btnDismissRotate && rotateHint) {
+      btnDismissRotate.addEventListener('click', () => {
+        rotateHint.classList.add('is-dismissed');
+        try { sessionStorage.setItem('soongsil_rotate_hint_dismissed', '1'); } catch (_) {}
+      });
+    }
+
+    const closeAllDrawers = () => {
+      document.body.classList.remove('mobile-chat-open', 'mobile-quest-open');
+      if (menuDrawer) menuDrawer.classList.add('hidden');
+      if (statusPop) statusPop.classList.add('hidden');
+      [btnChat, btnQuest, btnMenu].forEach(b => {
+        if (b) b.classList.remove('is-active');
+      });
+      if (btnMenu) btnMenu.setAttribute('aria-expanded', 'false');
+    };
+    this._closeMobileDrawers = closeAllDrawers;
+
+    const applyMode = () => {
+      const mobile = isMobileViewport();
+      const wasMobile = document.body.classList.contains('mobile-ui-mode');
+      document.body.classList.toggle('mobile-ui-mode', mobile);
+      if (!mobile && wasMobile) {
+        closeAllDrawers();
+      }
+      if (mobile) {
+        const savedGp = localStorage.getItem('soongsil_virtual_gamepad');
+        if (savedGp === null) {
+          const cw = document.getElementById('canvas-wrapper');
+          if (cw) cw.classList.remove('gamepad-hidden');
+        }
+      }
+      this.syncMobileHud();
+    };
+    applyMode();
+    window.addEventListener('resize', applyMode);
+    window.addEventListener('orientationchange', () => setTimeout(applyMode, 120));
+
+    if (btnChat) {
+      btnChat.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !document.body.classList.contains('mobile-chat-open');
+        closeAllDrawers();
+        if (willOpen) {
+          document.body.classList.add('mobile-chat-open');
+          btnChat.classList.add('is-active');
+          this._mobileChatUnread = 0;
+          const badge = document.getElementById('m-chat-unread-badge');
+          if (badge) badge.classList.add('hidden');
+          const logEl = document.getElementById('chat-messages');
+          if (logEl) setTimeout(() => { logEl.scrollTop = logEl.scrollHeight; }, 30);
+        }
+      });
+    }
+    if (btnChatClose) {
+      btnChatClose.addEventListener('click', () => closeAllDrawers());
+    }
+    if (btnQuest) {
+      btnQuest.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const activeQuests = (typeof this.getAllActiveQuests === 'function') ? this.getAllActiveQuests() : [];
+        if (activeQuests.length === 0) {
+          closeAllDrawers();
+          this.showToast('📜 현재 진행 중인 퀘스트가 없습니다.', 'info');
+          return;
+        }
+        const willOpen = !document.body.classList.contains('mobile-quest-open');
+        closeAllDrawers();
+        if (willOpen) {
+          this.updateQuestTracker();
+          document.body.classList.add('mobile-quest-open');
+          btnQuest.classList.add('is-active');
+        }
+      });
+    }
+    if (btnWeather) {
+      btnWeather.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllDrawers();
+        const realWeather = document.getElementById('btn-campus-weather');
+        if (realWeather) realWeather.click();
+      });
+    }
+    if (btnStatus && statusPop) {
+      btnStatus.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = statusPop.classList.contains('hidden');
+        closeAllDrawers();
+        if (willOpen) {
+          this.syncMobileHud();
+          statusPop.classList.remove('hidden');
+        }
+      });
+    }
+    if (btnMenu && menuDrawer) {
+      btnMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = menuDrawer.classList.contains('hidden');
+        closeAllDrawers();
+        if (willOpen) {
+          this.syncMobileHud();
+          menuDrawer.classList.remove('hidden');
+          btnMenu.classList.add('is-active');
+          btnMenu.setAttribute('aria-expanded', 'true');
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-close-mobile-drawer]').forEach(btn => {
+      btn.addEventListener('click', () => closeAllDrawers());
+    });
+    document.querySelectorAll('[data-proxy-click]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = btn.getAttribute('data-proxy-click');
+        const realBtn = targetId ? document.getElementById(targetId) : null;
+        const keepMenu = (targetId === 'btn-toggle-sound' || targetId === 'btn-toggle-gamepad');
+        if (!keepMenu) closeAllDrawers();
+        if (realBtn) realBtn.click();
+        if (keepMenu) setTimeout(() => this.syncMobileHud(), 30);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('mobile-ui-mode')) return;
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (
+        t.closest('#mobile-top-hud') ||
+        t.closest('#mobile-menu-drawer') ||
+        t.closest('#mobile-status-popover') ||
+        t.closest('#quest-tracker-hud') ||
+        t.closest('#game-sidebar-col')
+      ) return;
+      if (
+        document.body.classList.contains('mobile-chat-open') ||
+        document.body.classList.contains('mobile-quest-open') ||
+        (menuDrawer && !menuDrawer.classList.contains('hidden')) ||
+        (statusPop && !statusPop.classList.contains('hidden'))
+      ) {
+        closeAllDrawers();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('mobile-ui-mode')) {
+        closeAllDrawers();
+      }
+    });
+  }
+
+  notifyMobileChatUnread() {
+    if (!document.body.classList.contains('mobile-ui-mode')) return;
+    if (document.body.classList.contains('mobile-chat-open')) return;
+    this._mobileChatUnread = Math.min(99, (this._mobileChatUnread || 0) + 1);
+    const badge = document.getElementById('m-chat-unread-badge');
+    if (badge) {
+      badge.textContent = String(this._mobileChatUnread);
+      badge.classList.remove('hidden');
+    }
+  }
+
+  syncMobileHud() {
+    const pd = this.playerData;
+    if (!pd) return;
+    const lv = Number(pd.level) || 1;
+    const hp = Math.max(0, Number(pd.hp) || 0);
+    const maxHp = Math.max(1, Number(pd.maxHp) || 100);
+    const hpPct = Math.max(0, Math.min(100, Math.floor((hp / maxHp) * 100)));
+    const gold = Number(pd.gold) || 0;
+
+    const mLv = document.getElementById('m-hud-lv');
+    if (mLv) mLv.textContent = `Lv.${lv}`;
+    const mHpFill = document.getElementById('m-hud-hp-fill');
+    if (mHpFill) mHpFill.style.width = `${hpPct}%`;
+    const mHpText = document.getElementById('m-hud-hp-text');
+    if (mHpText) mHpText.textContent = `${hp}/${maxHp}`;
+    const mGold = document.getElementById('m-hud-gold');
+    if (mGold) mGold.textContent = String(gold);
+    const mLoc = document.getElementById('m-hud-loc');
+    if (mLoc) {
+      const fTxt = (this.floorTag && this.floorTag.closest('.loc-floor-chip')?.style.display !== 'none') ? this.floorTag.innerText : '';
+      const rTxt = this.hudLocation ? this.hudLocation.innerText : '';
+      mLoc.textContent = fTxt ? `${fTxt} · ${rTxt}` : rTxt;
+    }
+
+    const qBadge = document.getElementById('m-quest-count-badge');
+    if (qBadge && typeof this.getAllActiveQuests === 'function') {
+      const qCount = this.getAllActiveQuests().length;
+      if (qCount > 0) {
+        qBadge.textContent = String(qCount);
+        qBadge.classList.remove('hidden');
+      } else {
+        qBadge.classList.add('hidden');
+      }
+    }
+
+    // Status popover sync
+    const pName = document.getElementById('m-pop-name');
+    if (pName) pName.textContent = pd.name || '학생';
+    const pLv = document.getElementById('m-pop-lv');
+    if (pLv) pLv.textContent = `Lv.${lv}`;
+    const pAtk = document.getElementById('m-pop-atk');
+    if (pAtk) pAtk.textContent = String(pd.atk || 10);
+    const pDef = document.getElementById('m-pop-def');
+    if (pDef) pDef.textContent = String(pd.def || 2);
+    const jobSrc = document.getElementById('hud-job-badge');
+    const pJob = document.getElementById('m-pop-job');
+    if (pJob) {
+      if (jobSrc && jobSrc.style.display !== 'none' && jobSrc.textContent.trim()) {
+        pJob.textContent = jobSrc.textContent.trim();
+        pJob.classList.remove('hidden');
+      } else {
+        pJob.classList.add('hidden');
+      }
+    }
+    const pExpTxt = document.getElementById('m-pop-exp-text');
+    const pExpFill = document.getElementById('m-pop-exp-fill');
+    if (lv >= MAX_LEVEL) {
+      if (pExpTxt) pExpTxt.textContent = 'MAX (Lv.100)';
+      if (pExpFill) pExpFill.style.width = '100%';
+    } else {
+      const maxExp = lv * 100;
+      const exp = Math.max(0, Number(pd.exp) || 0);
+      if (pExpTxt) pExpTxt.textContent = `${exp} / ${maxExp}`;
+      if (pExpFill) pExpFill.style.width = `${Math.min(100, Math.floor((exp / maxExp) * 100))}%`;
+    }
+
+    // Menu switches & teacher GM section
+    const soundSrc = document.getElementById('header-sound-switch');
+    const mSound = document.getElementById('m-menu-sound-state');
+    if (mSound && soundSrc) {
+      const isOff = soundSrc.classList.contains('is-off');
+      mSound.textContent = isOff ? 'OFF' : 'ON';
+      mSound.classList.toggle('is-off', isOff);
+    }
+    const gpSrc = document.getElementById('header-gamepad-switch');
+    const mGp = document.getElementById('m-menu-gp-state');
+    if (mGp && gpSrc) {
+      const isOff = gpSrc.classList.contains('is-off');
+      mGp.textContent = isOff ? 'OFF' : 'ON';
+      mGp.classList.toggle('is-off', isOff);
+    }
+    const gmSec = document.getElementById('m-menu-gm-section');
+    if (gmSec) {
+      gmSec.classList.toggle('hidden', !pd.isTeacher);
+    }
+  }
+
   initQuestTracker() {
     const trackerEl = document.getElementById('quest-tracker-hud');
     if (!trackerEl) return;
@@ -25409,6 +25691,7 @@ class MainApp {
     if (!trackerEl) return;
 
     const allQuests = this.getAllActiveQuests();
+    if (typeof this.syncMobileHud === 'function') this.syncMobileHud();
     if (allQuests.length === 0) {
       trackerEl.classList.add('hidden');
       trackerEl.classList.remove('multi-mode');

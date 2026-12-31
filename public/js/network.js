@@ -931,6 +931,9 @@ class NetworkManager {
       this.chatMessagesEl.removeChild(this.chatMessagesEl.firstChild);
     }
     this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
+    if (window.MainApp && typeof window.MainApp.notifyMobileChatUnread === 'function') {
+      window.MainApp.notifyMobileChatUnread();
+    }
   }
 
   addSystemChat(text) {
@@ -1194,6 +1197,9 @@ class NetworkManager {
       if (this.chatNoticeUnreadEl) {
         this.chatNoticeUnreadEl.textContent = String(this.noticeUnread);
         this.chatNoticeUnreadEl.classList.remove('hidden');
+      }
+      if (window.MainApp && typeof window.MainApp.notifyMobileChatUnread === 'function') {
+        window.MainApp.notifyMobileChatUnread();
       }
     }
 
